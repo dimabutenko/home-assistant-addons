@@ -9,7 +9,7 @@ An ESPHome-equivalent with **no Python and no C++**: a YAML config is validated 
 ├── docs/tasks/                 # 00-index.md + NN-<slug>.md task specs
 ├── Cargo.toml                  # Host workspace: crates/builder-engine, crates/builder-server
 ├── schemas/
-│   ├── boards/{esp32c6,esp32s3}.json
+│   ├── boards/{esp32c6,esp32s3,xiao_esp32c6}.json
 │   └── components/{wifi,mqtt,i2c_bus,gpio_switch,gpio_binary_sensor,bme280}.json
 ├── firmware/                   # Standalone no_std crate (NOT a workspace member)
 │   ├── Cargo.toml  build.rs
@@ -23,7 +23,7 @@ An ESPHome-equivalent with **no Python and no C++**: a YAML config is validated 
 ## Layers
 
 ### 1. Schemas (`schemas/`) — single source of truth
-- **Board schema:** `id`, `chip`, `arch`, Rust `target` triple, Cargo `feature`, pin list. Each pin: `gpio`, `caps` (`input`, `output`, `adc`, `i2c_sda`/`i2c_scl`, `spi`, `uart`, `pwm`, `touch`, …), `flags` (`strapping`, `usb`, `flash`, `reserved`), and `ui` coordinates for the SVG pinout.
+- **Board schema (chip level):** `id`, `chip`, `arch`, Rust `target` triple, Cargo `feature`, pin list. Each pin: `gpio`, `caps` (`input`, `output`, `adc`, `i2c_sda`/`i2c_scl`, `spi`, `uart`, `pwm`, `touch`, …), `flags` (`strapping`, `usb`, `flash`, `reserved`), and `ui` coordinates for the SVG pinout.
 - **Component schema:** `id`, `kind` (`platform` | `bus` | `sensor` | `switch` | `binary_sensor` | `network`), `config` (JSON Schema draft 2020-12 for the YAML block), `pins` (named pin roles + required caps), `requires` (e.g. a bus), `provides` (entity type, device class, unit), `firmware` (Rust path/driver crate used by codegen).
 - Schemas are consumed by: validator (pin conflicts, capability checks, references), codegen (which Rust to emit), UI (form + pinout rendering).
 
@@ -71,7 +71,7 @@ Defined in `crates/builder-engine/src/codegen.rs` (module doc); the component sc
 - Every validation error carries a YAML path (for UI highlighting).
 
 ## Planned (tasks 09�15, not built yet)
-- **Boards vs chips (09, 13):** a board schema may inherit a chip-level schema (`chip_base`) and list only the broken-out pins with labels, on-board pins and reserved pins; `board:` in the YAML is a board id. First new board: Seeed XIAO ESP32-C6. New boards are added as schema files (no board-editor UI for now).
+- **Boards vs chips (09):** a chip-level schema (`esp32c6`, `esp32s3`) describes every GPIO. A development board is a second kind of file with `chip_base: <chip id>`: it must not repeat `chip`, `arch`, `target`, `feature`, `toolchain`, `flash_tool`, `wifi` (loading fails if it does) and lists only `id`, `label`, `description` (put the source URLs of the pin facts here), `pins[]` (broken-out GPIOs: `gpio`, `label` such as `D4`, `ui` = `side`/`x`/`y` of this board's drawing, optional extra `flags`), `onboard[]` (`id`, `gpio`, `active_low`) and `reserved[]` (`gpio`, `note`; GPIOs the board itself drives). `builder-engine::schema` resolves it at load time: pins get `caps`/`flags` from the chip; an `onboard` GPIO gets flag `onboard` (usable, validator warns), a `reserved` GPIO gets flag `reserved` (validator error with the note); such GPIOs that are not broken out stay in `pins` without `ui` (so they are not drawn but the diagnostic says why). A GPIO that is not in the resolved `pins` is an error (`does not exist on board`). `GET /api/boards` serves the resolved schema (`label` is always present; the chip-level label is the chip name). `board:` in the YAML is a board id; **YAML stores GPIO numbers** (labels are shown in the UI next to the number, not accepted as values). Codegen and the firmware see only `target`/`feature`/`chip`, so a board is a chip target plus pin restrictions. New boards are added as schema files (no board-editor UI). First board: Seeed XIAO ESP32-C6.
 - **Secrets (12, 14):** ESPHome-style `!secret name` in the device YAML, resolved by `builder-engine` from a flat `secrets.yaml` in `/data` (managed through `/api/secrets*`, names-only listing, values never logged or put in responses except the raw-file endpoint used by the editor).
 - **Editor (13):** the YAML text is the source of truth; `POST /api/parse` (serde_yaml) feeds the visual model; three view modes (Code / Split / Visual).
 - **Porting ESPHome components (10, 11, 15):** the product is an ESPHome-like builder that emits Rust. A component = one schema + one firmware module (task 10 contract, shared entity options, scaffold, `docs/PORTING.md`; ESPHome key names are kept where semantics match). Not-yet-ported ESPHome components are imported as `status: stub` schemas, shown greyed in the UI (11). Filters, automations and a lambda replacement are a separate draft (15).

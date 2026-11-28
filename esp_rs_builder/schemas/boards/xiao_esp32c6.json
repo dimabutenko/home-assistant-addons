@@ -1,0 +1,30 @@
+{
+  "$schema_version": 1,
+  "id": "xiao_esp32c6",
+  "label": "Seeed XIAO ESP32-C6",
+  "description": "Seeed Studio XIAO ESP32-C6 (14-pin, ESP32-C6FH4). Pin map verified against https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/, the schematic https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf and https://raw.githubusercontent.com/espressif/arduino-esp32/master/variants/XIAO_ESP32C6/pins_arduino.h. User LED polarity (active low) is read from the schematic (3V3 -> R -> LED -> GPIO15), not stated in the wiki. Pin rows are drawn with the USB-C connector at the top: left D0..D6, right 5V, GND, 3V3, D10..D7 (power pins are not drawn).",
+  "chip_base": "esp32c6",
+  "pins": [
+    { "gpio": 0, "label": "D0", "ui": { "side": "left", "x": 0, "y": 20 } },
+    { "gpio": 1, "label": "D1", "ui": { "side": "left", "x": 0, "y": 40 } },
+    { "gpio": 2, "label": "D2", "ui": { "side": "left", "x": 0, "y": 60 } },
+    { "gpio": 21, "label": "D3", "ui": { "side": "left", "x": 0, "y": 80 } },
+    { "gpio": 22, "label": "D4", "ui": { "side": "left", "x": 0, "y": 100 } },
+    { "gpio": 23, "label": "D5", "ui": { "side": "left", "x": 0, "y": 120 } },
+    { "gpio": 16, "label": "D6", "ui": { "side": "left", "x": 0, "y": 140 } },
+    { "gpio": 18, "label": "D10", "ui": { "side": "right", "x": 100, "y": 80 } },
+    { "gpio": 20, "label": "D9", "ui": { "side": "right", "x": 100, "y": 100 } },
+    { "gpio": 19, "label": "D8", "ui": { "side": "right", "x": 100, "y": 120 } },
+    { "gpio": 17, "label": "D7", "ui": { "side": "right", "x": 100, "y": 140 } }
+  ],
+  "onboard": [
+    { "id": "user_led", "gpio": 15, "active_low": true },
+    { "id": "boot_button", "gpio": 9, "active_low": true }
+  ],
+  "reserved": [
+    { "gpio": 3, "note": "RF switch power (WIFI_ENABLE, low = on); must be driven low by the firmware for Wi-Fi to work" },
+    { "gpio": 14, "note": "RF switch antenna select (WIFI_ANT_CONFIG, low = ceramic, high = external U.FL); keep low for the built-in antenna" },
+    { "gpio": 12, "note": "USB D- (USB-Serial-JTAG)" },
+    { "gpio": 13, "note": "USB D+ (USB-Serial-JTAG)" }
+  ]
+}

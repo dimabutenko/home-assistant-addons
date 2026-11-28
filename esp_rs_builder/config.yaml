@@ -1,6 +1,6 @@
 name: ESP-RS Builder
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.1.1
+version: 0.2.0
 slug: esp_rs_builder
 description: "Visual builder for ESP32-C6/S3 smart-home firmware in Rust + Embassy: YAML/schemas to generated Rust, build and flash"
 arch: ["aarch64"]

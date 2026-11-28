@@ -11,13 +11,23 @@ use crate::error::EngineError;
 #[derive(Debug, Clone, Deserialize)]
 pub struct Board {
     pub id: String,
+    /// Name shown in the UI (the chip name for chip-level boards).
+    #[serde(default)]
+    pub label: String,
     pub chip: String,
     pub target: String,
     pub feature: String,
     #[serde(default)]
     pub wifi: bool,
+    /// Usable GPIOs of the board (resolved: capabilities and flags inherited from the chip).
     pub pins: Vec<Pin>,
-    /// The schema file exactly as written (served to the UI, which needs fields such as pin coordinates).
+    /// Things wired on the board itself (user LED, BOOT button, ...).
+    #[serde(default)]
+    pub onboard: Vec<Onboard>,
+    /// GPIOs the board uses internally and that must not be driven (RF switch, ...).
+    #[serde(default)]
+    pub reserved: Vec<Reserved>,
+    /// The resolved schema (served to the UI, which needs fields such as pin labels and coordinates).
     #[serde(skip)]
     pub raw: Value,
 }
@@ -25,15 +35,46 @@ pub struct Board {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Pin {
     pub gpio: u32,
+    /// Silkscreen name on a development board (`D4`); absent on chip-level boards.
+    #[serde(default)]
+    pub label: Option<String>,
     #[serde(default)]
     pub caps: Vec<String>,
     #[serde(default)]
     pub flags: Vec<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct Onboard {
+    pub id: String,
+    pub gpio: u32,
+    #[serde(default)]
+    pub active_low: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Reserved {
+    pub gpio: u32,
+    #[serde(default)]
+    pub note: String,
+}
+
 impl Board {
     pub fn pin(&self, gpio: u32) -> Option<&Pin> {
         self.pins.iter().find(|p| p.gpio == gpio)
+    }
+
+    /// True if an on-board thing on `gpio` is active low.
+    pub fn is_active_low(&self, gpio: u32) -> bool {
+        self.onboard.iter().any(|o| o.gpio == gpio && o.active_low)
+    }
+
+    /// Why the board itself uses `gpio` (for diagnostics), if it does.
+    pub fn note(&self, gpio: u32) -> Option<String> {
+        if let Some(r) = self.reserved.iter().find(|r| r.gpio == gpio) {
+            return Some(r.note.clone());
+        }
+        self.onboard.iter().find(|o| o.gpio == gpio).map(|o| format!("on-board `{}`", o.id))
     }
 }
 
@@ -107,6 +148,7 @@ pub struct Registry {
 const EMBEDDED_BOARDS: &[(&str, &str)] = &[
     ("esp32c6", include_str!("../../../schemas/boards/esp32c6.json")),
     ("esp32s3", include_str!("../../../schemas/boards/esp32s3.json")),
+    ("xiao_esp32c6", include_str!("../../../schemas/boards/xiao_esp32c6.json")),
 ];
 const EMBEDDED_COMPONENTS: &[(&str, &str)] = &[
     ("wifi", include_str!("../../../schemas/components/wifi.json")),
@@ -124,9 +166,9 @@ impl Registry {
     /// Schemas compiled into the binary (copied from `schemas/` at build time).
     pub fn embedded() -> Result<Self, EngineError> {
         let mut reg = Registry::default();
-        for (name, text) in EMBEDDED_BOARDS {
-            reg.add_board(name, text)?;
-        }
+        let boards: Vec<(String, String)> =
+            EMBEDDED_BOARDS.iter().map(|(n, t)| ((*n).to_owned(), (*t).to_owned())).collect();
+        reg.add_boards(&boards)?;
         for (name, text) in EMBEDDED_COMPONENTS {
             reg.add_component(name, text)?;
         }
@@ -136,22 +178,57 @@ impl Registry {
     /// Read `<dir>/boards/*.json` and `<dir>/components/*.json`.
     pub fn from_dir(dir: &Path) -> Result<Self, EngineError> {
         let mut reg = Registry::default();
-        for text in read_json_dir(&dir.join("boards"))? {
-            reg.add_board(&text.0, &text.1)?;
-        }
+        reg.add_boards(&read_json_dir(&dir.join("boards"))?)?;
         for text in read_json_dir(&dir.join("components"))? {
             reg.add_component(&text.0, &text.1)?;
         }
         Ok(reg)
     }
 
-    fn add_board(&mut self, name: &str, text: &str) -> Result<(), EngineError> {
-        let schema_err = |e: serde_json::Error| EngineError::Schema {
+    /// Load board schemas: chip-level files first, then boards that inherit one via `chip_base`.
+    fn add_boards(&mut self, files: &[(String, String)]) -> Result<(), EngineError> {
+        let mut chips: BTreeMap<String, Value> = BTreeMap::new();
+        let mut derived: Vec<(String, Value)> = Vec::new();
+        for (name, text) in files {
+            let value: Value = serde_json::from_str(text).map_err(|e| EngineError::Schema {
+                file: format!("boards/{name}.json"),
+                message: e.to_string(),
+            })?;
+            if value.get("chip_base").is_some() {
+                derived.push((name.clone(), value));
+            } else {
+                let id = value.get("id").and_then(Value::as_str).unwrap_or(name).to_owned();
+                if chips.insert(id.clone(), value).is_some() {
+                    return Err(EngineError::Schema {
+                        file: format!("boards/{name}.json"),
+                        message: format!("duplicate board id `{id}`"),
+                    });
+                }
+            }
+        }
+        for (id, value) in &chips {
+            self.insert_board(resolve_chip(value), id)?;
+        }
+        for (name, own) in &derived {
+            let resolved = resolve_board(&chips, own)
+                .map_err(|m| EngineError::Schema { file: format!("boards/{name}.json"), message: m })?;
+            self.insert_board(resolved, name)?;
+        }
+        Ok(())
+    }
+
+    fn insert_board(&mut self, resolved: Value, name: &str) -> Result<(), EngineError> {
+        let mut board: Board = serde_json::from_value(resolved.clone()).map_err(|e| EngineError::Schema {
             file: format!("boards/{name}.json"),
             message: e.to_string(),
-        };
-        let mut board: Board = serde_json::from_str(text).map_err(schema_err)?;
-        board.raw = serde_json::from_str(text).map_err(schema_err)?;
+        })?;
+        board.raw = resolved;
+        if self.boards.contains_key(&board.id) {
+            return Err(EngineError::Schema {
+                file: format!("boards/{name}.json"),
+                message: format!("duplicate board id `{}`", board.id),
+            });
+        }
         self.boards.insert(board.id.clone(), board);
         Ok(())
     }
@@ -206,4 +283,112 @@ fn read_json_dir(dir: &Path) -> Result<Vec<(String, String)>, EngineError> {
     }
     out.sort();
     Ok(out)
+}
+
+/// Keys a board that inherits a chip must not repeat (they come from the chip-level schema).
+const INHERITED_KEYS: &[&str] = &["chip", "arch", "target", "feature", "toolchain", "flash_tool", "wifi"];
+
+/// A chip-level schema is a board whose label defaults to the chip name.
+fn resolve_chip(chip: &Value) -> Value {
+    let mut out = chip.clone();
+    if out.get("label").is_none() {
+        out["label"] = out.get("chip").cloned().unwrap_or(Value::Null);
+    }
+    out
+}
+
+/// Merge a board schema with its `chip_base`: the board lists only the broken-out pins (`gpio`, `label`,
+/// `ui`, extra `flags`), the on-board things and the reserved GPIOs; everything else comes from the chip.
+/// On-board and reserved GPIOs that are not broken out stay in `pins` without `ui` (flagged), so the validator
+/// can say why they are unusable.
+fn resolve_board(chips: &BTreeMap<String, Value>, own: &Value) -> Result<Value, String> {
+    let base_id = own.get("chip_base").and_then(Value::as_str).ok_or("`chip_base` must be a string")?;
+    if own.get("id").and_then(Value::as_str).is_none_or(str::is_empty) {
+        return Err("a board with `chip_base` needs its own non-empty `id`".into());
+    }
+    let base = chips.get(base_id).ok_or_else(|| format!("chip_base `{base_id}` is not a chip-level board"))?;
+    for key in INHERITED_KEYS {
+        if own.get(*key).is_some() {
+            return Err(format!("`{key}` is inherited from chip_base `{base_id}`; remove it"));
+        }
+    }
+    let base_pins = base.get("pins").and_then(Value::as_array).ok_or("chip_base has no pins")?;
+    let chip_pin = |gpio: u64| {
+        base_pins
+            .iter()
+            .find(|p| p.get("gpio").and_then(Value::as_u64) == Some(gpio))
+            .ok_or_else(|| format!("GPIO{gpio} does not exist on chip_base `{base_id}`"))
+    };
+    let list = |key: &str| -> Result<Vec<Value>, String> {
+        match own.get(key) {
+            None => Ok(Vec::new()),
+            Some(Value::Array(a)) => Ok(a.clone()),
+            Some(_) => Err(format!("`{key}` must be an array")),
+        }
+    };
+    if own.get("pins").is_none() {
+        return Err("a board with `chip_base` needs `pins`".into());
+    }
+    let gpio_of = |v: &Value, key: &str| {
+        v.get("gpio").and_then(Value::as_u64).ok_or_else(|| format!("`{key}` entry without a numeric `gpio`"))
+    };
+
+    let mut pins: Vec<Value> = Vec::new();
+    for p in list("pins")? {
+        let gpio = gpio_of(&p, "pins")?;
+        if pins.iter().any(|q| q["gpio"].as_u64() == Some(gpio)) {
+            return Err(format!("GPIO{gpio} listed twice in `pins`"));
+        }
+        let mut out = chip_pin(gpio)?.clone();
+        out["ui"] = p.get("ui").cloned().ok_or_else(|| format!("pin GPIO{gpio} has no `ui`"))?;
+        if let Some(label) = p.get("label") {
+            out["label"] = label.clone();
+        }
+        match p.get("flags") {
+            None => {}
+            Some(Value::Array(f)) => add_flags(&mut out, f.iter().cloned()),
+            Some(_) => return Err(format!("`flags` of GPIO{gpio} must be an array")),
+        }
+        pins.push(out);
+    }
+    for (key, flag) in [("onboard", "onboard"), ("reserved", "reserved")] {
+        for entry in list(key)? {
+            let gpio = gpio_of(&entry, key)?;
+            if !pins.iter().any(|q| q["gpio"].as_u64() == Some(gpio)) {
+                let mut out = chip_pin(gpio)?.clone();
+                if let Some(o) = out.as_object_mut() {
+                    o.remove("ui");
+                }
+                pins.push(out);
+            }
+            if let Some(pin) = pins.iter_mut().find(|q| q["gpio"].as_u64() == Some(gpio)) {
+                add_flags(pin, [Value::from(flag)]);
+            }
+        }
+    }
+
+    let mut out = base.clone();
+    // Chip-level hints (`defaults`, `notes`) refer to the chip's pins, not to this board's.
+    if let Some(o) = out.as_object_mut() {
+        o.remove("defaults");
+        o.remove("notes");
+    }
+    for key in ["id", "description", "chip_base", "onboard", "reserved"] {
+        if let Some(v) = own.get(key) {
+            out[key] = v.clone();
+        }
+    }
+    out["label"] = own.get("label").or_else(|| own.get("id")).cloned().unwrap_or(Value::Null);
+    out["pins"] = Value::Array(pins);
+    Ok(out)
+}
+
+fn add_flags(pin: &mut Value, extra: impl IntoIterator<Item = Value>) {
+    let mut flags = pin.get("flags").and_then(Value::as_array).cloned().unwrap_or_default();
+    for f in extra {
+        if !flags.contains(&f) {
+            flags.push(f);
+        }
+    }
+    pin["flags"] = Value::Array(flags);
 }

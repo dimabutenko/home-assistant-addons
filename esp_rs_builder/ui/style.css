@@ -33,6 +33,7 @@ button.link { background: none; color: var(--err); border-color: transparent; }
 .field.invalid > input, .field.invalid > select { border-color: var(--err); }
 .field .sub { margin: 6px 0 0 12px; padding-left: 10px; border-left: 2px solid var(--line); }
 .req::after { content: " *"; color: var(--err); }
+.pin-label { margin-left: 6px; font-size: 12px; color: var(--muted, #888); }
 .msg { font-size: 12px; margin: 2px 0 0; }
 .msg.error { color: var(--err); }
 .msg.warning { color: var(--warn); }
@@ -49,7 +50,7 @@ progress { width: 100%; }
 pre { margin: 8px 0 0; padding: 8px; max-height: 320px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: 12px/1.35 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
 #pinout svg { width: 100%; max-height: 560px; }
 svg .body { fill: var(--bg); stroke: var(--line); }
-svg .chip { fill: var(--muted); font-size: 12px; }
+svg .chip { fill: var(--muted); font-size: 9px; }
 svg .pin circle { fill: var(--panel); stroke: var(--pin); stroke-width: 2; cursor: pointer; }
 svg .pin text { fill: var(--text); font-size: 9px; pointer-events: none; }
 svg .pin.flag-strapping circle, svg .pin.flag-uart0_console circle { stroke: var(--pin-flag); }

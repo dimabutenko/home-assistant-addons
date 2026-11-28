@@ -5,7 +5,7 @@ import { flashImage, serialSupported } from './lib/flash.js';
 import {
   fieldPath, fieldsFor, groupDiagnostics, idsOf, instancePath, newInstance, toConfig, toMaskedConfig, toYaml, usedPins,
 } from './lib/model.js';
-import { pinoutSvg } from './lib/pinout.js';
+import { pinLabel, pinoutSvg } from './lib/pinout.js';
 
 const $ = (id) => document.getElementById(id);
 const LOG_MAX = 2000;
@@ -47,6 +47,7 @@ function renderField(f, obj, path, comp) {
   const label = el('label', {}, el('span', { class: f.required ? 'req' : '' }, f.title));
   const changed = () => update();
   let input;
+  let extra = null; // node placed after the input (pin label hint)
   const def = f.default !== undefined ? `default: ${f.default}` : '';
 
   switch (f.kind) {
@@ -111,6 +112,13 @@ function renderField(f, obj, path, comp) {
         input.addEventListener('focus', () => { state.activePin = { path, caps: f.caps }; drawPinout(); });
       }
       if (obj[f.key] !== undefined) input.value = obj[f.key];
+      if (f.kind === 'pin') {
+        const hint = el('span', { class: 'pin-label' });
+        const showLabel = () => { hint.textContent = pinLabel(board(), Number(input.value)) ?? ''; };
+        input.addEventListener('input', showLabel);
+        showLabel();
+        extra = hint;
+      }
       break;
     default: // string, secret
       input = el('input', {
@@ -122,6 +130,7 @@ function renderField(f, obj, path, comp) {
       if (f.key === 'id') input.addEventListener('change', refreshRefs);
   }
   label.append(input);
+  if (extra) label.append(extra);
   wrap.append(label, el('div', { class: 'msgs' }));
   return wrap;
 }
@@ -358,7 +367,7 @@ async function init() {
   $('build').addEventListener('click', build);
   $('flash').addEventListener('click', flash);
   $('name').addEventListener('input', () => { state.model.name = $('name').value; update(); });
-  $('board').addEventListener('change', () => { state.model.board = $('board').value; update(); });
+  $('board').addEventListener('change', () => { state.model.board = $('board').value; renderCards(); update(); });
   if (!serialSupported()) {
     $('flash').title = 'Web Serial needs Chrome or Edge (over HTTPS or localhost); use "Download .bin" instead.';
   }
@@ -370,7 +379,7 @@ async function init() {
     setStatus(`Cannot reach the builder: ${e.message}`, 'bad');
     return;
   }
-  for (const b of state.boards) $('board').append(el('option', { value: b.id }, b.chip));
+  for (const b of state.boards) $('board').append(el('option', { value: b.id }, b.label || b.chip));
   state.model.board = state.boards[0]?.id ?? '';
   $('board').value = state.model.board;
   state.model.name = $('name').value;

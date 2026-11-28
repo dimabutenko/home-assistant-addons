@@ -156,14 +156,26 @@ fn check_pins(board: &Board, instances: &[Instance<'_>], report: &mut Report) {
                     report.error(&path, format!("GPIO{gpio} lacks capability `{cap}` required by `{role}`"));
                 }
             }
-            for flag in pin.flags.iter().filter(|f| !spec.allow_flags.contains(f)) {
+            // `allow_flags` may waive only soft flags: a component can never make usb/flash/reserved pins usable.
+            let waivable = |f: &str| !matches!(f, "usb" | "flash" | "reserved");
+            for flag in pin.flags.iter().filter(|f| !(waivable(f) && spec.allow_flags.contains(f))) {
                 match flag.as_str() {
                     "strapping" => report.warn(&path, format!("GPIO{gpio} is a strapping pin; it may affect boot")),
                     "uart0_console" => {
                         report.warn(&path, format!("GPIO{gpio} is used by the UART0 console / logging"))
                     }
+                    "onboard" => report.warn(
+                        &path,
+                        format!(
+                            "GPIO{gpio} is wired to {} on `{}`{}",
+                            board.note(gpio).unwrap_or_default(),
+                            board.id,
+                            if board.is_active_low(gpio) { " (active low: use `inverted: true` so ON lights it)" } else { "" }
+                        ),
+                    ),
                     "usb" | "flash" | "reserved" => {
-                        report.error(&path, format!("GPIO{gpio} is not usable: flagged `{flag}` on `{}`", board.id))
+                        let why = board.note(gpio).map(|n| format!(" ({n})")).unwrap_or_default();
+                        report.error(&path, format!("GPIO{gpio} is not usable: flagged `{flag}` on `{}`{why}", board.id))
                     }
                     other => report.warn(&path, format!("GPIO{gpio} has flag `{other}`")),
                 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { pinoutSvg } from '../lib/pinout.js';
+import { pinLabel, pinoutSvg, pinText } from '../lib/pinout.js';
 import {
   fieldsFor, groupDiagnostics, idsOf, instancePath, maskSecrets, newInstance, pathSegments, resolveDiagPath, toConfig,
   toMaskedConfig, toYaml, usedPins,
@@ -111,12 +111,39 @@ test('used pins, ids and new instances come from the schemas', () => {
 });
 
 test('pinout SVG is drawn from the board schema', () => {
-  for (const b of boards) {
+  // Board files that inherit a chip (`chip_base`) are resolved by the server; here only chip-level files.
+  for (const b of boards.filter((x) => !x.chip_base)) {
     const svg = pinoutSvg(b, new Map([[b.pins[0].gpio, 'x']]), ['output']);
     assert.equal((svg.match(/data-gpio=/g) || []).length, b.pins.filter((p) => p.ui).length, b.id);
     assert.match(svg, /class="pin[^"]*used/);
     assert.match(svg, /nofit|fits/);
     assert.match(svg, /flag-strapping/);
+  }
+});
+
+test('pinout shows board pin labels next to the GPIO number', () => {
+  // A resolved board as served by /api/boards (synthetic, not a real board).
+  const b = {
+    id: 'dev', label: 'Dev Board', chip: 'ESP32-C6',
+    pins: [
+      { gpio: 22, label: 'P1', caps: ['output'], flags: [], ui: { side: 'left', x: 0, y: 20 } },
+      { gpio: 15, caps: ['output'], flags: ['onboard'] }, // on-board only, not drawn
+    ],
+  };
+  const svg = pinoutSvg(b, new Map(), []);
+  assert.equal((svg.match(/data-gpio=/g) || []).length, 1);
+  assert.match(svg, />P1 · 22</);
+  assert.match(svg, /Dev Board/);
+  assert.equal(pinLabel(b, 22), 'P1');
+  assert.equal(pinLabel(b, 15), undefined);
+  assert.equal(pinText({ gpio: 4 }), '4');
+});
+
+test('derived board files list only broken-out pins with labels and positions', () => {
+  for (const b of boards.filter((x) => x.chip_base)) {
+    assert.ok(b.label, b.id);
+    assert.ok(b.pins.every((p) => p.label && p.ui), b.id);
+    assert.ok(boards.some((c) => c.id === b.chip_base && !c.chip_base), `${b.id}: chip_base`);
   }
 });
 

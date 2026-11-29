@@ -1,6 +1,7 @@
 target/
 firmware/target/
 ui/node_modules/
+ui/vendor/codemirror-src/
 ui/test/
 work/
 .git/

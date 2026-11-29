@@ -1,12 +1,13 @@
 // ESP RS Builder UI. Everything is rendered from the board / component schemas served by the
 // builder-server; nothing here knows a specific component or board. State lives in memory only.
-import { firmwareUrl, followJob, loadSchemas, startBuild, validate } from './lib/api.js';
+import { firmwareUrl, followJob, loadSchemas, parseYaml, startBuild, validate } from './lib/api.js';
 import { flashImage, serialSupported } from './lib/flash.js';
 import {
-  catalog, coverage, fieldPath, fieldsFor, groupDiagnostics, idsOf, instancePath, isStub, matches, newInstance, toConfig,
-  toMaskedConfig, toYaml, usedPins,
+  catalog, coverage, fieldPath, fieldsFor, fromConfig, groupDiagnostics, idsOf, instancePath, isSecretRef, isStub, matches, newInstance,
+  parseSecretText, secretText, toConfig, toYaml, usedPins,
 } from './lib/model.js';
 import { pinLabel, pinoutSvg } from './lib/pinout.js';
+import { lineRange, toMarkers } from './lib/yamlpos.js';
 
 const $ = (id) => document.getElementById(id);
 const LOG_MAX = 2000;
@@ -14,13 +15,18 @@ const LOG_MAX = 2000;
 const state = {
   boards: [],
   components: [],
-  model: { board: '', name: 'my-device', sections: {} },
+  model: { board: '', name: 'my-device', sections: {}, extra: {} },
+  text: '', // the YAML text = source of truth; the model is rebuilt from it (`/api/parse`) and rewrites it
+  locked: false, // forms are read-only while the text is not parsed into the model
+  parseError: null, // {message, line, column} while the text does not parse
   diags: [],
   activePin: null, // {path, caps} of the focused pin field
   jobId: null,
   busy: false,
 };
 let knownPaths = new Set();
+let editor = null;
+const MODE_KEY = 'esp_rs_builder.view_mode'; // the mode only: never YAML or secrets
 
 const board = () => state.boards.find((b) => b.id === state.model.board);
 const yamlText = () => `${toYaml(toConfig(state.model, state.components))}\n`;
@@ -112,7 +118,7 @@ function renderField(f, obj, path, comp) {
       if (f.kind === 'pin') {
         input.addEventListener('focus', () => { state.activePin = { path, caps: f.caps }; drawPinout(); });
       }
-      if (obj[f.key] !== undefined) input.value = obj[f.key];
+      if (typeof obj[f.key] === 'number') input.value = obj[f.key];
       if (f.kind === 'pin') {
         const hint = el('span', { class: 'pin-label' });
         const showLabel = () => { hint.textContent = pinLabel(board(), Number(input.value)) ?? ''; };
@@ -125,9 +131,17 @@ function renderField(f, obj, path, comp) {
       input = el('input', {
         type: f.kind === 'secret' ? 'password' : 'text', placeholder: def, autocomplete: 'off',
         minlength: f.minLength, maxlength: f.maxLength, pattern: f.pattern,
-        oninput: () => { setValue(obj, f.key, input.value); changed(); },
       });
-      input.value = obj[f.key] ?? '';
+      // A `!secret name` value is shown and typed as such (task 14 adds the picker); anything else is a literal.
+      input.value = isSecretRef(obj[f.key]) ? secretText(obj[f.key]) : (obj[f.key] ?? '');
+      input.addEventListener('input', () => {
+        const ref = parseSecretText(input.value);
+        setValue(obj, f.key, ref ?? input.value);
+        // `!secret` typed with a bad name is only a literal string: say so instead of building it into the firmware.
+        wrap.classList.toggle('invalid', !ref && /^!\s*secret/i.test(input.value));
+        changed();
+      });
+      if (isSecretRef(obj[f.key])) input.type = 'text';
       if (f.key === 'id') input.addEventListener('change', refreshRefs);
   }
   label.append(input);
@@ -252,7 +266,7 @@ function drawPinout() {
 
 $('pinout').addEventListener('click', (ev) => {
   const g = ev.target.closest('.pin');
-  if (!g || !state.activePin) return;
+  if (!g || !state.activePin || state.locked) return;
   const input = document.querySelector(`[data-path="${CSS.escape(state.activePin.path)}"] input`);
   if (!input) return;
   input.value = g.dataset.gpio;
@@ -278,29 +292,106 @@ function showDiagnostics() {
   for (const d of state.diags) {
     ul.append(el('li', { class: d.severity }, d.message, d.path ? el('code', {}, ` (${d.path})`) : ''));
   }
-  $('build').disabled = state.busy || state.diags.some((d) => d.severity === 'error');
+  $('build').disabled = state.busy || Boolean(state.parseError) || state.diags.some((d) => d.severity === 'error');
 }
 
 // ---------- update loop ----------
 
 let timer = 0;
 let ctl = null;
+let parseTimer = 0;
+let parseCtl = null;
+
+/**
+ * The forms and the header inputs are read-only while the text is not (yet) in the model: a text edit waits for
+ * its parse, and a syntax error keeps them locked. A visual edit then can never overwrite unparsed text.
+ */
+function setLocked(on) {
+  state.locked = on;
+  $('visual-body').toggleAttribute('inert', on);
+  $('name').disabled = on;
+  $('board').disabled = on;
+}
+
+/** A visual edit: regenerate the text from the model (the model is the fresher side here). */
 function update() {
-  $('yaml').textContent = `${toYaml(toMaskedConfig(state.model, state.components))}\n`;
+  if (state.locked) return;
+  state.text = yamlText();
+  editor?.setText(state.text);
   drawPinout();
+  clearTimeout(parseTimer);
   clearTimeout(timer);
   timer = setTimeout(runValidate, 400);
+}
+
+/** A text edit: parse (debounced) and rebuild the model; on a syntax error keep the last good model. */
+function onCodeChange(text) {
+  state.text = text;
+  setLocked(true);
+  clearTimeout(timer);
+  clearTimeout(parseTimer);
+  parseTimer = setTimeout(runParse, 300);
+}
+
+function setParseError(err) {
+  state.parseError = err;
+  setLocked(true);
+  $('config').classList.toggle('locked', Boolean(err));
+  $('locked-note').hidden = !err;
+  const box = $('code-error');
+  box.hidden = !err;
+  box.textContent = err ? `YAML error${err.line ? ` at line ${err.line}, column ${err.column ?? 1}` : ''}: ${err.message}` : '';
+}
+
+async function runParse() {
+  parseCtl?.abort();
+  parseCtl = new AbortController();
+  const text = state.text;
+  let res;
+  try {
+    res = await parseYaml(text, parseCtl.signal);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    state.diags = [{ severity: 'error', path: '', message: `Parse request failed: ${e.message}` }];
+    return showDiagnostics();
+  }
+  if (text !== state.text) return; // edited meanwhile; a newer parse is pending
+  if (!res.ok) {
+    setParseError(res.error);
+    const r = res.error.line ? lineRange(text, res.error.line, res.error.column ?? 1) : lineRange(text, 1);
+    editor.setDiagnostics([{ ...r, severity: 'error', message: res.error.message }]);
+    state.diags = [{ severity: 'error', path: '', message: `YAML syntax error: ${res.error.message}` }];
+    return showDiagnostics();
+  }
+  setParseError(null);
+  setLocked(false);
+  state.model = fromConfig(res.config, state.components);
+  syncHeader();
+  renderCards();
+  fillCatalog();
+  drawPinout();
+  runValidate();
+}
+
+/** Header inputs follow the model after a text edit. */
+function syncHeader() {
+  const known = state.boards.some((b) => b.id === state.model.board);
+  $('board').value = known ? state.model.board : '';
+  if ($('name').value !== state.model.name) $('name').value = state.model.name;
 }
 
 async function runValidate() {
   ctl?.abort();
   ctl = new AbortController();
+  const text = state.text;
   try {
-    state.diags = await validate(yamlText(), ctl.signal);
+    state.diags = await validate(text, ctl.signal);
   } catch (e) {
     if (e.name === 'AbortError') return;
     state.diags = [{ severity: 'error', path: '', message: `Validation request failed: ${e.message}` }];
   }
+  if (text !== state.text) return;
+  editor?.setDiagnostics(toMarkers(text, state.diags));
   showDiagnostics();
 }
 
@@ -338,7 +429,7 @@ async function build() {
   $('log').textContent = '';
   setStatus('Starting build...');
   try {
-    const res = await startBuild(yamlText());
+    const res = await startBuild(state.text);
     if (res.status === 409) return setStatus('Another build is already running; try again when it has finished.', 'bad');
     if (res.status === 422) {
       state.diags = res.body;
@@ -393,6 +484,9 @@ async function init() {
   $('flash').addEventListener('click', flash);
   $('name').addEventListener('input', () => { state.model.name = $('name').value; update(); });
   $('board').addEventListener('change', () => { state.model.board = $('board').value; renderCards(); update(); });
+  for (const b of document.querySelectorAll('#modes button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+  setMode(savedMode(), false);
+  editor = await makeEditor();
   if (!serialSupported()) {
     $('flash').title = 'Web Serial needs Chrome or Edge (over HTTPS or localhost); use "Download .bin" instead.';
   }
@@ -414,6 +508,44 @@ async function init() {
   renderCoverage();
   renderCards();
   update();
+}
+
+// ---------- editor (CodeMirror, with a plain textarea as the fallback) ----------
+
+async function makeEditor() {
+  try {
+    const { createEditor } = await import('./vendor/codemirror.js');
+    return createEditor({ parent: $('editor'), doc: '', onChange: onCodeChange });
+  } catch (e) {
+    $('code-error').hidden = false;
+    $('code-error').textContent = `The code editor could not be loaded (${e.message}); using a plain text box without highlighting.`;
+    const ta = el('textarea', { id: 'plain-editor', rows: '24', spellcheck: 'false', 'aria-label': 'Device YAML' });
+    ta.addEventListener('input', () => onCodeChange(ta.value));
+    $('editor').append(ta);
+    return { getText: () => ta.value, setText: (t) => { ta.value = t; }, setDiagnostics() {}, setCompletions() {}, focus: () => ta.focus() };
+  }
+}
+
+// ---------- view modes ----------
+
+const MODES = ['code', 'split', 'visual'];
+
+function savedMode() {
+  try {
+    const m = localStorage.getItem(MODE_KEY);
+    if (MODES.includes(m)) return m;
+  } catch { /* storage blocked: use the default */ }
+  return 'split';
+}
+
+function setMode(mode, remember = true) {
+  document.querySelector('main').dataset.mode = mode;
+  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  if (remember) {
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch { /* ignore */ }
+  }
 }
 
 init();

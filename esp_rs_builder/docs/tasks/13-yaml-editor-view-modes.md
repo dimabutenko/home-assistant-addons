@@ -1,4 +1,4 @@
-# 11 — YAML code editor and Code / Split / Visual view modes
+# 13 — YAML code editor and Code / Split / Visual view modes
 
 ## Goal
 The builder UI works like the ESPHome editor: a **code editor** for the device YAML and the existing **visual editor** (forms + pinout) that stay in sync, with a switch between three modes: **Code only**, **Split** (code and visual side by side), **Visual only**. Editing the YAML updates the forms and the pinout; editing the forms updates the YAML. Diagnostics from `/api/validate` are shown in both views (squiggle/gutter marker in the code, inline in the forms).

@@ -421,3 +421,19 @@ async fn write_is_atomic_and_private() {
     let (st, _) = call(&app, Method::POST, "/api/build", VALID).await;
     assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn parse_keeps_secret_markers_and_reports_positions() {
+    let (app, _) = app("parse", None);
+    let yaml = "board: esp32c6\nname: d\nwifi:\n  ssid: a\n  password: !secret wp\nmystery: 1\n";
+    let (st, body) = call(&app, Method::POST, "/api/parse", yaml).await;
+    assert_eq!(st, StatusCode::OK);
+    let v = json(&body);
+    assert_eq!(v["config"]["wifi"]["password"]["$secret"], "wp");
+    assert_eq!(v["config"]["mystery"], 1);
+
+    let (st, body) = call(&app, Method::POST, "/api/parse", "a: 1\nb: [1, 2\nc: 3\n").await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    let e = &json(&body)["error"];
+    assert!(e["line"].is_u64() && e["column"].is_u64() && e["message"].is_string(), "{e}");
+}

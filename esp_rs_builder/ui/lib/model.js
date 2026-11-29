@@ -116,7 +116,54 @@ export function clean(value) {
   return value;
 }
 
-/** Device model `{board, name, sections}` -> plain config object in the YAML layout the server expects. */
+// ---- `!secret name` values (task 12/13) ----
+// `POST /api/parse` returns `!secret name` as `{"$secret": "name"}`; the model keeps that marker and the emitter writes the tag back.
+
+/** Is this value a `!secret` reference marker? */
+export function isSecretRef(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v) && typeof v.$secret === 'string';
+}
+
+/** `{"$secret":"wp"}` -> `!secret wp`. */
+export function secretText(ref) {
+  return `!secret ${ref.$secret}`;
+}
+
+/** `!secret wp` (as typed in a form field) -> marker, anything else -> null. */
+export function parseSecretText(text) {
+  const m = /^!secret\s+([A-Za-z0-9_]+)\s*$/.exec(text);
+  return m ? { $secret: m[1] } : null;
+}
+
+function isObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+/**
+ * Parsed config (from `/api/parse`) -> device model `{board, name, sections, extra}`.
+ * `extra` keeps every top-level key no component owns (unknown keys are shown in the YAML, never dropped).
+ */
+export function fromConfig(cfg, components) {
+  const model = { board: '', name: '', sections: {}, extra: {} };
+  if (!isObject(cfg)) return model;
+  const singleton = new Map();
+  for (const comp of components) if (!singleton.has(comp.yaml_key)) singleton.set(comp.yaml_key, comp.singleton);
+  for (const [k, raw] of Object.entries(cfg)) {
+    // A bare `wifi:` (null) is an empty section of a component that owns the key.
+    const v = raw === null && singleton.has(k) ? (singleton.get(k) ? {} : []) : raw;
+    if (k === 'board' || k === 'name') {
+      if (typeof v === 'string') model[k] = v;
+      else model.extra[k] = v;
+    } else if (singleton.has(k) && (singleton.get(k) ? isObject(v) : Array.isArray(v) && v.every(isObject))) {
+      model.sections[k] = v;
+    } else {
+      model.extra[k] = v;
+    }
+  }
+  return model;
+}
+
+/** Device model `{board, name, sections, extra}` -> plain config object in the YAML layout the server expects. */
 export function toConfig(model, components) {
   const cfg = { board: model.board, name: model.name };
   for (const comp of components) {
@@ -128,7 +175,11 @@ export function toConfig(model, components) {
       cfg[comp.yaml_key] = sec.map(clean);
     }
   }
-  return clean(cfg);
+  const out = clean(cfg);
+  // Unknown keys are written back untouched (not cleaned); a `name`/`board` that is not a string
+  // (`name: !secret dev`) is kept while the form field is empty.
+  for (const [k, v] of Object.entries(model.extra || {})) if (!(k in out)) out[k] = v;
+  return out;
 }
 
 /** Replace every `x-secret` value of an instance with `***` (for the on-screen preview). */
@@ -167,19 +218,58 @@ function scalar(v) {
   return String(v);
 }
 
+/** A key, quoted when it is not a plain word (`"a: b"`, `"#c"`, `"1"`). */
+function key(k) {
+  return PLAIN.test(k) && !RESERVED.test(k) ? k : JSON.stringify(k);
+}
+
+/** Flow style (`[1, [2]]`, `{a: 1}`), used for values inside lists that the block layout cannot hold. */
+function flow(v) {
+  if (isSecretRef(v)) return secretText(v);
+  if (Array.isArray(v)) return `[${v.map(flow).join(', ')}]`;
+  if (isObject(v)) return `{${Object.entries(v).map(([k, x]) => `${key(k)}: ${flow(x)}`).join(', ')}}`;
+  return scalar(v);
+}
+
+function inline(v) {
+  return isSecretRef(v) ? secretText(v) : scalar(v);
+}
+
 export function toYaml(value, indent = 0) {
   const pad = ' '.repeat(indent);
   const lines = [];
-  for (const [k, v] of Object.entries(value)) {
+  for (const [name, v] of Object.entries(value)) {
+    const k = key(name);
     if (Array.isArray(v)) {
+      if (!v.length) {
+        lines.push(`${pad}${k}: []`);
+        continue;
+      }
       lines.push(`${pad}${k}:`);
       for (const item of v) {
+        if (Array.isArray(item)) {
+          lines.push(`${pad}  - ${flow(item)}`);
+          continue;
+        }
+        if (!isObject(item) || isSecretRef(item)) {
+          lines.push(`${pad}  - ${inline(item)}`);
+          continue;
+        }
+        if (!Object.keys(item).length) {
+          lines.push(`${pad}  - {}`);
+          continue;
+        }
         const sub = toYaml(item, indent + 4).split('\n');
         sub[0] = `${pad}  - ${sub[0].trimStart()}`;
         lines.push(...sub);
       }
+    } else if (isSecretRef(v)) {
+      lines.push(`${pad}${k}: ${secretText(v)}`);
     } else if (v && typeof v === 'object') {
-      lines.push(`${pad}${k}:`, toYaml(v, indent + 2));
+      // An empty top-level section is a bare `key:` (what a person types next; `fromConfig` reads it back as `{}`);
+      // deeper empty mappings are written `{}` so they stay mappings (an optional object that is ticked on).
+      if (Object.keys(v).length) lines.push(`${pad}${k}:`, toYaml(v, indent + 2));
+      else lines.push(indent === 0 ? `${pad}${k}:` : `${pad}${k}: {}`);
     } else {
       lines.push(`${pad}${k}: ${scalar(v)}`);
     }

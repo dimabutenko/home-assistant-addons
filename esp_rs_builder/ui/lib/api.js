@@ -89,3 +89,15 @@ export function followJob(id, { onLine, onStatus }) {
     ws.onerror = () => {};
   });
 }
+
+/**
+ * YAML text -> config object (`!secret name` stays `{"$secret": "name"}`; nothing is resolved server side).
+ * -> {ok: true, config} | {ok: false, error: {message, line, column}}
+ */
+export async function parseYaml(yaml, signal) {
+  const res = await fetch('api/parse', { method: 'POST', body: yaml, headers: { 'Content-Type': 'text/plain' }, signal });
+  const body = await res.json().catch(() => null);
+  if (res.ok && body && 'config' in body) return { ok: true, config: body.config };
+  if (res.status === 422 && body?.error) return { ok: false, error: body.error };
+  throw new Error(`parse failed (HTTP ${res.status})`);
+}

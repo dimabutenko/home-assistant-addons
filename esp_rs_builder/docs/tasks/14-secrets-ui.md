@@ -1,4 +1,4 @@
-# 12 — Secrets UI: secrets editor, `!secret` autocomplete and pickers
+# 14 — Secrets UI: secrets editor, `!secret` autocomplete and pickers
 
 ## Goal
 The user manages secrets from the UI like in ESPHome. A **Secrets** button opens an editor for the secrets file (the raw `name: value` YAML); in the code editor typing `!secret ` offers a completion list of the existing secret names; secret fields in the visual forms (`x-secret`, e.g. the Wi-Fi password) have a picker "use secret…" that writes `!secret <name>`; the YAML preview and logs never show secret values.

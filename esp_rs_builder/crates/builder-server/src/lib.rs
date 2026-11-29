@@ -21,7 +21,9 @@ use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
-use builder_engine::{Diagnostic, EngineError, Registry, Secrets, Severity, build, generate, load_and_validate_with, validate_str_with};
+use builder_engine::{
+    Diagnostic, EngineError, Registry, Secrets, Severity, build, generate, load_and_validate_with, parse_marked, validate_str_with,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
@@ -84,6 +86,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/secrets/file", get(secrets_raw).put(secrets_put_raw))
         .route("/api/secrets/{name}", put(secret_put).delete(secret_delete))
         .route("/api/validate", post(validate_cfg))
+        .route("/api/parse", post(parse_cfg))
         .route("/api/generate", post(generate_cfg))
         .route("/api/build", post(start_build))
         .route("/api/jobs/{id}", get(job_status))
@@ -150,6 +153,15 @@ async fn validate_cfg(State(s): State<AppState>, body: String) -> Json<Vec<Diagn
         Ok(report) => report.diagnostics,
         Err(e) => yaml_diag(&e),
     })
+}
+
+/// YAML text -> config JSON for the editor. `!secret name` stays `{"$secret":"name"}`; nothing is resolved,
+/// so no stored value is read or returned. 200 `{"config": ...}` or 422 `{"error": {message, line, column}}`.
+async fn parse_cfg(body: String) -> Response {
+    match parse_marked(&body) {
+        Ok(config) => Json(json!({ "config": config })).into_response(),
+        Err(e) => (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({ "error": e }))).into_response(),
+    }
 }
 
 async fn generate_cfg(State(s): State<AppState>, body: String) -> Response {

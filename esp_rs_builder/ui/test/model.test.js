@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { pinLabel, pinoutSvg, pinText } from '../lib/pinout.js';
 import {
-  catalog, coverage, fieldsFor, groupDiagnostics, isStub, matches, idsOf, instancePath, maskSecrets, newInstance, pathSegments, resolveDiagPath, toConfig,
+  catalog, coverage, fieldsFor, fromConfig, groupDiagnostics, isSecretRef, parseSecretText, isStub, matches, idsOf, instancePath, maskSecrets, newInstance, pathSegments, resolveDiagPath, toConfig,
   toMaskedConfig, toYaml, usedPins,
 } from '../lib/model.js';
 

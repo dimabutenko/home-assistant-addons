@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+- YAML code editor (CodeMirror 6, vendored, no build step) next to the forms, with three view modes in the header: **Code**, **Split** (default) and **Visual**; the choice is remembered in the browser. The YAML text is the source of truth: typing updates the forms and the pinout, a form change rewrites the text (comments and ordering are replaced when a form changes something). Unknown keys and components are kept and shown, never dropped.
+- If the YAML does not parse, the error is shown under the editor and as a marker at its line, the forms become read-only (the last valid configuration stays) and Build is disabled. Validation problems are marked in the code at the line of their path (the same messages as in the forms).
+- New `POST /api/parse`: YAML text -> config JSON, or `422 {error: {message, line, column}}`. `!secret name` is returned as `{"$secret": "name"}` and written back as `!secret name`; no secret value is read or returned. A secret reference in a text field shows as `!secret name`.
+- The separate YAML preview is gone (the editor replaces it). Note that a literal password typed into a field is now visible in the editor: use `!secret`.
 ## 0.5.0
 - Secrets backend (no UI yet): a device YAML can use `!secret <name>` for any scalar, like ESPHome. Values come from `/data/secrets.yaml` (a flat `name: value` map, created empty on first start, mode `0600`, written atomically, included in add-on backups). Validation, code generation and the build use the real values; they are never logged, never part of validation messages and redacted from the build log. An unknown name is a validation error at the path.
 - New API: `GET /api/secrets` (names only), `PUT|DELETE /api/secrets/{name}`, `GET|PUT /api/secrets/file` (raw text, the only place values are returned; PUT validates it). Builds read the secrets from the store, never from the request.

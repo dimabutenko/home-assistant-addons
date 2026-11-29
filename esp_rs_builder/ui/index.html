@@ -11,22 +11,35 @@
   <h1>ESP RS Builder</h1>
   <label>Board <select id="board"></select></label>
   <label>Device name <input id="name" value="my-device" autocomplete="off"></label>
+  <div id="modes" role="group" aria-label="View mode">
+    <button type="button" data-mode="code" aria-pressed="false">Code</button>
+    <button type="button" data-mode="split" aria-pressed="false">Split</button>
+    <button type="button" data-mode="visual" aria-pressed="false">Visual</button>
+  </div>
 </header>
-<main>
+<main data-mode="split">
+  <section id="code-pane" aria-label="YAML code">
+    <div id="editor"></div>
+    <p id="code-error" class="msg error" role="alert" hidden></p>
+    <p class="hint">The YAML is the source of truth: edits here update the forms, form edits rewrite the text (comments are lost when a form changes something). Unknown keys are kept.</p>
+  </section>
   <section id="config" aria-label="Components">
+    <p id="locked-note" class="msg error" hidden>The YAML has a syntax error, so the forms are read-only until it is fixed. Nothing is lost: the last valid configuration is shown.</p>
+    <div id="visual-body">
     <div class="toolbar">
       <label>Add component <input id="search" type="search" placeholder="search by name, kind, platform" autocomplete="off"></label>
     </div>
     <ul id="catalog" aria-label="Components that can be added"></ul>
     <div id="cards"></div>
+    </div>
   </section>
   <aside>
-    <section>
+    <section class="visual-only">
       <h2>Pinout</h2>
       <div id="pinout" aria-label="Board pinout"></div>
       <p class="hint" id="pin-hint">Focus a pin field, then click a pin to assign it.</p>
     </section>
-    <section id="coverage-section">
+    <section id="coverage-section" class="visual-only">
       <h2>Coverage</h2>
       <p class="hint" id="coverage-summary"></p>
       <table id="coverage" aria-label="Ported and not yet ported components per kind"></table>
@@ -45,11 +58,6 @@
       <p id="status" role="status"></p>
       <progress id="progress" max="100" value="0" hidden></progress>
       <pre id="log" aria-label="Build log"></pre>
-    </section>
-    <section>
-      <h2>YAML preview</h2>
-      <p class="hint">Secrets are masked here; the real values are sent to the builder only.</p>
-      <pre id="yaml"></pre>
     </section>
   </aside>
 </main>

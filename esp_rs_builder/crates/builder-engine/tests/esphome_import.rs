@@ -236,6 +236,7 @@ fn codegen_refuses_a_stub_even_when_called_directly() {
         board: "esp32c6".into(),
         name: "probe".into(),
         components: vec![ComponentModel { component: "dht".into(), path: "sensor[0]".into(), config: json!({"platform": "dht", "pin": 4}) }],
+        secret_values: Vec::new(),
     };
     let err = generate(&model, &reg).unwrap_err().to_string();
     assert!(err.contains("component \"dht\" is not implemented yet"), "{err}");

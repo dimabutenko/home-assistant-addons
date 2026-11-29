@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::error::{EngineError, Report};
 use crate::schema::{Board, Component, Registry};
+use crate::secrets::{Secrets, parse_resolved};
 
 /// One declared component occurrence in the YAML.
 pub(crate) struct Instance<'a> {
@@ -23,15 +24,29 @@ pub fn parse_yaml(text: &str) -> Result<Value, EngineError> {
 /// Parse and validate YAML text. Only an unparsable document is an `Err`;
 /// everything else is reported through the returned [`Report`].
 pub fn validate_str(reg: &Registry, text: &str) -> Result<Report, EngineError> {
-    let root = parse_yaml(text)?;
-    Ok(validate(reg, &root))
+    validate_str_with(reg, text, &Secrets::new())
+}
+
+/// Like [`validate_str`], resolving `!secret name` against `secrets` before the schema checks.
+pub fn validate_str_with(reg: &Registry, text: &str, secrets: &Secrets) -> Result<Report, EngineError> {
+    let mut report = Report::default();
+    let parsed = parse_resolved(text, secrets, &mut report)?;
+    let tag_errors = report.diagnostics.len();
+    validate_into(reg, &parsed.root, &mut report);
+    parsed.tidy(&mut report, tag_errors);
+    Ok(report)
 }
 
 pub fn validate(reg: &Registry, root: &Value) -> Report {
     let mut report = Report::default();
+    validate_into(reg, root, &mut report);
+    report
+}
+
+pub(crate) fn validate_into(reg: &Registry, root: &Value, report: &mut Report) {
     let Some(map) = root.as_object() else {
         report.error("", "config must be a YAML mapping");
-        return report;
+        return;
     };
 
     // Top-level keys.
@@ -65,8 +80,8 @@ pub fn validate(reg: &Registry, root: &Value) -> Report {
         }
     };
 
-    let instances = collect_instances(reg, map, &mut report);
-    check_schemas(&instances, &mut report);
+    let instances = collect_instances(reg, map, report);
+    check_schemas(&instances, report);
     // A stub validates its own shape above, but a config that uses one can never be built.
     for inst in instances.iter().filter(|i| i.comp.is_stub()) {
         report.error(
@@ -75,15 +90,14 @@ pub fn validate(reg: &Registry, root: &Value) -> Report {
         );
     }
     if let Some(board) = board {
-        check_pins(board, &instances, &mut report);
+        check_pins(board, &instances, report);
         if !board.wifi {
             for inst in instances.iter().filter(|i| i.comp.kind == "network" && i.comp.id == "wifi") {
                 report.error(&inst.path, format!("board `{}` has no Wi-Fi", board.id));
             }
         }
     }
-    check_references(&instances, &mut report);
-    report
+    check_references(&instances, report);
 }
 
 pub(crate) fn collect_instances<'a>(

@@ -27,7 +27,18 @@ async fn main() {
         target_dir: work.join("target"),
         espflash: env_path("BUILDER_ESPFLASH", "espflash"),
     };
-    let state = AppState::new(registry, work.join("jobs"), Arc::new(runner)).with_ui_dir(env_path("BUILDER_UI_DIR", "ui"));
+    // Outside the work folder (excluded from backups): `<work>/../secrets.yaml` unless overridden.
+    let secrets_file = match std::env::var_os("BUILDER_SECRETS_FILE") {
+        Some(p) => PathBuf::from(p),
+        None => work.with_file_name("secrets.yaml"),
+    };
+    let state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
+        .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
+        .with_secrets_file(secrets_file);
+    if let Err(e) = state.init_secrets() {
+        eprintln!("error: {e}");
+        std::process::exit(2);
+    }
     let bind = std::env::var("BUILDER_BIND").unwrap_or_else(|_| "0.0.0.0:8099".to_owned());
     let listener = match tokio::net::TcpListener::bind(&bind).await {
         Ok(l) => l,

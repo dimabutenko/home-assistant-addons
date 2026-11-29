@@ -16,6 +16,12 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 - Flashing runs in **your browser** over Web Serial: use Chrome/Edge and open Home Assistant over **HTTPS** (or `localhost`) — Web Serial needs a secure context. Otherwise use **Download .bin** and flash it from a PC.
 - The add-on has no access to USB devices and requests no extra privileges.
 
+## Secrets (`!secret`)
+- Instead of typing a password into the YAML you can write `password: !secret wifi_password` (any scalar value works, like in ESPHome). The values live in `/data/secrets.yaml`, a flat `name: value` file with string values only (names `A-Z a-z 0-9 _`; quote numbers). It is created empty on first start and is **included in add-on backups** (only `/data/work` and `/data/cargo` are excluded).
+- Manage it through the API for now (the editor UI comes later): `GET /api/secrets` lists names only, `PUT /api/secrets/<name>` (body = value, max 4 KiB) and `DELETE /api/secrets/<name>` change one secret, `GET|PUT /api/secrets/file` read or replace the whole file. The raw-file read is the only place values are returned (`/api/generate` shows `<secret>` instead). Values must not contain newlines. Until the editor UI exists, the API is reachable through the add-on's ingress session only in practice; note that the API has no authentication of its own (see Limits), so other add-ons on the internal network can read the raw file too.
+- Validation, generation and builds read the file on the server; secrets are never sent in a request body, never logged and never quoted in validation messages. The compiled firmware still contains the real values (see Limits).
+- Not covered: encryption at rest (the file is plain text, mode `0600`), rotation, per-device secrets.
+
 ## Limits
 - Supported boards: bare **ESP32-C6**, bare **ESP32-S3**, **Seeed XIAO ESP32-C6** (only the broken-out pins are accepted; on-board LED GPIO15 gives a warning, the RF-switch pins GPIO3/GPIO14 are refused). The XIAO board builds as an ESP32-C6 but was not flashed on real hardware. The firmware does not yet drive the XIAO RF switch (GPIO3 low = on, GPIO14 low = built-in antenna), so Wi-Fi may be weak or absent on that board until a later task adds board init.
 - Only **ESP32-C6** is a verified target. ESP32-S3 needs the Xtensa toolchain (`espup`), which is not in the image, so S3 builds fail.

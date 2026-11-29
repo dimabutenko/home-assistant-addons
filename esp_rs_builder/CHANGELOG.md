@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+- Secrets backend (no UI yet): a device YAML can use `!secret <name>` for any scalar, like ESPHome. Values come from `/data/secrets.yaml` (a flat `name: value` map, created empty on first start, mode `0600`, written atomically, included in add-on backups). Validation, code generation and the build use the real values; they are never logged, never part of validation messages and redacted from the build log. An unknown name is a validation error at the path.
+- New API: `GET /api/secrets` (names only), `PUT|DELETE /api/secrets/{name}`, `GET|PUT /api/secrets/file` (raw text, the only place values are returned; PUT validates it). Builds read the secrets from the store, never from the request.
+- New env `BUILDER_SECRETS_FILE` (set in the image; also honoured by the `builder-engine` CLI).
+
 ## 0.4.0
 - ESPHome component stubs: 23 popular ESPHome components (`dht`, `dallas_temp`, `aht10`, `sht3xd`, `sht4x`, `scd4x`, `bh1750`, `ads1115`, `ina219`, `adc`, `hx711`, `hlw8012`, `ntc`, `max31855`, `pmsx003`, `ledc`, `sntp`, `uart`, `spi`, `one_wire`, `status_led`, `interval`, ...) are listed in the UI greyed out with a "not implemented" badge. They carry the ESPHome option names, but a config that uses one is an error (`component "dht" is not implemented yet`) and never builds.
 - The component list is searchable; a **Coverage** section shows ported vs. stub components per kind.

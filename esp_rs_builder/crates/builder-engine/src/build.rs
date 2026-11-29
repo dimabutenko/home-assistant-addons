@@ -109,17 +109,18 @@ fn io_err(path: &Path, source: std::io::Error) -> EngineError {
     }
 }
 
-/// Every string value the component schemas mark `x-secret`, as written in the config.
-/// Used to redact build output.
+/// Every value to redact from build output: literal `x-secret` values of the config plus the
+/// resolved value of every `!secret` it used.
 pub fn secrets(model: &DeviceModel, reg: &Registry) -> Vec<String> {
-    let mut out = Vec::new();
+    let mut out = model.secret_values.clone();
     for comp in &model.components {
         if let Some(schema) = reg.components.get(&comp.component) {
             collect(&schema.config, &comp.config, &mut out);
         }
     }
     out.retain(|s| !s.is_empty());
-    out.sort();
+    // Longest first: a secret that is a prefix of another must not leave the tail of the longer one.
+    out.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
     out.dedup();
     out
 }

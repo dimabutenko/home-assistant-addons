@@ -8,10 +8,12 @@ pub mod esphome_import;
 pub mod model;
 pub mod scaffold;
 pub mod schema;
+pub mod secrets;
 pub mod validate;
 
 pub use codegen::generate;
 pub use error::{Diagnostic, EngineError, Report, Severity};
-pub use model::{ComponentModel, DeviceModel, load_and_validate};
+pub use model::{ComponentModel, DeviceModel, load_and_validate, load_and_validate_with};
 pub use schema::Registry;
-pub use validate::{validate, validate_str};
+pub use secrets::Secrets;
+pub use validate::{validate, validate_str, validate_str_with};

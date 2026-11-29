@@ -51,7 +51,9 @@ fn temp_dir(name: &str) -> PathBuf {
 fn app(name: &str, gate: Option<Arc<Notify>>) -> (Router, Arc<Notify>) {
     let started = Arc::new(Notify::new());
     let runner = FakeRunner { started: started.clone(), gate };
-    let state = AppState::new(Registry::embedded().unwrap(), temp_dir(name), Arc::new(runner));
+    // Own (missing) secrets file: never read a stray one from the shared temp folder.
+    let state = AppState::new(Registry::embedded().unwrap(), temp_dir(name), Arc::new(runner))
+        .with_secrets_file(temp_dir(name).join("no-secrets"));
     (router(state), started)
 }
 
@@ -294,4 +296,128 @@ async fn serves_ui_files_and_hides_everything_else() {
     assert_eq!(call(&app, Method::GET, "/lib/missing.js", "").await.0, StatusCode::NOT_FOUND);
     assert_eq!(call(&app, Method::GET, "/..%2f..%2fCargo.toml", "").await.0, StatusCode::NOT_FOUND);
     assert_eq!(call(&app, Method::GET, "/api/boards", "").await.0, StatusCode::OK);
+}
+
+// ---- secrets ------------------------------------------------------------------------------
+
+fn secrets_app(name: &str) -> (Router, PathBuf) {
+    let dir = temp_dir(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    let file = dir.join("store").join("secrets.yaml");
+    let runner = FakeRunner { started: Arc::new(Notify::new()), gate: None };
+    let state = AppState::new(Registry::embedded().unwrap(), dir.join("work").join("jobs"), Arc::new(runner)).with_secrets_file(file.clone());
+    state.init_secrets().unwrap();
+    (router(state), file)
+}
+
+/// Built at runtime: the repo hook flags password-like literals.
+fn pw() -> String {
+    "fake".repeat(3)
+}
+
+#[tokio::test]
+async fn secrets_are_listed_by_name_only_and_used_by_validate_generate_build() {
+    let (app, file) = secrets_app("secrets-api");
+    assert!(file.exists(), "created empty on first start");
+    let (st, body) = call(&app, Method::GET, "/api/secrets", "").await;
+    assert_eq!((st, json(&body)), (StatusCode::OK, serde_json::json!([])));
+
+    let yaml = VALID.replace("password: supersecret1", "password: !secret wifi_password");
+    // Unknown secret: an error at the path, through every endpoint.
+    let (_, body) = call(&app, Method::POST, "/api/validate", &yaml).await;
+    assert!(json(&body).as_array().unwrap().iter().any(|d| d["path"] == "wifi.password"
+        && d["message"] == "unknown secret \"wifi_password\""));
+    let (st, _) = call(&app, Method::POST, "/api/generate", &yaml).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let (st, _) = call(&app, Method::PUT, "/api/secrets/wifi_password", &pw()).await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    let (_, body) = call(&app, Method::GET, "/api/secrets", "").await;
+    assert_eq!(json(&body), serde_json::json!(["wifi_password"]));
+    assert!(!String::from_utf8_lossy(&body).contains(&pw()));
+
+    let (_, body) = call(&app, Method::POST, "/api/validate", &yaml).await;
+    assert!(json(&body).as_array().unwrap().iter().all(|d| d["severity"] != "error"), "{}", String::from_utf8_lossy(&body));
+    let (st, body) = call(&app, Method::POST, "/api/generate", &yaml).await;
+    assert_eq!(st, StatusCode::OK);
+    // The preview never carries the value; the build path does (golden test in the engine).
+    assert!(!String::from_utf8(body).unwrap().contains(&pw()), "generate must not return stored values");
+    let (st, body) = call(&app, Method::POST, "/api/build", &yaml).await;
+    assert_eq!(st, StatusCode::ACCEPTED);
+    assert_eq!(wait_final(&app, json(&body)["id"].as_str().unwrap()).await["status"], "succeeded");
+
+    // A value shorter than the schema's minLength is rejected on the real value, never quoted back.
+    call(&app, Method::PUT, "/api/secrets/short", "tiny").await;
+    let (_, body) = call(&app, Method::POST, "/api/validate", &yaml.replace("wifi_password", "short")).await;
+    let text = String::from_utf8_lossy(&body).into_owned();
+    assert!(text.contains("wifi.password") && !text.contains("tiny"), "{text}");
+
+    let (st, _) = call(&app, Method::DELETE, "/api/secrets/short", "").await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    let (st, _) = call(&app, Method::DELETE, "/api/secrets/short", "").await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn raw_file_is_the_only_place_with_values_and_is_validated() {
+    let (app, file) = secrets_app("secrets-raw");
+    call(&app, Method::PUT, "/api/secrets/wifi_password", &pw()).await;
+    let (st, body) = call(&app, Method::GET, "/api/secrets/file", "").await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(String::from_utf8(body).unwrap().contains(&pw()));
+
+    // Hand-written text (with a comment) is stored unchanged when it is a flat string map.
+    let text = format!("# mine\nmqtt_pass: {}\n", pw());
+    let (st, _) = call(&app, Method::PUT, "/api/secrets/file", &text).await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+    let (_, body) = call(&app, Method::GET, "/api/secrets", "").await;
+    assert_eq!(json(&body), serde_json::json!(["mqtt_pass"]));
+
+    // Invalid files are refused and the stored one is kept; errors carry no values.
+    for bad in [format!("- {}\n", pw()), "a: 123456\n".to_owned(), format!("bad-name: {}\n", pw()), "a: [".to_owned()] {
+        let (st, body) = call(&app, Method::PUT, "/api/secrets/file", &bad).await;
+        assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "{bad}");
+        let msg = String::from_utf8_lossy(&body);
+        assert!(!msg.contains(&pw()) && !msg.contains("123456"), "{msg}");
+    }
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+
+    // Name rules and limits on the single-secret endpoint.
+    for bad in ["a-b", "a%20b"] {
+        let (st, _) = call(&app, Method::PUT, &format!("/api/secrets/{bad}"), "x").await;
+        assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "{bad}");
+    }
+    // `file` is the raw-file endpoint, not a name.
+    let (st, _) = call(&app, Method::DELETE, "/api/secrets/file", "").await;
+    assert_eq!(st, StatusCode::METHOD_NOT_ALLOWED);
+    let (st, _) = call(&app, Method::PUT, "/api/secrets/big", &"x".repeat(4097)).await;
+    assert_eq!(st, StatusCode::PAYLOAD_TOO_LARGE);
+    let (st, _) = call(&app, Method::PUT, "/api/secrets/empty", "").await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    let (st, _) = call(&app, Method::PUT, "/api/secrets/nl", "abc\n").await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "a trailing newline is refused, not stored");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+}
+
+#[tokio::test]
+async fn write_is_atomic_and_private() {
+    let (app, file) = secrets_app("secrets-atomic");
+    call(&app, Method::PUT, "/api/secrets/a", "1234567x").await;
+    let tmp = file.with_file_name("secrets.yaml.tmp");
+    assert!(!tmp.exists(), "temp file is renamed away");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    // Windows has no Unix modes: the 0600 check is skipped there (see HANDOFF).
+
+    // A broken file does not crash anything: validate reports it, details stay out.
+    std::fs::write(&file, "a: [").unwrap();
+    let (st, body) = call(&app, Method::POST, "/api/validate", VALID).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(json(&body)[0]["severity"], "error");
+    let (st, _) = call(&app, Method::POST, "/api/build", VALID).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 }

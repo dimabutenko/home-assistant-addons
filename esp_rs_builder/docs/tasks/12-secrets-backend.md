@@ -1,4 +1,4 @@
-# 10 — Secrets backend: `!secret` and a persistent `secrets.yaml`
+# 12 — Secrets backend: `!secret` and a persistent `secrets.yaml`
 
 ## Goal
 Like ESPHome: a device config can reference a value from a separate secrets file with `!secret <name>` (e.g. `password: !secret wifi_password`). The secrets file lives in `/data` (add-on) and is managed through the server API. The validator, code generator and build use the resolved values; logs, API responses and the YAML preview never reveal them. Plain literal values keep working.

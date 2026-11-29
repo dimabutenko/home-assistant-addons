@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use builder_engine::{EngineError, Registry, esphome_import, generate, load_and_validate, scaffold, validate_str};
+use builder_engine::{EngineError, Registry, Secrets, esphome_import, generate, load_and_validate_with, scaffold, validate_str_with};
 
 const DEFAULT_OUT: &str = "firmware/src/generated.rs";
 
@@ -19,9 +19,16 @@ fn read(file: &str) -> Result<String, EngineError> {
     })
 }
 
+/// Secrets for `!secret`: the file named by `BUILDER_SECRETS_FILE`, or none.
+fn secrets() -> Result<Secrets, EngineError> {
+    let Some(path) = std::env::var_os("BUILDER_SECRETS_FILE") else { return Ok(Secrets::new()) };
+    let path = path.to_string_lossy().into_owned();
+    Secrets::parse(&read(&path)?).map_err(EngineError::Yaml)
+}
+
 /// Print all diagnostics; returns `true` when there are no errors.
 fn check(reg: &Registry, file: &str, text: &str) -> Result<bool, EngineError> {
-    let report = validate_str(reg, text)?;
+    let report = validate_str_with(reg, text, &secrets()?)?;
     for d in &report.diagnostics {
         eprintln!("{d}");
     }
@@ -53,7 +60,7 @@ fn run(args: &[String]) -> Result<bool, EngineError> {
                 eprintln!("{file}: generation refused");
                 return Ok(false);
             }
-            let Ok(model) = load_and_validate(&reg, &text) else {
+            let Ok(model) = load_and_validate_with(&reg, &text, &secrets()?) else {
                 return Err(EngineError::Codegen("config became invalid between validation passes".into()));
             };
             let source = generate(&model, &reg)?;
@@ -129,6 +136,7 @@ fn usage(ok: bool) -> bool {
     println!("       builder-engine new-component <id> --kind <sensor|binary_sensor|switch|bus> [--root <repo dir>]");
     println!("       builder-engine import-esphome --from <esphome schema dir> --esphome-version <v> [--out schemas] [--kind <kind>] [--list] [--id <id>] <name[.domain]>...");
     println!("env:   BUILDER_SCHEMAS_DIR=<dir> to use schemas from disk instead of the embedded copy");
+    println!("       BUILDER_SECRETS_FILE=<file> secrets.yaml used to resolve `!secret name`");
     ok
 }
 

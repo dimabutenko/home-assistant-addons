@@ -7,6 +7,7 @@
 
 pub mod jobs;
 pub mod runner;
+pub mod secrets;
 pub mod static_files;
 
 use std::path::PathBuf;
@@ -19,14 +20,15 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
-use builder_engine::{Diagnostic, EngineError, Registry, Severity, build, generate, load_and_validate, validate_str};
+use axum::routing::{get, post, put};
+use builder_engine::{Diagnostic, EngineError, Registry, Secrets, Severity, build, generate, load_and_validate_with, validate_str_with};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::jobs::{Event, Job, Jobs, Status};
 use crate::runner::{BuildRequest, Runner};
+use crate::secrets::SecretStore;
 
 /// YAML bodies larger than this are rejected (HTTP 413).
 pub const MAX_YAML_BYTES: usize = 256 * 1024;
@@ -39,16 +41,31 @@ pub struct AppState {
     jobs: Arc<Jobs>,
     runner: Arc<dyn Runner>,
     ui_dir: Arc<PathBuf>,
+    secrets: Arc<SecretStore>,
 }
 
 impl AppState {
     pub fn new(registry: Registry, jobs_dir: PathBuf, runner: Arc<dyn Runner>) -> Self {
         AppState {
             registry: Arc::new(registry),
-            jobs: Arc::new(Jobs::new(jobs_dir)),
+            jobs: Arc::new(Jobs::new(jobs_dir.clone())),
             runner,
             ui_dir: Arc::new(PathBuf::from("ui")),
+            // Default: next to the jobs folder; the real server sets `BUILDER_SECRETS_FILE` explicitly.
+            secrets: Arc::new(SecretStore::new(jobs_dir.with_file_name("secrets.yaml"))),
         }
+    }
+
+    /// Secrets file used for `!secret` (created empty when missing).
+    #[must_use]
+    pub fn with_secrets_file(mut self, path: PathBuf) -> Self {
+        self.secrets = Arc::new(SecretStore::new(path));
+        self
+    }
+
+    /// Create the secrets file if it does not exist yet.
+    pub fn init_secrets(&self) -> Result<(), String> {
+        self.secrets.ensure_exists()
     }
 
     /// Folder the web UI is served from (default `ui`).
@@ -63,6 +80,9 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/api/boards", get(boards))
         .route("/api/components", get(components))
+        .route("/api/secrets", get(secret_names))
+        .route("/api/secrets/file", get(secrets_raw).put(secrets_put_raw))
+        .route("/api/secrets/{name}", put(secret_put).delete(secret_delete))
         .route("/api/validate", post(validate_cfg))
         .route("/api/generate", post(generate_cfg))
         .route("/api/build", post(start_build))
@@ -90,13 +110,27 @@ fn yaml_diag(e: &EngineError) -> Vec<Diagnostic> {
     }]
 }
 
+fn secrets_diag() -> Vec<Diagnostic> {
+    vec![Diagnostic {
+        severity: Severity::Error,
+        path: String::new(),
+        message: "the secrets file is unreadable or invalid; fix it in the secrets editor".into(),
+    }]
+}
+
+/// The stored secrets, or the diagnostic to return when the file is broken (details stay out of it).
+fn stored_secrets(s: &AppState) -> Result<Secrets, Vec<Diagnostic>> {
+    s.secrets.load().map_err(|_| secrets_diag())
+}
+
 /// Parse + validate; `Err` carries every diagnostic (warnings included).
-fn check(reg: &Registry, text: &str) -> Result<builder_engine::DeviceModel, Vec<Diagnostic>> {
-    let report = validate_str(reg, text).map_err(|e| yaml_diag(&e))?;
+fn check(s: &AppState, text: &str) -> Result<builder_engine::DeviceModel, Vec<Diagnostic>> {
+    let secrets = stored_secrets(s)?;
+    let report = validate_str_with(&s.registry, text, &secrets).map_err(|e| yaml_diag(&e))?;
     if report.has_errors() {
         return Err(report.diagnostics);
     }
-    load_and_validate(reg, text).map_err(|r| r.diagnostics)
+    load_and_validate_with(&s.registry, text, &secrets).map_err(|r| r.diagnostics)
 }
 
 fn invalid(diags: Vec<Diagnostic>) -> Response {
@@ -108,18 +142,23 @@ fn error(status: StatusCode, message: &str) -> Response {
 }
 
 async fn validate_cfg(State(s): State<AppState>, body: String) -> Json<Vec<Diagnostic>> {
-    Json(match validate_str(&s.registry, &body) {
+    let secrets = match stored_secrets(&s) {
+        Ok(x) => x,
+        Err(d) => return Json(d),
+    };
+    Json(match validate_str_with(&s.registry, &body, &secrets) {
         Ok(report) => report.diagnostics,
         Err(e) => yaml_diag(&e),
     })
 }
 
 async fn generate_cfg(State(s): State<AppState>, body: String) -> Response {
-    let model = match check(&s.registry, &body) {
+    let model = match check(&s, &body) {
         Ok(m) => m,
         Err(d) => return invalid(d),
     };
-    match generate(&model, &s.registry) {
+    // Preview only: stored secret values never leave through this endpoint (the build uses the real model).
+    match generate(&model.masked(), &s.registry) {
         Ok(src) => ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], src).into_response(),
         Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     }
@@ -141,7 +180,7 @@ fn info(job: &Job) -> JobInfo {
 }
 
 async fn start_build(State(s): State<AppState>, body: String) -> Response {
-    let model = match check(&s.registry, &body) {
+    let model = match check(&s, &body) {
         Ok(m) => m,
         Err(d) => return invalid(d),
     };
@@ -274,4 +313,56 @@ async fn stream_job(mut socket: WebSocket, job: Arc<Job>) {
         }
     }
     let _ = socket.send(Message::Close(None)).await;
+}
+
+// ---- secrets -------------------------------------------------------------------------------
+// The raw-file endpoints are the only ones that return values; they are reachable only through the
+// add-on ingress / hassio network (see README).
+
+fn secret_error(message: String) -> Response {
+    // Messages from the store name keys and paths, never values.
+    error(StatusCode::UNPROCESSABLE_ENTITY, &message)
+}
+
+async fn secret_names(State(s): State<AppState>) -> Response {
+    match s.secrets.load() {
+        Ok(all) => Json(all.names()).into_response(),
+        Err(m) => secret_error(m),
+    }
+}
+
+async fn secret_put(State(s): State<AppState>, Path(name): Path<String>, body: String) -> Response {
+    if body.len() > builder_engine::secrets::MAX_VALUE_BYTES {
+        return error(StatusCode::PAYLOAD_TOO_LARGE, "secret value is larger than 4 KiB");
+    }
+    match s.secrets.put(&name, body) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(m) => secret_error(m),
+    }
+}
+
+async fn secret_delete(State(s): State<AppState>, Path(name): Path<String>) -> Response {
+    match s.secrets.delete(&name) {
+        Ok(true) => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => error(StatusCode::NOT_FOUND, "no such secret"),
+        Err(m) => secret_error(m),
+    }
+}
+
+async fn secrets_raw(State(s): State<AppState>) -> Response {
+    match s.secrets.raw() {
+        Ok(text) => (
+            [(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "no-store")],
+            text,
+        )
+            .into_response(),
+        Err(m) => secret_error(m),
+    }
+}
+
+async fn secrets_put_raw(State(s): State<AppState>, body: String) -> Response {
+    match s.secrets.put_raw(&body) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(m) => secret_error(m),
+    }
 }

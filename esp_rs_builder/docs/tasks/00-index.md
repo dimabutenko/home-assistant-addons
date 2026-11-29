@@ -15,7 +15,7 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 09 | [Boards: chip vs board, XIAO ESP32-C6](09-boards-xiao-esp32c6.md) | DONE (pinout drawing and real XIAO flash not verified) |
 | 10 | [Component porting kit (+ pulse_counter)](10-component-porting-kit.md) | DONE (pulse counter on hardware not verified) |
 | 11 | [ESPHome schema import and stubs](11-esphome-schema-import-and-stubs.md) | DONE (UI list and Coverage not checked in a browser) |
-| 12 | [Secrets backend: `!secret` + secrets.yaml](12-secrets-backend.md) | TODO |
+| 12 | [Secrets backend: `!secret` + secrets.yaml](12-secrets-backend.md) | DONE (Docker image with /data/secrets.yaml not verified) |
 | 13 | [YAML editor + Code/Split/Visual modes](13-yaml-editor-view-modes.md) | TODO |
 | 14 | [Secrets UI: editor, autocomplete, pickers](14-secrets-ui.md) | TODO |
 | 15 | [Filters, automations, templates (draft, not prioritized)](15-filters-and-automations.md) | TODO (draft) |

@@ -1,0 +1,139 @@
+{
+ "ads1115": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "is_list": true,
+    "schema": {
+     "config_vars": {
+      "address": {
+       "data_type": "hex_uint8_t",
+       "key": "Required"
+      },
+      "continuous_mode": {
+       "default": "False",
+       "key": "Optional",
+       "type": "boolean"
+      },
+      "i2c_id": {
+       "key": "GeneratedID",
+       "type": "use_id",
+       "use_id_type": "i2c::I2CBus"
+      },
+      "id": {
+       "id_type": {
+        "class": "ads1115::ADS1115Component",
+        "parents": [
+         "Component",
+         "i2c::I2CDevice"
+        ]
+       },
+       "key": "GeneratedID"
+      }
+     },
+     "extends": [
+      "core.COMPONENT_SCHEMA"
+     ]
+    },
+    "type": "schema"
+   }
+  }
+ },
+ "ads1115.sensor": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "schema": {
+     "config_vars": {
+      "accuracy_decimals": {
+       "default": "3"
+      },
+      "ads1115_id": {
+       "key": "GeneratedID",
+       "type": "use_id",
+       "use_id_type": "ads1115::ADS1115Component"
+      },
+      "device_class": {
+       "default": "voltage"
+      },
+      "gain": {
+       "key": "Required",
+       "type": "enum",
+       "values": {
+        "0.256": null,
+        "0.512": null,
+        "1.024": null,
+        "2.048": null,
+        "4.096": null,
+        "6.144": null
+       }
+      },
+      "id": {
+       "id_type": {
+        "class": "ads1115::ADS1115Sensor",
+        "parents": [
+         "sensor::Sensor",
+         "EntityBase",
+         "PollingComponent",
+         "Component",
+         "voltage_sampler::VoltageSampler"
+        ]
+       }
+      },
+      "multiplexer": {
+       "key": "Required",
+       "type": "enum",
+       "values": {
+        "A0_A1": null,
+        "A0_A3": null,
+        "A0_GND": null,
+        "A1_A3": null,
+        "A1_GND": null,
+        "A2_A3": null,
+        "A2_GND": null,
+        "A3_GND": null
+       }
+      },
+      "resolution": {
+       "default": "16_BITS",
+       "key": "Optional",
+       "type": "enum",
+       "values": {
+        "12_BITS": null,
+        "16_BITS": null
+       }
+      },
+      "sample_rate": {
+       "default": "860",
+       "key": "Optional",
+       "type": "enum",
+       "values": {
+        "128": null,
+        "16": null,
+        "250": null,
+        "32": null,
+        "475": null,
+        "64": null,
+        "8": null,
+        "860": null
+       }
+      },
+      "state_class": {
+       "default": "measurement"
+      },
+      "unit_of_measurement": {
+       "default": "V"
+      },
+      "update_interval": {
+       "default": "60s",
+       "key": "Optional"
+      }
+     },
+     "extends": [
+      "sensor._SENSOR_SCHEMA",
+      "core.COMPONENT_SCHEMA"
+     ]
+    },
+    "type": "schema"
+   }
+  }
+ }
+}

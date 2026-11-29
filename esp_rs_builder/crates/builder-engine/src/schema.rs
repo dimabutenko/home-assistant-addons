@@ -105,12 +105,24 @@ pub struct Component {
     /// Most instances one device can have (e.g. 4 PCNT units); the validator refuses more.
     #[serde(default)]
     pub max_instances: Option<usize>,
-    /// How codegen wires the component into the firmware runtime.
+    /// How codegen wires the component into the firmware runtime. Absent (or `null`) only for a `stub`.
     #[serde(default)]
     pub firmware: Option<Firmware>,
-    /// The schema file exactly as written (served to the UI).
+    /// `ready` (default) or `stub`: an ESPHome component whose option names are imported (task 11) but that has
+    /// no firmware module yet. A stub validates its own YAML shape, but a config that uses one is an error and
+    /// it never reaches codegen.
+    #[serde(default = "default_status")]
+    pub status: String,
+    /// The schema file as written plus the resolved `extends` and a defaulted `status` (served to the UI).
     #[serde(skip)]
     pub raw: Value,
+}
+
+pub const STATUS_READY: &str = "ready";
+pub const STATUS_STUB: &str = "stub";
+
+fn default_status() -> String {
+    STATUS_READY.to_owned()
 }
 
 /// The `firmware` block of a component schema.
@@ -131,6 +143,11 @@ pub struct Firmware {
 }
 
 impl Component {
+    /// Imported from ESPHome but not ported yet: listed in the UI, refused by the validator, never generated.
+    pub fn is_stub(&self) -> bool {
+        self.status == STATUS_STUB
+    }
+
     /// Properties of the config schema that carry an `x-ref` to another component id.
     pub fn refs(&self) -> Vec<(String, String)> {
         let mut out = Vec::new();
@@ -246,6 +263,19 @@ impl Registry {
         apply_extends(&mut value, &self.common)
             .map_err(|m| EngineError::Schema { file: format!("components/{name}.json"), message: m })?;
         let mut comp: Component = serde_json::from_value(value.clone()).map_err(schema_err)?;
+        let bad = |message: String| EngineError::Schema { file: format!("components/{name}.json"), message };
+        match (comp.status.as_str(), comp.firmware.is_some()) {
+            (STATUS_READY, true) | (STATUS_STUB, false) => {}
+            (STATUS_READY, false) => return Err(bad("a `ready` component needs a `firmware` block (or `\"status\": \"stub\"`)".into())),
+            (STATUS_STUB, true) => return Err(bad("a `stub` must not have a `firmware` block (remove `status` once ported)".into())),
+            (other, _) => return Err(bad(format!("`status` must be `ready` or `stub`, not `{other}`"))),
+        }
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("status".to_owned(), Value::String(comp.status.clone()));
+        }
+        if self.components.contains_key(&comp.id) {
+            return Err(bad(format!("duplicate component id `{}`", comp.id)));
+        }
         comp.raw = value;
         self.components.insert(comp.id.clone(), comp);
         Ok(())

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- ESPHome component stubs: 23 popular ESPHome components (`dht`, `dallas_temp`, `aht10`, `sht3xd`, `sht4x`, `scd4x`, `bh1750`, `ads1115`, `ina219`, `adc`, `hx711`, `hlw8012`, `ntc`, `max31855`, `pmsx003`, `ledc`, `sntp`, `uart`, `spi`, `one_wire`, `status_led`, `interval`, ...) are listed in the UI greyed out with a "not implemented" badge. They carry the ESPHome option names, but a config that uses one is an error (`component "dht" is not implemented yet`) and never builds.
+- The component list is searchable; a **Coverage** section shows ported vs. stub components per kind.
+- `GET /api/components` now includes `status` (`ready` or `stub`).
+- `builder-engine import-esphome` (developer tool, no network access) converts ESPHome's published language schema into stubs. Only structure is imported; ESPHome documentation text is never copied (licence notes in `NOTICE` and `docs/ESPHOME_IMPORT.md`). Component schemas can now carry `"status": "stub"` and `"firmware": null`; a ready component must have a `firmware` block.
+
 ## 0.3.0
 - Component porting kit: a component is one schema file + one firmware module. Shared options (`id`, `name`, `icon`, `device_class`, `unit_of_measurement`, `accuracy_decimals`, `update_interval_s`) live in `schemas/common/` and are pulled in with `extends`; schema files are embedded automatically (no engine edit); entities register in shared registries (no HA link edit).
 - `builder-engine new-component <id> --kind <sensor|binary_sensor|switch|bus>` scaffolds the schema and a firmware skeleton; `docs/PORTING.md` describes the ESPHome -> Rust porting recipe.

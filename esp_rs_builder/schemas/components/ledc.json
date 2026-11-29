@@ -1,0 +1,59 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "channel": {
+        "type": "integer"
+      },
+      "dithering": {},
+      "frequency_hz": {
+        "default": 1000,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "phase_angle": {},
+      "pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "platform": {
+        "const": "ledc"
+      }
+    },
+    "required": [
+      "platform",
+      "id",
+      "pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "ledc",
+  "kind": "output",
+  "pins": {
+    "pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "platform": "ledc",
+  "singleton": false,
+  "status": "stub",
+  "title": "ledc (output; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "ledc.output"
+  },
+  "x-esphome-unsupported": [
+    "base schema is not imported (only `id` is kept): output.FLOAT_OUTPUT_SCHEMA",
+    "the ESPHome schema gives no type or default; accepted as any value: dithering, phase_angle"
+  ],
+  "yaml_key": "output"
+}

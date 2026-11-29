@@ -67,6 +67,13 @@ pub fn validate(reg: &Registry, root: &Value) -> Report {
 
     let instances = collect_instances(reg, map, &mut report);
     check_schemas(&instances, &mut report);
+    // A stub validates its own shape above, but a config that uses one can never be built.
+    for inst in instances.iter().filter(|i| i.comp.is_stub()) {
+        report.error(
+            &inst.path,
+            format!("component \"{}\" is not implemented yet (ESPHome stub: option names only, no firmware)", inst.comp.id),
+        );
+    }
     if let Some(board) = board {
         check_pins(board, &instances, &mut report);
         if !board.wifi {

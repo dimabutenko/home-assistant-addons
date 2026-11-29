@@ -1,0 +1,43 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "address": {},
+      "continuous_mode": {
+        "default": false,
+        "type": "boolean"
+      },
+      "i2c_id": {
+        "type": "string",
+        "x-ref": "i2c_bus"
+      }
+    },
+    "required": [
+      "address"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "ads1115",
+  "kind": "platform",
+  "requires": [
+    "i2c_bus"
+  ],
+  "singleton": false,
+  "status": "stub",
+  "title": "ads1115 (ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "ads1115"
+  },
+  "x-esphome-unsupported": [
+    "the ESPHome schema gives no type or default; accepted as any value: address"
+  ],
+  "yaml_key": "ads1115"
+}

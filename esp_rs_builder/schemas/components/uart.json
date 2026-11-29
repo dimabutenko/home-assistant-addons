@@ -1,0 +1,110 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "baud_rate": {
+        "type": "integer"
+      },
+      "clock_source": {
+        "enum": [
+          "APB",
+          "DEFAULT",
+          "REF_TICK",
+          "RTC",
+          "XTAL"
+        ]
+      },
+      "data_bits": {
+        "default": 8,
+        "type": "integer"
+      },
+      "debug": {},
+      "flow_control_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "flush_timeout_ms": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "parity": {
+        "default": "NONE",
+        "enum": [
+          "EVEN",
+          "NONE",
+          "ODD"
+        ]
+      },
+      "port": {},
+      "rx_buffer_size": {
+        "default": 256,
+        "type": "integer"
+      },
+      "rx_full_threshold": {
+        "type": "integer"
+      },
+      "rx_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "rx_timeout": {
+        "type": "integer"
+      },
+      "stop_bits": {
+        "default": 1,
+        "enum": [
+          1,
+          2
+        ]
+      },
+      "tx_buffer_size": {
+        "type": "integer"
+      },
+      "tx_pin": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "baud_rate"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "uart",
+  "kind": "bus",
+  "pins": {
+    "flow_control_pin": {
+      "caps": [
+        "output"
+      ]
+    },
+    "rx_pin": {
+      "caps": []
+    },
+    "tx_pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "singleton": false,
+  "status": "stub",
+  "title": "uart (ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "uart"
+  },
+  "x-esphome-unsupported": [
+    "the ESPHome schema gives no type or default; accepted as any value: debug, port",
+    "type inferred from the default value: rx_buffer_size",
+    "pin recognised by its name (the ESPHome schema gives no type); no capability is required of the GPIO: rx_pin"
+  ],
+  "yaml_key": "uart"
+}

@@ -15,9 +15,9 @@
 <main>
   <section id="config" aria-label="Components">
     <div class="toolbar">
-      <label>Add component <select id="add"></select></label>
-      <button id="add-btn" type="button">Add</button>
+      <label>Add component <input id="search" type="search" placeholder="search by name, kind, platform" autocomplete="off"></label>
     </div>
+    <ul id="catalog" aria-label="Components that can be added"></ul>
     <div id="cards"></div>
   </section>
   <aside>
@@ -25,6 +25,11 @@
       <h2>Pinout</h2>
       <div id="pinout" aria-label="Board pinout"></div>
       <p class="hint" id="pin-hint">Focus a pin field, then click a pin to assign it.</p>
+    </section>
+    <section id="coverage-section">
+      <h2>Coverage</h2>
+      <p class="hint" id="coverage-summary"></p>
+      <table id="coverage" aria-label="Ported and not yet ported components per kind"></table>
     </section>
     <section>
       <h2>Diagnostics</h2>

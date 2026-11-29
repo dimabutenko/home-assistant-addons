@@ -57,6 +57,9 @@ pub fn generate(model: &DeviceModel, reg: &Registry) -> Result<String, EngineErr
             .components
             .get(&cm.component)
             .ok_or_else(|| err(format!("unknown component `{}`", cm.component)))?;
+        if comp.is_stub() {
+            return Err(err(format!("component \"{}\" is not implemented yet", comp.id)));
+        }
         let fw = comp
             .firmware
             .as_ref()

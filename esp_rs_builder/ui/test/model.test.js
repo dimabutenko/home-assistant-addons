@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { pinLabel, pinoutSvg, pinText } from '../lib/pinout.js';
 import {
-  fieldsFor, groupDiagnostics, idsOf, instancePath, maskSecrets, newInstance, pathSegments, resolveDiagPath, toConfig,
+  catalog, coverage, fieldsFor, groupDiagnostics, isStub, matches, idsOf, instancePath, maskSecrets, newInstance, pathSegments, resolveDiagPath, toConfig,
   toMaskedConfig, toYaml, usedPins,
 } from '../lib/model.js';
 
@@ -177,4 +177,66 @@ test('WebSocket URL is relative to the page (ingress) and follows the scheme', a
   const { wsUrl } = await import('../lib/api.js');
   assert.equal(wsUrl('7', new URL('http://h:8099/')), 'ws://h:8099/ws?job=7');
   assert.equal(wsUrl('7', new URL('https://ha.example/api/hassio_ingress/tok/index.html')), 'wss://ha.example/api/hassio_ingress/tok/ws?job=7');
+});
+
+test('stubs are listed after the ported components of their kind, searchable, never addable', () => {
+  const stubs = components.filter(isStub);
+  assert.ok(stubs.length >= 20, 'the seed set is shipped');
+  assert.ok(components.some((c) => !isStub(c)));
+  const all = catalog(components);
+  assert.equal(all.length, components.length);
+  // within one kind, ported entries come first
+  const sensors = all.filter((e) => e.kind === 'sensor');
+  const firstStub = sensors.findIndex((e) => e.stub);
+  assert.ok(firstStub > 0 && sensors.slice(firstStub).every((e) => e.stub));
+  // search: id, kind and title words, several terms, case-insensitive
+  assert.deepEqual(catalog(components, 'DHT').map((e) => e.id), ['dht']);
+  assert.ok(catalog(components, 'pulse').some((e) => e.id === 'pulse_counter' && !e.stub));
+  assert.ok(catalog(components, 'sensor stub').every((e) => e.kind === 'sensor' && e.title.includes('stub') === e.stub));
+  assert.equal(catalog(components, 'no-such-component').length, 0);
+  // an already added singleton is marked, a stub is never marked as added
+  const added = catalog(components, '', (c) => c.id === 'wifi').filter((e) => e.added);
+  assert.deepEqual(added.map((e) => e.id), ['wifi']);
+  assert.ok(catalog(components, '', () => true).filter((e) => e.stub).every((e) => !e.added));
+});
+
+test('entries are attributed to the component named by `platform`, not to every component sharing the YAML key', () => {
+  const sensors = components.filter((c) => c.yaml_key === 'sensor');
+  assert.ok(sensors.length > 10, 'many components share `sensor:`');
+  const model = { sections: { sensor: [{ platform: 'bme280', id: 'b1', i2c_id: 'bus' }, { platform: 'pulse_counter', id: 'p1', pin: 5 }] } };
+  const owners = (cfg) => sensors.filter((c) => matches(c, cfg)).map((c) => c.id);
+  assert.deepEqual(owners(model.sections.sensor[0]), ['bme280']);
+  assert.deepEqual(owners(model.sections.sensor[1]), ['pulse_counter']);
+  assert.deepEqual(owners({ platform: 'dht' }), ['dht']);
+  assert.deepEqual(owners({}), [], 'an entry without platform belongs to no platform component');
+  assert.ok(matches(comp('wifi'), { ssid: 'x' }), 'a component without platform owns its entries');
+  // ids and pins are read only through the owning component
+  assert.deepEqual(sensors.flatMap((c) => idsOf(model, components, c.id)), ['b1', 'p1']);
+  assert.deepEqual([...usedPins(model, components).keys()], [5]);
+});
+
+test('coverage counts ready and stub components overall and per kind', () => {
+  const c = coverage(components);
+  assert.equal(c.total, components.length);
+  assert.equal(c.ready + c.stub, c.total);
+  assert.equal(c.stub, components.filter(isStub).length);
+  assert.equal(c.kinds.reduce((n, k) => n + k.total, 0), c.total);
+  assert.ok(c.kinds.every((k) => k.ready + k.stub === k.total));
+  const kinds = c.kinds.map((k) => k.kind);
+  assert.deepEqual(kinds, [...kinds].sort());
+  assert.ok(c.kinds.find((k) => k.kind === 'sensor').ready >= 2);
+  // a missing status means ready
+  assert.deepEqual(coverage([{ id: 'a', kind: 'bus' }, { id: 'b', kind: 'bus', status: 'stub' }]).kinds, [
+    { kind: 'bus', ready: 1, stub: 1, total: 2 },
+  ]);
+});
+
+test('stub schemas render a field model and keep the ESPHome provenance', () => {
+  for (const c of components.filter(isStub)) {
+    assert.ok(c['x-esphome-source'].esphome_version, c.id);
+    assert.equal(c.firmware, null, c.id);
+    const keys = fieldsFor(c.config, c.pins).map((field) => field.key);
+    assert.ok(keys.length > 0, c.id);
+    for (const role of Object.keys(c.pins || {})) assert.ok(keys.includes(role), `${c.id}.${role}`);
+  }
 });

@@ -1,0 +1,42 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "platform": {
+        "const": "sntp"
+      },
+      "servers": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "platform"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "sntp",
+  "kind": "time",
+  "platform": "sntp",
+  "singleton": false,
+  "status": "stub",
+  "title": "sntp (time; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "sntp.time"
+  },
+  "x-esphome-unsupported": [
+    "base schema is not imported (only `id` is kept): time.TIME_SCHEMA",
+    "type inferred from the default value: servers"
+  ],
+  "yaml_key": "time"
+}

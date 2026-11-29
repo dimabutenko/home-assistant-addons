@@ -19,6 +19,8 @@ pub enum EngineError {
     Codegen(String),
     #[error("new-component: {0}")]
     Scaffold(String),
+    #[error("import-esphome: {0}")]
+    Import(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]

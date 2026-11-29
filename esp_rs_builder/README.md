@@ -5,6 +5,7 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 ## Usage
 1. Install and start the add-on, open **ESP-RS Builder** from the sidebar (ingress).
 2. Choose a board (ESP32-C6, ESP32-S3 or **Seeed XIAO ESP32-C6** with its `D0`..`D10` labels), add components (Wi-Fi, MQTT, I2C bus, GPIO switch/sensor, BME280, **pulse counter** for flow meters / Hall sensors), assign pins on the pinout.
+   Components shown greyed out with a "not implemented" badge are ESPHome components that are not ported yet (their option names are ready, the firmware is missing); they cannot be added. Search the list, and see the **Coverage** section for how many components are implemented.
 3. Press **Build**; the log streams live. When it finishes, either **Flash** (Web Serial) or **Download .bin** (a merged image to write at offset `0x0`, e.g. with `espflash write-bin 0x0 firmware.bin`).
 
 ## First run
@@ -21,5 +22,7 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 - Secrets (Wi-Fi/MQTT passwords) are compiled into the firmware you build. They are kept out of the build log, but the last build's firmware and job files stay under `/data/work` (excluded from backups; wiped job folders on restart, the cargo target cache is not).
 - The API has no authentication of its own (ingress only): other add-ons on the internal Home Assistant network can reach it. Restricting it to the ingress gateway is a planned hardening.
 - The first build is memory hungry (fat LTO); cargo is limited to 2 parallel jobs. On a 2 GB host it may run out of memory or time (30-minute limit).
+
+- The ESPHome stub schemas contain only option names, types and defaults taken from ESPHome's published language schema (generated from ESPHome's MIT-licensed Python code); no ESPHome documentation text. See `NOTICE`.
 
 See `ARCHITECTURE.md` and `docs/tasks/00-index.md` in the source repository for the design. Host CLI (from this folder): `cargo run -p builder-engine -- validate <config.yaml>` and `-- generate <config.yaml>`.

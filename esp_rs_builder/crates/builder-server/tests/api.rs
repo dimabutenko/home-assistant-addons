@@ -90,7 +90,23 @@ async fn lists_boards_and_components() {
     let boards = json(&body);
     assert!(boards.as_array().unwrap().iter().any(|b| b["id"] == "esp32c6" && b["pins"][0]["ui"].is_object()));
     let (_, body) = call(&app, Method::GET, "/api/components", "").await;
-    assert!(json(&body).as_array().unwrap().iter().any(|c| c["id"] == "bme280"));
+    let components = json(&body);
+    let components = components.as_array().unwrap();
+    assert!(components.iter().any(|c| c["id"] == "bme280"));
+    // Every component carries a `status`: ported ones default to `ready`, imported ESPHome ones are `stub`.
+    assert!(components.iter().all(|c| matches!(c["status"].as_str(), Some("ready" | "stub"))));
+    assert!(components.iter().any(|c| c["id"] == "bme280" && c["status"] == "ready"));
+    assert!(components.iter().any(|c| c["id"] == "dht" && c["status"] == "stub" && c["firmware"].is_null()));
+
+    // A config that uses a stub is a normal validation error through the API, never a build.
+    let uses_stub = "board: esp32c6\nname: probe\nsensor:\n  - platform: dht\n    pin: 4\n";
+    let (st, body) = call(&app, Method::POST, "/api/validate", uses_stub).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(json(&body).as_array().unwrap().iter().any(|d| d["severity"] == "error"
+        && d["path"] == "sensor[0]"
+        && d["message"].as_str().is_some_and(|m| m.contains("component \"dht\" is not implemented yet"))));
+    let (st, _) = call(&app, Method::POST, "/api/build", uses_stub).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]

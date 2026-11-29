@@ -1,0 +1,122 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "address": {
+        "default": 68,
+        "type": "integer"
+      },
+      "heater_enabled": {
+        "default": false,
+        "type": "boolean"
+      },
+      "humidity": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy_decimals": {
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Decimals shown",
+            "type": "integer"
+          },
+          "device_class": {
+            "minLength": 1,
+            "title": "Home Assistant device class",
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Icon (e.g. mdi:water-pump)",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit_of_measurement": {
+            "minLength": 1,
+            "title": "Unit of measurement",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "i2c_id": {
+        "type": "string",
+        "x-ref": "i2c_bus"
+      },
+      "platform": {
+        "const": "sht3xd"
+      },
+      "temperature": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy_decimals": {
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Decimals shown",
+            "type": "integer"
+          },
+          "device_class": {
+            "minLength": 1,
+            "title": "Home Assistant device class",
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Icon (e.g. mdi:water-pump)",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit_of_measurement": {
+            "minLength": 1,
+            "title": "Unit of measurement",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "update_interval_s": {
+        "default": 60,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "platform"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "sht3xd",
+  "kind": "sensor",
+  "platform": "sht3xd",
+  "requires": [
+    "i2c_bus"
+  ],
+  "singleton": false,
+  "status": "stub",
+  "title": "sht3xd (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "sht3xd.sensor"
+  },
+  "x-esphome-unsupported": [
+    "type inferred from the default value: address",
+    "sub-sensor: only name, icon, device_class, unit_of_measurement and accuracy_decimals are imported: humidity, temperature"
+  ],
+  "yaml_key": "sensor"
+}

@@ -35,6 +35,7 @@ LABEL org.opencontainers.image.source=https://github.com/dimabutenko/home-assist
 COPY --from=server /src/target/release/builder-server /usr/local/bin/builder-server
 COPY --from=espflash /opt/espflash/espflash /usr/local/bin/espflash
 COPY schemas/ /opt/esp_rs_builder/schemas/
+COPY NOTICE /opt/esp_rs_builder/NOTICE
 COPY ui/ /opt/esp_rs_builder/ui/
 COPY firmware/ /opt/esp_rs_builder/firmware/
 COPY run.sh /run.sh

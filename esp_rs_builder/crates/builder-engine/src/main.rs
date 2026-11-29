@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use builder_engine::{EngineError, Registry, generate, load_and_validate, scaffold, validate_str};
+use builder_engine::{EngineError, Registry, esphome_import, generate, load_and_validate, scaffold, validate_str};
 
 const DEFAULT_OUT: &str = "firmware/src/generated.rs";
 
@@ -84,8 +84,42 @@ fn run(args: &[String]) -> Result<bool, EngineError> {
             }
             Ok(true)
         }
+        [cmd, rest @ ..] if cmd == "import-esphome" => import_esphome(rest),
         _ => Ok(usage(args.is_empty())),
     }
+}
+
+/// `import-esphome --from <schema dir> --esphome-version <v> [--out <schemas dir>] [--kind <k>] [--list] [--id <id>] <name[.domain]>...`
+fn import_esphome(args: &[String]) -> Result<bool, EngineError> {
+    let (mut from, mut out, mut version, mut kind, mut list, mut id) = (None, PathBuf::from("schemas"), None, None, false, None);
+    let mut specs = Vec::new();
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        let flag = arg.as_str();
+        if matches!(flag, "--from" | "--out" | "--esphome-version" | "--kind" | "--id") && it.as_slice().is_empty() {
+            eprintln!("error: {flag} needs a value");
+            return Ok(false);
+        }
+        match flag {
+            "--from" => from = it.next().map(PathBuf::from),
+            "--out" => out = it.next().map(PathBuf::from).unwrap_or(out),
+            "--esphome-version" => version = it.next().cloned(),
+            "--kind" => kind = it.next().cloned(),
+            "--list" => list = true,
+            "--id" => id = it.next().cloned(),
+            flag if flag.starts_with("--") => return Ok(usage(false)),
+            spec => specs.push(spec.to_owned()),
+        }
+    }
+    let (Some(from), Some(esphome_version)) = (from, version) else { return Ok(usage(false)) };
+    if specs.is_empty() {
+        return Ok(usage(false));
+    }
+    let opts = esphome_import::Options { from, out, esphome_version, kind, list, id };
+    for done in esphome_import::import(&opts, &specs)? {
+        println!("wrote {} ({} unsupported notes)", done.path.display(), done.notes);
+    }
+    Ok(true)
 }
 
 fn usage(ok: bool) -> bool {
@@ -93,6 +127,7 @@ fn usage(ok: bool) -> bool {
     println!("usage: builder-engine validate <config.yaml>");
     println!("       builder-engine generate <config.yaml> [-o {DEFAULT_OUT}]");
     println!("       builder-engine new-component <id> --kind <sensor|binary_sensor|switch|bus> [--root <repo dir>]");
+    println!("       builder-engine import-esphome --from <esphome schema dir> --esphome-version <v> [--out schemas] [--kind <kind>] [--list] [--id <id>] <name[.domain]>...");
     println!("env:   BUILDER_SCHEMAS_DIR=<dir> to use schemas from disk instead of the embedded copy");
     ok
 }

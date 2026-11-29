@@ -1,0 +1,51 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "calibration": {},
+      "platform": {
+        "const": "ntc"
+      },
+      "sensor": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "platform",
+      "name",
+      "calibration",
+      "sensor"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement"
+    ]
+  },
+  "firmware": null,
+  "id": "ntc",
+  "kind": "sensor",
+  "platform": "ntc",
+  "singleton": false,
+  "status": "stub",
+  "title": "ntc (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "ntc.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA",
+    "the ESPHome schema gives no type or default; accepted as any value: calibration",
+    "reference to `sensor` by id; no `sensor` component exists here, so it is a plain string: sensor"
+  ],
+  "yaml_key": "sensor"
+}

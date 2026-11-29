@@ -3,7 +3,8 @@
 import { firmwareUrl, followJob, loadSchemas, startBuild, validate } from './lib/api.js';
 import { flashImage, serialSupported } from './lib/flash.js';
 import {
-  fieldPath, fieldsFor, groupDiagnostics, idsOf, instancePath, newInstance, toConfig, toMaskedConfig, toYaml, usedPins,
+  catalog, coverage, fieldPath, fieldsFor, groupDiagnostics, idsOf, instancePath, isStub, matches, newInstance, toConfig,
+  toMaskedConfig, toYaml, usedPins,
 } from './lib/model.js';
 import { pinLabel, pinoutSvg } from './lib/pinout.js';
 
@@ -159,6 +160,7 @@ function renderCards() {
     if (sec === undefined) continue;
     const items = comp.singleton ? [sec] : sec;
     items.forEach((cfg, i) => {
+      if (!matches(comp, cfg)) return; // another component with the same YAML key owns this entry
       const base = instancePath(comp, i);
       knownPaths.add(base);
       const fields = fieldsFor(comp.config, comp.pins);
@@ -187,29 +189,52 @@ function removeInstance(comp, index) {
   if (comp.singleton) delete state.model.sections[comp.yaml_key];
   else state.model.sections[comp.yaml_key].splice(index, 1);
   renderCards();
-  fillAddMenu();
+  fillCatalog();
   update();
 }
 
-function fillAddMenu() {
-  const sel = $('add');
-  sel.replaceChildren();
-  for (const comp of state.components) {
-    if (comp.singleton && state.model.sections[comp.yaml_key] !== undefined) continue;
-    sel.append(el('option', { value: comp.id }, comp.title || comp.id));
+const STUB_HINT = 'Not implemented yet: the ESPHome option names are imported, the firmware module is missing (docs/PORTING.md).';
+
+/** The "add component" list: ported components have an Add button, stubs are greyed out with a badge. */
+function fillCatalog() {
+  const list = $('catalog');
+  list.replaceChildren();
+  const added = (c) => c.singleton && state.model.sections[c.yaml_key] !== undefined;
+  const entries = catalog(state.components, $('search').value, added);
+  for (const e of entries) {
+    if (e.stub) {
+      list.append(el('li', { class: 'stub', 'aria-disabled': 'true', title: STUB_HINT },
+        el('span', {}, e.title), el('span', { class: 'badge' }, 'not implemented'), el('span', { class: 'kind' }, e.kind)));
+    } else {
+      list.append(el('li', {},
+        el('button', { type: 'button', disabled: e.added, onclick: () => addComponent(e.id) }, e.added ? 'Added' : 'Add'),
+        el('span', {}, e.title), el('span', { class: 'kind' }, e.kind)));
+    }
   }
-  $('add-btn').disabled = sel.options.length === 0;
+  if (!entries.length) list.append(el('li', { class: 'empty' }, 'No component matches.'));
 }
 
-function addComponent() {
-  const comp = state.components.find((c) => c.id === $('add').value);
-  if (!comp) return;
+/** Ported vs. not-yet-ported components per kind. */
+function renderCoverage() {
+  const c = coverage(state.components);
+  $('coverage-summary').textContent = `${c.ready} of ${c.total} components are implemented; ${c.stub} are ESPHome stubs (option names only).`;
+  const row = (cells, tag = 'td') => el('tr', {}, ...cells.map((v) => el(tag, {}, String(v))));
+  $('coverage').replaceChildren(
+    el('thead', {}, row(['Kind', 'Ready', 'Stub', 'Total'], 'th')),
+    el('tbody', {}, ...c.kinds.map((k) => row([k.kind, k.ready, k.stub, k.total]))),
+    el('tfoot', {}, row(['All', c.ready, c.stub, c.total])),
+  );
+}
+
+function addComponent(id) {
+  const comp = state.components.find((c) => c.id === id);
+  if (!comp || isStub(comp)) return;
   const ids = new Set(state.components.flatMap((c) => idsOf(state.model, state.components, c.id)));
   const cfg = newInstance(comp, ids);
   if (comp.singleton) state.model.sections[comp.yaml_key] = cfg;
   else (state.model.sections[comp.yaml_key] ??= []).push(cfg);
   renderCards();
-  fillAddMenu();
+  fillCatalog();
   update();
 }
 
@@ -363,7 +388,7 @@ async function flash() {
 // ---------- start ----------
 
 async function init() {
-  $('add-btn').addEventListener('click', addComponent);
+  $('search').addEventListener('input', fillCatalog);
   $('build').addEventListener('click', build);
   $('flash').addEventListener('click', flash);
   $('name').addEventListener('input', () => { state.model.name = $('name').value; update(); });
@@ -385,7 +410,8 @@ async function init() {
   state.model.name = $('name').value;
   $('name').closest('label').dataset.path = 'name';
   $('board').closest('label').dataset.path = 'board';
-  fillAddMenu();
+  fillCatalog();
+  renderCoverage();
   renderCards();
   update();
 }

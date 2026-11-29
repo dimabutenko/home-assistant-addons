@@ -1,0 +1,39 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "pin": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "status_led",
+  "kind": "platform",
+  "pins": {
+    "pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "singleton": true,
+  "status": "stub",
+  "title": "status_led (ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "status_led"
+  },
+  "yaml_key": "status_led"
+}

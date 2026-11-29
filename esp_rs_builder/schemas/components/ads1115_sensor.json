@@ -1,0 +1,95 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "ads1115_id": {
+        "type": "string",
+        "x-ref": "ads1115"
+      },
+      "gain": {
+        "enum": [
+          0.256,
+          0.512,
+          1.024,
+          2.048,
+          4.096,
+          6.144
+        ]
+      },
+      "multiplexer": {
+        "enum": [
+          "A0_A1",
+          "A0_A3",
+          "A0_GND",
+          "A1_A3",
+          "A1_GND",
+          "A2_A3",
+          "A2_GND",
+          "A3_GND"
+        ]
+      },
+      "platform": {
+        "const": "ads1115"
+      },
+      "resolution": {
+        "default": "16_BITS",
+        "enum": [
+          "12_BITS",
+          "16_BITS"
+        ]
+      },
+      "sample_rate": {
+        "default": 860,
+        "enum": [
+          128,
+          16,
+          250,
+          32,
+          475,
+          64,
+          8,
+          860
+        ]
+      }
+    },
+    "required": [
+      "platform",
+      "name",
+      "gain",
+      "multiplexer"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement",
+      "update_interval_s"
+    ]
+  },
+  "firmware": null,
+  "id": "ads1115_sensor",
+  "kind": "sensor",
+  "platform": "ads1115",
+  "requires": [
+    "ads1115"
+  ],
+  "singleton": false,
+  "status": "stub",
+  "title": "ads1115_sensor (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "ads1115.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA"
+  ],
+  "yaml_key": "sensor"
+}

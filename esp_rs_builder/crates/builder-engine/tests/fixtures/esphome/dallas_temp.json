@@ -1,0 +1,64 @@
+{
+ "dallas_temp.sensor": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "schema": {
+     "config_vars": {
+      "accuracy_decimals": {
+       "default": "1"
+      },
+      "address": {
+       "data_type": "hex_uint64_t",
+       "key": "Optional"
+      },
+      "device_class": {
+       "default": "temperature"
+      },
+      "id": {
+       "id_type": {
+        "class": "dallas_temp::DallasTemperatureSensor",
+        "parents": [
+         "PollingComponent",
+         "Component",
+         "sensor::Sensor",
+         "EntityBase",
+         "one_wire::OneWireDevice"
+        ]
+       }
+      },
+      "index": {
+       "data_type": "uint8_t",
+       "key": "Optional",
+       "type": "integer"
+      },
+      "one_wire_id": {
+       "key": "GeneratedID",
+       "type": "use_id",
+       "use_id_type": "one_wire::OneWireBus"
+      },
+      "resolution": {
+       "default": "12",
+       "key": "Optional",
+       "type": "integer"
+      },
+      "state_class": {
+       "default": "measurement"
+      },
+      "unit_of_measurement": {
+       "default": "\u00b0C"
+      },
+      "update_interval": {
+       "default": "60s",
+       "key": "Optional"
+      }
+     },
+     "extends": [
+      "sensor._SENSOR_SCHEMA",
+      "core.COMPONENT_SCHEMA"
+     ]
+    },
+    "type": "schema"
+   }
+  }
+ }
+}

@@ -38,6 +38,19 @@ button.link { background: none; color: var(--err); border-color: transparent; }
 .msg.error { color: var(--err); }
 .msg.warning { color: var(--warn); }
 .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+
+/* component list: ported entries can be added, stubs are greyed out */
+ul#catalog { list-style: none; margin: 0 0 12px; padding: 0; max-height: 15rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+ul#catalog li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+ul#catalog li:last-child { border-bottom: 0; }
+ul#catalog .kind { margin-left: auto; font-size: 11px; color: var(--muted); }
+ul#catalog li.stub { color: var(--muted); opacity: .65; cursor: not-allowed; }
+ul#catalog li.empty { color: var(--muted); justify-content: center; }
+.badge { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); white-space: nowrap; }
+table#coverage { width: 100%; border-collapse: collapse; font-size: 12px; }
+table#coverage th, table#coverage td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+table#coverage th:first-child, table#coverage td:first-child { text-align: left; }
+table#coverage tfoot td { font-weight: 600; }
 ul#diags { list-style: none; margin: 0; padding: 0; }
 ul#diags li { padding: 2px 0; }
 ul#diags .error { color: var(--err); }

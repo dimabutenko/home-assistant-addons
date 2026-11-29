@@ -1,0 +1,101 @@
+{
+ "dht.sensor": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "schema": {
+     "config_vars": {
+      "humidity": {
+       "key": "Optional",
+       "schema": {
+        "config_vars": {
+         "accuracy_decimals": {
+          "default": "0"
+         },
+         "device_class": {
+          "default": "humidity"
+         },
+         "state_class": {
+          "default": "measurement"
+         },
+         "unit_of_measurement": {
+          "default": "%"
+         }
+        },
+        "extends": [
+         "sensor._SENSOR_SCHEMA"
+        ]
+       },
+       "type": "schema"
+      },
+      "id": {
+       "id_type": {
+        "class": "dht::DHT",
+        "parents": [
+         "PollingComponent",
+         "Component"
+        ]
+       },
+       "key": "GeneratedID"
+      },
+      "model": {
+       "default": "auto detect",
+       "key": "Optional",
+       "type": "enum",
+       "values": {
+        "AM2120": null,
+        "AM2302": null,
+        "AUTO_DETECT": null,
+        "DHT11": null,
+        "DHT22": null,
+        "DHT22_TYPE2": null,
+        "RHT03": null,
+        "SI7021": null
+       }
+      },
+      "pin": {
+       "internal": true,
+       "key": "Required",
+       "modes": [
+        "input",
+        "pullup"
+       ],
+       "schema": true,
+       "type": "pin"
+      },
+      "temperature": {
+       "key": "Optional",
+       "schema": {
+        "config_vars": {
+         "accuracy_decimals": {
+          "default": "1"
+         },
+         "device_class": {
+          "default": "temperature"
+         },
+         "state_class": {
+          "default": "measurement"
+         },
+         "unit_of_measurement": {
+          "default": "\u00b0C"
+         }
+        },
+        "extends": [
+         "sensor._SENSOR_SCHEMA"
+        ]
+       },
+       "type": "schema"
+      },
+      "update_interval": {
+       "default": "60s",
+       "key": "Optional"
+      }
+     },
+     "extends": [
+      "core.COMPONENT_SCHEMA"
+     ]
+    },
+    "type": "schema"
+   }
+  }
+ }
+}

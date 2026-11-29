@@ -1,0 +1,74 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "clk_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "dout_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "gain": {
+        "default": 128,
+        "enum": [
+          128,
+          32,
+          64
+        ]
+      },
+      "platform": {
+        "const": "hx711"
+      }
+    },
+    "required": [
+      "platform",
+      "name",
+      "clk_pin",
+      "dout_pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement",
+      "update_interval_s"
+    ]
+  },
+  "firmware": null,
+  "id": "hx711",
+  "kind": "sensor",
+  "pins": {
+    "clk_pin": {
+      "caps": [
+        "output"
+      ]
+    },
+    "dout_pin": {
+      "caps": [
+        "input"
+      ]
+    }
+  },
+  "platform": "hx711",
+  "singleton": false,
+  "status": "stub",
+  "title": "hx711 (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "hx711.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA"
+  ],
+  "yaml_key": "sensor"
+}

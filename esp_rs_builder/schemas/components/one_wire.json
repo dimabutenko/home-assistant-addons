@@ -1,0 +1,44 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "platform": {
+        "const": "gpio"
+      }
+    },
+    "required": [
+      "platform",
+      "pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "one_wire",
+  "kind": "bus",
+  "pins": {
+    "pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "platform": "gpio",
+  "singleton": false,
+  "status": "stub",
+  "title": "one_wire (one_wire; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "gpio.one_wire"
+  },
+  "yaml_key": "one_wire"
+}

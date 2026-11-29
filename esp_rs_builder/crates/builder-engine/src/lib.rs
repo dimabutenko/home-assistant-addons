@@ -4,6 +4,7 @@
 pub mod build;
 pub mod codegen;
 pub mod error;
+pub mod esphome_import;
 pub mod model;
 pub mod scaffold;
 pub mod schema;

@@ -1,0 +1,52 @@
+{
+ "interval": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "has_required_var": true,
+    "schema": {
+     "config_vars": {
+      "id": {
+       "id_type": {
+        "class": "interval::IntervalTrigger",
+        "parents": [
+         "Trigger<>",
+         "Trigger",
+         "PollingComponent",
+         "Component"
+        ]
+       },
+       "key": "GeneratedID"
+      },
+      "interval": {
+       "key": "Required",
+       "schema": {
+        "extends": [
+         "core.positive_time_period_milliseconds"
+        ]
+       },
+       "type": "schema"
+      },
+      "setup_priority": {
+       "key": "Optional",
+       "visibility": "yaml_only"
+      },
+      "startup_delay": {
+       "default": "0s",
+       "key": "Optional",
+       "schema": {
+        "extends": [
+         "core.positive_time_period_milliseconds"
+        ]
+       },
+       "type": "schema"
+      },
+      "then": {
+       "type": "trigger"
+      }
+     }
+    },
+    "type": "trigger"
+   }
+  }
+ }
+}

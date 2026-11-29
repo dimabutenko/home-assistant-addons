@@ -1,0 +1,70 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "clk_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "data_pins": {
+        "items": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "interface": {
+        "default": "hardware",
+        "type": "string"
+      },
+      "miso_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "mosi_pin": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "spi",
+  "kind": "bus",
+  "pins": {
+    "clk_pin": {
+      "caps": [
+        "output"
+      ]
+    },
+    "miso_pin": {
+      "caps": [
+        "input"
+      ]
+    },
+    "mosi_pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "singleton": false,
+  "status": "stub",
+  "title": "spi (ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "spi"
+  },
+  "x-esphome-unsupported": [
+    "typed schema: the variants are merged and every option is optional",
+    "pin inside a nested option or list: imported as a plain GPIO number, no pin checks: data_pins"
+  ],
+  "yaml_key": "spi"
+}

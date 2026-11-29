@@ -1,0 +1,56 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "address": {
+        "default": 35,
+        "type": "integer"
+      },
+      "i2c_id": {
+        "type": "string",
+        "x-ref": "i2c_bus"
+      },
+      "platform": {
+        "const": "bh1750"
+      }
+    },
+    "required": [
+      "platform",
+      "name"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement",
+      "update_interval_s"
+    ]
+  },
+  "firmware": null,
+  "id": "bh1750",
+  "kind": "sensor",
+  "platform": "bh1750",
+  "requires": [
+    "i2c_bus"
+  ],
+  "singleton": false,
+  "status": "stub",
+  "title": "bh1750 (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "bh1750.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA",
+    "type inferred from the default value: address"
+  ],
+  "yaml_key": "sensor"
+}

@@ -39,6 +39,14 @@ export function fieldsFor(config, pinRoles = {}) {
   return out;
 }
 
+/**
+ * Does a YAML entry belong to this component? Several components share one YAML key (`sensor:` + `platform: x`),
+ * so an entry belongs to the one whose `platform` it names; a component without a platform owns every entry.
+ */
+export function matches(comp, cfg) {
+  return !comp.platform || cfg?.platform === comp.platform;
+}
+
 /** Path of one instance in the YAML (`wifi`, `sensor[0]`), as the validator reports it. */
 export function instancePath(comp, index) {
   return comp.singleton ? comp.yaml_key : `${comp.yaml_key}[${index}]`;
@@ -187,6 +195,7 @@ export function usedPins(model, components) {
     if (sec === undefined) continue;
     const items = comp.singleton ? [sec] : sec;
     items.forEach((cfg, i) => {
+      if (!matches(comp, cfg)) return;
       for (const role of Object.keys(comp.pins || {})) {
         const g = cfg[role];
         if (Number.isInteger(g)) used.set(g, fieldPath(instancePath(comp, i), role));
@@ -202,7 +211,58 @@ export function idsOf(model, components, compId) {
   for (const comp of components.filter((c) => c.id === compId)) {
     const sec = model.sections[comp.yaml_key];
     if (!sec) continue;
-    for (const cfg of comp.singleton ? [sec] : sec) if (cfg.id) ids.push(cfg.id);
+    for (const cfg of comp.singleton ? [sec] : sec) if (cfg.id && matches(comp, cfg)) ids.push(cfg.id);
   }
   return ids;
+}
+
+// ---- component catalog and coverage (task 11) ----
+
+/** A stub = an ESPHome component whose option names are imported but whose firmware module does not exist yet. */
+export function isStub(comp) {
+  return comp.status === 'stub';
+}
+
+/**
+ * Entries of the "add component" list: every component, ported ones first within a kind.
+ * `query` is split on spaces; each term must occur in the id, title, kind, YAML key or platform (case-insensitive).
+ * `added(comp)` marks a singleton that is already in the config (it cannot be added twice).
+ */
+export function catalog(components, query = '', added = () => false) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const entries = [];
+  for (const comp of components) {
+    const text = [comp.id, comp.title, comp.kind, comp.yaml_key, comp.platform].filter(Boolean).join(' ').toLowerCase();
+    if (!terms.every((t) => text.includes(t))) continue;
+    entries.push({
+      id: comp.id,
+      title: comp.title || comp.id,
+      kind: comp.kind || 'other',
+      stub: isStub(comp),
+      added: !isStub(comp) && added(comp),
+    });
+  }
+  const order = (e) => (e.stub ? 1 : 0);
+  return entries.sort((a, b) => a.kind.localeCompare(b.kind) || order(a) - order(b) || a.title.localeCompare(b.title));
+}
+
+/** Ready vs. stub counts overall and per kind (category), kinds sorted by name. */
+export function coverage(components) {
+  const kinds = new Map();
+  let ready = 0;
+  let stub = 0;
+  for (const comp of components) {
+    const kind = comp.kind || 'other';
+    const row = kinds.get(kind) ?? { kind, ready: 0, stub: 0, total: 0 };
+    if (isStub(comp)) {
+      row.stub++;
+      stub++;
+    } else {
+      row.ready++;
+      ready++;
+    }
+    row.total++;
+    kinds.set(kind, row);
+  }
+  return { ready, stub, total: ready + stub, kinds: [...kinds.values()].sort((a, b) => a.kind.localeCompare(b.kind)) };
 }

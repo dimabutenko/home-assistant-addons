@@ -1,0 +1,41 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "interval_ms": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "startup_delay_ms": {
+        "default": 0,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "interval_ms"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "id"
+    ]
+  },
+  "firmware": null,
+  "id": "interval",
+  "kind": "platform",
+  "singleton": false,
+  "status": "stub",
+  "title": "interval (ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "interval"
+  },
+  "x-esphome-unsupported": [
+    "YAML-only option skipped: setup_priority",
+    "automation trigger skipped (see task 15): then"
+  ],
+  "yaml_key": "interval"
+}

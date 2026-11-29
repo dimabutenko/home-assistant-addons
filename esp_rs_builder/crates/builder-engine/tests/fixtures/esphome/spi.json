@@ -1,0 +1,125 @@
+{
+ "spi": {
+  "schemas": {
+   "CONFIG_SCHEMA": {
+    "is_list": true,
+    "type": "typed",
+    "typed_key": "type",
+    "types": {
+     "octal": {
+      "config_vars": {
+       "clk_pin": {
+        "key": "Required",
+        "modes": [
+         "output"
+        ],
+        "schema": true,
+        "type": "pin"
+       },
+       "data_pins": {
+        "internal": true,
+        "is_list": true,
+        "key": "Required",
+        "modes": [
+         "output"
+        ],
+        "type": "pin"
+       },
+       "id": {
+        "id_type": {
+         "class": "spi::OctalSPIComponent",
+         "parents": [
+          "Component"
+         ]
+        },
+        "key": "GeneratedID"
+       },
+       "interface": {
+        "default": "hardware",
+        "key": "Optional",
+        "type": "string"
+       }
+      }
+     },
+     "quad": {
+      "config_vars": {
+       "clk_pin": {
+        "key": "Required",
+        "modes": [
+         "output"
+        ],
+        "schema": true,
+        "type": "pin"
+       },
+       "data_pins": {
+        "internal": true,
+        "is_list": true,
+        "key": "Required",
+        "modes": [
+         "output"
+        ],
+        "type": "pin"
+       },
+       "id": {
+        "id_type": {
+         "class": "spi::QuadSPIComponent",
+         "parents": [
+          "Component"
+         ]
+        },
+        "key": "GeneratedID"
+       },
+       "interface": {
+        "default": "hardware",
+        "key": "Optional",
+        "type": "string"
+       }
+      }
+     },
+     "single": {
+      "config_vars": {
+       "clk_pin": {
+        "key": "Required",
+        "modes": [
+         "output"
+        ],
+        "schema": true,
+        "type": "pin"
+       },
+       "id": {
+        "id_type": {
+         "class": "spi::SPIComponent",
+         "parents": [
+          "Component"
+         ]
+        },
+        "key": "GeneratedID"
+       },
+       "interface": {
+        "default": "any",
+        "key": "Optional",
+        "type": "string"
+       },
+       "miso_pin": {
+        "key": "Optional",
+        "modes": [
+         "input"
+        ],
+        "schema": true,
+        "type": "pin"
+       },
+       "mosi_pin": {
+        "key": "Optional",
+        "modes": [
+         "output"
+        ],
+        "schema": true,
+        "type": "pin"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

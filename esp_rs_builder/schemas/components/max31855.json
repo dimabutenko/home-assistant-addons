@@ -1,0 +1,115 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "cs_pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "data_rate": {},
+      "platform": {
+        "const": "max31855"
+      },
+      "psram_dma": {},
+      "reference_temperature": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy_decimals": {
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Decimals shown",
+            "type": "integer"
+          },
+          "device_class": {
+            "minLength": 1,
+            "title": "Home Assistant device class",
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Icon (e.g. mdi:water-pump)",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit_of_measurement": {
+            "minLength": 1,
+            "title": "Unit of measurement",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "release_device": {
+        "type": "boolean"
+      },
+      "spi_id": {
+        "type": "string",
+        "x-ref": "spi"
+      },
+      "spi_mode": {
+        "enum": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "MODE0",
+          "MODE1",
+          "MODE2",
+          "MODE3"
+        ]
+      }
+    },
+    "required": [
+      "platform",
+      "name",
+      "cs_pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement",
+      "update_interval_s"
+    ]
+  },
+  "firmware": null,
+  "id": "max31855",
+  "kind": "sensor",
+  "pins": {
+    "cs_pin": {
+      "caps": [
+        "output"
+      ]
+    }
+  },
+  "platform": "max31855",
+  "requires": [
+    "spi"
+  ],
+  "singleton": false,
+  "status": "stub",
+  "title": "max31855 (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "max31855.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA",
+    "the ESPHome schema gives no type or default; accepted as any value: data_rate, psram_dma",
+    "sub-sensor: only name, icon, device_class, unit_of_measurement and accuracy_decimals are imported: reference_temperature"
+  ],
+  "yaml_key": "sensor"
+}

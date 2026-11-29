@@ -1,0 +1,84 @@
+{
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "attenuation": {
+        "enum": [
+          "0db",
+          "11db",
+          "12db",
+          "2.5db",
+          "6db",
+          "auto"
+        ]
+      },
+      "nrf_saadc": {},
+      "pin": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "platform": {
+        "const": "adc"
+      },
+      "raw": {
+        "default": false,
+        "type": "boolean"
+      },
+      "samples": {
+        "default": 1,
+        "type": "integer"
+      },
+      "sampling_mode": {
+        "default": "avg",
+        "enum": [
+          "avg",
+          "max",
+          "min"
+        ]
+      }
+    },
+    "required": [
+      "platform",
+      "name",
+      "pin"
+    ],
+    "type": "object"
+  },
+  "extends": {
+    "entity": [
+      "icon",
+      "id",
+      "name"
+    ],
+    "sensor": [
+      "accuracy_decimals",
+      "device_class",
+      "unit_of_measurement",
+      "update_interval_s"
+    ]
+  },
+  "firmware": null,
+  "id": "adc",
+  "kind": "sensor",
+  "pins": {
+    "pin": {
+      "caps": [
+        "input"
+      ]
+    }
+  },
+  "platform": "adc",
+  "singleton": false,
+  "status": "stub",
+  "title": "adc (sensor; ESPHome stub)",
+  "x-esphome-source": {
+    "esphome_version": "2026.11.1",
+    "key": "adc.sensor"
+  },
+  "x-esphome-unsupported": [
+    "only name, icon, device_class, unit_of_measurement, accuracy_decimals and update_interval_s are imported (state_class, filters, on_* triggers are not): sensor._SENSOR_SCHEMA",
+    "the ESPHome schema gives no type or default; accepted as any value: nrf_saadc"
+  ],
+  "yaml_key": "sensor"
+}

@@ -1,9 +1,9 @@
 {
   "id": "i2c_bus", "kind": "bus", "title": "I2C bus", "yaml_key": "i2c", "singleton": false,
+  "extends": {"entity": ["id"]},
   "config": {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
     "properties": {
-      "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
       "sda": {"type": "integer", "minimum": 0, "title": "SDA GPIO"},
       "scl": {"type": "integer", "minimum": 0, "title": "SCL GPIO"},
       "frequency_hz": {"type": "integer", "enum": [100000, 400000], "default": 100000}

@@ -11,6 +11,9 @@
 //! * buses: `<module>::init(&CONFIG, peripherals.., pins..) -> <module>::Bus`, stored in a `StaticCell`;
 //! * other components: a generated task calling `<module>::run(&CONFIG, pins.., bus refs..).await`.
 //!
+//! * `firmware.shared_peripherals` (e.g. `PCNT`, one block with several units): the first instance of the module
+//!   emits `<module>::init_shared(p.<NAME>..)` once, before any task of that module is spawned;
+//!
 //! Argument order is always: config, peripherals, pins (role name order), refs (property name order).
 
 use std::collections::BTreeMap;
@@ -46,6 +49,7 @@ pub fn generate(model: &DeviceModel, reg: &Registry) -> Result<String, EngineErr
     let mut setup: Vec<TokenStream> = Vec::new();
     let mut indexed: BTreeMap<String, usize> = BTreeMap::new();
     let mut uses_static_cell = false;
+    let mut shared_done: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut bus_local: BTreeMap<String, proc_macro2::Ident> = BTreeMap::new(); // yaml id -> local variable
 
     for cm in ordered {
@@ -108,6 +112,15 @@ pub fn generate(model: &DeviceModel, reg: &Registry) -> Result<String, EngineErr
                 .ok_or_else(|| err(format!("{}.{role}: pin not set", cm.path)))?;
             let gpio = format_ident!("GPIO{n}");
             pins.push((role.to_string(), quote!(p.#gpio.into())));
+        }
+
+        if !fw.shared_peripherals.is_empty() && shared_done.insert(fw.module.clone()) {
+            let mut shared: Vec<TokenStream> = Vec::new();
+            for name in &fw.shared_peripherals {
+                let field = ident(name, &cm.path)?;
+                shared.push(quote!(p.#field));
+            }
+            setup.push(quote! { #module::init_shared(#(#shared),*); });
         }
 
         match comp.kind.as_str() {
@@ -277,13 +290,13 @@ fn value_tokens(def: &Value, v: &Value, prop: &str, module: &syn::Path, path: &s
     })
 }
 
-/// `always_off` -> `AlwaysOff`.
+/// `always_off` -> `AlwaysOff`, `INCREMENT` -> `Increment` (ESPHome writes some enums in capitals).
 fn pascal(s: &str) -> String {
     s.split('_')
         .filter(|w| !w.is_empty())
         .map(|w| {
             let mut c = w.chars();
-            c.next().map(|f| f.to_ascii_uppercase().to_string() + c.as_str()).unwrap_or_default()
+            c.next().map(|f| f.to_ascii_uppercase().to_string() + &c.as_str().to_ascii_lowercase()).unwrap_or_default()
         })
         .collect()
 }

@@ -1,11 +1,7 @@
 use embassy_time::Timer;
 use esp_hal::gpio::{AnyPin, Input, InputConfig, Pull as HalPull};
 
-use crate::runtime::entity::Registry;
-
-pub const MAX_BINARY_SENSORS: usize = 8;
-/// Latest state of every binary sensor, by `(id, "binary_sensor")`.
-pub static SENSORS: Registry<bool, MAX_BINARY_SENSORS> = Registry::new();
+use crate::runtime::entity::{BINARY_SENSORS, MAX_BINARY_SENSORS};
 
 #[derive(Clone, Copy)]
 pub enum Pull {
@@ -54,7 +50,7 @@ pub struct Config {
 }
 
 pub async fn run(cfg: &'static Config, pin: AnyPin<'static>) {
-    let Some(slot) = SENSORS.claim(cfg.id, "binary_sensor") else {
+    let Some(slot) = BINARY_SENSORS.claim(cfg.id, "binary_sensor") else {
         log::error!("binary_sensor `{}`: no free slot (max {})", cfg.id, MAX_BINARY_SENSORS);
         return;
     };

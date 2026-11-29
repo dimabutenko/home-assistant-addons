@@ -1,0 +1,10 @@
+{
+  "id": "sensor",
+  "title": "Options shared by numeric sensors (ESPHome key names; time options carry a unit suffix)",
+  "properties": {
+    "device_class": {"type": "string", "minLength": 1, "title": "Home Assistant device class"},
+    "unit_of_measurement": {"type": "string", "minLength": 1, "title": "Unit of measurement"},
+    "accuracy_decimals": {"type": "integer", "minimum": 0, "maximum": 6, "title": "Decimals shown"},
+    "update_interval_s": {"type": "integer", "minimum": 1, "maximum": 3600, "default": 60, "title": "Update interval (s)"}
+  }
+}

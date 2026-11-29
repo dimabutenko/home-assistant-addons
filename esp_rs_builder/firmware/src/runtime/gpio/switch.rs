@@ -1,10 +1,6 @@
 use esp_hal::gpio::{AnyPin, Level, Output, OutputConfig};
 
-use crate::runtime::entity::Registry;
-
-pub const MAX_SWITCHES: usize = 8;
-/// State (`state`) and commands (`command`) of every switch, by `(id, "switch")`.
-pub static SWITCHES: Registry<bool, MAX_SWITCHES> = Registry::new();
+use crate::runtime::entity::{MAX_SWITCHES, SWITCHES};
 
 #[derive(Clone, Copy)]
 pub enum RestoreMode {

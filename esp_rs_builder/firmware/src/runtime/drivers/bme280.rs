@@ -5,13 +5,9 @@ use embassy_time::Timer;
 use embedded_hal_async::i2c::I2c;
 
 use crate::runtime::bus::i2c::Bus;
-use crate::runtime::entity::{Registry, Slot};
+use crate::runtime::entity::{Slot, NUMERIC_SENSORS};
 
-pub const MAX_BME280: usize = 4;
-/// Temperature in degrees C, humidity in %RH, pressure in hPa; keys `(id, "temperature" | "humidity" | "pressure")`.
-pub static TEMPERATURE: Registry<f32, MAX_BME280> = Registry::new();
-pub static HUMIDITY: Registry<f32, MAX_BME280> = Registry::new();
-pub static PRESSURE: Registry<f32, MAX_BME280> = Registry::new();
+// Temperature in degrees C, humidity in %RH, pressure in hPa; keys `(id, "temperature" | "humidity" | "pressure")`.
 
 pub struct TemperatureConfig {
     pub name: &'static str,
@@ -150,9 +146,9 @@ fn publish(slot: Option<&'static Slot<f32>>, value: f32) {
 
 pub async fn run(cfg: &'static Config, bus: &'static Bus) {
     let mut dev: I2cDevice<'static, CriticalSectionRawMutex, _> = I2cDevice::new(bus);
-    let temperature = cfg.temperature.as_ref().and_then(|_| TEMPERATURE.claim(cfg.id, "temperature"));
-    let humidity = cfg.humidity.as_ref().and_then(|_| HUMIDITY.claim(cfg.id, "humidity"));
-    let pressure = cfg.pressure.as_ref().and_then(|_| PRESSURE.claim(cfg.id, "pressure"));
+    let temperature = cfg.temperature.as_ref().and_then(|_| NUMERIC_SENSORS.claim(cfg.id, "temperature"));
+    let humidity = cfg.humidity.as_ref().and_then(|_| NUMERIC_SENSORS.claim(cfg.id, "humidity"));
+    let pressure = cfg.pressure.as_ref().and_then(|_| NUMERIC_SENSORS.claim(cfg.id, "pressure"));
     if let (Some(slot), Some(c)) = (temperature, cfg.temperature.as_ref()) {
         slot.describe(c.name, "temperature", "°C");
     }

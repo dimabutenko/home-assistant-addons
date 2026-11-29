@@ -1,0 +1,9 @@
+{
+  "id": "entity",
+  "title": "Options shared by every entity / instance (ESPHome key names)",
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 32},
+    "name": {"type": "string", "minLength": 1, "maxLength": 64},
+    "icon": {"type": "string", "minLength": 1, "maxLength": 64, "title": "Icon (e.g. mdi:water-pump)"}
+  }
+}

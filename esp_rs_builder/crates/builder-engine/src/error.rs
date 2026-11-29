@@ -17,6 +17,8 @@ pub enum EngineError {
     Yaml(String),
     #[error("code generation failed: {0}")]
     Codegen(String),
+    #[error("new-component: {0}")]
+    Scaffold(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]

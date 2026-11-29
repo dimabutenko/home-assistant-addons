@@ -1,0 +1,35 @@
+{
+  "id": "pulse_counter", "kind": "sensor", "title": "Pulse counter (PCNT: flow meters, S0 meters, Hall sensors)", "yaml_key": "sensor", "platform": "pulse_counter", "singleton": false, "max_instances": 4,
+  "extends": {"entity": ["id", "name", "icon"], "sensor": ["device_class", "accuracy_decimals", "update_interval_s"]},
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
+    "properties": {
+      "platform": {"const": "pulse_counter"},
+      "pin": {"type": "integer", "minimum": 0, "title": "Pulse input GPIO (3.3 V logic only)"},
+      "pull": {"enum": ["none", "up", "down"], "default": "none", "title": "Internal pull resistor"},
+      "unit_of_measurement": {"type": "string", "minLength": 1, "default": "pulses/min", "title": "Unit of measurement"},
+      "count_mode": {
+        "type": "object", "title": "Count mode (ESPHome: rising_edge / falling_edge)",
+        "properties": {
+          "rising_edge": {"enum": ["DISABLE", "INCREMENT", "DECREMENT"], "default": "INCREMENT"},
+          "falling_edge": {"enum": ["DISABLE", "INCREMENT", "DECREMENT"], "default": "DISABLE"}
+        },
+        "additionalProperties": false,
+        "default": {"rising_edge": "INCREMENT", "falling_edge": "DISABLE"}
+      },
+      "internal_filter_us": {"type": "integer", "minimum": 0, "maximum": 25, "default": 13, "title": "Glitch filter (us, hardware, 0 = off; at most 1023 APB cycles: 25 us on ESP32-C6, 12 us on ESP32-S3)"},
+      "total": {
+        "type": "object", "title": "Optional second sensor: pulses since boot",
+        "properties": {"name": {"type": "string", "minLength": 1}},
+        "required": ["name"], "additionalProperties": false
+      }
+    },
+    "required": ["platform", "id", "name", "pin"], "additionalProperties": false
+  },
+  "pins": {"pin": {"caps": ["input"]}},
+  "requires": [],
+  "provides": {"entities": [
+    {"key": "value", "ha_component": "sensor", "unit": "pulses/min"},
+    {"key": "total", "ha_component": "sensor", "unit": "pulses"}]},
+  "firmware": {"module": "runtime::drivers::pulse_counter", "shared_peripherals": ["PCNT"]}
+}

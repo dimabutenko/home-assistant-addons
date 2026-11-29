@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use builder_engine::{EngineError, Registry, generate, load_and_validate, validate_str};
+use builder_engine::{EngineError, Registry, generate, load_and_validate, scaffold, validate_str};
 
 const DEFAULT_OUT: &str = "firmware/src/generated.rs";
 
@@ -64,6 +64,26 @@ fn run(args: &[String]) -> Result<bool, EngineError> {
             println!("{file}: generated {out}");
             Ok(true)
         }
+        [cmd, id, rest @ ..] if cmd == "new-component" => {
+            let (mut kind, mut root) = (None, PathBuf::from("."));
+            let mut it = rest.iter();
+            while let Some(flag) = it.next() {
+                match (flag.as_str(), it.next()) {
+                    ("--kind", Some(v)) => kind = Some(v.as_str()),
+                    ("--root", Some(v)) => root = PathBuf::from(v),
+                    _ => return Ok(usage(false)),
+                }
+            }
+            let Some(kind) = kind else { return Ok(usage(false)) };
+            let done = scaffold::new_component(&root, id, kind)?;
+            println!("wrote {}", done.schema_path.display());
+            println!("wrote {}", done.module_path.display());
+            println!("remaining manual steps:");
+            for (i, step) in done.steps.iter().enumerate() {
+                println!("  {}. {step}", i + 1);
+            }
+            Ok(true)
+        }
         _ => Ok(usage(args.is_empty())),
     }
 }
@@ -72,6 +92,7 @@ fn usage(ok: bool) -> bool {
     println!("builder-engine {}", env!("CARGO_PKG_VERSION"));
     println!("usage: builder-engine validate <config.yaml>");
     println!("       builder-engine generate <config.yaml> [-o {DEFAULT_OUT}]");
+    println!("       builder-engine new-component <id> --kind <sensor|binary_sensor|switch|bus> [--root <repo dir>]");
     println!("env:   BUILDER_SCHEMAS_DIR=<dir> to use schemas from disk instead of the embedded copy");
     ok
 }

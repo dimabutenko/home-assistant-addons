@@ -1,0 +1,31 @@
+board: esp32c6
+name: water-meter
+
+wifi:
+  ssid: HomeNet
+  password: supersecret1
+
+mqtt:
+  broker: 192.168.1.10
+
+sensor:
+  # YF-style Hall flow sensor (5 V part: level-shift its output to 3.3 V).
+  - platform: pulse_counter
+    id: flow_hot
+    name: Hot water flow
+    pin: 10
+    unit_of_measurement: "pulses/min"
+    update_interval_s: 10
+    total:
+      name: Hot water pulses
+  - platform: pulse_counter
+    id: flow_cold
+    name: Cold water flow
+    icon: mdi:water-pump
+    pin: 11
+    pull: up
+    accuracy_decimals: 1
+    internal_filter_us: 5
+    count_mode:
+      rising_edge: DISABLE
+      falling_edge: INCREMENT

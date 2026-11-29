@@ -215,6 +215,14 @@ fn check_references(instances: &[Instance<'_>], report: &mut Report) {
             }
         }
     }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for inst in instances {
+        let n = counts.entry(inst.comp.id.as_str()).or_insert(0);
+        *n += 1;
+        if let Some(max) = inst.comp.max_instances.filter(|max| *n > *max) {
+            report.error(&inst.path, format!("`{}` allows at most {max} instances per device", inst.comp.id));
+        }
+    }
     let present: BTreeSet<&str> = instances.iter().map(|i| i.comp.id.as_str()).collect();
     for inst in instances {
         for req in &inst.comp.requires {

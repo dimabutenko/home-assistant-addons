@@ -5,6 +5,7 @@ pub mod build;
 pub mod codegen;
 pub mod error;
 pub mod model;
+pub mod scaffold;
 pub mod schema;
 pub mod validate;
 

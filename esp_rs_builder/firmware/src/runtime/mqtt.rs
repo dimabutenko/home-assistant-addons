@@ -103,7 +103,11 @@ impl HomeAssistantLink for MqttLink<'_, '_, '_> {
 
     async fn publish_discovery(&mut self, entity: &Entity) -> Result<(), Self::Error> {
         let topic = self.topics.discovery(entity);
-        let payload = ha::discovery_payload(&self.topics, self.board, entity).ok_or("discovery payload too large")?;
+        let Some(payload) = ha::discovery_payload(&self.topics, self.board, entity) else {
+            // Retrying cannot help and would block every other entity: skip this one (it gets no HA entity).
+            log::error!("mqtt: discovery payload of `{}` is too large, entity skipped (shorten name/icon/ids)", entity.id);
+            return Ok(());
+        };
         self.publish(&topic, payload.as_bytes(), true).await
     }
 

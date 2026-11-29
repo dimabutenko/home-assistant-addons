@@ -5,6 +5,18 @@ use embassy_sync::once_lock::OnceLock;
 use embassy_sync::signal::Signal;
 use embassy_sync::watch::Watch;
 
+/// Entity registries read by the Home Assistant link. A component claims a slot in the registry of its entity
+/// type (no per-component static, no edit in `ha.rs` when a component is added). Keys are `(id, aspect)`.
+pub const MAX_NUMERIC_SENSORS: usize = 32;
+pub const MAX_BINARY_SENSORS: usize = 16;
+pub const MAX_SWITCHES: usize = 16;
+/// Numeric sensors (`f32`): aspects such as `temperature`, `value`, `total`.
+pub static NUMERIC_SENSORS: Registry<f32, MAX_NUMERIC_SENSORS> = Registry::new();
+/// Binary sensors, aspect `binary_sensor`.
+pub static BINARY_SENSORS: Registry<bool, MAX_BINARY_SENSORS> = Registry::new();
+/// Switches (state + command), aspect `switch`.
+pub static SWITCHES: Registry<bool, MAX_SWITCHES> = Registry::new();
+
 /// Receivers per `Watch` (MQTT publisher + HA link + spare).
 const WATCH_RECEIVERS: usize = 3;
 
@@ -16,6 +28,18 @@ pub struct Meta {
     pub device_class: &'static str,
     /// Unit of measurement (empty = none).
     pub unit: &'static str,
+    /// Icon such as `mdi:water-pump` (empty = default of the device class).
+    pub icon: &'static str,
+    /// Decimals of a numeric state (`None` = default).
+    pub accuracy_decimals: Option<u8>,
+    /// Monotonic counter (`state_class: total_increasing`) instead of a measurement.
+    pub total: bool,
+}
+
+impl Meta {
+    pub const fn new(name: &'static str, device_class: &'static str, unit: &'static str) -> Self {
+        Self { name, device_class, unit, icon: "", accuracy_decimals: None, total: false }
+    }
 }
 
 pub struct Slot<T: Clone> {
@@ -40,7 +64,12 @@ impl<T: Clone> Slot<T> {
 
     /// Sets the description once; a second call is ignored.
     pub fn describe(&self, name: &'static str, device_class: &'static str, unit: &'static str) {
-        let _ = self.meta.init(Meta { name, device_class, unit });
+        self.describe_full(Meta::new(name, device_class, unit));
+    }
+
+    /// Like `describe`, with the optional entity options (icon, accuracy, state class).
+    pub fn describe_full(&self, meta: Meta) {
+        let _ = self.meta.init(meta);
     }
 
     pub const fn new() -> Self {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Component porting kit: a component is one schema file + one firmware module. Shared options (`id`, `name`, `icon`, `device_class`, `unit_of_measurement`, `accuracy_decimals`, `update_interval_s`) live in `schemas/common/` and are pulled in with `extends`; schema files are embedded automatically (no engine edit); entities register in shared registries (no HA link edit).
+- `builder-engine new-component <id> --kind <sensor|binary_sensor|switch|bus>` scaffolds the schema and a firmware skeleton; `docs/PORTING.md` describes the ESPHome -> Rust porting recipe.
+- New component `sensor: platform: pulse_counter` (ESPHome semantics: pulses/min, `count_mode`, `internal_filter_us`, optional `total`) on the hardware pulse counter; up to 4 per device. Not verified on hardware.
+- Home Assistant discovery now carries `icon`, `suggested_display_precision` and `total_increasing` for counters.
+
 ## 0.2.0
 - Boards are separate from chips: board schemas can inherit a chip (`chip_base`) and list only broken-out pins with labels, on-board pins and reserved pins.
 - New board: Seeed XIAO ESP32-C6 (`D0`..`D10`, user LED, BOOT, RF-switch pins refused). The pinout drawing shows `D4` + GPIO number labels; YAML still stores GPIO numbers.

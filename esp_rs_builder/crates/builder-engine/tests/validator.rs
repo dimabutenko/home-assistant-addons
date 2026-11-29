@@ -191,6 +191,10 @@ fn from_dir_matches_embedded_schemas() {
         assert_eq!(b.raw, emb.boards[id].raw, "{id}");
     }
     assert_eq!(disk.components.keys().collect::<Vec<_>>(), emb.components.keys().collect::<Vec<_>>());
+    for (id, c) in &disk.components {
+        assert_eq!(c.raw, emb.components[id].raw, "{id}");
+    }
+    assert_eq!(disk.common, emb.common);
 }
 
 #[test]

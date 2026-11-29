@@ -63,3 +63,17 @@ fn cli_generate_writes_file_and_refuses_invalid() {
     assert!(!out2.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+
+#[test]
+fn pulse_counter_matches_golden_file() {
+    let reg = Registry::embedded().unwrap();
+    let model = load_and_validate(&reg, include_str!("fixtures/pulse_counter_c6.yaml")).expect("fixture is valid");
+    let out = generate(&model, &reg).unwrap();
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pulse_counter_c6.generated.rs");
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::write(&path, &out).unwrap();
+    }
+    let golden = std::fs::read_to_string(&path).expect("golden file exists");
+    assert_eq!(out, golden.replace("\r\n", "\n"));
+}

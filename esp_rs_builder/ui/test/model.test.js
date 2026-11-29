@@ -9,7 +9,17 @@ import {
 
 const dir = new URL('../../schemas/', import.meta.url);
 const load = (sub) => readdirSync(new URL(sub, dir)).map((f) => JSON.parse(readFileSync(new URL(sub + f, dir), 'utf8')));
-const components = load('components/');
+const common = Object.fromEntries(load('common/').map((c) => [c.id, c]));
+// `GET /api/components` serves schemas with `extends` already resolved by the engine; do the same here
+// (a component's own property wins over the shared one).
+const resolve = (c) => {
+  const props = { ...c.config.properties };
+  for (const [fragment, keys] of Object.entries(c.extends || {})) {
+    for (const key of keys) props[key] ??= common[fragment].properties[key];
+  }
+  return { ...c, config: { ...c.config, properties: props } };
+};
+const components = load('components/').map(resolve);
 const boards = load('boards/');
 // Obviously fake values, built at runtime (they are not credentials).
 const WIFI_PW = 'fake'.repeat(3);
@@ -22,6 +32,22 @@ test('every shipped component schema yields a field model', () => {
     assert.ok(fields.length > 0, c.id);
     assert.ok(!fields.some((f) => f.key === 'platform'), `${c.id}: platform is fixed`);
   }
+});
+
+test('shared options and the pulse_counter schema render as forms', () => {
+  const kinds = Object.fromEntries(
+    fieldsFor(comp('pulse_counter').config, comp('pulse_counter').pins).map((f) => [f.key, f.kind]),
+  );
+  assert.equal(kinds.pin, 'pin');
+  assert.equal(kinds.id, 'string'); // from schemas/common/entity.json
+  assert.equal(kinds.name, 'string');
+  assert.equal(kinds.pull, 'enum');
+  assert.equal(kinds.count_mode, 'object');
+  assert.equal(kinds.internal_filter_us, 'integer');
+  assert.equal(kinds.update_interval_s, 'integer'); // from schemas/common/sensor.json
+  assert.equal(kinds.total, 'object');
+  const m = newInstance(comp('pulse_counter'), new Set());
+  assert.equal(m.id, 'pulse_counter1');
 });
 
 test('field kinds follow the schema', () => {

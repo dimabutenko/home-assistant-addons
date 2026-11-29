@@ -1,11 +1,10 @@
 {
   "id": "gpio_binary_sensor", "kind": "binary_sensor", "title": "GPIO binary sensor", "yaml_key": "binary_sensor", "platform": "gpio", "singleton": false,
+  "extends": {"entity": ["id", "name"]},
   "config": {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
     "properties": {
       "platform": {"const": "gpio"},
-      "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-      "name": {"type": "string", "minLength": 1},
       "pin": {"type": "integer", "minimum": 0, "title": "GPIO"},
       "pull": {"enum": ["none", "up", "down"], "default": "none"},
       "inverted": {"type": "boolean", "default": false},

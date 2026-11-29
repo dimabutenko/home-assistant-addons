@@ -9,16 +9,14 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::watch::Receiver;
 use heapless::{String, Vec};
 
-use crate::runtime::drivers::bme280::{HUMIDITY, MAX_BME280, PRESSURE, TEMPERATURE};
-use crate::runtime::entity::{Meta, Slot};
-use crate::runtime::gpio::binary_sensor::{MAX_BINARY_SENSORS, SENSORS};
-use crate::runtime::gpio::switch::{MAX_SWITCHES, SWITCHES};
+use crate::runtime::entity::{
+    Meta, Slot, BINARY_SENSORS, MAX_BINARY_SENSORS, MAX_NUMERIC_SENSORS, MAX_SWITCHES, NUMERIC_SENSORS, SWITCHES,
+};
 
 pub const TOPIC_CAP: usize = 128;
 pub const PAYLOAD_CAP: usize = 640;
 /// Must match `entity::WATCH_RECEIVERS`.
 const RECEIVERS: usize = 3;
-const MAX_NUMERIC: usize = 3 * MAX_BME280;
 
 pub type Topic = String<TOPIC_CAP>;
 pub type Payload = String<PAYLOAD_CAP>;
@@ -170,8 +168,15 @@ fn build_discovery(p: &mut Payload, topics: &Topics, board: &str, e: &Entity) ->
         p.write_str(",\"dev_cla\":")?;
         json_str(p, e.meta.device_class)?;
     }
+    if !e.meta.icon.is_empty() {
+        p.write_str(",\"ic\":")?;
+        json_str(p, e.meta.icon)?;
+    }
     if e.kind == Kind::Sensor {
-        p.write_str(",\"stat_cla\":\"measurement\"")?;
+        p.write_str(if e.meta.total { ",\"stat_cla\":\"total_increasing\"" } else { ",\"stat_cla\":\"measurement\"" })?;
+        if let Some(n) = e.meta.accuracy_decimals {
+            write!(p, ",\"sug_dsp_prc\":{}", n)?;
+        }
         if !e.meta.unit.is_empty() {
             p.write_str(",\"unit_of_meas\":")?;
             json_str(p, e.meta.unit)?;
@@ -226,7 +231,7 @@ type Rx<T> = Receiver<'static, CriticalSectionRawMutex, T, RECEIVERS>;
 pub struct StateTracker {
     switches: Vec<(Entity, Rx<bool>), MAX_SWITCHES>,
     binary: Vec<(Entity, Rx<bool>), MAX_BINARY_SENSORS>,
-    numeric: Vec<(Entity, Rx<f32>), MAX_NUMERIC>,
+    numeric: Vec<(Entity, Rx<f32>), MAX_NUMERIC_SENSORS>,
 }
 
 fn track<T: Clone + 'static, const N: usize>(
@@ -252,10 +257,8 @@ impl StateTracker {
     pub fn new() -> Self {
         let mut t = Self { switches: Vec::new(), binary: Vec::new(), numeric: Vec::new() };
         track(&mut t.switches, SWITCHES.iter(), Kind::Switch);
-        track(&mut t.binary, SENSORS.iter(), Kind::BinarySensor);
-        track(&mut t.numeric, TEMPERATURE.iter(), Kind::Sensor);
-        track(&mut t.numeric, HUMIDITY.iter(), Kind::Sensor);
-        track(&mut t.numeric, PRESSURE.iter(), Kind::Sensor);
+        track(&mut t.binary, BINARY_SENSORS.iter(), Kind::BinarySensor);
+        track(&mut t.numeric, NUMERIC_SENSORS.iter(), Kind::Sensor);
         t
     }
 
@@ -285,7 +288,8 @@ impl StateTracker {
         for (e, rx) in self.numeric.iter_mut() {
             if let Some(v) = rx.try_changed() {
                 let mut s: String<24> = String::new();
-                if v.is_finite() && write!(s, "{:.2}", v).is_ok() {
+                let decimals = usize::from(e.meta.accuracy_decimals.unwrap_or(2).min(6));
+                if v.is_finite() && write!(s, "{:.*}", decimals, v).is_ok() {
                     link.publish_state(e, &s).await?;
                 }
             }

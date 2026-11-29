@@ -24,3 +24,7 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 18 | [Saved devices, UI: device list, open, save, clone, delete](18-device-list-ui.md) | TODO |
 | 19 | [Build history and logs per device](19-build-history-and-logs.md) | TODO |
 | 20 | [Device logs (serial monitor / network), draft](20-device-logs-draft.md) | TODO (draft) |
+| 21 | [ESPHome Device Builder UI parity: research and decision](21-esphome-ui-parity-research.md) | TODO (do first: it re-plans 17-20) |
+| 22 | [ESPHome-style UI: bring the frontend into the add-on](22-esphome-ui-integration-draft.md) | TODO (draft) |
+| 23 | [ESPHome-style UI: backend protocol](23-esphome-ui-backend-protocol-draft.md) | TODO (draft) |
+| 24 | [ESPHome-style UI: screen parity, remove old UI](24-esphome-ui-screen-parity-draft.md) | TODO (draft) |

@@ -1,3 +1,4 @@
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -32,9 +33,20 @@ async fn main() {
         Some(p) => PathBuf::from(p),
         None => work.with_file_name("secrets.yaml"),
     };
-    let state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
+    let mut state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
         .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
         .with_secrets_file(secrets_file);
+    // Comma separated peer IPs allowed to call the API (the image sets the Supervisor address); unset = anyone.
+    if let Ok(list) = std::env::var("BUILDER_ALLOWED_PEERS") {
+        let peers: Result<Vec<IpAddr>, _> = list.split(',').map(str::trim).filter(|p| !p.is_empty()).map(str::parse).collect();
+        match peers {
+            Ok(p) if !p.is_empty() => state = state.with_allowed_peers(p.into_iter().map(|ip| ip.to_canonical()).collect()),
+            _ => {
+                eprintln!("error: BUILDER_ALLOWED_PEERS must be a comma separated list of IP addresses");
+                std::process::exit(2);
+            }
+        }
+    }
     if let Err(e) = state.init_secrets() {
         eprintln!("error: {e}");
         std::process::exit(2);
@@ -48,7 +60,7 @@ async fn main() {
         }
     };
     println!("builder-server {} listening on {bind}", env!("CARGO_PKG_VERSION"));
-    if let Err(e) = axum::serve(listener, router(state)).await {
+    if let Err(e) = axum::serve(listener, router(state).into_make_service_with_connect_info::<SocketAddr>()).await {
         eprintln!("error: {e}");
         std::process::exit(1);
     }

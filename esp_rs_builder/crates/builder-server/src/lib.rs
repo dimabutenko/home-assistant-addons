@@ -10,15 +10,18 @@ pub mod runner;
 pub mod secrets;
 pub mod static_files;
 
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Json;
 use axum::Router;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{DefaultBodyLimit, Path, Query, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{StatusCode, header};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use builder_engine::{
@@ -44,6 +47,8 @@ pub struct AppState {
     runner: Arc<dyn Runner>,
     ui_dir: Arc<PathBuf>,
     secrets: Arc<SecretStore>,
+    /// When set, only these peer addresses may call the server (the Supervisor / ingress proxy).
+    allowed_peers: Option<Arc<Vec<IpAddr>>>,
 }
 
 impl AppState {
@@ -55,7 +60,16 @@ impl AppState {
             ui_dir: Arc::new(PathBuf::from("ui")),
             // Default: next to the jobs folder; the real server sets `BUILDER_SECRETS_FILE` explicitly.
             secrets: Arc::new(SecretStore::new(jobs_dir.with_file_name("secrets.yaml"))),
+            allowed_peers: None,
         }
+    }
+
+    /// Accept requests only from these peer addresses (HTTP 403 otherwise). Needs the server to be started with
+    /// `into_make_service_with_connect_info::<SocketAddr>()`; without peer info the request is refused.
+    #[must_use]
+    pub fn with_allowed_peers(mut self, peers: Vec<IpAddr>) -> Self {
+        self.allowed_peers = Some(Arc::new(peers));
+        self
     }
 
     /// Secrets file used for `!secret` (created empty when missing).
@@ -94,7 +108,30 @@ pub fn router(state: AppState) -> Router {
         .route("/ws", get(ws))
         .fallback(get(static_files::serve))
         .layer(DefaultBodyLimit::max(MAX_YAML_BYTES))
+        .layer(middleware::from_fn_with_state(state.clone(), peer_guard))
         .with_state(state)
+}
+
+/// Hardening (task 14, H2): the API has no login of its own, so on the add-on network only the Supervisor
+/// (ingress proxy and watchdog) may talk to it; other containers get 403 and cannot read the secrets.
+static REFUSED_LOGGED: AtomicUsize = AtomicUsize::new(0);
+
+async fn peer_guard(State(s): State<AppState>, req: Request, next: Next) -> Response {
+    if let Some(allowed) = &s.allowed_peers {
+        let peer = req
+            .extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|c| c.0.ip());
+        // `to_canonical`: a dual-stack socket reports the Supervisor as `::ffff:172.30.32.2`.
+        if !peer.is_some_and(|ip| allowed.contains(&ip.to_canonical())) {
+            // Name the refused address (first few only) so a wrong `BUILDER_ALLOWED_PEERS` is diagnosable.
+            if REFUSED_LOGGED.fetch_add(1, Ordering::Relaxed) < 20 {
+                eprintln!("refused a request from {}", peer.map_or_else(|| "an unknown peer".to_owned(), |ip| ip.to_string()));
+            }
+            return error(StatusCode::FORBIDDEN, "only the Home Assistant ingress may use this API");
+        }
+    }
+    next.run(req).await
 }
 
 async fn boards(State(s): State<AppState>) -> Json<Vec<Value>> {

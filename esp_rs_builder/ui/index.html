@@ -11,6 +11,7 @@
   <h1>ESP RS Builder</h1>
   <label>Board <select id="board"></select></label>
   <label>Device name <input id="name" value="my-device" autocomplete="off"></label>
+  <button type="button" id="open-secrets" title="Edit the stored secrets (used as !secret name)">Secrets</button>
   <div id="modes" role="group" aria-label="View mode">
     <button type="button" data-mode="code" aria-pressed="false">Code</button>
     <button type="button" data-mode="split" aria-pressed="false">Split</button>
@@ -61,6 +62,22 @@
     </section>
   </aside>
 </main>
+<dialog id="secrets-dialog" aria-labelledby="secrets-title">
+  <h2 id="secrets-title">Secrets</h2>
+  <p class="hint">Values are stored on the server only (add-on data, included in backups) and used as <code>!secret name</code>. They are shown masked; use <em>Show values</em> to edit the file.</p>
+  <form id="secret-add" autocomplete="off">
+    <label>Name <input id="secret-add-name" required pattern="[A-Za-z0-9_]{1,64}" maxlength="64" placeholder="wifi_password"></label>
+    <label>Value <input id="secret-add-value" type="password" required maxlength="4096" autocomplete="new-password"></label>
+    <button type="submit">Add secret</button>
+  </form>
+  <textarea id="secrets-text" rows="12" spellcheck="false" aria-label="Secrets file" readonly></textarea>
+  <p id="secrets-msg" class="msg" role="status"></p>
+  <div class="actions">
+    <button type="button" id="secrets-show">Show values</button>
+    <button type="button" id="secrets-save" disabled>Save</button>
+    <button type="button" id="secrets-close" class="secondary">Close</button>
+  </div>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

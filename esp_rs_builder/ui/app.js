@@ -1,6 +1,9 @@
 // ESP RS Builder UI. Everything is rendered from the board / component schemas served by the
 // builder-server; nothing here knows a specific component or board. State lives in memory only.
-import { firmwareUrl, followJob, loadSchemas, parseYaml, startBuild, validate } from './lib/api.js';
+import {
+  firmwareUrl, followJob, listSecrets, loadSchemas, parseYaml, putSecret, readSecretsFile, startBuild, validate, writeSecretsFile,
+} from './lib/api.js';
+import { maskSecretsText, moveToSecret, secretCompletion, suggestSecretName, validSecretName } from './lib/secrets.js';
 import { flashImage, serialSupported } from './lib/flash.js';
 import {
   catalog, coverage, fieldPath, fieldsFor, fromConfig, groupDiagnostics, idsOf, instancePath, isSecretRef, isStub, matches, newInstance,
@@ -20,6 +23,7 @@ const state = {
   locked: false, // forms are read-only while the text is not parsed into the model
   parseError: null, // {message, line, column} while the text does not parse
   diags: [],
+  secretNames: [], // names only; values are never kept outside the open secrets dialog
   activePin: null, // {path, caps} of the focused pin field
   jobId: null,
   busy: false,
@@ -146,8 +150,243 @@ function renderField(f, obj, path, comp) {
   }
   label.append(input);
   if (extra) label.append(extra);
-  wrap.append(label, el('div', { class: 'msgs' }));
+  wrap.append(label);
+  if (f.kind === 'secret') {
+    // The tools depend on the value (literal -> "Move to secrets", reference -> chip): redraw them while typing.
+    const host = el('div', {}, secretTools(f, obj, comp));
+    input.addEventListener('input', () => host.replaceChildren(secretTools(f, obj, comp)));
+    wrap.append(host);
+  }
+  wrap.append(el('div', { class: 'msgs' }));
   return wrap;
+}
+
+// ---------- secret picker of a form field (task 14) ----------
+
+/** Re-draw the forms after a model change made by a picker, then regenerate the text. */
+function applyPick() {
+  renderCards();
+  update();
+}
+
+/** "use secret...", clear, "move to secrets" and inline creation for an `x-secret` field. */
+function secretTools(f, obj, comp) {
+  const box = el('div', { class: 'secret-tools' });
+  const msg = el('span', { class: 'msg error' });
+  const value = obj[f.key];
+  const ref = isSecretRef(value);
+  const sel = el('select', { 'aria-label': `Use a stored secret for ${f.title}` });
+  sel.append(el('option', { value: '' }, 'use secret...'));
+  for (const n of state.secretNames) sel.append(el('option', { value: n }, n));
+  sel.append(el('option', { value: '\u0000new' }, 'new secret...'));
+  if (ref) sel.value = state.secretNames.includes(value.$secret) ? value.$secret : '';
+  const creator = el('div', { class: 'secret-new', hidden: true });
+  sel.addEventListener('change', () => {
+    if (sel.value === '') return;
+    if (sel.value === '\u0000new') {
+      sel.value = '';
+      creator.hidden = false;
+      creator.querySelector('input[type=password]').focus();
+      return;
+    }
+    obj[f.key] = { $secret: sel.value };
+    applyPick();
+  });
+  box.append(sel);
+  if (ref) {
+    box.append(el('span', { class: 'secret-chip' }, secretText(value)),
+      el('button', { type: 'button', class: 'secondary', onclick: () => { delete obj[f.key]; applyPick(); } }, 'Clear'));
+  } else if (typeof value === 'string' && value !== '') {
+    box.append(el('button', {
+      type: 'button',
+      class: 'secondary',
+      title: 'Store this value as a secret and write !secret instead',
+      onclick: async () => {
+        const text = state.text;
+        await refreshSecretNames(false); // fresh list: never overwrite a secret added elsewhere
+        const name = suggestSecretName(`${comp.yaml_key}_${f.key}`, state.secretNames);
+        try {
+          await putSecret(name, value);
+        } catch (e) {
+          msg.textContent = `Cannot store the secret: ${e.message}`;
+          return;
+        }
+        await refreshSecretNames(false);
+        if (state.text !== text) { // the YAML changed during the request: do not rewrite it from a stale model
+          msg.textContent = `Stored as "${name}", but the YAML changed meanwhile; pick it again.`;
+          return;
+        }
+        moveToSecret(obj, f.key, name);
+        applyPick();
+      },
+    }, 'Move to secrets'), el('span', { class: 'hint' }, 'A literal value is visible in the YAML; prefer a secret.'));
+  }
+  const nameIn = el('input', { placeholder: 'secret name', 'aria-label': 'New secret name', autocomplete: 'off', maxlength: '64' });
+  nameIn.value = suggestSecretName(`${comp.yaml_key}_${f.key}`, state.secretNames);
+  const valIn = el('input', { type: 'password', placeholder: 'value', 'aria-label': 'New secret value', autocomplete: 'new-password' });
+  creator.append(nameIn, valIn, el('button', {
+    type: 'button',
+    onclick: async () => {
+      if (!validSecretName(nameIn.value)) {
+        msg.textContent = 'The name may only contain letters, digits and underscores (max 64).';
+        return;
+      }
+      const text = state.text;
+      await refreshSecretNames(false);
+      if (state.secretNames.includes(nameIn.value)) {
+        msg.textContent = `A secret named "${nameIn.value}" already exists: pick it in the list or choose another name.`;
+        return;
+      }
+      try {
+        await putSecret(nameIn.value, valIn.value);
+      } catch (e) {
+        msg.textContent = `Cannot store the secret: ${e.message}`;
+        return;
+      }
+      const name = nameIn.value;
+      valIn.value = '';
+      await refreshSecretNames(false);
+      if (state.text !== text) {
+        msg.textContent = `Stored as "${name}", but the YAML changed meanwhile; pick it again.`;
+        return;
+      }
+      obj[f.key] = { $secret: name };
+      applyPick();
+    },
+  }, 'Create'));
+  box.append(msg);
+  return el('div', {}, box, creator);
+}
+
+/** Reload the names (after a save); `redraw` re-renders the pickers and re-validates (unknown names get marked). */
+async function refreshSecretNames(redraw = true) {
+  try {
+    state.secretNames = await listSecrets();
+  } catch {
+    state.secretNames = [];
+  }
+  if (redraw) {
+    renderCards();
+    runValidate();
+  }
+}
+
+/** CodeMirror completion source: `!secret ` + stored names. */
+function completionSource(ctx) {
+  const line = ctx.state.doc.lineAt(ctx.pos);
+  const before = line.text.slice(0, ctx.pos - line.from);
+  const hit = secretCompletion(before, state.secretNames);
+  if (!hit) return null;
+  return { from: line.from + hit.offset, options: hit.options, filter: false };
+}
+
+// ---------- secrets dialog ----------
+
+const sec = { raw: null, shown: false, dirty: false }; // raw = the file text, only while the dialog is open
+
+function secretsMsg(text, bad = false) {
+  const m = $('secrets-msg');
+  m.textContent = text;
+  m.className = `msg${bad ? ' error' : ''}`;
+}
+
+function drawSecretsText() {
+  const ta = $('secrets-text');
+  ta.value = sec.shown ? sec.raw : maskSecretsText(sec.raw ?? '');
+  ta.readOnly = !sec.shown;
+  $('secrets-save').disabled = !sec.shown || !sec.dirty;
+  $('secrets-show').textContent = sec.shown ? 'Hide values' : 'Show values';
+}
+
+async function loadSecretsFile() {
+  const raw = await readSecretsFile();
+  if (!$('secrets-dialog').open) return; // closed while loading: keep no values around
+  sec.raw = raw;
+  sec.dirty = false;
+  drawSecretsText();
+}
+
+async function openSecrets() {
+  secretsMsg('');
+  sec.shown = false;
+  $('secrets-show').disabled = false;
+  $('secrets-dialog').showModal();
+  try {
+    await loadSecretsFile();
+  } catch (e) {
+    sec.raw = null;
+    $('secrets-text').value = '';
+    $('secrets-text').readOnly = true;
+    $('secrets-save').disabled = true;
+    $('secrets-show').disabled = true; // never edit blind: saving would overwrite a file that could not be read
+    secretsMsg(`Cannot read the secrets file: ${e.message}`, true);
+  }
+}
+
+function discardOk() {
+  return !sec.dirty || confirm('Discard the unsaved changes of the secrets file?');
+}
+
+function wipeSecrets() {
+  sec.raw = null;
+  sec.shown = false;
+  sec.dirty = false;
+  $('secrets-text').value = '';
+  $('secrets-text').readOnly = true;
+  $('secrets-save').disabled = true;
+  $('secrets-show').textContent = 'Show values';
+  $('secret-add').reset();
+}
+
+function initSecretsDialog() {
+  const dlg = $('secrets-dialog');
+  $('open-secrets').addEventListener('click', openSecrets);
+  dlg.addEventListener('cancel', (ev) => { if (!discardOk()) ev.preventDefault(); });
+  dlg.addEventListener('close', wipeSecrets);
+  $('secrets-close').addEventListener('click', () => { if (discardOk()) dlg.close(); });
+  $('secrets-show').addEventListener('click', () => {
+    if (sec.raw === null) return;
+    if (sec.shown && !discardOk()) return;
+    if (sec.shown) sec.dirty = false;
+    sec.shown = !sec.shown;
+    drawSecretsText();
+    secretsMsg('');
+  });
+  $('secrets-text').addEventListener('input', () => {
+    if (!sec.shown) return;
+    sec.dirty = $('secrets-text').value !== sec.raw;
+    $('secrets-save').disabled = !sec.dirty;
+  });
+  $('secrets-save').addEventListener('click', async () => {
+    if (!sec.shown || sec.raw === null) return; // only a file that was read and is open for editing may be written
+    const text = $('secrets-text').value;
+    try {
+      await writeSecretsFile(text);
+    } catch (e) {
+      return secretsMsg(`Not saved: ${e.message}`, true);
+    }
+    if (!$('secrets-dialog').open) return refreshSecretNames();
+    sec.raw = text;
+    sec.dirty = false;
+    drawSecretsText();
+    secretsMsg('Saved.');
+    refreshSecretNames();
+  });
+  $('secret-add').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const name = $('secret-add-name').value;
+    if (!validSecretName(name)) return secretsMsg('The name may only contain letters, digits and underscores (max 64).', true);
+    if (sec.dirty) return secretsMsg('Save or discard the edits of the file first.', true);
+    try {
+      await putSecret(name, $('secret-add-value').value);
+      await loadSecretsFile();
+    } catch (e) {
+      return secretsMsg(`Not saved: ${e.message}`, true);
+    }
+    $('secret-add').reset();
+    secretsMsg(`Secret "${name}" saved.`);
+    refreshSecretNames();
+  });
 }
 
 function fillRefOptions(select, target, current) {
@@ -487,6 +726,8 @@ async function init() {
   for (const b of document.querySelectorAll('#modes button')) b.addEventListener('click', () => setMode(b.dataset.mode));
   setMode(savedMode(), false);
   editor = await makeEditor();
+  editor.setCompletions(completionSource);
+  initSecretsDialog();
   if (!serialSupported()) {
     $('flash').title = 'Web Serial needs Chrome or Edge (over HTTPS or localhost); use "Download .bin" instead.';
   }
@@ -498,6 +739,7 @@ async function init() {
     setStatus(`Cannot reach the builder: ${e.message}`, 'bad');
     return;
   }
+  await refreshSecretNames(false);
   for (const b of state.boards) $('board').append(el('option', { value: b.id }, b.label || b.chip));
   state.model.board = state.boards[0]?.id ?? '';
   $('board').value = state.model.board;

@@ -437,3 +437,25 @@ async fn parse_keeps_secret_markers_and_reports_positions() {
     let e = &json(&body)["error"];
     assert!(e["line"].is_u64() && e["column"].is_u64() && e["message"].is_string(), "{e}");
 }
+
+#[tokio::test]
+async fn only_allowed_peers_may_call_the_api() {
+    use axum::extract::ConnectInfo;
+    use std::net::SocketAddr;
+    let runner = FakeRunner { started: Arc::new(Notify::new()), gate: None };
+    let state = AppState::new(Registry::embedded().unwrap(), temp_dir("peers"), Arc::new(runner))
+        .with_secrets_file(temp_dir("peers").join("no-secrets"))
+        .with_allowed_peers(vec!["172.30.32.2".parse().unwrap()]);
+    let app = router(state);
+    let send = |peer: Option<&str>| {
+        let mut req = Request::builder().uri("/api/boards").body(Body::empty()).unwrap();
+        if let Some(p) = peer {
+            let addr: SocketAddr = format!("{p}:5000").parse().unwrap();
+            req.extensions_mut().insert(ConnectInfo(addr));
+        }
+        app.clone().oneshot(req)
+    };
+    assert_eq!(send(Some("172.30.32.2")).await.unwrap().status(), StatusCode::OK);
+    assert_eq!(send(Some("172.30.33.5")).await.unwrap().status(), StatusCode::FORBIDDEN);
+    assert_eq!(send(None).await.unwrap().status(), StatusCode::FORBIDDEN);
+}

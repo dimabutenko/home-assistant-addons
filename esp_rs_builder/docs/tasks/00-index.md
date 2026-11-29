@@ -17,6 +17,6 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 11 | [ESPHome schema import and stubs](11-esphome-schema-import-and-stubs.md) | DONE (UI list and Coverage not checked in a browser) |
 | 12 | [Secrets backend: `!secret` + secrets.yaml](12-secrets-backend.md) | DONE (Docker image with /data/secrets.yaml not verified) |
 | 13 | [YAML editor + Code/Split/Visual modes](13-yaml-editor-view-modes.md) | DONE (UI checked in headless Chrome only; Docker image not verified) |
-| 14 | [Secrets UI: editor, autocomplete, pickers](14-secrets-ui.md) | TODO |
+| 14 | [Secrets UI: editor, autocomplete, pickers](14-secrets-ui.md) | DONE (checked in headless Chrome only; peer restriction not verified on a real HA) |
 | 15 | [Filters, automations, templates (draft, not prioritized)](15-filters-and-automations.md) | TODO (draft) |
 | 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | TODO |

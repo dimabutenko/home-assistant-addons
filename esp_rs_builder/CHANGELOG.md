@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- **Secrets UI.** A **Secrets** button opens an editor: quick add (name + value), a masked view of the stored file, *Show values* to edit the raw `name: value` file and save it (validated by the server, unsaved-changes warning). Values live in the browser only while the dialog is open.
+- `!secret ` autocomplete in the code editor offers the stored names; a password-type form field has a *use secret...* picker (existing names or a new one created inline) with a chip and *Clear*; a literal value gets **Move to secrets**. Unknown names are marked as errors.
+- **API restricted to the Supervisor.** The server now answers only the addresses in `BUILDER_ALLOWED_PEERS` (the image sets the Supervisor's `172.30.32.2`); other containers on the add-on network get HTTP 403, so they can no longer read the secrets. Unset = no restriction (local development).
 ## 0.6.0
 - YAML code editor (CodeMirror 6, vendored, no build step) next to the forms, with three view modes in the header: **Code**, **Split** (default) and **Visual**; the choice is remembered in the browser. The YAML text is the source of truth: typing updates the forms and the pinout, a form change rewrites the text (comments and ordering are replaced when a form changes something). Unknown keys and components are kept and shown, never dropped.
 - If the YAML does not parse, the error is shown under the editor and as a marker at its line, the forms become read-only (the last valid configuration stays) and Build is disabled. Validation problems are marked in the code at the line of their path (the same messages as in the forms).

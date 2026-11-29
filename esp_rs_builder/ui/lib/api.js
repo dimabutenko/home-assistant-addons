@@ -101,3 +101,36 @@ export async function parseYaml(yaml, signal) {
   if (res.status === 422 && body?.error) return { ok: false, error: body.error };
   throw new Error(`parse failed (HTTP ${res.status})`);
 }
+
+// ---- secrets (task 14). Values only travel here; callers keep them in memory while a dialog is open. ----
+
+async function failure(res) {
+  const body = await res.json().catch(() => null);
+  const m = typeof body?.error === 'string' ? body.error : body?.error?.message;
+  return new Error(m ?? `HTTP ${res.status}`);
+}
+
+/** Names only. */
+export async function listSecrets() {
+  const res = await fetch('api/secrets', { cache: 'no-store' });
+  if (!res.ok) throw await failure(res);
+  const body = await res.json();
+  return Array.isArray(body) ? body : (body.names ?? []);
+}
+
+/** The raw secrets file (the only call that returns values). */
+export async function readSecretsFile() {
+  const res = await fetch('api/secrets/file', { cache: 'no-store' });
+  if (!res.ok) throw await failure(res);
+  return res.text();
+}
+
+export async function writeSecretsFile(text) {
+  const res = await fetch('api/secrets/file', { method: 'PUT', body: text, headers: { 'Content-Type': 'text/plain' } });
+  if (!res.ok) throw await failure(res);
+}
+
+export async function putSecret(name, value) {
+  const res = await fetch(`api/secrets/${encodeURIComponent(name)}`, { method: 'PUT', body: value, headers: { 'Content-Type': 'text/plain' } });
+  if (!res.ok) throw await failure(res);
+}

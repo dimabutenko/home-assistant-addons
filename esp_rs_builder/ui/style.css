@@ -90,3 +90,19 @@ svg .pin.flag-flash circle, svg .pin.flag-usb circle, svg .pin.flag-reserved cir
 svg .pin.used circle { fill: var(--pin-used); stroke: var(--pin-used); }
 svg .pin.nofit { opacity: .3; }
 svg .pin.fits circle { stroke-width: 3; }
+
+/* secrets (task 14) */
+#open-secrets { margin-left: auto; }
+#modes { margin-left: 0; }
+dialog#secrets-dialog { width: min(640px, 94vw); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+dialog#secrets-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+#secret-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
+#secret-add label { flex: 1 1 160px; }
+#secrets-text { width: 100%; margin-top: 4px; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button.secondary { background: var(--bg); color: var(--text); border-color: var(--line); }
+.secret-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 12px; }
+.secret-tools select { max-width: 14rem; }
+.secret-tools button { padding: 2px 8px; font-size: 12px; }
+.secret-new { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.secret-new input { flex: 1 1 120px; }
+.field .secret-chip { font-family: ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; }

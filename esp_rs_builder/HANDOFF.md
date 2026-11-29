@@ -49,4 +49,7 @@
 - The main line is finished; any follow-up (task 15 or 16) is a different subsystem: start a **new chat** (re-read `CLAUDE.md`, `ARCHITECTURE.md`, this file and the spec).
 
 ## Prompt for next session
-None: no planned step remains. Tasks 15 (filters/automations draft) and 16 (XIAO pinout, needs sourced research) are not prioritized. First real-world step is outside the repo: install 0.7.0 on Home Assistant and confirm the UI loads (peer address `172.30.32.2`).
+Gap found after task 14 (user, 2026-11-29): there is **no way to save a device YAML** - everything is lost on reload, and there is no build history. Specified as tasks **17** (device store backend, `/data/devices`), **18** (device list + save UI, `#device=<id>` routing), **19** (build history and logs per device), **20** (device logs, draft needing research). Do 17 -> 18 -> 19 in order, one per session; they are now the priority over 15/16. Start a **new chat** for each.
+```
+Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md and HANDOFF.md. Tasks 01-14 are DONE. Execute docs/tasks/17-device-store-backend.md only (follow its Scope/Constraints/Verification; run cargo with ~/.cargo/bin on PATH; use the addon-check skill and the addon-reviewer subagent). Notes: secrets store pattern is crates/builder-server/src/secrets.rs (atomic write, mutex, 0600); the peer guard (task 14) is a layer on the whole router; the Bash guard hook blocks commands that mention the secrets file name, use Edit/Write for such text. When done, update 00-index.md and HANDOFF.md (next: 18).
+```

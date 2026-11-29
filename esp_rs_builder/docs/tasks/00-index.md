@@ -20,3 +20,7 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 14 | [Secrets UI: editor, autocomplete, pickers](14-secrets-ui.md) | DONE (checked in headless Chrome only; peer restriction not verified on a real HA) |
 | 15 | [Filters, automations, templates (draft, not prioritized)](15-filters-and-automations.md) | TODO (draft) |
 | 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | TODO |
+| 17 | [Saved devices, backend: device store in /data](17-device-store-backend.md) | TODO |
+| 18 | [Saved devices, UI: device list, open, save, clone, delete](18-device-list-ui.md) | TODO |
+| 19 | [Build history and logs per device](19-build-history-and-logs.md) | TODO |
+| 20 | [Device logs (serial monitor / network), draft](20-device-logs-draft.md) | TODO (draft) |

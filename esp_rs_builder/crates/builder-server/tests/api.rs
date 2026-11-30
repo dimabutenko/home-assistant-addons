@@ -281,48 +281,26 @@ async fn step_output_is_streamed_and_secrets_redacted() {
 }
 
 #[tokio::test]
-async fn serves_new_ui_under_new_prefix_and_reports_version() {
-    let (old, new) = (temp_dir("old-ui"), temp_dir("new-ui"));
-    std::fs::create_dir_all(old.clone()).unwrap();
-    std::fs::create_dir_all(new.join("assets")).unwrap();
-    std::fs::write(old.join("index.html"), "<h1>old</h1>").unwrap();
-    std::fs::write(new.join("index.html"), "<h1>new</h1>").unwrap();
-    std::fs::write(new.join("assets").join("a.js"), "export {}").unwrap();
-    let state = AppState::new(Registry::embedded().unwrap(), temp_dir("new-ui-jobs"), Arc::new(FakeRunner { started: Arc::new(Notify::new()), gate: None }))
-        .with_ui_dir(old)
-        .with_web_dir(new)
+async fn serves_web_ui_at_root_and_reports_version() {
+    let web = temp_dir("web-ui");
+    std::fs::create_dir_all(web.join("assets")).unwrap();
+    std::fs::write(web.join("index.html"), "<h1>web</h1>").unwrap();
+    std::fs::write(web.join("assets").join("a.js"), "export {}").unwrap();
+    let state = AppState::new(Registry::embedded().unwrap(), temp_dir("web-ui-jobs"), Arc::new(FakeRunner { started: Arc::new(Notify::new()), gate: None }))
+        .with_web_dir(web)
         .with_version("9.9.9");
     let app = router(state);
-    assert_eq!(call(&app, Method::GET, "/", "").await.1, b"<h1>old</h1>");
-    assert_eq!(call(&app, Method::GET, "/new/", "").await.1, b"<h1>new</h1>");
-    assert_eq!(call(&app, Method::GET, "/new/assets/a.js", "").await.0, StatusCode::OK);
-    assert_eq!(call(&app, Method::GET, "/new/assets/missing.js", "").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(call(&app, Method::GET, "/new/..%2f..%2fCargo.toml", "").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(call(&app, Method::GET, "/new", "").await.0, StatusCode::PERMANENT_REDIRECT);
-    // `/newer` is not the new UI: it falls through to the old folder (no such file).
-    assert_eq!(call(&app, Method::GET, "/newer", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::GET, "/", "").await.1, b"<h1>web</h1>");
+    assert_eq!(call(&app, Method::GET, "/assets/a.js", "").await.0, StatusCode::OK);
+    assert_eq!(call(&app, Method::GET, "/assets/missing.js", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::GET, "/..%2f..%2fCargo.toml", "").await.0, StatusCode::NOT_FOUND);
+    // The old prefix is gone.
+    assert_eq!(call(&app, Method::GET, "/new/", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::GET, "/api/boards", "").await.0, StatusCode::OK);
     let (st, body) = call(&app, Method::GET, "/api/info", "").await;
     assert_eq!(st, StatusCode::OK);
     let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(v["version"], "9.9.9");
-}
-
-#[tokio::test]
-async fn serves_ui_files_and_hides_everything_else() {
-    let dir = temp_dir("ui");
-    std::fs::create_dir_all(dir.join("lib")).unwrap();
-    std::fs::write(dir.join("index.html"), "<h1>ui</h1>").unwrap();
-    std::fs::write(dir.join("lib").join("a.js"), "export {}").unwrap();
-    let state = AppState::new(Registry::embedded().unwrap(), temp_dir("ui-jobs"), Arc::new(FakeRunner { started: Arc::new(Notify::new()), gate: None }))
-        .with_ui_dir(dir);
-    let app = router(state);
-    let (st, body) = call(&app, Method::GET, "/", "").await;
-    assert_eq!((st, body.as_slice()), (StatusCode::OK, &b"<h1>ui</h1>"[..]));
-    let (st, _) = call(&app, Method::GET, "/lib/a.js", "").await;
-    assert_eq!(st, StatusCode::OK);
-    assert_eq!(call(&app, Method::GET, "/lib/missing.js", "").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(call(&app, Method::GET, "/..%2f..%2fCargo.toml", "").await.0, StatusCode::NOT_FOUND);
-    assert_eq!(call(&app, Method::GET, "/api/boards", "").await.0, StatusCode::OK);
 }
 
 // ---- secrets ------------------------------------------------------------------------------

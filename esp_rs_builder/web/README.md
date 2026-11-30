@@ -1,15 +1,15 @@
 # ESP-RS Builder web UI (Angular)
 
-Angular 22 + Angular Material 22 (Material 3), standalone components, signals, strict TypeScript, SCSS. Served by the add-on at `/new/` next to the old `ui/` until task 26. See `../ARCHITECTURE.md` ("Web UI foundation") and `../docs/UI_PARITY.md`.
+Angular 22 + Angular Material 22 (Material 3), standalone components, signals, strict TypeScript, SCSS. Served by the add-on at `/` (the old `ui/` was removed in task 26). See `../ARCHITECTURE.md` ("Web UI foundation") and `../docs/UI_PARITY.md`.
 
 ## Commands (run in this folder; Node 22.22.3+ / 24.15+ / 26+)
 - `npm ci` - install the exact locked versions.
 - `npx ng build` - production build into `dist/` (`<base href="./">`, hashed files). Budgets: initial 800 kB warning / 1.5 MB error (raised on purpose from the 500 kB / 1 MB defaults: Angular Material + router are about 650 kB raw; the code editor of task 25 needs the room).
 - `npx ng test --watch=false` - unit tests (vitest + jsdom).
-- `npx ng serve` - dev server on :4200; `/api` and `/ws` are proxied to a local `builder-server` on `127.0.0.1:8099` (`proxy.conf.json`). Run the server with `BUILDER_WEB_DIR=web/dist` to serve the build at `/new/` instead.
+- `npx ng serve` - dev server on :4200; `/api` and `/ws` are proxied to a local `builder-server` on `127.0.0.1:8099` (`proxy.conf.json`). Run the server with `BUILDER_WEB_DIR=web/dist` to serve the build at `/` instead.
 
 ## Rules that keep it working under Home Assistant ingress
-- Hash routing only (`withHashLocation`); `<base href="./">`; never an absolute URL. The API root is `new URL('../', document.baseURI)` because the app is served at `<prefix>/new/`.
+- Hash routing only (`withHashLocation`); `<base href="./">`; never an absolute URL. The API root is `new URL('./', document.baseURI)` because the app is served at `<prefix>/`.
 - The only thing stored in `localStorage` is a view preference (theme). Never YAML, never secrets.
 - The UI knows no component or board by name: everything comes from `/api/boards` and `/api/components`.
 - No ESPHome name, logo, favicon or text; structure only.

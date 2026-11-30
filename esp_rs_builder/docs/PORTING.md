@@ -1,6 +1,6 @@
 # Porting an ESPHome component to esp_rs_builder
 
-A component here is **one schema file + one firmware module**. Nothing in `crates/`, `ui/` or `runtime/ha.rs` changes. The contract is in `ARCHITECTURE.md` ("Component contract"); this guide is the step-by-step recipe. The reference port is `pulse_counter` (`schemas/components/pulse_counter.json`, `firmware/src/runtime/drivers/pulse_counter.rs`, fixture `crates/builder-engine/tests/fixtures/pulse_counter_c6.yaml`).
+A component here is **one schema file + one firmware module**. Nothing in `crates/`, `web/` or `runtime/ha.rs` changes. The contract is in `ARCHITECTURE.md` ("Component contract"); this guide is the step-by-step recipe. The reference port is `pulse_counter` (`schemas/components/pulse_counter.json`, `firmware/src/runtime/drivers/pulse_counter.rs`, fixture `crates/builder-engine/tests/fixtures/pulse_counter_c6.yaml`).
 
 ## Recipe
 
@@ -88,7 +88,7 @@ Peripheral-level components (pulse counter, PWM, ADC) are built directly on `esp
 - [ ] shared options via `extends`, not copied
 - [ ] pin roles have the right `caps` (`input`, `output`, `adc`, ...); `allow_flags` only when really tolerated
 - [ ] module: claims slots in the shared registries, `describe_full`, no `unwrap`/`expect`/indexing, no heap, no panics in the loop, errors logged and retried
-- [ ] fixture, validation tests, codegen golden file; UI form check (`ui/test`)
+- [ ] fixture, validation tests, codegen golden file; UI form check (`web/src/app/device/*.spec.ts`)
 - [ ] firmware `cargo check` with the fixture's `generated.rs`
 - [ ] README component list, CHANGELOG, version bump
 - [ ] what could not be tested (hardware) is written down in `HANDOFF.md`, not claimed

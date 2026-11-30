@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+- **The new web UI is now the only UI and is served at the add-on's root** (no more `/new/` prefix; `/new/...` is a 404). The old single-page UI (`ui/`, with its vendored CodeMirror and esptool-js bundles) is removed together with the `BUILDER_UI_DIR` setting. Open the add-on from the Home Assistant sidebar as before.
+- Lost with the old UI: the SVG pinout drawing (it was not rebuilt in the new UI).
+- No dependency or privilege change.
+
 ## 0.15.0
 - **New web UI (`/new/`): secrets page and settings.** `#/secrets` (menu *Secrets*) shows the stored secret names and the `secrets.yaml` file masked (names and comments visible, values as dots); you can add or replace a secret (a taken name asks first), delete one (confirmed), and use *Show values* to edit and save the raw file (the server checks it; unsaved edits block add / delete and ask before you leave). The file is only editable after it was read successfully.
 - The device page's secret picker now has *new secret...* (name suggested, value masked, an existing name is refused) and *Move to secrets* for a literal value (stores it, then writes `!secret name`).

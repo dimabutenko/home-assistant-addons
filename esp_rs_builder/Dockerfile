@@ -47,7 +47,6 @@ COPY --from=server /src/target/release/builder-server /usr/local/bin/builder-ser
 COPY --from=espflash /opt/espflash/espflash /usr/local/bin/espflash
 COPY schemas/ /opt/esp_rs_builder/schemas/
 COPY NOTICE /opt/esp_rs_builder/NOTICE
-COPY ui/ /opt/esp_rs_builder/ui/
 COPY --from=web /web/dist/ /opt/esp_rs_builder/web/
 COPY firmware/ /opt/esp_rs_builder/firmware/
 COPY run.sh /run.sh
@@ -61,7 +60,6 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     BUILDER_BIND=0.0.0.0:8099 \
     BUILDER_SCHEMAS_DIR=/opt/esp_rs_builder/schemas \
     BUILDER_FIRMWARE_DIR=/opt/esp_rs_builder/firmware \
-    BUILDER_UI_DIR=/opt/esp_rs_builder/ui \
     BUILDER_WEB_DIR=/opt/esp_rs_builder/web \
     BUILDER_VERSION=${BUILD_VERSION} \
     BUILDER_ESPFLASH=/usr/local/bin/espflash \

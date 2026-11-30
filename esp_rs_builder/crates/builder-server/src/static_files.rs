@@ -1,6 +1,6 @@
 //! Minimal static file handler for the web UI (no `tower-http` dependency).
 //!
-//! Only plain files below the UI directory are served; any request path with an empty, hidden
+//! Only plain files below the web directory are served; any request path with an empty, hidden
 //! (`.x`), `..`, drive (`:`) or backslash segment is answered with 404.
 
 use std::path::{Path, PathBuf};
@@ -42,25 +42,10 @@ fn content_type(path: &Path) -> &'static str {
     }
 }
 
-/// URL prefix of the new (Angular) UI. It uses hash routing and relative URLs only, so no SPA fallback is needed:
-/// `/new/` is `index.html`, every other path is a real file or 404.
-const WEB_PREFIX: &str = "/new";
-
-/// Which folder serves `url_path` and the path inside it; `None` = not a UI path.
-fn route<'a>(s: &'a AppState, url_path: &'a str) -> (&'a Path, &'a str) {
-    match url_path.strip_prefix(WEB_PREFIX) {
-        Some(rest) if rest.starts_with('/') => (&s.web_dir, rest),
-        _ => (&s.ui_dir, url_path),
-    }
-}
-
+/// The (Angular) UI uses hash routing and relative URLs only, so no SPA fallback is needed:
+/// `/` is `index.html`, every other path is a real file or 404.
 pub async fn serve(State(s): State<AppState>, uri: Uri) -> Response {
-    // `/new` -> `/new/` (relative redirect, works behind an ingress prefix).
-    if uri.path() == WEB_PREFIX {
-        return (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, "new/")]).into_response();
-    }
-    let (root, rel) = route(&s, uri.path());
-    let Some(path) = resolve(root, rel) else {
+    let Some(path) = resolve(&s.web_dir, uri.path()) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     match tokio::fs::read(&path).await {
@@ -83,9 +68,9 @@ mod tests {
 
     #[test]
     fn resolves_plain_paths_and_rejects_escapes() {
-        let root = Path::new("ui");
+        let root = Path::new("web");
         assert_eq!(resolve(root, "/"), Some(root.join("index.html")));
-        assert_eq!(resolve(root, "/lib/model.js"), Some(root.join("lib").join("model.js")));
+        assert_eq!(resolve(root, "/assets/a.js"), Some(root.join("assets").join("a.js")));
         for bad in ["/../secret", "/a/../b", "//x", "/.git/config", "/a\\b", "/C:/x", "/a//b"] {
             assert_eq!(resolve(root, bad), None, "{bad}");
         }

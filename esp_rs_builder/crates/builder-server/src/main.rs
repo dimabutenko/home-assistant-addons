@@ -34,7 +34,6 @@ async fn main() {
         None => work.with_file_name("secrets.yaml"),
     };
     let mut state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
-        .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
         .with_web_dir(env_path("BUILDER_WEB_DIR", "web/dist"))
         .with_secrets_file(secrets_file)
         .with_devices_dir(env_path("BUILDER_DEVICES_DIR", "devices"))

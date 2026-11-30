@@ -1,7 +1,7 @@
 # CLAUDE.md — Technical rules for the `esp_rs_builder` add-on
 
 > Development flow (tasks, docs-first, handoff) is defined in the repo root `CLAUDE.md`. All paths below are relative to this folder.
-> Layout: `crates/`, `firmware/`, `schemas/`, `ui/`, `docs/`, plus the add-on files `config.yaml`, `Dockerfile`, `README.md`, `CHANGELOG.md`.
+> Layout: `crates/`, `firmware/`, `schemas/`, `web/`, `docs/`, plus the add-on files `config.yaml`, `Dockerfile`, `README.md`, `CHANGELOG.md`.
 
 Project: modular smart-home firmware framework + visual builder on **Rust + Embassy (`no_std`)** for **ESP32-C6** and **ESP32-S3**. See `ARCHITECTURE.md`.
 

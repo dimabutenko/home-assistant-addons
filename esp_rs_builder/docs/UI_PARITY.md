@@ -83,7 +83,7 @@ Open point for task 23: the dashboard wants live status (a build started in anot
 
 ## Re-plan of tasks 17-26 (final)
 - **17** device store backend: keep (dashboard fields `board_label`, `last_build`). **18** device list UI: superseded by 23-25. **19** build history: keep (UI = jobs/install dialogs of 25b, state on the dashboard). **20** device logs: keep (UI after 25b).
-- **22** Angular foundation, design rules, shell (`web/`, served at `/new/`). **23** dashboard. **24** create-device wizard and board picker. **25** device page (navigator, forms, YAML), install/jobs, secrets/settings: split into 25a-25c on start. **26** remove the old `ui/`.
+- **22** Angular foundation, design rules, shell (`web/`, served at `/`, was `/new/` until task 26). **23** dashboard. **24** create-device wizard and board picker. **25** device page (navigator, forms, YAML), install/jobs, secrets/settings: split into 25a-25c on start. **26** remove the old `ui/`.
 - Order: 17 -> 22 -> 23 -> 24 -> 19 -> 25a -> 25b -> 25c -> 20 -> 26 (16 is independent; 15a-15e deferred).
 
 ## Effort and risk

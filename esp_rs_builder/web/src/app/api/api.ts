@@ -13,11 +13,11 @@ import {
 } from './types';
 
 /**
- * Base URL of the API root. The app is served at `<prefix>/new/` (prefix = Home Assistant ingress path or nothing)
- * with `<base href="./">`, so the API at `<prefix>/api/` is `../api/` relative to the document. Never absolute.
+ * Base URL of the API root. The app is served at `<prefix>/` (prefix = Home Assistant ingress path or nothing)
+ * with `<base href="./">`, so the API at `<prefix>/api/` is `./api/` relative to the document. Never absolute.
  */
 export const API_BASE = new InjectionToken<string>('API_BASE', {
-  factory: () => new URL('../', document.baseURI).href,
+  factory: () => new URL('./', document.baseURI).href,
 });
 
 export class ApiError extends Error {

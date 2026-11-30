@@ -18,3 +18,7 @@ After 22-25 reach parity, the Angular app (`web/`) is served at `/` and the old 
 
 ## Definition of Done
 - Old UI removed, Angular UI served at `/`, docs/CHANGELOG/version updated, `00-index.md` + `HANDOFF.md` updated (next: none, or 20 if not done).
+
+## Result (2026-11-30)
+- Done: `ui/` removed (22 tracked files; `docs/ui-prototype/` kept, it is the design reference named in `web/README.md`); `static_files.rs` serves only `web_dir` at `/` (no `/new` prefix, no redirect); `AppState::with_ui_dir`, `ui_dir` and `BUILDER_UI_DIR` removed; API base in `web/src/app/api/api.ts` is now `./` instead of `../`; Dockerfile (`COPY ui/`, `BUILDER_UI_DIR`), `.dockerignore`, `.gitignore`, docs (`ARCHITECTURE.md`, `README.md`, `CLAUDE.md`, `docs/PORTING.md`, `docs/UI_PARITY.md`, `web/README.md`), `CHANGELOG.md` + `config.yaml` 0.16.0, addon-check `reference.md`. The CI path filter (`esp_rs_builder/**/*`) needed no change. The two server tests for the static files were merged into `serves_web_ui_at_root_and_reports_version`.
+- Dropped on purpose: the SVG pinout (`ui/lib/pinout.js`) and task 16 depends on it (needs a new drawing in `web/`).

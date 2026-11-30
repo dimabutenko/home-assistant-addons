@@ -50,7 +50,6 @@ pub struct AppState {
     jobs: Arc<Jobs>,
     history: Arc<History>,
     runner: Arc<dyn Runner>,
-    ui_dir: Arc<PathBuf>,
     web_dir: Arc<PathBuf>,
     version: Arc<str>,
     secrets: Arc<SecretStore>,
@@ -70,7 +69,6 @@ impl AppState {
             jobs,
             history,
             runner,
-            ui_dir: Arc::new(PathBuf::from("ui")),
             web_dir: Arc::new(PathBuf::from("web/dist")),
             version: Arc::from(env!("CARGO_PKG_VERSION")),
             // Default: next to the jobs folder; the real server sets `BUILDER_SECRETS_FILE` explicitly.
@@ -133,14 +131,7 @@ impl AppState {
         self.secrets.ensure_exists()
     }
 
-    /// Folder the web UI is served from (default `ui`).
-    #[must_use]
-    pub fn with_ui_dir(mut self, dir: PathBuf) -> Self {
-        self.ui_dir = Arc::new(dir);
-        self
-    }
-
-    /// Folder the new (Angular) web UI is served from at `/new/` (default `web/dist`).
+    /// Folder the (Angular) web UI is served from at `/` (default `web/dist`).
     #[must_use]
     pub fn with_web_dir(mut self, dir: PathBuf) -> Self {
         self.web_dir = Arc::new(dir);

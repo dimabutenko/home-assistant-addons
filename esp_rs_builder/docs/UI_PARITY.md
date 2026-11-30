@@ -2,12 +2,12 @@
 
 Result of the research in task 21 (2026-11-30). Facts come from the real repositories, cloned shallowly at the tags below; anything not read in the sources is labelled **unverified**.
 
-## Decision (user, 2026-11-30, refined during task 21)
-The user wants the UI to **look the same** as the ESPHome Device Builder (layout, markup, styles, navigation). The user explicitly said the copy does **not** have to use ESPHome's engine (Lit + TypeScript + rspack): *copy the markup and styles, write the UI ourselves.*
+## Decision (user, 2026-11-30, final after the prototype review)
+The user wants the UI to be **structurally the same as the ESPHome Device Builder**: a dashboard of device cards (state pill, Edit, Install, Logs, context menu) and an editor page with a left navigator of accordions, a form panel and a YAML pane in three layouts. Controls do **not** have to look identical.
 
-**Chosen option: (C) own UI, visual copy.** Plain ES modules (build-less, like the current `ui/`), the **markup and CSS transcribed from the reference**, and the same component library under the hood (Web Awesome, MIT, vendored as one prebuilt bundle like CodeMirror in task 13). We do **not** copy ESPHome's WebSocket protocol: the screens call our own `/api/*` (grown as needed), so there is no protocol drift to track and no dead "ESPHome-only" commands.
+**Chosen: an Angular (TypeScript) + Angular Material application** (`web/`, built with the Angular CLI in a Docker build stage). Hash routing, relative URLs. The structure and behaviour of the reference are copied; **its markup, CSS and component library (Web Awesome, Lit) are not**. History: the first plan (task 21, option C) was a plain-JS UI on a vendored Web Awesome bundle; the user rejected plain JS ("if I must read JS it is awful"), accepts a compile step, likes the look of Angular Material, dislikes React, and approved Angular Material after reviewing a prototype of the dashboard and the editor (`docs/ui-prototype/`, sources only). ESPHome's WebSocket protocol (46 commands) is **not** implemented: screens use our own `/api/*`.
 
-Why not (A)/(B): the frontend is ~157k lines of TypeScript in 926 files under `src/` (counted with `cat | wc -l`: `src/components` ~86k, `src/util` ~35k, `src/platforms` ~12k, `src/web` ~9k, `src/api` ~6k, `src/pages` ~5k) built around ~46 backend commands for OTA, mDNS discovery, remote build farms, labels, packages, version history, Improv Wi-Fi, LibreTiny/nRF52/RP2 flashing; removing that "logic" from the source is more work and more risk than transcribing the screens we need, and it would tie us to the ESPHome release cadence (the frontend released `0.1.399` on 2026-11-30, i.e. several times per day). Trade-off accepted: the copy is a **snapshot** (pinned commit); later ESPHome UI changes are not followed automatically.
+Why not a fork (A/B): ~157k lines of TypeScript in 926 files (counted with `cat | wc -l` over `src/`: `components` ~86k, `util` ~35k, `platforms` ~12k, `web` ~9k, `api` ~6k, `pages` ~5k) built around OTA, mDNS discovery, remote build farms, labels, packages, Improv, other platforms; stripping that is more work and risk than building the screens we need, and it would tie us to ESPHome's release cadence (frontend `0.1.399` was released on 2026-11-30). Trade-off accepted: no automatic follow of upstream UI changes.
 
 ## Sources and version pin
 | Item | Value |
@@ -20,16 +20,21 @@ Why not (A)/(B): the frontend is ~157k lines of TypeScript in 926 files under `s
 | Prebuilt bundle | Published as the PyPI package `esphome-device-builder-frontend` (from the research summary; **unverified**, not needed for option C) |
 
 ## Licence and branding plan
-- **Apache-2.0 (copying markup/CSS/text from the frontend):** keep the original copyright/licence header in every file that is a transcription; put a copy of the Apache-2.0 `LICENSE` text under `ui/third_party/esphome-device-builder-frontend/`; mark modified files ("transcribed from ... , changed: plain JS, our API"); add an entry to the repo `NOTICE` (source URL, tag, commit, what was copied). No `NOTICE` upstream, so nothing to carry over.
-- **MIT (Web Awesome, `@mdi/js` is Apache-2.0):** vendor with their licence files next to the bundle, as done for CodeMirror (`ui/vendor/*.LICENSE`).
-- **Trademarks:** "ESPHome" and its logo are the project's trademarks and are **not** licensed by Apache-2.0 (section 6). Our product must not present itself as ESPHome or imply endorsement: **own product name and own logo/icon**, the layout and look stay. Mentions like "compatible with ESPHome YAML (subset)" are fine. The ESPHome house logo, name in the header and `favicon` are not copied.
-- **Text/i18n:** the UI strings (`src/translations/en.json`, 2382 keys) are copied only where a screen needs them; English only (our CHANGELOG/UI language). ESPHome *documentation* text (CC BY-NC-SA) is never copied (rule from task 11).
+- **Nothing is copied from the ESPHome frontend source** (Apache-2.0): the Angular UI is written from the structure seen in screenshots and in the running reference, with Angular Material components. No licence header or `NOTICE` duty arises from that; the repository `NOTICE` gets one informational line naming the reference (`esphome/device-builder-frontend` `0.1.399` and `esphome/device-builder` `1.28.1`) as the design inspiration. If a later task does copy text or code from the reference, it must keep the Apache-2.0 notices (section 4) and say so in `NOTICE`.
+- **Angular, Angular Material, RxJS and CodeMirror** are MIT; **esptool-js** is Apache-2.0; **Material Symbols/Roboto** fonts are Apache-2.0/OFL: record the exact packages and versions in `HANDOFF.md` (task 22) and ship their licence texts the way the old `ui/vendor/` did, if bundles carry them.
+- **Trademarks:** "ESPHome" and its logo are the project's trademarks (not licensed by Apache-2.0, section 6). The product must not present itself as ESPHome or imply endorsement: **own name ("ESP-RS Builder" is the working title; open question below) and own icon**. Mentions such as "ESPHome-compatible YAML (subset)" are fine.
+- **Text:** UI strings are written by us in English; ESPHome *documentation* text (CC BY-NC-SA) is never copied (rule from task 11).
 
-## How to copy (method for tasks 22-25)
-1. **Theme:** the reference composes Web Awesome's CSS layers (`src/styles/theme.ts`, 87 lines + `apply-theme.ts`, 138) and shared style modules (`src/styles/*.ts`, ~2.5k lines: dialogs, buttons, inputs, banners, tables). Extract the CSS text of those `css\`...\`` templates into static CSS files (`ui/theme/*.css`) once.
-2. **Components:** Web Awesome custom elements (`wa-button`, `wa-dialog`, `wa-select`, `wa-option`, `wa-icon`, `wa-tooltip`, `wa-spinner`, `wa-badge`, `wa-switch`, `wa-checkbox`, `wa-callout`, `wa-dropdown`(+item), `wa-divider`, `wa-radio(-group)`, `wa-popup`, `wa-combobox`: the 18 that the reference uses, counted over all of `src`) are plain custom elements usable from plain JS. Bundle only those (+ the icons we use) once with esbuild into `ui/vendor/webawesome.js` (recipe in `ui/vendor/README.md`, no npm at image build).
-3. **Screens:** for each screen read the Lit template (`html\`...\``) and its `css\`...\`` and transcribe into a plain ES module (template literals + a tiny DOM helper); event handlers call our API. Same class names/structure where reasonable so the CSS transfers unchanged.
-4. **Reference rendering (recommended aid, not required):** build the reference in the scratchpad (`pnpm install && pnpm build`, needs network) against a small mock `/ws` server and screenshot every screen in headless Chrome (puppeteer-core, as in task 14). This gives the exact visuals for screens without a published screenshot and the side-by-side checks of task 24/25. Never commit the reference build.
+## Reference as captured on 2026-11-30 (structure to reproduce)
+Captured from the real ESPHome Device Builder 1.28.1 running locally (venv with `pip install "esphome-device-builder[esphome]==1.28.1"`, `esphome-device-builder --host 127.0.0.1 --port 6052 <config dir>`, screenshots with `puppeteer-core` and Chrome) and from user screenshots of the user's Home Assistant instance.
+- **Dashboard** (`/`, `/?view=table`, `/?view=table&yaml=1`): header band (logo, title, subtitle, menu), search, view toggle (cards / table / YAML search), dashed "Filters" button, counter + "Select multiple", cards with name, state icons, Online/Offline pill, file name and an actions row (Edit primary, install, logs, context menu), floating "Create device".
+- **Editor** (`/device/<file>.yaml?open=<accordion>&section=<key>&line=<n>`): left **Device navigator** (title, search/menu icons, hint); exclusive accordions *Core configuration* (tiles: ESPHome Core, ESP32 Platform, Logger, Native API, OTA, WiFi, ... + blue "Add configuration"), *Components* (tiles grouped by domain with counts, e.g. SENSOR 8), *Automations*; selecting a tile opens its form and highlights the block in the YAML. Three layouts via icons at the top right: **components only**, **split** (default), **YAML only**; a preview (eye) icon. With nothing selected the middle panel shows the board card (image, tags, "More info", "Change board") and three numbered sections with "Show ..." buttons.
+- **Form panel** (WiFi example): title + Docs link + icon, description, fields with label, hint and an external-docs icon; secret-capable fields show the value masked with a "Use secret" selector; collapsible sub-sections (Fallback Access Point), selects, number + unit, switches, a "Show advanced settings (N)" toggle, an Automations block with "Add automation", a red "Delete section" button.
+- **Dialogs:** "Create configuration" (Create new project / Advanced set up options / drop a .yaml) then a full-screen board picker; "Add configuration to <board>" and "Choose components for your <board> board" (search, count "21 of 31", category list with counts, cards with image, tag, description, More info, + Add); "How do you want to install the firmware?" (Plug into this computer / On the network / Advanced options); bottom "more" menu (Analyze memory, Clean build files, Validate, Logs).
+- **Bottom bar** of the editor: more menu, Install (becomes Update when the device is online), Save.
+
+## Method for tasks 22-26
+Build each screen with Angular Material in the structure above, checking against the running reference (`http://127.0.0.1:6052`, started from the venv as described) and the user's screenshots. The prototype review produced the design rules of task 22 (one control-height scale, minimum text sizes, borderless icon buttons, group headers stronger than tiles, dialog title band, non-clipped scrollbars). The reference run is a developer aid; never commit its output or screenshots.
 
 ## Screen inventory
 Status: **keep** (copy as is), **adapt** (copy, change what it talks to), **drop** (needs something we do not have or is ESPHome-specific). Source = the component/page in the reference.
@@ -76,25 +81,16 @@ We do **not** implement this protocol (decision above). The table records what e
 
 Open point for task 23: the dashboard wants live status (a build started in another tab); the first version re-fetches on focus and after actions, optionally a small `/ws` event for job changes.
 
-## Re-plan of tasks 17-24 (done in this task)
-- **17** device store backend: **keep**, add the metadata the dashboard needs (see its spec).
-- **18** device list UI: **superseded** by 22-24 (the dashboard screen replaces it).
-- **19** build history: **keep**; its UI part is the jobs/install dialogs of task 25.
-- **20** device logs: **keep** (draft); UI = the copied logs dialog, in task 25 or after it.
-- **22** theme + vendored Web Awesome + app shell (no devices yet).
-- **23** dashboard screen (table + grid, search, actions) on the 17 API.
-- **24** create-device wizard (board picker from `schemas/boards`).
-- **25** device page (editor in the copied layout), install dialog, jobs/validation dialogs, secrets and settings screens: split into 25a-25c when started.
-- **26** remove the old `ui/` (single page), Dockerfile/CI/README cleanup.
-Order: 17 -> 22 -> 23 -> 24 -> 19 -> 25 -> 20 -> 26 (16 is independent; 15a-15e deferred).
+## Re-plan of tasks 17-26 (final)
+- **17** device store backend: keep (dashboard fields `board_label`, `last_build`). **18** device list UI: superseded by 23-25. **19** build history: keep (UI = jobs/install dialogs of 25b, state on the dashboard). **20** device logs: keep (UI after 25b).
+- **22** Angular foundation, design rules, shell (`web/`, served at `/new/`). **23** dashboard. **24** create-device wizard and board picker. **25** device page (navigator, forms, YAML), install/jobs, secrets/settings: split into 25a-25c on start. **26** remove the old `ui/`.
+- Order: 17 -> 22 -> 23 -> 24 -> 19 -> 25a -> 25b -> 25c -> 20 -> 26 (16 is independent; 15a-15e deferred).
 
 ## Effort and risk
-- Effort: large but incremental; every task leaves a working add-on (old UI stays until 26). Biggest costs: the device page (editor modes inside the new layout) and the install dialog (Web Serial flow).
-- Risks: (1) visual fidelity without a screenshot per screen -> use the reference rendering aid or user screenshots; (2) Web Awesome bundle size (measure; tree-shake to the 18 components); (3) the copy drifts from upstream over time (accepted, snapshot); (4) mobile/dark-light details only checked in headless Chrome.
+- Effort: large but incremental; every task leaves a working add-on (old UI stays until 26). Biggest costs: the device page (schema-driven forms, YAML pane, three layouts) and the install dialog (Web Serial).
+- Risks: (1) a Node build stage in the Docker image (cannot be run here: no Docker; verify with `ng build` locally and report honestly); (2) visual fidelity checked only by eye and headless Chrome; (3) bundle size of Angular + Material + CodeMirror (measure in 22, set budgets deliberately); (4) the logic ported from `ui/lib/*.js` to TypeScript must keep its tests.
 
 ## Open questions for the user
-1. **Product name and logo** for the header (must not be ESPHome's). Until answered, tasks use the working title "ESP-RS Builder" and a neutral icon.
-2. Which screens are **must-have for the first release** (assumed: dashboard, wizard, device page with editor, install/flash, secrets) and which can wait (logs dialog, settings, command palette)?
-3. Theme: dark only (as in the screenshots), or follow the system and offer both?
-4. Can you send **screenshots of the real ESPHome Device Builder** for: the device page (editor), the install dialog, the logs dialog, the secrets page, settings? (Alternative: I render the reference locally, see "How to copy" step 4: needs network and your OK for installing pnpm packages in the scratchpad.)
-5. Is it acceptable that the dashboard shows **no online/offline status** at first (we cannot discover devices without mDNS)?
+1. **Product name and logo** (not ESPHome's). Working title "ESP-RS Builder", neutral icon.
+2. Must-have screens for the first release (assumed: dashboard, wizard, device page with forms and YAML, install/flash, secrets); which can wait (logs dialog, settings polish).
+3. Dashboard without online/offline status at first (no mDNS): shows the build state instead. Acceptable?

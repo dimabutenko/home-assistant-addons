@@ -1,0 +1,34 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$cyan-palette,
+        tertiary: mat.$azure-palette,
+      ),
+      typography: Roboto,
+      density: -1,
+    )
+  );
+  --brand: #0f9bc9;
+  --brand-dark: #0a6f93;
+  --panel: #161a1f;
+  --panel-2: #1b2026;
+  --line: #2a3139;
+  --muted: #9aa5b1;
+}
+
+body {
+  color-scheme: dark;
+  background-color: #111417;
+  color: #e6eaee;
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}

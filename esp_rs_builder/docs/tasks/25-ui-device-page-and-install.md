@@ -1,18 +1,19 @@
-# 25 — New UI, step 4: device page (editor), install dialog, jobs/validation dialogs, secrets and settings (split on start)
+# 25 — New UI, step 4: device page, install, jobs, secrets, settings (Angular Material; split into 25a-25c when started)
 
-> **Status: TODO, too large for one session: split into 25a-25c with `new-task` when it is started** (after 17, 22, 23, 24 and 19). Reference screens: `pages/device`, `yaml-editor`, `codemirror-editor-element`, `unsaved-changes-dialog`, `firmware-install-dialog`, `install-method-dialog`, `firmware-jobs-dialog`, `yaml-validation-dialog`, `pages/secrets`, `components/secrets`, `settings-dialog` of the frontend `0.1.399` (`docs/UI_PARITY.md`). Reference rendering of these screens is needed (user screenshots or the local reference build described in `UI_PARITY.md`, "How to copy" step 4).
+> **Status: TODO, too large for one session: split into 25a-25c with `new-task` when it is started** (after 17, 22, 23, 24 and 19). Structure reference: `docs/UI_PARITY.md` and the prototype `docs/ui-prototype/src/app/editor.ts` (the user liked the accordion navigator; tune sizes per the design rules of task 22). Captured reference screens (2026-11-30): editor in three layouts (components only / split / YAML only), WiFi form, "Add configuration" dialog, "How do you want to install the firmware?" dialog, bottom "more" menu (Analyze memory, Clean build files, Validate, Logs).
 
 ## Goal
-Everything the old single-page builder does is available in the new UI inside the copied layout, so the old UI can be removed (task 26).
+Everything the old single-page builder does is available in the new UI inside the ESPHome-style structure, so the old UI can be removed (task 26).
 
 ## Suggested split
-- **25a — Device page:** route `#/device/<id>`: header with name, Save (`Ctrl+S`), unsaved-changes dot and dialog, Validate, Install; the YAML editor (existing CodeMirror bundle, task 13; Code / Split / Visual modes kept, forms reused from `ui/lib/model.js` and the schema forms), diagnostics from `/api/validate`, secret autocomplete and pickers (task 14 logic), the component/board browser as the reference's "add component" panel (stubs greyed, task 11). Reuse pure modules of `ui/lib/` by moving them to a shared place only if that does not break the old UI before task 26 (copying is acceptable until then).
-- **25b — Install and jobs:** install dialog with the methods we have (download `.bin`; flash from the browser with Web Serial, reusing `ui/lib/flash.js` and `esptool-js`), progress and log in the copied ANSI log renderer, jobs/build dialog fed by build history (task 19), cancel; validation result dialog.
-- **25c — Secrets page and settings:** the secrets page/dialog in the copied layout (behaviour of tasks 12/14: masked view, quick add, raw edit with Show values), settings dialog (theme, default view), About.
-- Logs dialog (device logs) follows task 20.
+- **25a — Device page:** route `#/device/<id>`; left **Device navigator** with exclusive accordions *Core configuration / Components / Automations (empty until 15 returns)*, tiles with icon, title and subtitle (from the document's top-level sections via `POST /api/parse`), group headers per component kind, an "Add configuration" / "Add component" dialog fed by `GET /api/components` (stubs greyed, counts, search, category list as in the reference "Choose components" dialog); middle **form panel** generated from the component JSON Schema with Material form fields (port `ui/lib/model.js` to TypeScript with its tests: schema -> field model, model -> YAML, diagnostic path -> field, used pins, secret pickers from task 14); right **YAML pane** (CodeMirror 6 from npm in a thin Angular component, diagnostics from `/api/validate`, `!secret` autocomplete as in tasks 13/14); layouts *components only / split / YAML only* with the state in the hash query; Save (`Ctrl+S`), unsaved-changes dialog, section highlight in the YAML for the selected tile; "Delete section" with confirm.
+- **25b — Install and jobs:** install dialog with the methods we have (download `.bin`; flash from the browser with Web Serial: port `ui/lib/flash.js` to TypeScript with `esptool-js` from npm), progress and log view (ANSI colours), jobs/build dialog fed by build history (task 19), cancel, validation result dialog, the bottom "more" menu (Validate, Clean build files, Logs once task 20 exists). **Dropped:** "On the network"/OTA, memory analysis.
+- **25c — Secrets page and settings:** secrets dialog/page (behaviour of tasks 12/14: masked view, quick add, raw edit with Show values), settings (theme, default view), About.
+- The logs dialog (device logs) follows task 20.
 
 ## Constraints
-- Secret values are never logged or shown unmasked outside the explicit raw editor; nothing sensitive in `localStorage`; peer guard unchanged; relative URLs; ESPHome branding never used; transcribed files keep headers.
+- Secret values are never logged or shown unmasked outside the explicit raw editor; nothing sensitive in `localStorage`; peer guard unchanged; relative URLs; ESPHome branding not used; schemas stay the single source of truth.
+- Design rules of task 22 apply. Pure logic is ported to TypeScript with the old tests ported alongside; no logic is left only in components.
 - Each sub-task fits one session and ends with a working add-on (old UI still present until 26).
 
 ## Verification / Definition of Done

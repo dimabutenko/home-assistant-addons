@@ -19,11 +19,11 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 13 | [YAML editor + Code/Split/Visual modes](13-yaml-editor-view-modes.md) | DONE (UI checked in headless Chrome only; Docker image not verified) |
 | 14 | [Secrets UI: editor, autocomplete, pickers](14-secrets-ui.md) | DONE (checked in headless Chrome only; peer restriction not verified on a real HA) |
 | 15 | [Filters, automations, templates: research and split](15-filters-and-automations.md) | DONE (refined into 15a-15e) |
-| 15a | [Sensor filters: catalog, validator, codegen, firmware pipeline](15a-sensor-filters.md) | TODO |
-| 15b | [Automations, host side: trigger/action/condition catalogs, validator, codegen](15b-automation-model.md) | TODO |
-| 15c | [Automations, firmware side: runtime, `interval`, `on_boot`](15c-automation-runtime.md) | TODO |
-| 15d | [Expressions: the safe `lambda` replacement](15d-expressions.md) | TODO |
-| 15e | [UI for filters, automations, expressions (draft)](15e-filters-automations-ui-draft.md) | TODO (draft, depends on 21-24) |
+| 15a | [Sensor filters: catalog, validator, codegen, firmware pipeline](15a-sensor-filters.md) | TODO (deferred by the user, 2026-11-30) |
+| 15b | [Automations, host side: trigger/action/condition catalogs, validator, codegen](15b-automation-model.md) | TODO (deferred by the user, 2026-11-30) |
+| 15c | [Automations, firmware side: runtime, `interval`, `on_boot`](15c-automation-runtime.md) | TODO (deferred by the user, 2026-11-30) |
+| 15d | [Expressions: the safe `lambda` replacement](15d-expressions.md) | TODO (deferred by the user, 2026-11-30) |
+| 15e | [UI for filters, automations, expressions (draft)](15e-filters-automations-ui-draft.md) | TODO (draft, deferred by the user, depends on 21-24) |
 | 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | TODO |
 | 17 | [Saved devices, backend: device store in /data](17-device-store-backend.md) | TODO |
 | 18 | [Saved devices, UI: device list, open, save, clone, delete](18-device-list-ui.md) | TODO |

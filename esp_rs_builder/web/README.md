@@ -23,3 +23,6 @@ Angular 22 + Angular Material 22 (Material 3), standalone components, signals, s
 6. The accordion navigator keeps the look of the reviewed prototype (`../docs/ui-prototype/`); only the sizes above are tuned.
 
 `#/kit` shows every shared piece on one page; use it to look at a change in a browser.
+
+## Screens
+- `src/app/pages/dashboard*.ts` - the Devices dashboard (`#/`, task 23); pure logic in `dashboard-logic.ts` with its spec. The URL query holds the view state (`view`, `q`, `sort`, `dir`, `state`, `board`).

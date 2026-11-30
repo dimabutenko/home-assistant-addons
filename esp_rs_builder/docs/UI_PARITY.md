@@ -94,3 +94,8 @@ Open point for task 23: the dashboard wants live status (a build started in anot
 1. **Product name and logo** (not ESPHome's). Working title "ESP-RS Builder", neutral icon.
 2. Must-have screens for the first release (assumed: dashboard, wizard, device page with forms and YAML, install/flash, secrets); which can wait (logs dialog, settings polish).
 3. Dashboard without online/offline status at first (no mDNS): shows the build state instead. Acceptable?
+
+## Parity progress (updated per task)
+- [x] Devices dashboard (task 23, v0.10.0): cards and table, search, filters (build state, board), sort, select mode with bulk delete, per-device menu (download YAML, rename, clone, validate, delete), create dialog, URL state, empty / error states.
+- [ ] Dashboard items not done on purpose: columns picker, discovered devices, archive, labels, bulk actions other than delete, Install / Logs / Build buttons (wait for tasks 19, 20, 25b), real "Create device" wizard (task 24).
+- [ ] Wizard (24), device page (25a), install and jobs (25b), secrets and settings (25c), logs (20), removal of the old UI (26).

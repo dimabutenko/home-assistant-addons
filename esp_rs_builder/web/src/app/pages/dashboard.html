@@ -1,0 +1,160 @@
+<div class="wrap">
+  <div class="toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput placeholder="Search devices..." aria-label="Search devices" [value]="query()" (input)="setQuery($event)" />
+    </mat-form-field>
+    <mat-button-toggle-group hideSingleSelectionIndicator [value]="state().view" (change)="update({ view: $event.value })" aria-label="View">
+      <mat-button-toggle value="cards" aria-label="Cards"><mat-icon>grid_view</mat-icon></mat-button-toggle>
+      <mat-button-toggle value="table" aria-label="Table"><mat-icon>table_rows</mat-icon></mat-button-toggle>
+    </mat-button-toggle-group>
+    <button mat-stroked-button class="dashed" [matMenuTriggerFor]="filters">
+      <mat-icon>filter_list</mat-icon> Filters{{ filterCount() ? ' (' + filterCount() + ')' : '' }}
+    </button>
+    <mat-menu #filters="matMenu">
+      <div class="filters" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="group">
+        <div class="fh">Build state</div>
+        @for (s of pillStates; track s) {
+          <mat-checkbox [checked]="state().states.includes(s)" (change)="toggleIn('states', s)">{{ pillLabels[s] }}</mat-checkbox>
+        }
+        @if (boards().length) {
+          <div class="fh">Board</div>
+          @for (b of boards(); track b.id) {
+            <mat-checkbox [checked]="state().boards.includes(b.id)" (change)="toggleIn('boards', b.id)">{{ b.label }}</mat-checkbox>
+          }
+        }
+        <button mat-button (click)="clearFilters()" [disabled]="!filterCount() && !query()">Clear all</button>
+      </div>
+    </mat-menu>
+  </div>
+
+  <div class="count">
+    <span><b>{{ visible().length }}</b> {{ visible().length === 1 ? 'device' : 'devices' }}</span>
+    <button mat-button class="small" (click)="toggleSelecting()" [disabled]="!devices().length">
+      <mat-icon>{{ selecting() ? 'close' : 'checklist' }}</mat-icon> {{ selecting() ? 'Cancel selection' : 'Select multiple' }}
+    </button>
+    @if (selecting()) {
+      <button mat-button class="small" (click)="selectAll()">
+        {{ selected().size === visible().length && visible().length ? 'Select none' : 'Select all' }}
+      </button>
+      <button mat-flat-button class="danger" [disabled]="!selected().size" (click)="deleteSelected()">
+        <mat-icon>delete</mat-icon> Delete ({{ selected().size }})
+      </button>
+    }
+  </div>
+
+  @if (loadError()) {
+    <div class="empty" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <h2>Cannot load devices</h2>
+      <p>{{ loadError() }}</p>
+      <button mat-stroked-button (click)="reload()">Retry</button>
+    </div>
+  } @else if (loaded() && !devices().length) {
+    <div class="empty">
+      <mat-icon>developer_board</mat-icon>
+      <h2>No devices yet</h2>
+      <p>Create your first device to start building firmware.</p>
+    </div>
+  } @else if (loaded() && !visible().length) {
+    <div class="empty">
+      <mat-icon>search_off</mat-icon>
+      <h2>No device matches</h2>
+      <button mat-stroked-button (click)="clearFilters()">Clear search and filters</button>
+    </div>
+  } @else if (state().view === 'cards') {
+    <div class="grid">
+      @for (d of visible(); track d.id) {
+        <div class="card" [class.picked]="selected().has(d.id)" data-testid="card">
+          <div class="top">
+            @if (selecting()) {
+              <mat-checkbox [checked]="selected().has(d.id)" (change)="toggleSelected(d.id)" [aria-label]="'Select ' + d.name" />
+            }
+            <div class="titles">
+              <div class="name">{{ d.name }}</div>
+              <div class="file mono">{{ d.id }}.yaml</div>
+            </div>
+            <span class="badges">
+              @if (d.error) {
+                <span class="warn" title="The YAML does not parse"><mat-icon>warning</mat-icon>Unreadable YAML</span>
+              }
+              <app-status-pill [state]="pill(d)" />
+            </span>
+          </div>
+          <div class="board">{{ d.board_label ?? d.board ?? 'No board' }}</div>
+          <div class="actions">
+            <a mat-flat-button [routerLink]="['/device', d.id]"><mat-icon>edit</mat-icon> Edit</a>
+            <span class="spacer"></span>
+            <button mat-icon-button [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ d: d }" aria-label="More actions">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap ui-rounded-scroll">
+      <div class="ui-scroller">
+        <table>
+          <thead>
+            <tr>
+              @if (selecting()) {
+                <th class="chk"></th>
+              }
+              @for (col of columns; track col.key) {
+                <th [attr.aria-sort]="ariaSort(col.key)">
+                  <button class="sort" (click)="sortBy(col.key)">
+                    {{ col.label }}
+                    @if (state().sort === col.key) {
+                      <mat-icon>{{ state().dir === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+                    }
+                  </button>
+                </th>
+              }
+              <th class="act"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of visible(); track d.id) {
+              <tr [class.picked]="selected().has(d.id)" data-testid="row">
+                @if (selecting()) {
+                  <td class="chk"><mat-checkbox [checked]="selected().has(d.id)" (change)="toggleSelected(d.id)" [aria-label]="'Select ' + d.name" /></td>
+                }
+                <td>
+                  <div class="name">{{ d.name }}</div>
+                  <div class="file mono">{{ d.id }}.yaml</div>
+                </td>
+                <td>{{ d.board_label ?? d.board ?? 'No board' }}</td>
+                <td>
+                  @if (d.error) {
+                    <span class="warn" title="The YAML does not parse"><mat-icon>warning</mat-icon>Unreadable YAML</span>
+                  }
+                  <app-status-pill [state]="pill(d)" />
+                </td>
+                <td class="muted">{{ d.modified | date: 'medium' }}</td>
+                <td class="act">
+                  <a mat-button [routerLink]="['/device', d.id]">Edit</a>
+                  <button mat-icon-button [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ d: d }" aria-label="More actions">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <mat-menu #menu="matMenu">
+    <ng-template matMenuContent let-d="d">
+      <button mat-menu-item (click)="downloadYaml(d)"><mat-icon>download</mat-icon>Download YAML</button>
+      <button mat-menu-item (click)="rename(d)"><mat-icon>drive_file_rename_outline</mat-icon>Rename</button>
+      <button mat-menu-item (click)="clone(d)"><mat-icon>content_copy</mat-icon>Clone</button>
+      <button mat-menu-item (click)="validate(d)"><mat-icon>fact_check</mat-icon>Validate</button>
+      <button mat-menu-item class="danger-item" (click)="remove(d)"><mat-icon>delete</mat-icon>Delete</button>
+    </ng-template>
+  </mat-menu>
+
+  <button mat-fab extended class="fab" (click)="create()"><mat-icon>add</mat-icon> Create device</button>
+</div>

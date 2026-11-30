@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.10.0
+- **New web UI (`/new/`): the Devices dashboard.** Your saved devices as cards or a table with search, filters (build state, board), sortable columns, Select multiple with bulk delete, and per-device actions: Edit, Download YAML, Rename, Clone, Validate, Delete. The status pill shows the build state (Never built / Building / Built / Build failed; there is no online/offline state). **Create device** opens a small name + board dialog until the full wizard arrives. View, search, sort and filters are kept in the address (`#/?view=table&q=...`); the list refreshes when the window gets focus and after each action. The existing UI at `/` is unchanged; the server is unchanged.
 ## 0.9.0
 - **New web UI, preview at `/new/` (foundation only).** An Angular + Angular Material application with the app shell: app bar, routes (`#/`, `#/device/<id>`, `#/new`, `#/secrets`; the screens themselves come in the next releases), theme setting (dark / light / system), About dialog with the add-on version, shared look rules (one size scale, borderless icon buttons, taller dialog titles). The existing UI at `/` is unchanged. `#/kit` shows the shared pieces.
 - New `GET /api/info` (name and add-on version); new env `BUILDER_WEB_DIR` and `BUILDER_VERSION` (set in the image). The image gains a Node build stage; the running add-on still has no Node.

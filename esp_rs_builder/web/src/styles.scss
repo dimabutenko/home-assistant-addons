@@ -132,7 +132,11 @@ body {
 
 .mat-mdc-button .mat-icon,
 .mat-mdc-outlined-button .mat-icon,
-.mat-mdc-unelevated-button .mat-icon {
+.mat-mdc-unelevated-button .mat-icon,
+.mat-mdc-extended-fab .mat-icon,
+.mat-button-toggle .mat-icon,
+.mat-mdc-form-field-icon-prefix > .mat-icon,
+.mat-mdc-form-field-icon-suffix > .mat-icon {
   width: var(--ui-icon);
   height: var(--ui-icon);
   font-size: var(--ui-icon);
@@ -140,8 +144,9 @@ body {
 
 // Rule 1: toggle groups share the control height.
 .mat-button-toggle-group {
-  --mat-button-toggle-height: var(--ui-control-h);
-  --mat-button-toggle-legacy-height: var(--ui-control-h);
+  // The group has a 1 px border on each side, so the buttons are 2 px lower: the group is exactly one control high.
+  --mat-button-toggle-height: calc(var(--ui-control-h) - 2px);
+  --mat-button-toggle-legacy-height: calc(var(--ui-control-h) - 2px);
 }
 
 // Rule 5: thin scrollbar everywhere; scrollers sit inside rounded containers (see `.ui-scroller`).

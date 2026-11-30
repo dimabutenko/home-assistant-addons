@@ -2,10 +2,10 @@ import { Component, computed, input } from '@angular/core';
 
 export type PillState = 'ok' | 'failed' | 'never' | 'building';
 
-const LABELS: Record<PillState, string> = {
+export const PILL_LABELS: Record<PillState, string> = {
   ok: 'Built',
   failed: 'Build failed',
-  never: 'Not built',
+  never: 'Never built',
   building: 'Building',
 };
 
@@ -19,6 +19,8 @@ const LABELS: Record<PillState, string> = {
       align-items: center;
       gap: 6px;
       height: 24px;
+      white-space: nowrap;
+      box-sizing: border-box;
       padding: 0 10px;
       border-radius: 12px;
       font-size: var(--ui-text-min);
@@ -36,5 +38,5 @@ const LABELS: Record<PillState, string> = {
 })
 export class StatusPill {
   readonly state = input.required<PillState>();
-  protected readonly text = computed(() => LABELS[this.state()]);
+  protected readonly text = computed(() => PILL_LABELS[this.state()]);
 }

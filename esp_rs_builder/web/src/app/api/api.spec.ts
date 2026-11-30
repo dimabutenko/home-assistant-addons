@@ -23,6 +23,25 @@ describe('ApiClient', () => {
     expect(api.firmwareUrl('a b')).toBe('https://ha.local/ingress/tok/api/jobs/a%20b/firmware.bin');
   });
 
+  it('device calls use the store endpoints under the base', async () => {
+    const { api, fetchMock } = setup(() => new Response(null, { status: 204 }));
+    await api.saveDevice('a-1', 'name: a-1\n');
+    await api.renameDevice('a-1', 'b');
+    await api.cloneDevice('a-1', 'c');
+    await api.deleteDevice('a-1');
+    expect(fetchMock.mock.calls.map((c) => [c[0], c[1]?.method, c[1]?.body])).toEqual([
+      ['https://ha.local/ingress/tok/api/devices/a-1', 'PUT', 'name: a-1\n'],
+      ['https://ha.local/ingress/tok/api/devices/a-1/rename', 'POST', '{"to":"b"}'],
+      ['https://ha.local/ingress/tok/api/devices/a-1/clone', 'POST', '{"to":"c"}'],
+      ['https://ha.local/ingress/tok/api/devices/a-1', 'DELETE', undefined],
+    ]);
+  });
+
+  it('a device conflict surfaces the server message', async () => {
+    const { api } = setup(() => new Response(JSON.stringify({ error: 'a device with that id already exists' }), { status: 409 }));
+    await expect(api.cloneDevice('a', 'b')).rejects.toMatchObject({ status: 409, message: 'a device with that id already exists' });
+  });
+
   it('parse returns a located error on 422', async () => {
     const body = { error: { message: 'bad', line: 3, column: 2 } };
     const { api } = setup(() => new Response(JSON.stringify(body), { status: 422 }));

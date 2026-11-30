@@ -4,6 +4,7 @@ import {
   BoardSchema,
   BuildStart,
   ComponentSchema,
+  DeviceSummary,
   Diagnostic,
   JobFrame,
   JobInfo,
@@ -87,6 +88,49 @@ export class ApiClient {
 
   components(): Promise<ComponentSchema[]> {
     return this.getJson('api/components');
+  }
+
+  devices(): Promise<DeviceSummary[]> {
+    return this.getJson('api/devices');
+  }
+
+  async deviceYaml(id: string): Promise<string> {
+    const res = await this.send(`api/devices/${encodeURIComponent(id)}`);
+    if (!res.ok) throw await this.failure(res);
+    return res.text();
+  }
+
+  /** Create or overwrite a device; the caller checks for a name clash first (the server does not). */
+  async saveDevice(id: string, yaml: string): Promise<void> {
+    await this.expectOk(
+      await this.send(`api/devices/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+        body: yaml,
+      }),
+    );
+  }
+
+  async deleteDevice(id: string): Promise<void> {
+    await this.expectOk(await this.send(`api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  }
+
+  renameDevice(id: string, to: string): Promise<void> {
+    return this.moveDevice(id, 'rename', to);
+  }
+
+  cloneDevice(id: string, to: string): Promise<void> {
+    return this.moveDevice(id, 'clone', to);
+  }
+
+  private async moveDevice(id: string, op: 'rename' | 'clone', to: string): Promise<void> {
+    await this.expectOk(
+      await this.send(`api/devices/${encodeURIComponent(id)}/${op}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ to }),
+      }),
+    );
   }
 
   async validate(yaml: string): Promise<Diagnostic[]> {

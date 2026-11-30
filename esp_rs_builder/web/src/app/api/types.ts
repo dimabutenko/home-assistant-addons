@@ -65,3 +65,16 @@ export type BuildStart =
   | { ok: true; job: JobInfo }
   | { ok: false; reason: 'invalid'; diagnostics: Diagnostic[] }
   | { ok: false; reason: 'busy' | 'error'; message: string };
+
+/** One row of `GET /api/devices`. */
+export interface DeviceSummary {
+  id: string;
+  name: string;
+  board: string | null;
+  board_label: string | null;
+  last_build: { status: JobStatus; finished?: number | null } | null;
+  /** Milliseconds since the Unix epoch. */
+  modified: number;
+  /** The file does not parse (an empty file is a blank draft, not an error). */
+  error: boolean;
+}

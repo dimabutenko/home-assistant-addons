@@ -8,6 +8,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, CanDeactivateFn, Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
@@ -21,6 +22,7 @@ import {
   editorStateToParams,
   parseEditorState,
 } from '../editor-state';
+import { BuildActions } from '../build/build-actions';
 import { Confirm } from '../shared/confirm-dialog';
 import { GroupHeader } from '../shared/group-header';
 import { Notify } from '../shared/notify.service';
@@ -59,6 +61,7 @@ export const leaveGuard: CanDeactivateFn<DevicePage> = (page) => page.canLeave()
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatSelectModule,
     GroupHeader,
     Tile,
@@ -77,6 +80,7 @@ export class DevicePage {
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(Confirm);
   private readonly notify = inject(Notify);
+  private readonly builds = inject(BuildActions);
   protected readonly ctx = inject(FormContext);
 
   protected readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
@@ -345,6 +349,22 @@ export class DevicePage {
     if (this.locked()) return;
     const list = await this.runValidate();
     this.dialog.open(DiagnosticsDialog, { width: '560px', data: list });
+  }
+
+  protected install(): void {
+    void this.builds.install(this.id(), this.text(), this.dirty());
+  }
+
+  protected build(): void {
+    this.builds.build(this.id(), this.text(), this.dirty());
+  }
+
+  protected history(): void {
+    this.builds.history(this.id());
+  }
+
+  protected downloadFirmware(): void {
+    void this.builds.downloadLatest(this.id());
   }
 
   protected async save(): Promise<boolean> {

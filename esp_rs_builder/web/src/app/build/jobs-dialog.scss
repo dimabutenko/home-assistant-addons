@@ -1,0 +1,40 @@
+:host { display: block; }
+.dev { font-size: var(--ui-text-min); color: var(--ui-muted); margin-left: 8px; }
+.note { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: var(--ui-text-min); color: var(--ui-muted); }
+.state { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.state[hidden] { display: none; }
+.spacer { flex: 1; }
+.muted { color: var(--ui-muted); }
+.small { font-size: var(--ui-text-min); }
+.problem { margin: 8px 0; padding: 8px 12px; border-radius: 8px; color: var(--mat-sys-on-error-container); background: var(--mat-sys-error-container); }
+.diags { margin: 8px 0; padding-left: 18px; display: grid; gap: 6px; color: var(--mat-sys-error); }
+.diags .warn { color: #b26a00; }
+.diags code { color: var(--mat-sys-on-surface); }
+.jobs-log {
+  box-sizing: border-box;
+  max-height: 38vh;
+  min-height: 120px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-panel-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ln { white-space: pre-wrap; word-break: break-all; min-height: 1.45em; }
+.ansi-bold { font-weight: 700; }
+.ansi-red, .ansi-bright-red { color: var(--mat-sys-error); }
+.ansi-green, .ansi-bright-green { color: #2e9d57; }
+.ansi-yellow, .ansi-bright-yellow { color: #b26a00; }
+.ansi-blue, .ansi-bright-blue { color: var(--mat-sys-primary); }
+.ansi-magenta, .ansi-bright-magenta { color: #9c4fb3; }
+.ansi-cyan, .ansi-bright-cyan { color: #0f8b9a; }
+.ansi-black, .ansi-bright-black { color: var(--ui-muted); }
+.hist-title { margin: 16px 0 6px; font-size: 16px; }
+.hist { width: 100%; border-collapse: collapse; font-size: var(--ui-text-body); }
+.hist th { text-align: left; font-weight: 500; color: var(--ui-muted); font-size: var(--ui-text-min); padding: 4px 8px; }
+.hist td { padding: 4px 8px; border-top: 1px solid var(--ui-line); vertical-align: middle; }
+.hist tr.current td { background: var(--mat-sys-primary-container); }
+.hist .act { text-align: right; white-space: nowrap; }

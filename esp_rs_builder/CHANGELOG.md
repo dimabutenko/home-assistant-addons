@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+- **New web UI (`/new/`): install and build.** The device page has *Build*, *Install* and a *More* menu (*Build history*, *Download firmware*); the dashboard cards and menus have *Install*, *Build*, *Download firmware* and *Build history*. *Install* offers *Download firmware* or *Plug into this computer* (flash from the browser with Web Serial; Chrome or Edge over HTTPS or localhost). The build window shows the live log in colour, the result with Download / Flash, and the device's build history (view the log, download the image, delete a build). A configuration with errors is reported with its list of problems and is not built; a second build while one runs is refused with a message. A running build cannot be cancelled.
+- The device page builds the text in the editor, including changes that are not saved yet (the window says so).
+- Build-time only: `esptool-js` 0.7.1 from npm (the version of the old vendored copy), loaded only when flashing. No server or privilege change.
+
 ## 0.13.0
 - **New web UI (`/new/`): the device page.** Open a saved device at `#/device/<name>` (the dashboard's *Edit* button and the Create device wizard lead there): a YAML editor (CodeMirror 6: highlighting, error and warning markers from the validator, `!secret` completion), a navigator of the components found in the YAML (Core configuration / Components grouped by kind / Automations placeholder, with error badges and a filter), forms generated from the component schemas (text, numbers, switches, lists, board pins, ids of other components, secrets with a "use secret" picker), *Add component* and *Delete section*, three layouts (components only / split / YAML only), *Validate*, *Save* (`Ctrl+S`), and a prompt before leaving with unsaved changes or overwriting a device saved from another tab.
 - Editing in a form rewrites the YAML (comments and key order are not kept); editing the YAML text never touches your comments. A YAML syntax error locks the forms until it parses.

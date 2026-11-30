@@ -1,0 +1,97 @@
+<h2 mat-dialog-title>{{ title() }} <span class="dev mono">{{ data.device }}</span></h2>
+<mat-dialog-content>
+  @if (data.unsaved && data.yaml !== undefined) {
+    <div class="note"><mat-icon>info</mat-icon> Building the text in the editor, including changes that are not saved yet.</div>
+  }
+
+  <div class="state" [hidden]="phase() === 'idle' && !status()">
+    @if (phase() === 'starting') {
+      <span class="muted">Starting...</span>
+    } @else if (status(); as st) {
+      <app-status-pill [state]="pill(st)" />
+      <span>{{ labels[st] }}</span>
+      @if (busy) {
+        <span class="muted">{{ formatDuration(elapsed()) }}</span>
+      }
+    }
+    <span class="spacer"></span>
+    @if (status() === 'succeeded' && jobId()) {
+      <button mat-stroked-button (click)="download(jobId())"><mat-icon>download</mat-icon> Download</button>
+      @if (serial) {
+        <button mat-flat-button [disabled]="flashing()" (click)="flash(jobId())"><mat-icon>usb</mat-icon> Flash</button>
+      }
+    }
+  </div>
+
+  @if (flashing()) {
+    <mat-progress-bar mode="determinate" [value]="flashPercent()" aria-label="Flashing progress" />
+  }
+
+  @if (problem()) {
+    <div class="problem" role="alert">{{ problem() }}</div>
+  }
+  @if (diagnostics().length) {
+    <ul class="diags">
+      @for (d of diagnostics(); track $index) {
+        <li [class.warn]="d.severity !== 'error'"><b>{{ d.severity }}</b> <code>{{ d.path || '(device)' }}</code> {{ d.message }}</li>
+      }
+    </ul>
+  }
+
+  @if (lines().length) {
+    <div class="jobs-log ui-scroller mono" data-testid="log" aria-label="Build log">
+      @for (l of lines(); track $index) {
+        <div class="ln">@for (s of l.segments; track $index) {<span [class]="s.cls">{{ s.text }}</span>}</div>
+      }
+    </div>
+  }
+  @if (busy) {
+    <p class="muted small">A build cannot be cancelled. If you close this window it keeps running; find it again in the history.</p>
+  }
+
+  @if (title() !== 'Build history') {
+    <h3 class="hist-title">Build history</h3>
+  }
+  @if (historyError()) {
+    <div class="problem" role="alert">{{ historyError() }}</div>
+  } @else if (!history().length) {
+    <div class="muted">No builds yet.</div>
+  } @else {
+    <table class="hist" data-testid="history">
+      <thead>
+        <tr><th>Build</th><th>Status</th><th>Started</th><th>Duration</th><th>Size</th><th class="act"></th></tr>
+      </thead>
+      <tbody>
+        @for (r of history(); track r.id) {
+          <tr [class.current]="r.id === jobId()" data-testid="hist-row">
+            <td class="mono">{{ r.id }}</td>
+            <td>
+              <app-status-pill [state]="pill(r.status)" />
+              @if (r.note) {
+                <span class="muted small">{{ r.note }}</span>
+              }
+            </td>
+            <td>{{ r.started | date: 'medium' }}</td>
+            <td>{{ formatDuration(r.duration_s) }}</td>
+            <td>{{ formatSize(r.firmware_size) }}</td>
+            <td class="act">
+              <button mat-icon-button [disabled]="busy" (click)="view(r)" aria-label="View log" title="View log"><mat-icon>article</mat-icon></button>
+              <button mat-icon-button [disabled]="!!noImageReason(r)" (click)="download(r.id)" aria-label="Download firmware" [title]="noImageReason(r) || 'Download firmware'">
+                <mat-icon>download</mat-icon>
+              </button>
+              <button mat-icon-button [disabled]="r.status === 'running' || r.status === 'queued'" (click)="remove(r)" aria-label="Delete build" title="Delete build">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (data.yaml !== undefined && !busy && phase() !== 'starting') {
+    <button mat-button (click)="start(data.yaml)"><mat-icon>replay</mat-icon> Build again</button>
+  }
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

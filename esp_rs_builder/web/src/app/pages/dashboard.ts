@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ApiClient, ApiError } from '../api/api';
 import { DeviceSummary, Diagnostic } from '../api/types';
+import { BuildActions } from '../build/build-actions';
 import { Confirm } from '../shared/confirm-dialog';
 import { Notify } from '../shared/notify.service';
 import { PILL_LABELS, PillState, StatusPill } from '../shared/status-pill';
@@ -58,6 +59,7 @@ export class Dashboard {
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(Confirm);
   private readonly notify = inject(Notify);
+  private readonly builds = inject(BuildActions);
 
   protected readonly pillStates = PILL_STATES;
   protected readonly pillLabels = PILL_LABELS;
@@ -224,6 +226,33 @@ export class Dashboard {
       URL.revokeObjectURL(url);
     } catch (e) {
       this.notify.error(message(e));
+    }
+  }
+
+  async install(d: DeviceSummary): Promise<void> {
+    const yaml = await this.savedYaml(d);
+    if (yaml !== null) await this.builds.install(d.id, yaml);
+  }
+
+  async build(d: DeviceSummary): Promise<void> {
+    const yaml = await this.savedYaml(d);
+    if (yaml !== null) this.builds.build(d.id, yaml);
+  }
+
+  history(d: DeviceSummary): void {
+    this.builds.history(d.id);
+  }
+
+  downloadFirmware(d: DeviceSummary): void {
+    void this.builds.downloadLatest(d.id);
+  }
+
+  private async savedYaml(d: DeviceSummary): Promise<string | null> {
+    try {
+      return await this.api.deviceYaml(d.id);
+    } catch (e) {
+      this.notify.error(message(e));
+      return null;
     }
   }
 

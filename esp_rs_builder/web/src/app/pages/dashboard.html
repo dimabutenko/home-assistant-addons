@@ -84,6 +84,7 @@
           <div class="board">{{ d.board_label ?? d.board ?? 'No board' }}</div>
           <div class="actions">
             <a mat-flat-button [routerLink]="['/device', d.id]"><mat-icon>edit</mat-icon> Edit</a>
+            <button mat-stroked-button [disabled]="d.error" (click)="install(d)" data-testid="card-install"><mat-icon>system_update_alt</mat-icon> Install</button>
             <span class="spacer"></span>
             <button mat-icon-button [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ d: d }" aria-label="More actions">
               <mat-icon>more_vert</mat-icon>
@@ -148,6 +149,10 @@
 
   <mat-menu #menu="matMenu">
     <ng-template matMenuContent let-d="d">
+      <button mat-menu-item [disabled]="d.error" (click)="install(d)"><mat-icon>system_update_alt</mat-icon>Install</button>
+      <button mat-menu-item [disabled]="d.error" (click)="build(d)"><mat-icon>build</mat-icon>Build</button>
+      <button mat-menu-item (click)="downloadFirmware(d)"><mat-icon>download</mat-icon>Download firmware</button>
+      <button mat-menu-item (click)="history(d)"><mat-icon>history</mat-icon>Build history</button>
       <button mat-menu-item (click)="downloadYaml(d)"><mat-icon>download</mat-icon>Download YAML</button>
       <button mat-menu-item (click)="rename(d)"><mat-icon>drive_file_rename_outline</mat-icon>Rename</button>
       <button mat-menu-item (click)="clone(d)"><mat-icon>content_copy</mat-icon>Clone</button>

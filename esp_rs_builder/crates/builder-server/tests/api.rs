@@ -281,6 +281,33 @@ async fn step_output_is_streamed_and_secrets_redacted() {
 }
 
 #[tokio::test]
+async fn serves_new_ui_under_new_prefix_and_reports_version() {
+    let (old, new) = (temp_dir("old-ui"), temp_dir("new-ui"));
+    std::fs::create_dir_all(old.clone()).unwrap();
+    std::fs::create_dir_all(new.join("assets")).unwrap();
+    std::fs::write(old.join("index.html"), "<h1>old</h1>").unwrap();
+    std::fs::write(new.join("index.html"), "<h1>new</h1>").unwrap();
+    std::fs::write(new.join("assets").join("a.js"), "export {}").unwrap();
+    let state = AppState::new(Registry::embedded().unwrap(), temp_dir("new-ui-jobs"), Arc::new(FakeRunner { started: Arc::new(Notify::new()), gate: None }))
+        .with_ui_dir(old)
+        .with_web_dir(new)
+        .with_version("9.9.9");
+    let app = router(state);
+    assert_eq!(call(&app, Method::GET, "/", "").await.1, b"<h1>old</h1>");
+    assert_eq!(call(&app, Method::GET, "/new/", "").await.1, b"<h1>new</h1>");
+    assert_eq!(call(&app, Method::GET, "/new/assets/a.js", "").await.0, StatusCode::OK);
+    assert_eq!(call(&app, Method::GET, "/new/assets/missing.js", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::GET, "/new/..%2f..%2fCargo.toml", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::GET, "/new", "").await.0, StatusCode::PERMANENT_REDIRECT);
+    // `/newer` is not the new UI: it falls through to the old folder (no such file).
+    assert_eq!(call(&app, Method::GET, "/newer", "").await.0, StatusCode::NOT_FOUND);
+    let (st, body) = call(&app, Method::GET, "/api/info", "").await;
+    assert_eq!(st, StatusCode::OK);
+    let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["version"], "9.9.9");
+}
+
+#[tokio::test]
 async fn serves_ui_files_and_hides_everything_else() {
     let dir = temp_dir("ui");
     std::fs::create_dir_all(dir.join("lib")).unwrap();

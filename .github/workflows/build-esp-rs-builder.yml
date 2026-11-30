@@ -40,6 +40,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           platforms: linux/arm64
+          build-args: |
+            BUILD_VERSION=${{ steps.version.outputs.VERSION }}
           tags: |
             ghcr.io/dimabutenko/ha-addon-esp-rs-builder:latest
             ghcr.io/dimabutenko/ha-addon-esp-rs-builder:${{ steps.version.outputs.VERSION }}

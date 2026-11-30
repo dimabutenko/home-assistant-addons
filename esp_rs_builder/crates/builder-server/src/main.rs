@@ -35,8 +35,15 @@ async fn main() {
     };
     let mut state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
         .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
+        .with_web_dir(env_path("BUILDER_WEB_DIR", "web/dist"))
         .with_secrets_file(secrets_file)
         .with_devices_dir(env_path("BUILDER_DEVICES_DIR", "devices"));
+    // Add-on version for the About dialog (the image passes the add-on version; default = crate version).
+    if let Ok(v) = std::env::var("BUILDER_VERSION") {
+        if !v.trim().is_empty() {
+            state = state.with_version(v.trim());
+        }
+    }
     // Comma separated peer IPs allowed to call the API (the image sets the Supervisor address); unset = anyone.
     if let Ok(list) = std::env::var("BUILDER_ALLOWED_PEERS") {
         let peers: Result<Vec<IpAddr>, _> = list.split(',').map(str::trim).filter(|p| !p.is_empty()).map(str::parse).collect();

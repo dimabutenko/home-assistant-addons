@@ -30,7 +30,7 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 19 | [Build history and logs per device](19-build-history-and-logs.md) | TODO |
 | 20 | [Device logs (serial monitor / network), draft](20-device-logs-draft.md) | TODO (draft) |
 | 21 | [ESPHome Device Builder UI parity: research and decision](21-esphome-ui-parity-research.md) | DONE (docs/UI_PARITY.md; decision: Angular + Angular Material, structural copy) |
-| 22 | [New UI 1: Angular + Material foundation, design rules, shell](22-ui-angular-foundation.md) | TODO |
+| 22 | [New UI 1: Angular + Material foundation, design rules, shell](22-ui-angular-foundation.md) | DONE (v0.9.0; Docker multi-stage build and real ingress not verified: no Docker here) |
 | 23 | [New UI 2: Devices dashboard](23-ui-dashboard.md) | TODO (needs 17, 22) |
 | 24 | [New UI 3: Create-device wizard and board picker](24-ui-create-device-wizard.md) | TODO (needs 22, 23) |
 | 25 | [New UI 4: device page, install, jobs, secrets, settings (split into 25a-25c on start)](25-ui-device-page-and-install.md) | TODO (needs 17, 19, 22-24) |

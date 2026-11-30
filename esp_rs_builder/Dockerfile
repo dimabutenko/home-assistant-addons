@@ -23,6 +23,15 @@ RUN curl -fsSL -o /tmp/espflash.zip https://github.com/esp-rs/espflash/releases/
  && unzip /tmp/espflash.zip espflash -d /opt/espflash \
  && chmod +x /opt/espflash/espflash
 
+# --- Stage 3: new web UI (Angular, build-time only: the runtime image has no Node/npm) ---
+# Node 24 LTS satisfies the Angular CLI engines range (^22.22.3 || ^24.15.0 || >=26).
+FROM node:24.22.3-bookworm-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npx ng build
+
 # --- Final image ---
 FROM ${RUST_IMAGE}
 # gcc (already in the slim base) links host build scripts of the firmware dependencies; libudev1: runtime lib of espflash
@@ -31,12 +40,15 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && rustup target add riscv32imac-unknown-none-elf
 
+# Add-on version for the About dialog (CI passes it from config.yaml; empty = the server falls back to its crate version).
+ARG BUILD_VERSION=
 LABEL org.opencontainers.image.source=https://github.com/dimabutenko/home-assistant-addons
 COPY --from=server /src/target/release/builder-server /usr/local/bin/builder-server
 COPY --from=espflash /opt/espflash/espflash /usr/local/bin/espflash
 COPY schemas/ /opt/esp_rs_builder/schemas/
 COPY NOTICE /opt/esp_rs_builder/NOTICE
 COPY ui/ /opt/esp_rs_builder/ui/
+COPY --from=web /web/dist/ /opt/esp_rs_builder/web/
 COPY firmware/ /opt/esp_rs_builder/firmware/
 COPY run.sh /run.sh
 RUN chmod +x /run.sh
@@ -50,6 +62,8 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     BUILDER_SCHEMAS_DIR=/opt/esp_rs_builder/schemas \
     BUILDER_FIRMWARE_DIR=/opt/esp_rs_builder/firmware \
     BUILDER_UI_DIR=/opt/esp_rs_builder/ui \
+    BUILDER_WEB_DIR=/opt/esp_rs_builder/web \
+    BUILDER_VERSION=${BUILD_VERSION} \
     BUILDER_ESPFLASH=/usr/local/bin/espflash \
     BUILDER_WORK_DIR=/data/work \
     BUILDER_SECRETS_FILE=/data/secrets.yaml \

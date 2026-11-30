@@ -9,6 +9,8 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 3. Switch between **Code**, **Split** and **Visual** in the header: the YAML editor and the forms stay in sync (edit either one). A syntax error is shown at its line and the forms stay read-only until it is fixed; unknown keys are kept. Validation problems are marked in the code too.
 4. Press **Build**; the log streams live. When it finishes, either **Flash** (Web Serial) or **Download .bin** (a merged image to write at offset `0x0`, e.g. with `espflash write-bin 0x0 firmware.bin`).
 
+**New interface (preview).** Open `<add-on address>/new/` (in Home Assistant: the add-on page path with `new/` appended) to see the new Angular-based interface. It currently has only the shell (app bar, routes, theme and About in the menu); its screens replace the current one step by step, so keep using the main page for real work.
+
 ## First run
 - The first build downloads the firmware's Rust crates (the add-on needs internet access then) and compiles them: **several minutes**. The cargo registry and the build cache live in `/data` (`/data/cargo`, `/data/work`), so later builds are much faster and survive restarts.
 - Only one build runs at a time; the last 5 jobs are kept.

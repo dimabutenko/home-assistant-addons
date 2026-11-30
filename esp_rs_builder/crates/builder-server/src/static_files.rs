@@ -32,13 +32,35 @@ fn content_type(path: &Path) -> &'static str {
         Some("css") => "text/css; charset=utf-8",
         Some("json") => "application/json",
         Some("svg") => "image/svg+xml",
+        Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("png") => "image/png",
+        Some("ico") => "image/x-icon",
+        Some("map") => "application/json",
         Some("txt" | "md") => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
 }
 
+/// URL prefix of the new (Angular) UI. It uses hash routing and relative URLs only, so no SPA fallback is needed:
+/// `/new/` is `index.html`, every other path is a real file or 404.
+const WEB_PREFIX: &str = "/new";
+
+/// Which folder serves `url_path` and the path inside it; `None` = not a UI path.
+fn route<'a>(s: &'a AppState, url_path: &'a str) -> (&'a Path, &'a str) {
+    match url_path.strip_prefix(WEB_PREFIX) {
+        Some(rest) if rest.starts_with('/') => (&s.web_dir, rest),
+        _ => (&s.ui_dir, url_path),
+    }
+}
+
 pub async fn serve(State(s): State<AppState>, uri: Uri) -> Response {
-    let Some(path) = resolve(&s.ui_dir, uri.path()) else {
+    // `/new` -> `/new/` (relative redirect, works behind an ingress prefix).
+    if uri.path() == WEB_PREFIX {
+        return (StatusCode::PERMANENT_REDIRECT, [(header::LOCATION, "new/")]).into_response();
+    }
+    let (root, rel) = route(&s, uri.path());
+    let Some(path) = resolve(root, rel) else {
         return StatusCode::NOT_FOUND.into_response();
     };
     match tokio::fs::read(&path).await {

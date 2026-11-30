@@ -1,6 +1,9 @@
 target/
 firmware/target/
 ui/node_modules/
+web/node_modules/
+web/dist/
+web/.angular/
 ui/vendor/codemirror-src/
 ui/test/
 work/

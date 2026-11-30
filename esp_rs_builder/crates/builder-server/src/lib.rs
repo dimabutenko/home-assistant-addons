@@ -48,6 +48,8 @@ pub struct AppState {
     jobs: Arc<Jobs>,
     runner: Arc<dyn Runner>,
     ui_dir: Arc<PathBuf>,
+    web_dir: Arc<PathBuf>,
+    version: Arc<str>,
     secrets: Arc<SecretStore>,
     devices: Arc<DeviceStore>,
     /// When set, only these peer addresses may call the server (the Supervisor / ingress proxy).
@@ -61,6 +63,8 @@ impl AppState {
             jobs: Arc::new(Jobs::new(jobs_dir.clone())),
             runner,
             ui_dir: Arc::new(PathBuf::from("ui")),
+            web_dir: Arc::new(PathBuf::from("web/dist")),
+            version: Arc::from(env!("CARGO_PKG_VERSION")),
             // Default: next to the jobs folder; the real server sets `BUILDER_SECRETS_FILE` explicitly.
             secrets: Arc::new(SecretStore::new(jobs_dir.with_file_name("secrets.yaml"))),
             // Default: next to the jobs folder; the real server sets `BUILDER_DEVICES_DIR` explicitly.
@@ -110,10 +114,25 @@ impl AppState {
         self.ui_dir = Arc::new(dir);
         self
     }
+
+    /// Folder the new (Angular) web UI is served from at `/new/` (default `web/dist`).
+    #[must_use]
+    pub fn with_web_dir(mut self, dir: PathBuf) -> Self {
+        self.web_dir = Arc::new(dir);
+        self
+    }
+
+    /// Add-on version shown by the About dialog (default: the crate version).
+    #[must_use]
+    pub fn with_version(mut self, version: &str) -> Self {
+        self.version = Arc::from(version);
+        self
+    }
 }
 
 pub fn router(state: AppState) -> Router {
     Router::new()
+        .route("/api/info", get(app_info))
         .route("/api/boards", get(boards))
         .route("/api/components", get(components))
         .route("/api/secrets", get(secret_names))
@@ -156,6 +175,10 @@ async fn peer_guard(State(s): State<AppState>, req: Request, next: Next) -> Resp
         }
     }
     next.run(req).await
+}
+
+async fn app_info(State(s): State<AppState>) -> Json<Value> {
+    Json(json!({ "name": "ESP-RS Builder", "version": &*s.version }))
 }
 
 async fn boards(State(s): State<AppState>) -> Json<Vec<Value>> {

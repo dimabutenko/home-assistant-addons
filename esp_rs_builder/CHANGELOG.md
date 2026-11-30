@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- **New web UI, preview at `/new/` (foundation only).** An Angular + Angular Material application with the app shell: app bar, routes (`#/`, `#/device/<id>`, `#/new`, `#/secrets`; the screens themselves come in the next releases), theme setting (dark / light / system), About dialog with the add-on version, shared look rules (one size scale, borderless icon buttons, taller dialog titles). The existing UI at `/` is unchanged. `#/kit` shows the shared pieces.
+- New `GET /api/info` (name and add-on version); new env `BUILDER_WEB_DIR` and `BUILDER_VERSION` (set in the image). The image gains a Node build stage; the running add-on still has no Node.
+
 ## 0.8.0
 - **Saved devices, backend (no UI yet).** The server keeps one YAML file per device in `/data/devices` (included in add-on backups): `GET /api/devices` (id, name, board, board label, modified, parse-error flag), `GET|PUT|DELETE /api/devices/{id}`, `POST /api/devices/{id}/rename` and `/clone`. Drafts that do not validate or parse are stored as typed; writes are atomic; at most 200 devices / 8 MiB; ids are `a-z 0-9 -` (max 63). New env `BUILDER_DEVICES_DIR` (set in the image).
 ## 0.7.0

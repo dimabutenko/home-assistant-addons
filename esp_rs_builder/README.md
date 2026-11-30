@@ -23,6 +23,7 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 ## Flashing
 - Flashing runs in **your browser** over Web Serial: use Chrome/Edge and open Home Assistant over **HTTPS** (or `localhost`) — Web Serial needs a secure context. Otherwise use **Download .bin** and flash it from a PC.
 - The add-on has no access to USB devices and requests no extra privileges.
+- **Logs** (dashboard menu and device page menu): shows what the running firmware prints, live, over Web Serial (the same USB cable and browser rules as flashing). Receive time, level colours, a level and a text filter, pause, clear and **Download .txt** (a local file). Nothing is sent to the device; the log is not stored by the add-on. Open it, press *Connect*, pick the board's port; press the board's reset button to see the boot lines. The firmware logs at `info` level and never prints Wi-Fi or MQTT passwords. Logs of an installed device over the network are not available yet.
 
 ## Secrets (`!secret`)
 - Instead of typing a password into the YAML you can write `password: !secret wifi_password` (any scalar value works, like in ESPHome). The values live in `/data/secrets.yaml`, a flat `name: value` file with string values only (names `A-Z a-z 0-9 _`; quote numbers). It is created empty on first start and is **included in add-on backups** (only `/data/work` and `/data/cargo` are excluded).

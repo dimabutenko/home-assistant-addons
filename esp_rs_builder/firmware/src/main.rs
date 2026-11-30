@@ -14,6 +14,8 @@ esp_bootloader_esp_idf::esp_app_desc!();
 
 #[esp_rtos::main]
 async fn main(spawner: Spawner) {
+    // Without this call every `log::` line is dropped (only panics are printed). Task 20.
+    esp_println::logger::init_logger(log::LevelFilter::Info);
     let p = esp_hal::init(esp_hal::Config::default());
 
     // Heap for the Wi-Fi radio driver ONLY (documented decision); runtime code itself never allocates.

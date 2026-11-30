@@ -1,0 +1,8 @@
+.ansi-bold { font-weight: 700; }
+.ansi-red, .ansi-bright-red { color: var(--mat-sys-error); }
+.ansi-green, .ansi-bright-green { color: #2e9d57; }
+.ansi-yellow, .ansi-bright-yellow { color: #b26a00; }
+.ansi-blue, .ansi-bright-blue { color: var(--mat-sys-primary); }
+.ansi-magenta, .ansi-bright-magenta { color: #9c4fb3; }
+.ansi-cyan, .ansi-bright-cyan { color: #0f8b9a; }
+.ansi-black, .ansi-bright-black { color: var(--ui-muted); }

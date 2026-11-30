@@ -28,7 +28,8 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 17 | [Saved devices, backend: device store in /data](17-device-store-backend.md) | DONE (v0.8.0; real /data volume and Docker not verified) |
 | 18 | [Saved devices, UI (SUPERSEDED by 22-25)](18-device-list-ui.md) | DONE (superseded, not implemented) |
 | 19 | [Build history and logs per device](19-build-history-and-logs.md) | DONE (v0.12.0; backend, API and API client; cargo test/clippy and ng build/test run; Docker and a real build not run) |
-| 20 | [Device logs (serial monitor / network), draft](20-device-logs-draft.md) | TODO (draft) |
+| 20 | [Device logs: serial monitor in the new UI](20-device-logs.md) | DONE (v0.17.0; ng build/test, cargo test and firmware `cargo check` run; real board, Docker and real ingress not verified) |
+| 20b | [Network device logs over MQTT (draft)](20b-network-logs-draft.md) | TODO (draft, not prioritized) |
 | 21 | [ESPHome Device Builder UI parity: research and decision](21-esphome-ui-parity-research.md) | DONE (docs/UI_PARITY.md; decision: Angular + Angular Material, structural copy) |
 | 22 | [New UI 1: Angular + Material foundation, design rules, shell](22-ui-angular-foundation.md) | DONE (v0.9.0; Docker multi-stage build and real ingress not verified: no Docker here) |
 | 23 | [New UI 2: Devices dashboard](23-ui-dashboard.md) | DONE (v0.10.0; checked with ng build/test and headless Chrome; Docker and real ingress not verified) |

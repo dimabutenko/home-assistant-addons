@@ -31,6 +31,13 @@ export class BuildActions {
     this.open({ device });
   }
 
+  /** Live device log over Web Serial. */
+  async logs(device: string): Promise<void> {
+    // lazy chunk: keeps the select and the serial monitor out of the initial bundle
+    const { LogsDialog } = await import('./logs-dialog');
+    this.dialog.open(LogsDialog, { width: '980px', maxWidth: '96vw', data: { device } });
+  }
+
   /** Download the newest stored image of the device without building. */
   async downloadLatest(device: string): Promise<void> {
     try {

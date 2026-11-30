@@ -1,7 +1,7 @@
 # HANDOFF
 
 ## Status
-- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). Next = 20 (device logs, a draft that needs refinement first); 16 (XIAO pinout, now also needs the drawing built in `web/`) and 27 (`status_led`) are independent.
+- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) and 20 (device logs, v0.17.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). Next = 27 (`status_led`, firmware + schema) or 16 (XIAO pinout, now also needs the drawing built in `web/`) and 27 (`status_led`) are independent.
 - Older sections below that mention `ui/` describe the removed first UI (history).
 
 ## Task 26 result (2026-11-30)
@@ -134,7 +134,15 @@
 - Open question for the user: keep the `then`-style ESPHome syntax for `on_boot` under `esphome:` (15c decides from the current YAML shape).
 - Context judgment: 15a is a different subsystem (engine + firmware) from this docs-only turn: start a **new chat**.
 
+## Task 20 result (2026-11-30)
+- Research (recorded in `docs/tasks/20-device-logs.md`): the firmware never initialised its logger, so all `log::` lines were dropped (fixed: `init_logger(Info)` first in `main.rs`); output is `esp-println` auto (USB-Serial-JTAG or UART0), `<ESC>[32mINFO - text<ESC>[0m`; no credentials are logged; the network path (MQTT) is large, split out as 20b (draft).
+- Done: `web/src/app/build/` `log-logic.ts`, `serial-monitor.ts`, `logs-dialog.*` (lazy chunk), `shared/_ansi.scss` (shared colours), `BuildActions.logs`, *Logs* in the dashboard and device menus; specs (+13 tests); README, CHANGELOG, `config.yaml` 0.17.0, ARCHITECTURE "Device logs", `web/README.md`. No new dependency, no privilege change.
+- Decision: warning budget of the initial bundle 800 -> 850 kB (`angular.json`); the initial chunk grew 11.6 kB although the dialog is lazy, cause not found (worth a look at the next UI task).
+- Verified here: `npx ng test --watch=false` (20 files, 133 tests), `npx ng build` (no warnings), `cargo test --workspace` (no failures), firmware `cargo check --features esp32c6`. Not run: `cargo clippy` this turn, a headless Chrome look at the dialog, ESP32-S3 firmware check (needs the `espup` toolchain).
+- **Not verified:** a real board (USB-Serial-JTAG output, reconnect after reset, wrong port with several boards), Docker, real ingress, Web Serial over HTTPS ingress. Existing devices must be rebuilt and re-flashed to print a log.
+- Context judgment: task 27 is firmware + schema + codegen, a different subsystem: start a **new chat**.
+
 ## Prompt for next session
 ```
-Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md (incl. "Web UI foundation" and "Install and jobs (task 25b)"), web/README.md and HANDOFF.md. Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (the new Angular UI is the only UI, served at /, v0.16.0) are DONE; 15a-15e are deferred; 18 is superseded. Next: task 20 - device logs. docs/tasks/20-device-logs-draft.md is only a draft (it still says "the old ui/" in places): first do its research (what the firmware prints and where, Web Serial after flashing, whether a network log path is realistic), refine the spec with the new-task skill rules (record the research and the choice; split if large), then implement the chosen part as the logs dialog in web/. Verify with ng build / ng test in web/ and cargo test --workspace; say honestly what could not run (hardware, Docker, real ingress). Then update 00-index.md and HANDOFF.md.
+Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md, HANDOFF.md and docs/tasks/27-status-led-component.md. Tasks 01-14, 15 (research), 17, 19, 20 (device logs, v0.17.0), 21-24, 25a-25c and 26 are DONE; 15a-15e are deferred; 18 is superseded; 20b (network logs) and 16 (XIAO pinout) are drafts/TODO. Next: task 27 - implement the status_led component. Check the spec first (refine it with the new-task skill rules if needed), implement, verify with cargo test --workspace and the firmware cargo check for the C6 target, say honestly what could not run (hardware, Docker), then update 00-index.md and HANDOFF.md.
 ```

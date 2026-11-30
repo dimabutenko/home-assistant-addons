@@ -1,0 +1,56 @@
+<h2 mat-dialog-title>Logs <span class="dev mono">{{ data.device }}</span></h2>
+<mat-dialog-content>
+  @if (!supported) {
+    <div class="problem" role="alert" data-testid="unsupported">
+      Web Serial is not available here. Use Chrome or Edge over HTTPS or localhost (it does not work over plain HTTP).
+    </div>
+  } @else {
+    <div class="bar">
+      @if (active) {
+        <button mat-stroked-button (click)="disconnect()" data-testid="disconnect"><mat-icon>link_off</mat-icon> Disconnect</button>
+      } @else {
+        <button mat-flat-button (click)="connect()" data-testid="connect"><mat-icon>usb</mat-icon> Connect</button>
+      }
+      <button mat-stroked-button (click)="togglePause()" data-testid="pause">
+        <mat-icon>{{ frozen() === null ? 'pause' : 'play_arrow' }}</mat-icon> {{ frozen() === null ? 'Pause' : 'Resume' }}
+      </button>
+      <button mat-stroked-button (click)="clear()" data-testid="clear"><mat-icon>delete_sweep</mat-icon> Clear</button>
+      <button mat-stroked-button [disabled]="!lines().length" (click)="download()" data-testid="download"><mat-icon>download</mat-icon> Download .txt</button>
+      <span class="spacer"></span>
+      <mat-select class="level" [ngModel]="level()" (ngModelChange)="level.set($event)" aria-label="Level" data-testid="level">
+        <mat-option value="all">All levels</mat-option>
+        <mat-option value="debug">Debug and above</mat-option>
+        <mat-option value="info">Info and above</mat-option>
+        <mat-option value="warn">Warnings and errors</mat-option>
+        <mat-option value="error">Errors only</mat-option>
+      </mat-select>
+      <input class="q" type="search" placeholder="Filter text" aria-label="Filter text" [ngModel]="query()" (ngModelChange)="query.set($event)" data-testid="query" />
+    </div>
+    <div class="status" data-testid="status">
+      <span class="dot" [class.on]="state() === 'connected'" [class.wait]="state() === 'reconnecting' || state() === 'connecting'"></span>
+      {{ labels[state()] }}
+      @if (note()) {
+        <span class="muted">{{ note() }}</span>
+      }
+      @if (behind() > 0) {
+        <span class="muted">Paused, {{ behind() }} new lines</span>
+      }
+    </div>
+    <div #view class="log ui-scroller mono" data-testid="log" aria-label="Device log">
+      @for (l of shown(); track $index) {
+        <div class="ln"><span class="ts">{{ l.time }}</span> @for (s of l.segments; track $index) {<span [class]="s.cls">{{ s.text }}</span>}</div>
+      } @empty {
+        <div class="muted empty">
+          @if (state() === 'connected') {
+            No lines yet. Press the reset button of the board to see the boot lines.
+          } @else {
+            Connect the board with its USB cable and press Connect. Nothing is sent to the device.
+          }
+        </div>
+      }
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

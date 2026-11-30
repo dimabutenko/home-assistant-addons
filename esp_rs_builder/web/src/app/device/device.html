@@ -169,6 +169,7 @@
       <button mat-flat-button [disabled]="locked()" (click)="install()" data-testid="install"><mat-icon>system_update_alt</mat-icon> Install</button>
       <button mat-icon-button [matMenuTriggerFor]="more" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
       <mat-menu #more="matMenu">
+        <button mat-menu-item (click)="logs()"><mat-icon>terminal</mat-icon>Logs</button>
         <button mat-menu-item (click)="history()"><mat-icon>history</mat-icon>Build history</button>
         <button mat-menu-item (click)="downloadFirmware()"><mat-icon>download</mat-icon>Download firmware</button>
       </mat-menu>

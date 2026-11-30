@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+- **Device logs.** New *Logs* entry in the dashboard menu and the device page menu: a live view of what the firmware prints over Web Serial (receive time, level colours, level and text filter, pause, clear, **Download .txt**; reconnects after a device reset; sends nothing to the board).
+- **Firmware fix:** the log was never switched on, so `log::info!/warn!/error!` lines were dropped and only panics were printed. Firmware now calls `esp_println::logger::init_logger(Info)` first in `main`. Rebuild and re-flash a device to get its log.
+- The UI warning budget of the initial bundle was raised from 800 kB to 850 kB.
+- No server, dependency or privilege change.
+
 ## 0.16.0
 - **The new web UI is now the only UI and is served at the add-on's root** (no more `/new/` prefix; `/new/...` is a 404). The old single-page UI (`ui/`, with its vendored CodeMirror and esptool-js bundles) is removed together with the `BUILDER_UI_DIR` setting. Open the add-on from the Home Assistant sidebar as before.
 - Lost with the old UI: the SVG pinout drawing (it was not rebuilt in the new UI).

@@ -1,3 +1,4 @@
+@use '../shared/ansi';
 :host { display: block; }
 .dev { font-size: var(--ui-text-min); color: var(--ui-muted); margin-left: 8px; }
 .note { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: var(--ui-text-min); color: var(--ui-muted); }
@@ -24,14 +25,6 @@
   line-height: 1.45;
 }
 .ln { white-space: pre-wrap; word-break: break-all; min-height: 1.45em; }
-.ansi-bold { font-weight: 700; }
-.ansi-red, .ansi-bright-red { color: var(--mat-sys-error); }
-.ansi-green, .ansi-bright-green { color: #2e9d57; }
-.ansi-yellow, .ansi-bright-yellow { color: #b26a00; }
-.ansi-blue, .ansi-bright-blue { color: var(--mat-sys-primary); }
-.ansi-magenta, .ansi-bright-magenta { color: #9c4fb3; }
-.ansi-cyan, .ansi-bright-cyan { color: #0f8b9a; }
-.ansi-black, .ansi-bright-black { color: var(--ui-muted); }
 .hist-title { margin: 16px 0 6px; font-size: 16px; }
 .hist { width: 100%; border-collapse: collapse; font-size: var(--ui-text-body); }
 .hist th { text-align: left; font-weight: 500; color: var(--ui-muted); font-size: var(--ui-text-min); padding: 4px 8px; }

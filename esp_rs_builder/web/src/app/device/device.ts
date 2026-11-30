@@ -368,6 +368,10 @@ export class DevicePage {
     this.builds.build(this.id(), this.text(), this.dirty());
   }
 
+  protected logs(): void {
+    this.builds.logs(this.id());
+  }
+
   protected history(): void {
     this.builds.history(this.id());
   }

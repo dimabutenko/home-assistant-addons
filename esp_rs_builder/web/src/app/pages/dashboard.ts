@@ -239,6 +239,10 @@ export class Dashboard {
     if (yaml !== null) this.builds.build(d.id, yaml);
   }
 
+  logs(d: DeviceSummary): void {
+    this.builds.logs(d.id);
+  }
+
   history(d: DeviceSummary): void {
     this.builds.history(d.id);
   }

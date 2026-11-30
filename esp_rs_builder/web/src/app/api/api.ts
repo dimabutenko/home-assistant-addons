@@ -2,6 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import {
   AppInfo,
   BoardSchema,
+  BuildRecord,
   BuildStart,
   ComponentSchema,
   DeviceSummary,
@@ -172,8 +173,9 @@ export class ApiClient {
     await this.expectOk(await this.send('api/secrets/file', { method: 'PUT', body: text }));
   }
 
-  async startBuild(yaml: string): Promise<BuildStart> {
-    const res = await this.postText('api/build', yaml);
+  /** `device` = the saved device the build belongs to: its log and image are kept in the build history. */
+  async startBuild(yaml: string, device?: string): Promise<BuildStart> {
+    const res = await this.postText(device ? `api/build?device=${encodeURIComponent(device)}` : 'api/build', yaml);
     if (res.ok) return { ok: true, job: (await res.json()) as JobInfo };
     if (res.status === 422) {
       const body: unknown = await res.json();
@@ -182,6 +184,23 @@ export class ApiClient {
     }
     const failure = await this.failure(res);
     return { ok: false, reason: res.status === 409 ? 'busy' : 'error', message: failure.message };
+  }
+
+  /** Stored builds of a device, newest first. */
+  deviceBuilds(id: string): Promise<BuildRecord[]> {
+    return this.getJson(`api/devices/${encodeURIComponent(id)}/builds`);
+  }
+
+  /** The full log of a live or stored job. */
+  async jobLog(id: string): Promise<string> {
+    const res = await this.send(`api/jobs/${encodeURIComponent(id)}/log`);
+    if (!res.ok) throw await this.failure(res);
+    return res.text();
+  }
+
+  /** Remove a stored build (log, record and image). */
+  async deleteJob(id: string): Promise<void> {
+    await this.expectOk(await this.send(`api/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' }));
   }
 
   job(id: string): Promise<JobInfo> {

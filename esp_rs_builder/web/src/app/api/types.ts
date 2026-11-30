@@ -66,6 +66,24 @@ export interface JobInfo {
   artifact: string | null;
 }
 
+/** One stored build of `GET /api/devices/{id}/builds` (newest first). Times are milliseconds since the Unix epoch. */
+export interface BuildRecord {
+  id: string;
+  device: string;
+  status: JobStatus;
+  started: number;
+  finished: number | null;
+  duration_s: number | null;
+  firmware_size: number | null;
+  board: string;
+  /** Add-on version that ran the build. */
+  version: string;
+  /** `interrupted` when an add-on restart ended the build. */
+  note?: string;
+  /** The image is still on disk (the size cap may have removed it). */
+  has_firmware: boolean;
+}
+
 /** Frames of `GET /ws?job=<id>`. */
 export type JobFrame = { type: 'log'; line: string } | { type: 'status'; status: JobStatus };
 
@@ -81,7 +99,8 @@ export interface DeviceSummary {
   name: string;
   board: string | null;
   board_label: string | null;
-  last_build: { status: JobStatus; finished?: number | null } | null;
+  /** The newest stored build of the device (any status), or `null` when it was never built. */
+  last_build: { id?: string; status: JobStatus; finished?: number | null; duration_s?: number | null } | null;
   /** Milliseconds since the Unix epoch. */
   modified: number;
   /** The file does not parse (an empty file is a blank draft, not an error). */

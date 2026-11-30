@@ -68,6 +68,8 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     BUILDER_WORK_DIR=/data/work \
     BUILDER_SECRETS_FILE=/data/secrets.yaml \
     BUILDER_DEVICES_DIR=/data/devices \
+    BUILDER_BUILDS_DIR=/data/builds \
+    BUILDER_ARTIFACTS_DIR=/data/work/artifacts \
     BUILDER_ALLOWED_PEERS=172.30.32.2
 EXPOSE 8099
 CMD ["/run.sh"]

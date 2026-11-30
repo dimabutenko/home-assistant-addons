@@ -575,3 +575,160 @@ async fn device_store_limits_return_413() {
     assert_eq!(post_json(&app, "/api/devices/d0/clone", r#"{"to":"extra"}"#).await.0, StatusCode::PAYLOAD_TOO_LARGE);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---- build history (task 19) ---------------------------------------------------------------
+
+/// Fails with a message that quotes every secret value it was given.
+struct LeakyRunner;
+
+impl Runner for LeakyRunner {
+    fn run(&self, job: Arc<builder_server::jobs::Job>, req: BuildRequest) -> RunFuture {
+        Box::pin(async move {
+            job.push_line("starting");
+            Err(format!("cannot start {}", req.secrets.join(" and ")))
+        })
+    }
+}
+
+/// An app over fixed folders, so a second one over the same folders simulates a restart.
+fn history_app(name: &str, runner: Arc<dyn Runner>) -> (Router, PathBuf) {
+    let base = temp_dir(&format!("history-{name}"));
+    let state = AppState::new(Registry::embedded().unwrap(), base.join("work").join("jobs"), runner)
+        .with_secrets_file(base.join("no-secrets"))
+        .with_devices_dir(base.join("devices"))
+        .with_history_dirs(base.join("builds"), base.join("work").join("artifacts"));
+    state.init_devices().unwrap();
+    (router(state), base)
+}
+
+fn fake_runner() -> Arc<dyn Runner> {
+    Arc::new(FakeRunner { started: Arc::new(Notify::new()), gate: None })
+}
+
+async fn check_stored_build(app: &Router, id: &str) {
+    let builds = json(&call(app, Method::GET, "/api/devices/kitchen/builds", "").await.1);
+    let b = builds.as_array().unwrap();
+    assert_eq!(b.len(), 1, "{builds}");
+    assert_eq!((b[0]["id"].as_str(), b[0]["status"].as_str(), b[0]["device"].as_str()), (Some(id), Some("succeeded"), Some("kitchen")));
+    assert!(b[0]["has_firmware"] == true && b[0]["firmware_size"] == IMAGE.len() && b[0]["board"] == "esp32c6");
+    assert!(b[0]["started"].as_u64().unwrap() > 0 && b[0]["finished"].as_u64().unwrap() > 0 && b[0]["duration_s"].is_u64());
+    let (st, log) = call(app, Method::GET, &format!("/api/jobs/{id}/log"), "").await;
+    let log = String::from_utf8(log).unwrap();
+    assert!(st == StatusCode::OK && log.contains("two") && log.contains("build succeeded"), "{log}");
+    let (st, bin) = call(app, Method::GET, &format!("/api/jobs/{id}/firmware.bin"), "").await;
+    assert_eq!((st, bin.as_slice()), (StatusCode::OK, IMAGE));
+    let info = json(&call(app, Method::GET, &format!("/api/jobs/{id}"), "").await.1);
+    assert_eq!((info["status"].as_str(), info["artifact"].as_str()), (Some("succeeded"), Some("firmware.bin")));
+    let list = json(&call(app, Method::GET, "/api/devices", "").await.1);
+    assert_eq!(list[0]["last_build"]["status"], "succeeded");
+    assert_eq!(list[0]["last_build"]["id"], id);
+}
+
+#[tokio::test]
+async fn build_history_survives_a_restart_and_serves_stored_builds() {
+    let base = temp_dir("history-restart");
+    let _ = std::fs::remove_dir_all(&base);
+    let (app, _) = history_app("restart", fake_runner());
+
+    // Unknown / bad device names never start a build.
+    assert_eq!(call(&app, Method::POST, "/api/build?device=nope", VALID).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app, Method::POST, "/api/build?device=Bad_Id", VALID).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(call(&app, Method::GET, "/api/devices/nope/builds", "").await.0, StatusCode::NOT_FOUND);
+
+    assert_eq!(call(&app, Method::PUT, "/api/devices/kitchen", VALID).await.0, StatusCode::NO_CONTENT);
+    let list = json(&call(&app, Method::GET, "/api/devices", "").await.1);
+    assert!(list[0]["last_build"].is_null());
+    assert_eq!(json(&call(&app, Method::GET, "/api/devices/kitchen/builds", "").await.1), serde_json::json!([]));
+
+    let (st, body) = call(&app, Method::POST, "/api/build?device=kitchen", VALID).await;
+    assert_eq!(st, StatusCode::ACCEPTED);
+    let id = json(&body)["id"].as_str().unwrap().to_owned();
+    assert_eq!(wait_final(&app, &id).await["artifact"], "firmware.bin");
+    // An anonymous build leaves no history.
+    let (_, body) = call(&app, Method::POST, "/api/build", VALID).await;
+    wait_final(&app, json(&body)["id"].as_str().unwrap()).await;
+    check_stored_build(&app, &id).await;
+
+    // Restart: a new server over the same folders.
+    let (app2, _) = history_app("restart", fake_runner());
+    check_stored_build(&app2, &id).await;
+
+    // The stored log is replayed over the WebSocket for a finished build.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let served = app2.clone();
+    tokio::spawn(async move { axum::serve(listener, served).await.unwrap() });
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://{addr}/ws?job={id}")).await.unwrap();
+    let mut frames = Vec::new();
+    while let Some(Ok(m)) = ws.next().await {
+        if let tokio_tungstenite::tungstenite::Message::Text(t) = m {
+            frames.push(t.to_string());
+        }
+    }
+    assert!(frames.iter().any(|f| f.contains("\"log\"") && f.contains("two")), "{frames:?}");
+    assert!(frames.last().unwrap().contains("succeeded"), "{frames:?}");
+
+    // New job ids continue after the stored ones.
+    let (_, body) = call(&app2, Method::POST, "/api/build?device=kitchen", VALID).await;
+    let id2 = json(&body)["id"].as_str().unwrap().to_owned();
+    assert!(id2.parse::<u64>().unwrap() > id.parse::<u64>().unwrap());
+    wait_final(&app2, &id2).await;
+    assert_eq!(json(&call(&app2, Method::GET, "/api/devices/kitchen/builds", "").await.1).as_array().unwrap().len(), 2);
+
+    // Delete one stored build: gone with its image; unknown ids are 404.
+    assert_eq!(call(&app2, Method::DELETE, &format!("/api/jobs/{id}"), "").await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app2, Method::GET, &format!("/api/jobs/{id}/log"), "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app2, Method::GET, &format!("/api/jobs/{id}/firmware.bin"), "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app2, Method::DELETE, &format!("/api/jobs/{id}"), "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(call(&app2, Method::GET, "/api/jobs/9999/log", "").await.0, StatusCode::NOT_FOUND);
+
+    // Rename carries the history over; delete drops it.
+    assert_eq!(post_json(&app2, "/api/devices/kitchen/rename", r#"{"to":"pantry"}"#).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(json(&call(&app2, Method::GET, "/api/devices/pantry/builds", "").await.1).as_array().unwrap().len(), 1);
+    assert_eq!(call(&app2, Method::DELETE, "/api/devices/pantry", "").await.0, StatusCode::NO_CONTENT);
+    // Nothing stored is left (the in-memory job of this run may still answer until it is pruned).
+    assert!(!base.join("builds").join("pantry").exists());
+    assert!(!base.join("work").join("artifacts").join(format!("{id2}.bin")).exists());
+}
+
+#[tokio::test]
+async fn interrupted_build_is_marked_failed_after_a_restart() {
+    let base = temp_dir("history-interrupted");
+    let _ = std::fs::remove_dir_all(&base);
+    let dir = base.join("builds").join("kitchen").join("4");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("meta.json"),
+        r#"{"id":"4","status":"running","started":1,"finished":null,"duration_s":null,"firmware_size":null,"board":"esp32c6","version":"0.1.0"}"#,
+    )
+    .unwrap();
+    let (app, _) = history_app("interrupted", fake_runner());
+    assert_eq!(call(&app, Method::PUT, "/api/devices/kitchen", VALID).await.0, StatusCode::NO_CONTENT);
+    let b = json(&call(&app, Method::GET, "/api/devices/kitchen/builds", "").await.1);
+    assert_eq!((b[0]["status"].as_str(), b[0]["note"].as_str()), (Some("failed"), Some("interrupted")));
+    let list = json(&call(&app, Method::GET, "/api/devices", "").await.1);
+    assert_eq!(list[0]["last_build"]["status"], "failed");
+    let (_, body) = call(&app, Method::POST, "/api/build?device=kitchen", VALID).await;
+    assert!(json(&body)["id"].as_str().unwrap().parse::<u64>().unwrap() > 4);
+}
+
+#[tokio::test]
+async fn failed_build_log_and_record_never_contain_a_secret_value() {
+    let base = temp_dir("history-redact");
+    let _ = std::fs::remove_dir_all(&base);
+    let (app, base) = history_app("redact", Arc::new(LeakyRunner));
+    assert_eq!(call(&app, Method::PUT, "/api/devices/kitchen", VALID).await.0, StatusCode::NO_CONTENT);
+    let (_, body) = call(&app, Method::POST, "/api/build?device=kitchen", VALID).await;
+    let id = json(&body)["id"].as_str().unwrap().to_owned();
+    assert_eq!(wait_final(&app, &id).await["status"], "failed");
+    let (_, log) = call(&app, Method::GET, &format!("/api/jobs/{id}/log"), "").await;
+    let log = String::from_utf8(log).unwrap();
+    assert!(log.contains("starting") && log.contains("build failed: cannot start"), "{log}");
+    let job_dir = base.join("builds").join("kitchen").join(&id);
+    let on_disk = [std::fs::read_to_string(job_dir.join("build.log")).unwrap(), std::fs::read_to_string(job_dir.join("meta.json")).unwrap()];
+    // The wifi password of the fixture is a secret value of the build.
+    for text in [log].iter().chain(on_disk.iter()) {
+        assert!(!text.contains("supersecret1"), "{text}");
+    }
+    assert_eq!(call(&app, Method::GET, &format!("/api/jobs/{id}/firmware.bin"), "").await.0, StatusCode::NOT_FOUND);
+}

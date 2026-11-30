@@ -37,7 +37,9 @@ async fn main() {
         .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
         .with_web_dir(env_path("BUILDER_WEB_DIR", "web/dist"))
         .with_secrets_file(secrets_file)
-        .with_devices_dir(env_path("BUILDER_DEVICES_DIR", "devices"));
+        .with_devices_dir(env_path("BUILDER_DEVICES_DIR", "devices"))
+        // Logs and records (small, in backups) and firmware images (large, outside backups).
+        .with_history_dirs(env_path("BUILDER_BUILDS_DIR", "builds"), std::env::var_os("BUILDER_ARTIFACTS_DIR").map_or_else(|| work.join("artifacts"), PathBuf::from));
     // Add-on version for the About dialog (the image passes the add-on version; default = crate version).
     if let Ok(v) = std::env::var("BUILDER_VERSION") {
         if !v.trim().is_empty() {

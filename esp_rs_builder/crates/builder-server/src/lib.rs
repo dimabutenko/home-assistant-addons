@@ -6,6 +6,7 @@
 //! socket is closed after a final status (`succeeded` / `failed`).
 
 pub mod devices;
+pub mod history;
 pub mod jobs;
 pub mod runner;
 pub mod secrets;
@@ -33,6 +34,7 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::devices::{DeviceStore, StoreError};
+use crate::history::History;
 use crate::jobs::{Event, Job, Jobs, Status};
 use crate::runner::{BuildRequest, Runner};
 use crate::secrets::SecretStore;
@@ -46,6 +48,7 @@ pub const BUILD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 pub struct AppState {
     registry: Arc<Registry>,
     jobs: Arc<Jobs>,
+    history: Arc<History>,
     runner: Arc<dyn Runner>,
     ui_dir: Arc<PathBuf>,
     web_dir: Arc<PathBuf>,
@@ -58,9 +61,14 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(registry: Registry, jobs_dir: PathBuf, runner: Arc<dyn Runner>) -> Self {
+        let jobs = Arc::new(Jobs::new(jobs_dir.clone()));
+        // Default: next to the jobs folder; the real server sets `BUILDER_BUILDS_DIR` / `BUILDER_ARTIFACTS_DIR`.
+        let history = Arc::new(History::new(jobs_dir.with_file_name("builds"), jobs_dir.with_file_name("artifacts")));
+        jobs.continue_after(history.recover());
         AppState {
             registry: Arc::new(registry),
-            jobs: Arc::new(Jobs::new(jobs_dir.clone())),
+            jobs,
+            history,
             runner,
             ui_dir: Arc::new(PathBuf::from("ui")),
             web_dir: Arc::new(PathBuf::from("web/dist")),
@@ -85,6 +93,23 @@ impl AppState {
     #[must_use]
     pub fn with_secrets_file(mut self, path: PathBuf) -> Self {
         self.secrets = Arc::new(SecretStore::new(path));
+        self
+    }
+
+    /// Folders of the build history: `builds` (logs and records, small, in backups) and `artifacts`
+    /// (firmware images, large, outside backups). Stored job ids continue after the highest one found.
+    #[must_use]
+    pub fn with_history_dirs(mut self, builds: PathBuf, artifacts: PathBuf) -> Self {
+        self.history = Arc::new(History::new(builds, artifacts));
+        self.jobs.continue_after(self.history.recover());
+        self
+    }
+
+    /// Retention limits of the build history (builds kept per device, cap of all stored images in bytes).
+    #[must_use]
+    pub fn with_history_limits(mut self, keep: usize, max_artifact_bytes: u64) -> Self {
+        let h = Arc::try_unwrap(self.history).unwrap_or_else(|_| unreachable!("history is not shared yet"));
+        self.history = Arc::new(h.with_limits(keep, max_artifact_bytes));
         self
     }
 
@@ -146,7 +171,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/parse", post(parse_cfg))
         .route("/api/generate", post(generate_cfg))
         .route("/api/build", post(start_build))
-        .route("/api/jobs/{id}", get(job_status))
+        .route("/api/devices/{id}/builds", get(device_builds))
+        .route("/api/jobs/{id}", get(job_status).delete(job_delete))
+        .route("/api/jobs/{id}/log", get(job_log))
         .route("/api/jobs/{id}/firmware.bin", get(job_firmware))
         .route("/ws", get(ws))
         .fallback(get(static_files::serve))
@@ -275,7 +302,21 @@ fn info(job: &Job) -> JobInfo {
     }
 }
 
-async fn start_build(State(s): State<AppState>, body: String) -> Response {
+#[derive(Deserialize)]
+struct BuildQuery {
+    /// Saved device the build belongs to; its history keeps the log and the image.
+    device: Option<String>,
+}
+
+async fn start_build(State(s): State<AppState>, Query(q): Query<BuildQuery>, body: String) -> Response {
+    if let Some(d) = &q.device {
+        if !devices::valid_id(d) {
+            return store_error(StoreError::BadId);
+        }
+        if let Err(e) = s.devices.read(d) {
+            return store_error(e);
+        }
+    }
     let model = match check(&s, &body) {
         Ok(m) => m,
         Err(d) => return invalid(d),
@@ -288,28 +329,52 @@ async fn start_build(State(s): State<AppState>, body: String) -> Response {
         Err(e) => return error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     };
     let secrets = build::secrets(&model, &s.registry);
-    let Some(job) = s.jobs.start() else {
+    let Some(job) = s.jobs.start_for(q.device.clone()) else {
         return error(StatusCode::CONFLICT, "a build is already running");
     };
     let id = job.id.clone();
+    if let Some(d) = &job.device {
+        if let Err(e) = s.history.begin(d, &id, &model.board, &s.version) {
+            eprintln!("warning: build history: {e}");
+        }
+    }
+    let redact_secrets = secrets.clone();
     let req = BuildRequest { board, generated, secrets };
-    let (jobs, runner) = (s.jobs.clone(), s.runner.clone());
+    let (jobs, runner, history) = (s.jobs.clone(), s.runner.clone(), s.history.clone());
     tokio::spawn(async move {
         job.set_status(Status::Running);
         let run = runner.run(job.clone(), req);
-        match tokio::time::timeout(BUILD_TIMEOUT, run).await {
+        let result = match tokio::time::timeout(BUILD_TIMEOUT, run).await {
             Ok(Ok(artifact)) => {
                 job.push_line("build succeeded");
-                job.finish_ok(artifact);
+                Ok(artifact)
             }
-            Ok(Err(msg)) => {
-                job.push_line(&format!("build failed: {msg}"));
-                job.set_status(Status::Failed);
+            // The message may quote a command line: same redaction as the streamed output.
+            Ok(Err(msg)) => Err(build::redact(&format!("build failed: {msg}"), &redact_secrets)),
+            Err(_) => Err("build failed: timed out".to_owned()),
+        };
+        // Store the log (and the image) before the final status goes out, so a client that sees "succeeded"
+        // can already fetch the stored firmware.
+        let (status, mut artifact) = match result {
+            Ok(a) => (Status::Succeeded, Some(a)),
+            Err(msg) => {
+                job.push_line(&msg);
+                (Status::Failed, None)
             }
-            Err(_) => {
-                job.push_line("build failed: timed out");
-                job.set_status(Status::Failed);
+        };
+        if let Some(device) = job.device.clone() {
+            let (lines, image, id) = (job.lines(), artifact.clone(), job.id.clone());
+            let stored = tokio::task::spawn_blocking(move || history.finish(&device, &id, status, &lines, image.as_deref())).await;
+            match stored {
+                Ok(Ok(Some(kept))) => artifact = Some(kept),
+                Ok(Ok(None)) => {}
+                Ok(Err(e)) => eprintln!("warning: build history: {e}"),
+                Err(e) => eprintln!("warning: build history: {e}"),
             }
+        }
+        match (status, artifact) {
+            (Status::Succeeded, Some(a)) => job.finish_ok(a),
+            _ => job.set_status(Status::Failed),
         }
         jobs.release();
     });
@@ -317,17 +382,59 @@ async fn start_build(State(s): State<AppState>, body: String) -> Response {
 }
 
 async fn job_status(State(s): State<AppState>, Path(id): Path<String>) -> Response {
-    match s.jobs.get(&id) {
-        Some(job) => Json(info(&job)).into_response(),
+    if let Some(job) = s.jobs.get(&id) {
+        return Json(info(&job)).into_response();
+    }
+    match s.history.find(&id) {
+        Some(b) => Json(JobInfo {
+            id: b.meta.id,
+            status: b.meta.status,
+            artifact: b.has_firmware.then_some("firmware.bin"),
+        })
+        .into_response(),
         None => error(StatusCode::NOT_FOUND, "no such job"),
     }
 }
 
+fn text_no_store(text: String) -> Response {
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], text).into_response()
+}
+
+async fn job_log(State(s): State<AppState>, Path(id): Path<String>) -> Response {
+    if let Some(job) = s.jobs.get(&id) {
+        let mut log = job.lines().join("\n");
+        log.push('\n');
+        return text_no_store(log);
+    }
+    match s.history.log(&id) {
+        Some(log) => text_no_store(log),
+        None => error(StatusCode::NOT_FOUND, "no such job"),
+    }
+}
+
+async fn job_delete(State(s): State<AppState>, Path(id): Path<String>) -> Response {
+    if s.jobs.get(&id).is_some_and(|j| !j.status().is_final()) {
+        return error(StatusCode::CONFLICT, "the build is still running");
+    }
+    let live = s.jobs.remove(&id);
+    let stored = s.history.delete(&id);
+    if live || stored {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        error(StatusCode::NOT_FOUND, "no such job")
+    }
+}
+
 async fn job_firmware(State(s): State<AppState>, Path(id): Path<String>) -> Response {
-    let Some(job) = s.jobs.get(&id) else {
-        return error(StatusCode::NOT_FOUND, "no such job");
+    let live = s.jobs.get(&id);
+    let path = match &live {
+        Some(job) => job.artifact(),
+        None => s.history.firmware(&id),
     };
-    let Some(path) = job.artifact() else {
+    let Some(path) = path else {
+        if live.is_none() && s.history.find(&id).is_none() {
+            return error(StatusCode::NOT_FOUND, "no such job");
+        }
         return error(StatusCode::NOT_FOUND, "job has no firmware image");
     };
     match tokio::fs::read(&path).await {
@@ -343,14 +450,29 @@ async fn job_firmware(State(s): State<AppState>, Path(id): Path<String>) -> Resp
     }
 }
 
+async fn device_builds(State(s): State<AppState>, Path(id): Path<String>) -> Response {
+    if let Err(e) = s.devices.read(&id) {
+        return store_error(e);
+    }
+    Json(s.history.list(&id)).into_response()
+}
+
 #[derive(Deserialize)]
 struct WsQuery {
     job: String,
 }
 
 async fn ws(State(s): State<AppState>, Query(q): Query<WsQuery>, upgrade: WebSocketUpgrade) -> Response {
-    match s.jobs.get(&q.job) {
-        Some(job) => upgrade.on_upgrade(move |socket| stream_job(socket, job)),
+    if let Some(job) = s.jobs.get(&q.job) {
+        return upgrade.on_upgrade(move |socket| stream_job(socket, job));
+    }
+    // A finished build of a saved device: replay the stored log, then the final status.
+    match s.history.find(&q.job) {
+        Some(b) => {
+            let log = s.history.log(&q.job).unwrap_or_default();
+            let lines: Vec<String> = log.lines().map(str::to_owned).collect();
+            upgrade.on_upgrade(move |socket| replay_stored(socket, lines, b.meta.status))
+        }
         None => error(StatusCode::NOT_FOUND, "no such job"),
     }
 }
@@ -365,6 +487,16 @@ fn line_frame(line: &str) -> Message {
 
 fn status_frame(status: Status) -> Message {
     frame(json!({ "type": "status", "status": status }))
+}
+
+async fn replay_stored(mut socket: WebSocket, lines: Vec<String>, status: Status) {
+    for line in &lines {
+        if socket.send(line_frame(line)).await.is_err() {
+            return;
+        }
+    }
+    let _ = socket.send(status_frame(status)).await;
+    let _ = socket.send(Message::Close(None)).await;
 }
 
 async fn stream_job(mut socket: WebSocket, job: Arc<Job>) {
@@ -505,12 +637,16 @@ fn device_info(s: &AppState, e: devices::Entry) -> DeviceInfo {
         .as_deref()
         .and_then(|b| s.registry.boards.get(b))
         .map(|b| if b.label.is_empty() { b.chip.clone() } else { b.label.clone() });
+    let last_build = s
+        .history
+        .last(&e.id)
+        .map(|m| json!({ "id": m.id, "status": m.status, "finished": m.finished, "duration_s": m.duration_s }));
     DeviceInfo {
         name: text_of("name").unwrap_or_else(|| e.id.clone()),
         id: e.id,
         board,
         board_label,
-        last_build: None,
+        last_build,
         modified: e.modified,
         error: !blank && config.is_none(),
     }
@@ -543,7 +679,11 @@ async fn device_put(State(s): State<AppState>, Path(id): Path<String>, body: Str
 
 async fn device_delete(State(s): State<AppState>, Path(id): Path<String>) -> Response {
     match s.devices.delete(&id) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            // The build history belongs to the device.
+            s.history.delete_device(&id);
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(e) => store_error(e),
     }
 }
@@ -555,7 +695,10 @@ struct Target {
 
 async fn device_rename(State(s): State<AppState>, Path(id): Path<String>, Json(t): Json<Target>) -> Response {
     match s.devices.rename(&id, &t.to) {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Ok(()) => {
+            s.history.rename_device(&id, &t.to);
+            StatusCode::NO_CONTENT.into_response()
+        }
         Err(e) => store_error(e),
     }
 }

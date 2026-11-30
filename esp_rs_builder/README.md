@@ -13,7 +13,12 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 
 ## First run
 - The first build downloads the firmware's Rust crates (the add-on needs internet access then) and compiles them: **several minutes**. The cargo registry and the build cache live in `/data` (`/data/cargo`, `/data/work`), so later builds are much faster and survive restarts.
-- Only one build runs at a time; the last 5 jobs are kept.
+- Only one build runs at a time. Builds of a saved device are kept (see *Build history*); other builds stay in memory and the last 5 are kept.
+
+## Build history
+- A build started for a saved device is remembered: the record (status, time, duration, firmware size, add-on version) and the full log live in `/data/builds/<device>/<build>/` (**included in add-on backups**), the firmware image in `/data/work/artifacts/` (**excluded from backups**). It survives a page reload and an add-on restart; a build that was running when the add-on stopped shows as *failed (interrupted)*.
+- The last **10 builds per device** are kept, plus the newest successful one; the stored images are capped at **1 GiB** in total (oldest first, the newest successful image of each device stays). Deleting a device deletes its history.
+- API: `GET /api/devices/<id>/builds`, `GET /api/jobs/<id>/log`, `GET /api/jobs/<id>/firmware.bin`, `DELETE /api/jobs/<id>`. Logs never contain secret values. The screens for it come with the new UI (device page).
 
 ## Flashing
 - Flashing runs in **your browser** over Web Serial: use Chrome/Edge and open Home Assistant over **HTTPS** (or `localhost`) — Web Serial needs a secure context. Otherwise use **Download .bin** and flash it from a PC.

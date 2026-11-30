@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 
 /// Lines kept per job for late subscribers.
@@ -14,7 +14,7 @@ pub const MAX_LINE_LEN: usize = 4096;
 /// Finished jobs (and their work directories) kept.
 pub const KEEP_JOBS: usize = 5;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
     Queued,
@@ -44,6 +44,8 @@ struct Inner {
 pub struct Job {
     pub id: String,
     pub dir: PathBuf,
+    /// The saved device this build belongs to (its history is stored); `None` = anonymous build.
+    pub device: Option<String>,
     inner: Mutex<Inner>,
     tx: broadcast::Sender<Event>,
 }
@@ -60,11 +62,12 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Job {
-    fn new(id: String, dir: PathBuf) -> Self {
+    fn new(id: String, dir: PathBuf, device: Option<String>) -> Self {
         let (tx, _) = broadcast::channel(256);
         Job {
             id,
             dir,
+            device,
             inner: Mutex::new(Inner {
                 status: Status::Queued,
                 lines: VecDeque::new(),
@@ -80,6 +83,11 @@ impl Job {
 
     pub fn artifact(&self) -> Option<PathBuf> {
         lock(&self.inner).artifact.clone()
+    }
+
+    /// The buffered (redacted) log lines.
+    pub fn lines(&self) -> Vec<String> {
+        lock(&self.inner).lines.iter().cloned().collect()
     }
 
     pub fn push_line(&self, line: &str) {
@@ -136,6 +144,12 @@ pub struct Jobs {
 }
 
 impl Jobs {
+    /// Continue numbering after the highest stored job id (history survives restarts).
+    pub fn continue_after(&self, last: u64) {
+        let mut s = lock(&self.store);
+        s.next = s.next.max(last + 1);
+    }
+
     /// `root` holds one directory per job; leftovers of a previous run are removed.
     pub fn new(root: PathBuf) -> Self {
         let _ = std::fs::remove_dir_all(&root);
@@ -151,6 +165,11 @@ impl Jobs {
 
     /// Register a new job, or `None` while another one is queued or running.
     pub fn start(&self) -> Option<Arc<Job>> {
+        self.start_for(None)
+    }
+
+    /// Like `start`, for a build of a saved device.
+    pub fn start_for(&self, device: Option<String>) -> Option<Arc<Job>> {
         let mut s = lock(&self.store);
         if s.busy {
             return None;
@@ -158,7 +177,7 @@ impl Jobs {
         s.busy = true;
         let id = s.next.to_string();
         s.next += 1;
-        let job = Arc::new(Job::new(id.clone(), self.root.join(&id)));
+        let job = Arc::new(Job::new(id.clone(), self.root.join(&id), device));
         s.jobs.push_back(job.clone());
         while s.jobs.len() > KEEP_JOBS {
             if let Some(old) = s.jobs.pop_front() {
@@ -171,6 +190,16 @@ impl Jobs {
     /// Called when a job reached a final status.
     pub fn release(&self) {
         lock(&self.store).busy = false;
+    }
+
+    /// Forget a finished job and remove its work folder. `false` when unknown or still running.
+    pub fn remove(&self, id: &str) -> bool {
+        let mut s = lock(&self.store);
+        let Some(pos) = s.jobs.iter().position(|j| j.id == id && j.status().is_final()) else { return false };
+        if let Some(job) = s.jobs.remove(pos) {
+            let _ = std::fs::remove_dir_all(&job.dir);
+        }
+        true
     }
 
     pub fn get(&self, id: &str) -> Option<Arc<Job>> {

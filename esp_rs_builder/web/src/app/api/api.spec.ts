@@ -37,6 +37,22 @@ describe('ApiClient', () => {
     ]);
   });
 
+  it('build history calls name the device and the job', async () => {
+    const { api, fetchMock } = setup((url) =>
+      String(url).endsWith('/log') ? new Response('one\ntwo\n') : new Response('[]', { status: 200 }),
+    );
+    await api.startBuild('name: a\n', 'a b');
+    await api.deviceBuilds('a-1');
+    expect(await api.jobLog('7')).toBe('one\ntwo\n');
+    await api.deleteJob('7');
+    expect(fetchMock.mock.calls.map((c) => [c[0], c[1]?.method])).toEqual([
+      ['https://ha.local/ingress/tok/api/build?device=a%20b', 'POST'],
+      ['https://ha.local/ingress/tok/api/devices/a-1/builds', undefined],
+      ['https://ha.local/ingress/tok/api/jobs/7/log', undefined],
+      ['https://ha.local/ingress/tok/api/jobs/7', 'DELETE'],
+    ]);
+  });
+
   it('a device conflict surfaces the server message', async () => {
     const { api } = setup(() => new Response(JSON.stringify({ error: 'a device with that id already exists' }), { status: 409 }));
     await expect(api.cloneDevice('a', 'b')).rejects.toMatchObject({ status: 409, message: 'a device with that id already exists' });

@@ -27,3 +27,6 @@ Builds are no longer lost when the page is reloaded or the add-on restarts. For 
 ## Definition of Done
 - Persistent history, API, UI panel and tests implemented; docs/CHANGELOG/version updated.
 - `docs/tasks/00-index.md` and `HANDOFF.md` updated; the next-session prompt points to task 20 only if the user wants it.
+
+## Result
+Done in v0.12.0 (backend, API, API client; design in ARCHITECTURE.md "Build history (task 19)"). Deviations: the UI part (Builds panel) is not built here, it belongs to task 25b and the dashboard pill; the old ui/ is unchanged. Locations as recommended: logs/records in /data/builds, images in /data/work/artifacts (already excluded from backups). A device delete removes its history and a rename moves it. The build failure line is now redacted too. Not run: a real build on the add-on image, Docker, a real /data, browser check (no UI change).

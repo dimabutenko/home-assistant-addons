@@ -35,3 +35,4 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 24 | [New UI 3: Create-device wizard and board picker](24-ui-create-device-wizard.md) | DONE (v0.11.0; ng build/test, headless Chrome and cargo test/clippy run; Docker and real ingress not verified) |
 | 25 | [New UI 4: device page, install, jobs, secrets, settings (split into 25a-25c on start)](25-ui-device-page-and-install.md) | TODO (needs 17, 19, 22-24) |
 | 26 | [Remove the old ui/](26-remove-old-ui.md) | TODO (after 25) |
+| 27 | [Implement the `status_led` component (replaces the LED switch workaround of the wizard)](27-status-led-component.md) | TODO (needs a firmware task; independent of the UI) |

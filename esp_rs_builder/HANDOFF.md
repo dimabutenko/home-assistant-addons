@@ -59,6 +59,7 @@
 - `ARCHITECTURE.md` has stray cp1252 bytes and CRLF; edit with byte-safe tools. The Bash guard hook blocks commands whose text looks like a secrets-file read (even `f.key` in a heredoc): write helper scripts with the Write tool and run them by path.
 
 ## Known limitations / follow-ups (no task yet unless noted)
+- **`status_led` is only a stub** (task 11), so the wizard (task 24) writes a GPIO `switch` on the user LED instead. A workaround, to be replaced by the real component: **task 27**.
 - Stubs are shape-only (task 11); filters/automations -> task 15; XIAO drawing -> task 16.
 - API has no auth (H2).
 - The last build ELF (with compiled-in credentials) stays in `/data/work/target`; the per-job `generated.rs` holds real values until pruned (last 5 kept).

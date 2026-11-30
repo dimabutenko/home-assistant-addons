@@ -1,5 +1,7 @@
 # 19 — Build history and logs per device
 
+> **Re-planned in task 21:** the backend part stays as written. The UI part ("Builds panel") becomes the copied **jobs dialog and install dialog** of task 25b and the build-status column of the dashboard (task 23); the status must be exposed in `GET /api/devices` as `last_build`.
+
 ## Goal
 Builds are no longer lost when the page is reloaded or the add-on restarts. For every saved device the user can see its recent builds (time, status, duration, size), read the full log of any of them, download or flash the firmware of the last successful build without rebuilding, and see why a build failed after coming back later.
 

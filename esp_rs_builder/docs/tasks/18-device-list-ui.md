@@ -1,4 +1,6 @@
-# 18 — Saved devices, UI: device list, open, save, new, clone, delete
+# 18 — (SUPERSEDED by 22-25) Saved devices, UI: device list, open, save, new, clone, delete
+
+> **SUPERSEDED (task 21, 2026-11-30):** the device list, open/save/new/clone/delete UI is built as part of the new ESPHome-style UI: dashboard = task 23, wizard = task 24, device page (save, unsaved guard, `#/device/<id>`) = task 25. Do not implement this file; reuse its ideas (URL hash, unsaved-changes guard, name = id rename prompt) in those tasks.
 
 ## Goal
 The user starts on a **Devices** list (like the ESPHome Device Builder dashboard), opens a device to edit it in the existing editor, saves it, and can come back later to finish it. There is no "lost work" path: unsaved changes are always visible and guarded.

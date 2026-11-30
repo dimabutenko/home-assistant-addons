@@ -1,5 +1,7 @@
 # 17 — Saved devices, backend: a device store in `/data`
 
+> **Re-planned in task 21 (`docs/UI_PARITY.md`):** this store feeds the new ESPHome-style dashboard (task 23), not the UI of task 18. Besides `{id, name, board, modified, error}` the list should also carry `board_label` (from the board schema, when the YAML names a known board) and `last_build` (`null` until task 19 fills it: `{status, finished}`); keep both optional so this task stays backend-only. References below to "task 18" mean the dashboard (23) and the device page (25).
+
 ## Goal
 Device configurations survive a page reload, a browser change and an add-on restart. The server keeps one YAML file per device (like ESPHome Device Builder keeps `<name>.yaml` files) and exposes a small API to list, read, save, rename, clone and delete them. This task is the backend only; the UI is task 18.
 

@@ -1,5 +1,7 @@
 # 21 — ESPHome Device Builder UI parity: research and decision (no product code)
 
+> **DONE (2026-11-30).** Output: `docs/UI_PARITY.md`. Decision: option (C), own plain-JS UI with markup/CSS transcribed from the reference and Web Awesome vendored; ESPHome's WebSocket protocol is **not** implemented. Tasks re-planned: 17 kept, 18 superseded, 19/20 kept, 22-24 rewritten, 25 and 26 added.
+
 ## Goal
 The user wants the front end to be a **full copy** of the ESPHome Device Builder UI (screens, navigation, behaviour, look), not an approximation. This task finds out exactly what that UI is and how it talks to its backend, and decides how to get it into this add-on. Output is a written inventory and a decision; later tasks (22-24) implement it. This **reverses** the 2026-11-27 decision "own CodeMirror editor, not a fork of the Device Builder frontend" (task 13), which was made for effort reasons: record the reversal in `ARCHITECTURE.md`.
 

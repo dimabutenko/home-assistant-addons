@@ -26,10 +26,12 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 15e | [UI for filters, automations, expressions (draft)](15e-filters-automations-ui-draft.md) | TODO (draft, deferred by the user, depends on 21-24) |
 | 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | TODO |
 | 17 | [Saved devices, backend: device store in /data](17-device-store-backend.md) | TODO |
-| 18 | [Saved devices, UI: device list, open, save, clone, delete](18-device-list-ui.md) | TODO |
+| 18 | [Saved devices, UI (SUPERSEDED by 22-25)](18-device-list-ui.md) | DONE (superseded, not implemented) |
 | 19 | [Build history and logs per device](19-build-history-and-logs.md) | TODO |
 | 20 | [Device logs (serial monitor / network), draft](20-device-logs-draft.md) | TODO (draft) |
-| 21 | [ESPHome Device Builder UI parity: research and decision](21-esphome-ui-parity-research.md) | TODO (do first: it re-plans 17-20) |
-| 22 | [ESPHome-style UI: bring the frontend into the add-on](22-esphome-ui-integration-draft.md) | TODO (draft) |
-| 23 | [ESPHome-style UI: backend protocol](23-esphome-ui-backend-protocol-draft.md) | TODO (draft) |
-| 24 | [ESPHome-style UI: screen parity, remove old UI](24-esphome-ui-screen-parity-draft.md) | TODO (draft) |
+| 21 | [ESPHome Device Builder UI parity: research and decision](21-esphome-ui-parity-research.md) | DONE (docs/UI_PARITY.md; option C: own UI, visual copy) |
+| 22 | [New UI 1: theme, vendored Web Awesome, app shell](22-ui-theme-and-shell.md) | TODO |
+| 23 | [New UI 2: Devices dashboard](23-ui-dashboard.md) | TODO (needs 17, 22) |
+| 24 | [New UI 3: Create-device wizard and board picker](24-ui-create-device-wizard.md) | TODO (needs 22, 23) |
+| 25 | [New UI 4: device page, install, jobs, secrets, settings (split on start)](25-ui-device-page-and-install.md) | TODO (needs 17, 19, 22-24) |
+| 26 | [Remove the old ui/](26-remove-old-ui.md) | TODO (after 25) |

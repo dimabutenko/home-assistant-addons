@@ -1,5 +1,7 @@
 # 20 — Device logs (draft, not prioritized)
 
+> **Re-planned in task 21:** the UI for this is the copied ESPHome-style **logs dialog** (`logs-dialog`, `ansi-log*`) inside the new UI (after task 25b); the research questions below are unchanged.
+
 ## Goal
 After flashing, the user can watch what the device itself prints, from the same UI, like "Logs" in ESPHome Device Builder: live lines from the running firmware, with a level filter and a download.
 

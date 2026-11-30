@@ -1,6 +1,6 @@
-# 15 — Filters, automations and templates (DRAFT, not prioritized)
+# 15 — Filters, automations and templates (research done, SUPERSEDED by 15a-15e)
 
-> **Status: draft/placeholder.** Collected from the user's wishes; to be refined (and split into smaller tasks) before it is scheduled. Do not implement from this file alone.
+> **Status: DONE as a research/refinement task (2026-11-30).** The open questions below are answered in `ARCHITECTURE.md` ("Filters and automations (task 15)", D1-D6) and the work is split into `15a-sensor-filters.md`, `15b-automation-model.md`, `15c-automation-runtime.md`, `15d-expressions.md`, `15e-filters-automations-ui-draft.md`. Do not implement from this file.
 
 ## Goal
 Cover the ESPHome features that make configs useful beyond plain components: sensor **filters** (`multiply`, `offset`, `sliding_window_moving_average`, `throttle`, `delta`, `calibrate_linear`, ...), **automations** (`on_value`, `on_press`, `on_boot`, `interval`, actions such as `switch.turn_on`, `delay`, `if`), and a replacement for **`lambda`** (C++ in ESPHome) that is safe for a Rust/`no_std` build.

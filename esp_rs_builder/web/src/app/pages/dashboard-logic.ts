@@ -129,8 +129,3 @@ export function idProblem(id: string, existing: readonly string[], own?: string)
   if (existing.includes(id)) return 'A device with this name already exists';
   return null;
 }
-
-/** Skeleton YAML of a new device (until the wizard of task 24). */
-export function skeletonYaml(name: string, board: string): string {
-  return `name: ${name}\nboard: ${board}\n`;
-}

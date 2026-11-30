@@ -2,6 +2,9 @@
   "$schema_version": 1,
   "id": "xiao_esp32c6",
   "label": "Seeed XIAO ESP32-C6",
+  "featured": true,
+  "tags": ["ESP32-C6", "Wi-Fi", "USB-C", "user LED"],
+  "url": "https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/",
   "description": "Seeed Studio XIAO ESP32-C6 (14-pin, ESP32-C6FH4). Pin map verified against https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/, the schematic https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf and https://raw.githubusercontent.com/espressif/arduino-esp32/master/variants/XIAO_ESP32C6/pins_arduino.h. User LED polarity (active low) is read from the schematic (3V3 -> R -> LED -> GPIO15), not stated in the wiki. Pin rows are drawn with the USB-C connector at the top: left D0..D6, right 5V, GND, 3V3, D10..D7 (power pins are not drawn).",
   "chip_base": "esp32c6",
   "pins": [

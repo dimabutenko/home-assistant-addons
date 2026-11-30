@@ -230,3 +230,38 @@ fn board_files_cannot_replace_or_malform_boards() {
     assert!(e.contains("must be an array"), "{e}");
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn board_catalog_keys_are_served_and_checked() {
+    use std::fs;
+    let reg = Registry::embedded().expect("embedded schemas load");
+    let xiao = &reg.boards["xiao_esp32c6"].raw;
+    assert_eq!(xiao["featured"], true);
+    assert!(xiao["tags"].as_array().is_some_and(|t| !t.is_empty()));
+    assert!(xiao["url"].as_str().is_some_and(|u| u.starts_with("https://")));
+    assert!(reg.boards["esp32c6"].raw.get("featured").is_none());
+
+    let dir = std::env::temp_dir().join(format!("esp_rs_builder_boards3_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("boards")).unwrap();
+    fs::create_dir_all(dir.join("components")).unwrap();
+    fs::write(dir.join("boards/esp32c6.json"), include_str!("../../../schemas/boards/esp32c6.json")).unwrap();
+    let load = |extra: &str| {
+        let pin = r#"{"gpio":0,"label":"A","ui":{"side":"left","x":0,"y":0}}"#;
+        fs::write(dir.join("boards/b.json"), format!(r#"{{"id":"b","chip_base":"esp32c6",{extra}"pins":[{pin}]}}"#)).unwrap();
+        Registry::from_dir(&dir).map_err(|e| e.to_string())
+    };
+    let ok = load(r#""featured":true,"tags":["a"],"image":"x.png","url":"https://e.x","#).expect("valid catalog keys");
+    assert_eq!(ok.boards["b"].raw["tags"][0], "a");
+    for (extra, msg) in [
+        (r#""featured":"yes","#, "`featured` must be a boolean"),
+        (r#""tags":"a","#, "`tags` must be an array of strings"),
+        (r#""tags":[1],"#, "`tags` must be an array of strings"),
+        (r#""image":3,"#, "`image` must be a string"),
+        (r#""url":[],"#, "`url` must be a string"),
+    ] {
+        let e = load(extra).map(|_| ()).expect_err(extra);
+        assert!(e.contains(msg), "{extra}: {e}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}

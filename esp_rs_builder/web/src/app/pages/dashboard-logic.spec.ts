@@ -6,7 +6,6 @@ import {
   idProblem,
   parseDashboardState,
   pillState,
-  skeletonYaml,
   slugify,
   sortDevices,
 } from './dashboard-logic';
@@ -87,9 +86,8 @@ describe('dashboard logic', () => {
     expect(idProblem('kitchen-2', ['kitchen'], 'kitchen')).toBeNull();
   });
 
-  it('builds a file name from free text and a skeleton YAML', () => {
+  it('builds a file name from free text', () => {
     expect(slugify('  Kitchen Light #2! ')).toBe('kitchen-light-2');
     expect(slugify('***')).toBe('');
-    expect(skeletonYaml('kitchen', 'esp32-s3')).toBe('name: kitchen\nboard: esp32-s3\n');
   });
 });

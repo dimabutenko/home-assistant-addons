@@ -26,3 +26,4 @@ Angular 22 + Angular Material 22 (Material 3), standalone components, signals, s
 
 ## Screens
 - `src/app/pages/dashboard*.ts` - the Devices dashboard (`#/`, task 23); pure logic in `dashboard-logic.ts` with its spec. The URL query holds the view state (`view`, `q`, `sort`, `dir`, `state`, `board`).
+- `src/app/pages/wizard*.ts` - the Create device wizard (`#/new`, task 24; lazy-loaded); pure logic in `wizard-logic.ts` (board filter, name, Wi-Fi secrets, starter YAML) with its spec.

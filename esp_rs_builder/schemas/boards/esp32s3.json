@@ -1,6 +1,7 @@
 {
   "$schema_version": 1,
   "id": "esp32s3",
+  "tags": ["generic", "Xtensa", "Wi-Fi"],
   "chip": "ESP32-S3",
   "arch": "xtensa",
   "target": "xtensa-esp32s3-none-elf",

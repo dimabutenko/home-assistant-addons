@@ -1,6 +1,7 @@
 {
   "$schema_version": 1,
   "id": "esp32c6",
+  "tags": ["generic", "RISC-V", "Wi-Fi"],
   "chip": "ESP32-C6",
   "arch": "riscv32",
   "target": "riscv32imac-unknown-none-elf",

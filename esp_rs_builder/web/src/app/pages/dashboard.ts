@@ -16,7 +16,6 @@ import { DeviceSummary, Diagnostic } from '../api/types';
 import { Confirm } from '../shared/confirm-dialog';
 import { Notify } from '../shared/notify.service';
 import { PILL_LABELS, PillState, StatusPill } from '../shared/status-pill';
-import { CreateDialog, CreateDialogData, CreateResult } from './create-dialog';
 import {
   DashboardState,
   PILL_STATES,
@@ -26,7 +25,6 @@ import {
   filterDevices,
   parseDashboardState,
   pillState,
-  skeletonYaml,
   sortDevices,
 } from './dashboard-logic';
 import { IdDialog, IdDialogData } from './id-dialog';
@@ -241,21 +239,9 @@ export class Dashboard {
     }
   }
 
-  /** Until the wizard of task 24 exists this opens a minimal dialog; then it becomes `navigate(['/new'])`. */
-  async create(): Promise<void> {
-    let boards;
-    try {
-      boards = await this.api.boards();
-    } catch (e) {
-      this.notify.error(message(e));
-      return;
-    }
-    const ref = this.dialog.open<CreateDialog, CreateDialogData, CreateResult>(CreateDialog, {
-      width: '440px',
-      data: { boards, existing: this.ids() },
-    });
-    const r = await new Promise<CreateResult | undefined>((res) => ref.afterClosed().subscribe(res));
-    if (r) await this.run(() => this.api.saveDevice(r.id, skeletonYaml(r.id, r.board)), `Created ${r.id}`);
+  /** The guided flow (board picker, name, Wi-Fi) lives at `#/new`. */
+  create(): void {
+    void this.router.navigate(['/new']);
   }
 
   private async askId(base: Omit<IdDialogData, 'existing'>): Promise<string | undefined> {

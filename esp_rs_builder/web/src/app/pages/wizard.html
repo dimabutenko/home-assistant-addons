@@ -1,0 +1,180 @@
+<div class="wrap">
+  <header class="head">
+    <button mat-icon-button type="button" aria-label="Back" data-testid="back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+    <h1>{{ title() }}</h1>
+    <span class="spacer"></span>
+    <a mat-icon-button routerLink="/" aria-label="Close"><mat-icon>close</mat-icon></a>
+  </header>
+
+  @if (!loaded()) {
+    <p class="muted">Loading boards&hellip;</p>
+  } @else if (loadError()) {
+    <div class="panel narrow">
+      <p>{{ loadError() }}</p>
+      <button mat-flat-button type="button" (click)="back()">Back to devices</button>
+    </div>
+  } @else {
+    @switch (step()) {
+      @case ('start') {
+        <div class="panel narrow">
+          <button type="button" class="choice" data-testid="start-new" (click)="startNew()">
+            <mat-icon>add_circle</mat-icon>
+            <span class="t"><span class="name">Create new project</span><span class="d">Pick a board and start from a small skeleton.</span></span>
+          </button>
+          <details class="adv" [open]="!!importError()">
+            <summary>Advanced set up options</summary>
+            <div
+              class="drop"
+              [class.over]="dragging()"
+              data-testid="dropzone"
+              (dragover)="onDragOver($event)"
+              (dragleave)="dragging.set(false)"
+              (drop)="onDrop($event)"
+            >
+              <mat-icon>upload_file</mat-icon>
+              <span>Drop a <b>.yaml</b> file here, or</span>
+              <button mat-stroked-button type="button" (click)="file.click()">Choose file</button>
+              <input #file type="file" accept=".yaml,.yml" hidden data-testid="file" (change)="onFiles(file.files); file.value = ''" />
+            </div>
+            @if (importError()) {
+              <p class="err" role="alert">{{ importError() }}</p>
+            }
+          </details>
+        </div>
+      }
+
+      @case ('board') {
+        <div class="toolbar">
+          <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput type="search" placeholder="Search boards" aria-label="Search boards" data-testid="board-search" [value]="q()" (input)="q.set(val($event))" />
+          </mat-form-field>
+          <div class="chips" role="group" aria-label="Chip family">
+            <button type="button" class="chip" [class.on]="!chip()" [attr.aria-pressed]="!chip()" (click)="chip.set('')">All</button>
+            @for (c of chips(); track c.id) {
+              <button type="button" class="chip" data-testid="chip" [class.on]="chip() === c.id" [attr.aria-pressed]="chip() === c.id" (click)="chip.set(chip() === c.id ? '' : c.id)">{{ c.label }}</button>
+            }
+          </div>
+        </div>
+
+        @if (!matches()) {
+          <p class="muted" data-testid="no-boards">No board matches your search.</p>
+        }
+        @if (sections().featured.length) {
+          <app-group-header title="Featured" [count]="sections().featured.length" />
+          <div class="grid">
+            @for (b of sections().featured; track b.id) {
+              <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: b }" />
+            }
+          </div>
+        }
+        @if (sections().other.length) {
+          <app-group-header title="Other boards" [count]="sections().other.length" />
+          <div class="grid">
+            @for (b of sections().other; track b.id) {
+              <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: b }" />
+            }
+          </div>
+        }
+      }
+
+      @case ('name') {
+        <div class="panel narrow">
+          @if (importing()) {
+            <p class="muted">Importing <span class="mono">{{ importedName() }}</span>. The file is stored as it is.</p>
+          } @else {
+            <p class="muted">Board: <b>{{ board()?.label }}</b></p>
+          }
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Name (file name without .yaml)</mat-label>
+            <input matInput class="mono" data-testid="name" [value]="id()" (input)="setId(val($event))" (keydown.enter)="next()" autocomplete="off" />
+            <mat-hint data-testid="name-hint" [class.bad]="idProblem()">{{ idProblem() ?? 'Free' }}</mat-hint>
+          </mat-form-field>
+          <div class="actions">
+            <button mat-button type="button" (click)="back()">Back</button>
+            <button mat-flat-button type="button" data-testid="name-next" [disabled]="idProblem() !== null || busy()" (click)="next()">
+              {{ hasWifiStep() ? 'Next' : 'Create' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @case ('wifi') {
+        <div class="panel narrow">
+          <p class="muted">The device joins this network. Credentials are kept in the secrets store; the YAML only refers to them.</p>
+          <div class="modes" role="group" aria-label="Wi-Fi source">
+            <button type="button" class="chip" data-testid="mode-new" [class.on]="wifiMode() === 'new'" [attr.aria-pressed]="wifiMode() === 'new'" (click)="wifiMode.set('new')">Enter new</button>
+            <button type="button" class="chip" data-testid="mode-existing" [class.on]="wifiMode() === 'existing'" [attr.aria-pressed]="wifiMode() === 'existing'" [disabled]="!secretNames().length" (click)="wifiMode.set('existing')">Use existing secrets</button>
+          </div>
+          @if (wifiMode() === 'new') {
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Network name (SSID)</mat-label>
+              <input matInput data-testid="ssid" [value]="ssid()" (input)="ssid.set(val($event))" autocomplete="off" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Password</mat-label>
+              <input matInput data-testid="password" [type]="showPassword() ? 'text' : 'password'" [value]="password()" (input)="password.set(val($event))" autocomplete="new-password" />
+              <button mat-icon-button matSuffix type="button" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" (click)="showPassword.set(!showPassword())">
+                <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </mat-form-field>
+          } @else {
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Secret for the network name</mat-label>
+              <mat-select data-testid="ssid-secret" [value]="ssidSecret()" (selectionChange)="ssidSecret.set($event.value)">
+                @for (n of secretNames(); track n) {
+                  <mat-option [value]="n">{{ n }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full">
+              <mat-label>Secret for the password</mat-label>
+              <mat-select data-testid="password-secret" [value]="passwordSecret()" (selectionChange)="passwordSecret.set($event.value)">
+                @for (n of secretNames(); track n) {
+                  <mat-option [value]="n">{{ n }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          @if (wifiError(); as problem) {
+            <p class="hint" data-testid="wifi-hint">{{ problem }}</p>
+          }
+          <div class="actions">
+            <button mat-button type="button" (click)="back()">Back</button>
+            <span class="spacer"></span>
+            <button mat-button type="button" data-testid="skip" [disabled]="busy()" (click)="skipWifi()">Skip</button>
+            <button mat-flat-button type="button" data-testid="create" [disabled]="wifiError() !== null || busy()" (click)="useWifi()">Create</button>
+          </div>
+        </div>
+      }
+    }
+  }
+</div>
+
+<ng-template #card let-b>
+  <div class="bcard" role="button" tabindex="0" data-testid="board-card" [attr.data-board]="b.id" (click)="pick(b)" (keydown.enter)="pick(b)" (keydown.space)="$event.preventDefault(); pick(b)">
+    @if (b.image) {
+      <img class="pic" [src]="b.image" alt="" loading="lazy" />
+    } @else {
+      <div class="pic ph"><mat-icon>memory</mat-icon></div>
+    }
+    <div class="body">
+      <div class="bname">{{ b.label }}</div>
+      @if (short(b.description); as d) {
+        <div class="bdesc">{{ d }}</div>
+      }
+      @if (b.tags?.length) {
+        <div class="tags">
+          @for (t of b.tags; track t) {
+            <span class="tag">{{ t }}</span>
+          }
+        </div>
+      }
+      <div class="bactions">
+        @if (link(b); as href) {
+          <a mat-button class="more" [href]="href" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">More info</a>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>

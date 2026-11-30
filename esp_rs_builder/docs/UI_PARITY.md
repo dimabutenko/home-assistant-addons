@@ -96,6 +96,7 @@ Open point for task 23: the dashboard wants live status (a build started in anot
 3. Dashboard without online/offline status at first (no mDNS): shows the build state instead. Acceptable?
 
 ## Parity progress (updated per task)
+- [x] Create-device wizard (task 24, v0.11.0): entry panel with .yaml import, board picker (search, chip-family filter, Featured / Other boards, tags, More info), name step with live conflict check, Wi-Fi step through secrets (new / existing / skip), starter YAML, created dialog. Dropped: board auto-detection, "I don't know what board I have", bundles.
 - [x] Devices dashboard (task 23, v0.10.0): cards and table, search, filters (build state, board), sort, select mode with bulk delete, per-device menu (download YAML, rename, clone, validate, delete), create dialog, URL state, empty / error states.
-- [ ] Dashboard items not done on purpose: columns picker, discovered devices, archive, labels, bulk actions other than delete, Install / Logs / Build buttons (wait for tasks 19, 20, 25b), real "Create device" wizard (task 24).
-- [ ] Wizard (24), device page (25a), install and jobs (25b), secrets and settings (25c), logs (20), removal of the old UI (26).
+- [ ] Dashboard items not done on purpose: columns picker, discovered devices, archive, labels, bulk actions other than delete, Install / Logs / Build buttons (wait for tasks 19, 20, 25b).
+- [ ] Device page (25a), install and jobs (25b), secrets and settings (25c), logs (20), removal of the old UI (26).

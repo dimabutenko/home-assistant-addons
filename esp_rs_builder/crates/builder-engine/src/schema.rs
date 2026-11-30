@@ -215,6 +215,10 @@ impl Registry {
                 file: format!("boards/{name}.json"),
                 message: e.to_string(),
             })?;
+            check_catalog(&value).map_err(|message| EngineError::Schema {
+                file: format!("boards/{name}.json"),
+                message,
+            })?;
             if value.get("chip_base").is_some() {
                 derived.push((name.clone(), value));
             } else {
@@ -374,6 +378,25 @@ fn resolve_chip(chip: &Value) -> Value {
     out
 }
 
+/// Check the optional catalog keys the board picker reads: `featured` (bool), `tags` (strings), `image` and
+/// `url` (strings; `image` is a path or URL shown on the card, `url` is the "More info" link).
+fn check_catalog(value: &Value) -> Result<(), String> {
+    if value.get("featured").is_some_and(|v| !v.is_boolean()) {
+        return Err("`featured` must be a boolean".into());
+    }
+    if let Some(tags) = value.get("tags") {
+        if !tags.as_array().is_some_and(|a| a.iter().all(Value::is_string)) {
+            return Err("`tags` must be an array of strings".into());
+        }
+    }
+    for key in ["image", "url"] {
+        if value.get(key).is_some_and(|v| !v.is_string()) {
+            return Err(format!("`{key}` must be a string"));
+        }
+    }
+    Ok(())
+}
+
 /// Merge a board schema with its `chip_base`: the board lists only the broken-out pins (`gpio`, `label`,
 /// `ui`, extra `flags`), the on-board things and the reserved GPIOs; everything else comes from the chip.
 /// On-board and reserved GPIOs that are not broken out stay in `pins` without `ui` (flagged), so the validator
@@ -450,7 +473,7 @@ fn resolve_board(chips: &BTreeMap<String, Value>, own: &Value) -> Result<Value, 
         o.remove("defaults");
         o.remove("notes");
     }
-    for key in ["id", "description", "chip_base", "onboard", "reserved"] {
+    for key in ["id", "description", "chip_base", "onboard", "reserved", "featured", "tags", "image", "url"] {
         if let Some(v) = own.get(key) {
             out[key] = v.clone();
         }

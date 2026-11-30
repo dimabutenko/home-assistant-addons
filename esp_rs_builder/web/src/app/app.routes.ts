@@ -8,7 +8,7 @@ import { Placeholder } from './pages/placeholder';
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: Dashboard },
   { path: 'device/:id', component: Placeholder, data: { title: 'Device', task: '25 (device page)' } },
-  { path: 'new', component: Placeholder, data: { title: 'Create a device', task: '24 (create wizard)' } },
+  { path: 'new', loadComponent: () => import('./pages/wizard').then((m) => m.Wizard) },
   { path: 'secrets', component: Placeholder, data: { title: 'Secrets', task: '25 (secrets)' } },
   { path: 'kit', component: Kit },
   { path: '**', redirectTo: '' },

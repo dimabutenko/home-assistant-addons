@@ -21,6 +21,15 @@ export interface BoardSchema {
   label: string;
   description?: string;
   chip_base?: string;
+  /** Catalog keys of the board picker (all optional): `featured`, `tags`, `image`, `url` ("More info" link). */
+  featured?: boolean;
+  tags?: string[];
+  image?: string;
+  url?: string;
+  /** Resolved from the chip: does the chip have Wi-Fi. */
+  wifi?: boolean;
+  /** Things wired on the board itself (user LED, BOOT button, ...). */
+  onboard?: { id: string; gpio: number; active_low?: boolean }[];
   pins?: BoardPin[];
   [key: string]: unknown;
 }

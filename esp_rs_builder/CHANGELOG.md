@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+- **New web UI (`/new/`): the Create device wizard.** **Create device** now opens a guided flow at `#/new`: choose *Create new project* or import a `.yaml` file (picker or drag and drop), pick a board in a searchable board picker (chip-family filter, Featured and Other boards, tags, More info), name the device (live check against your devices), and optionally set up Wi-Fi. Wi-Fi credentials are saved as secrets (`wifi_ssid` / `wifi_password`, never overwriting existing secrets) and the device file only holds `!secret` references. A board with a user LED gets a GPIO switch for it. The existing UI at `/` is unchanged.
+- Board schemas accept the optional keys `featured`, `tags`, `image` and `url` (checked on load and served by `GET /api/boards`); XIAO ESP32-C6 is featured.
+
 ## 0.10.0
 - **New web UI (`/new/`): the Devices dashboard.** Your saved devices as cards or a table with search, filters (build state, board), sortable columns, Select multiple with bulk delete, and per-device actions: Edit, Download YAML, Rename, Clone, Validate, Delete. The status pill shows the build state (Never built / Building / Built / Build failed; there is no online/offline state). **Create device** opens a small name + board dialog until the full wizard arrives. View, search, sort and filters are kept in the address (`#/?view=table&q=...`); the list refreshes when the window gets focus and after each action. The existing UI at `/` is unchanged; the server is unchanged.
 ## 0.9.0

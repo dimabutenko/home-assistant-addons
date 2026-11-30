@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -34,29 +33,6 @@ type WifiMode = 'existing' | 'new';
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong');
 
-/** Shown after creating a device; the device page of task 25 will open it in the editor instead. */
-@Component({
-  selector: 'app-created-dialog',
-  imports: [MatDialogModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>Device created</h2>
-    <mat-dialog-content>
-      <p class="note">The editor arrives with the device page; this is the stored file.</p>
-      <pre class="yaml mono" data-testid="created-yaml">{{ data.yaml }}</pre>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-flat-button [mat-dialog-close]="true">Go to devices</button>
-    </mat-dialog-actions>
-  `,
-  styles: `
-    .note { margin: 0 0 8px; color: var(--ui-muted); font-size: var(--ui-text-min); }
-    .yaml { margin: 0; padding: 12px; overflow: auto; background: var(--ui-panel-2); border-radius: 8px; font-size: var(--ui-text-min); }
-  `,
-})
-export class CreatedDialog {
-  protected readonly data = inject<{ yaml: string }>(MAT_DIALOG_DATA);
-}
-
 @Component({
   selector: 'app-wizard',
   imports: [
@@ -75,7 +51,6 @@ export class CreatedDialog {
 export class Wizard {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
   private readonly notify = inject(Notify);
 
   protected readonly step = signal<Step>('start');
@@ -265,10 +240,8 @@ export class Wizard {
       this.password.set('');
       this.ssid.set('');
       const id = this.id();
-      const ref = this.dialog.open(CreatedDialog, { width: '560px', data: { yaml } });
-      await new Promise<void>((res) => ref.afterClosed().subscribe(() => res()));
-      void this.router.navigate(['/'], { queryParams: {} });
       this.notify.info(`Created ${id}`);
+      void this.router.navigate(['/device', id]);
     } catch (e) {
       this.notify.error(message(e));
     } finally {

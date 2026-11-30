@@ -27,3 +27,4 @@ Angular 22 + Angular Material 22 (Material 3), standalone components, signals, s
 ## Screens
 - `src/app/pages/dashboard*.ts` - the Devices dashboard (`#/`, task 23); pure logic in `dashboard-logic.ts` with its spec. The URL query holds the view state (`view`, `q`, `sort`, `dir`, `state`, `board`).
 - `src/app/pages/wizard*.ts` - the Create device wizard (`#/new`, task 24; lazy-loaded); pure logic in `wizard-logic.ts` (board filter, name, Wi-Fi secrets, starter YAML) with its spec.
+- `src/app/device/` - the device page (`#/device/<id>`, task 25a; lazy-loaded with CodeMirror): `device.ts|html|scss` (page), `field.ts` (recursive schema-driven field), `code-editor.ts` (CodeMirror 6 wrapper), pure logic in `model.ts`, `yamlpos.ts`, `secrets.ts`, `nav-logic.ts` with their specs (the first three are ports of the old `ui/lib/`; the ported specs carry `@ts-nocheck`, typing of their fixtures is deferred). The URL query holds `open`, `section`, `layout`.

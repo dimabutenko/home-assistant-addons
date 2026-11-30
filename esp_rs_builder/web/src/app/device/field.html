@@ -1,0 +1,101 @@
+@let f = this.f();
+@switch (f.kind) {
+  @case ('object') {
+    <div class="object" [attr.data-path]="path()">
+      @if (f.required) {
+        <div class="obj-title">{{ f.title }}</div>
+      } @else {
+        <mat-slide-toggle [checked]="isOn()" (change)="toggleObject($event.checked)">{{ f.title }}</mat-slide-toggle>
+      }
+      @if (f.description) {
+        <div class="hint">{{ f.description }}</div>
+      }
+      @if (f.required || isOn()) {
+        <div class="sub">
+          @for (c of children(); track c.key) {
+            <app-field [f]="c" [obj]="sub()" [parent]="path()" />
+          }
+        </div>
+      }
+    </div>
+  }
+  @case ('boolean') {
+    <div class="row" [attr.data-path]="path()">
+      <mat-slide-toggle [checked]="boolValue()" (change)="setBool($event.checked)">{{ f.title }}</mat-slide-toggle>
+      @if (hint()) {
+        <div class="hint">{{ hint() }}</div>
+      }
+      @if (firstError()) {
+        <div class="err" [class.warn]="messages()[0].severity !== 'error'">{{ firstError() }}</div>
+      }
+    </div>
+  }
+  @default {
+    <div class="row" [attr.data-path]="path()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>{{ f.title }}{{ f.required ? ' *' : '' }}</mat-label>
+        @switch (f.kind) {
+          @case ('enum') {
+            <mat-select [value]="value() ?? ''" (selectionChange)="setChoice($event.value)">
+              <mat-option value="">{{ f.default !== undefined ? '(default: ' + f.default + ')' : '(not set)' }}</mat-option>
+              @for (o of f.options; track o) {
+                <mat-option [value]="o">{{ o }}</mat-option>
+              }
+            </mat-select>
+          }
+          @case ('ref') {
+            <mat-select [value]="value() ?? ''" (selectionChange)="setChoice($event.value)">
+              <mat-option value="">(not set)</mat-option>
+              @for (id of ctx.idsFor(f.target ?? ''); track id) {
+                <mat-option [value]="id">{{ id }}</mat-option>
+              }
+            </mat-select>
+          }
+          @case ('integer') {
+            <input matInput type="number" step="1" [attr.min]="f.min" [attr.max]="f.max" [placeholder]="placeholder()" [value]="text()" (input)="setNumber($event)" />
+          }
+          @case ('number') {
+            <input matInput type="number" step="any" [attr.min]="f.min" [attr.max]="f.max" [placeholder]="placeholder()" [value]="text()" (input)="setNumber($event)" />
+          }
+          @case ('pin') {
+            <input matInput type="number" step="1" [attr.min]="f.min" [attr.max]="f.max" [placeholder]="placeholder()" [value]="text()" (input)="setNumber($event)" />
+          }
+          @default {
+            <input
+              matInput
+              [type]="f.kind === 'secret' && !isRef() ? 'password' : 'text'"
+              autocomplete="off"
+              [attr.maxlength]="f.maxLength"
+              [placeholder]="placeholder()"
+              [value]="text()"
+              (input)="setText($event)"
+            />
+          }
+        }
+        @if (hint()) {
+          <mat-hint>{{ hint() }}</mat-hint>
+        }
+      </mat-form-field>
+      @if (f.kind === 'secret') {
+        <div class="secret-tools">
+          <mat-select class="pick" placeholder="use secret..." [attr.aria-label]="'Use a stored secret for ' + f.title" [value]="secretValue()" (selectionChange)="pickSecret($event.value)">
+            @for (n of ctx.secretNames(); track n) {
+              <mat-option [value]="n">{{ n }}</mat-option>
+            }
+          </mat-select>
+          @if (isRef()) {
+            <button mat-button type="button" (click)="clear()">Clear</button>
+          } @else if (value()) {
+            <span class="hint">A literal value is visible in the YAML; prefer a secret.</span>
+          }
+          @if (badSecretText()) {
+            <span class="err">Not a valid !secret reference: this is stored as a literal string.</span>
+          }
+        </div>
+      }
+      @if (firstError()) {
+        <div class="err" [class.warn]="messages()[0].severity !== 'error'">{{ firstError() }}</div>
+      }
+    </div>
+  }
+}

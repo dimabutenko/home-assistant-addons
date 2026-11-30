@@ -129,7 +129,7 @@ describe('Wizard', () => {
     expect(yaml).not.toContain('dummy-value');
     expect(yaml).not.toContain('Home Net');
     expect(yaml).toContain('pin: 15');
-    expect(t.nav).toHaveBeenCalledWith(['/'], expect.anything());
+    expect(t.nav).toHaveBeenCalledWith(['/device', 'bench']);
   });
 
   it('uses existing secrets without writing any', async () => {

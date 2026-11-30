@@ -1,0 +1,11 @@
+:host { display: block; }
+.full { width: 100%; }
+.row { margin: 0 0 14px; }
+.object { margin: 0 0 14px; }
+.obj-title { font-size: var(--ui-text-body); font-weight: 500; }
+.sub { margin: 10px 0 0 6px; padding-left: 14px; border-left: 2px solid var(--ui-line); }
+.hint { font-size: var(--ui-text-caption); color: var(--ui-muted); }
+.err { margin-top: 4px; font-size: var(--ui-text-caption); color: var(--mat-sys-error); }
+.err.warn { color: #b26a00; }
+.secret-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.pick { width: 180px; font-size: var(--ui-text-min); }

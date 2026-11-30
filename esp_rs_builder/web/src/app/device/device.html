@@ -1,0 +1,175 @@
+@if (loading()) {
+  <div class="state">Loading...</div>
+} @else if (loadError()) {
+  <div class="state" role="alert">
+    <mat-icon>cloud_off</mat-icon>
+    <h2>Cannot open "{{ id() }}"</h2>
+    <p>{{ loadError() }}</p>
+    <button mat-stroked-button (click)="load(id())">Retry</button>
+  </div>
+} @else {
+  <div class="page">
+    <div class="top">
+      <h1 class="name">{{ id() }}</h1>
+      @if (dirty()) {
+        <span class="dirty">Unsaved changes</span>
+      }
+      <span class="spacer"></span>
+      <mat-button-toggle-group hideSingleSelectionIndicator [value]="view().layout" (change)="setLayout($event.value)" aria-label="Layout">
+        <mat-button-toggle value="form" aria-label="Components only"><mat-icon>view_sidebar</mat-icon></mat-button-toggle>
+        <mat-button-toggle value="split" aria-label="Split"><mat-icon>vertical_split</mat-icon></mat-button-toggle>
+        <mat-button-toggle value="yaml" aria-label="YAML only"><mat-icon>code</mat-icon></mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (parseError(); as err) {
+      <div class="syntax" role="alert">
+        YAML error{{ err.line ? ' at line ' + err.line + ', column ' + (err.column || 1) : '' }}: {{ err.message }}. The forms are locked until the YAML parses.
+      </div>
+    }
+
+    <div class="body" [class.l-form]="view().layout === 'form'" [class.l-yaml]="view().layout === 'yaml'">
+      <nav class="nav ui-rounded-scroll" [class.hidden]="view().layout === 'yaml'" aria-label="Device navigator">
+        <div class="ui-scroller scroll">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput placeholder="Filter..." aria-label="Filter components" [value]="filter()" (input)="filter.set(asText($event))" />
+          </mat-form-field>
+          <mat-accordion class="acc">
+            <mat-expansion-panel [expanded]="view().open === 'core'" (opened)="openGroup('core')" hideToggle="false">
+              <mat-expansion-panel-header><mat-panel-title>Core configuration</mat-panel-title></mat-expansion-panel-header>
+              <div class="tiles">
+                @for (t of nav().core; track t.key) {
+                  <app-tile
+                    role="button"
+                    tabindex="0"
+                    [title]="t.title"
+                    [description]="t.subtitle"
+                    [icon]="t.icon"
+                    [class.selected]="view().section === t.key"
+                    (click)="select(t.key)"
+                    (keydown.enter)="select(t.key)"
+                  >
+                    @if (badge(t.key).errors) {
+                      <span class="badge err" [attr.aria-label]="badge(t.key).errors + ' errors'">{{ badge(t.key).errors }}</span>
+                    } @else if (badge(t.key).warnings) {
+                      <span class="badge warn" [attr.aria-label]="badge(t.key).warnings + ' warnings'">{{ badge(t.key).warnings }}</span>
+                    }
+                  </app-tile>
+                }
+              </div>
+            </mat-expansion-panel>
+            <mat-expansion-panel [expanded]="view().open === 'components'" (opened)="openGroup('components')">
+              <mat-expansion-panel-header>
+                <mat-panel-title>Components ({{ nav().componentCount }})</mat-panel-title>
+              </mat-expansion-panel-header>
+              @for (g of nav().groups; track g.kind) {
+                <app-group-header [title]="g.kind" [count]="g.tiles.length" />
+                <div class="tiles">
+                  @for (t of g.tiles; track t.key) {
+                    <app-tile
+                      role="button"
+                      tabindex="0"
+                      [title]="t.title"
+                      [description]="t.subtitle"
+                      [icon]="t.icon"
+                      [class.selected]="view().section === t.key"
+                      (click)="select(t.key)"
+                      (keydown.enter)="select(t.key)"
+                    >
+                      @if (badge(t.key).errors) {
+                        <span class="badge err" [attr.aria-label]="badge(t.key).errors + ' errors'">{{ badge(t.key).errors }}</span>
+                      } @else if (badge(t.key).warnings) {
+                        <span class="badge warn" [attr.aria-label]="badge(t.key).warnings + ' warnings'">{{ badge(t.key).warnings }}</span>
+                      }
+                    </app-tile>
+                  }
+                </div>
+              } @empty {
+                <p class="hint">No components yet.</p>
+              }
+            </mat-expansion-panel>
+            <mat-expansion-panel [expanded]="view().open === 'automations'" (opened)="openGroup('automations')">
+              <mat-expansion-panel-header><mat-panel-title>Automations</mat-panel-title></mat-expansion-panel-header>
+              <p class="hint">Filters and automations are not available yet.</p>
+            </mat-expansion-panel>
+          </mat-accordion>
+          <button mat-flat-button class="add" [disabled]="locked()" (click)="addComponent()"><mat-icon>add</mat-icon> Add component</button>
+        </div>
+      </nav>
+
+      <section class="forms ui-rounded-scroll" [class.hidden]="view().layout === 'yaml'" [attr.inert]="locked() ? '' : null" aria-label="Form">
+        <div class="ui-scroller scroll pad">
+          @let sel = selected();
+          @if (!sel) {
+            <div class="intro">
+              @if (board(); as b) {
+                <div class="card">
+                  <div class="card-title">{{ b.label }}</div>
+                  @if (b.description) {
+                    <div class="hint">{{ b.description }}</div>
+                  }
+                  @if (b.tags?.length) {
+                    <div class="tags">
+                      @for (tag of b.tags; track tag) {
+                        <span class="tag">{{ tag }}</span>
+                      }
+                    </div>
+                  }
+                  @if (moreInfo(); as url) {
+                    <a class="link" [href]="url" target="_blank" rel="noopener noreferrer">More info</a>
+                  }
+                </div>
+              }
+              <p class="hint">Select a tile on the left to edit it, or add a component. Everything you change is written to the YAML.</p>
+            </div>
+          } @else if (sel.key === deviceSection) {
+            <h2 class="sect">Device</h2>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full gap">
+              <mat-label>Name</mat-label>
+              <input matInput autocomplete="off" [value]="model().name" (input)="setName(asText($event))" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full gap">
+              <mat-label>Board</mat-label>
+              <mat-select [value]="model().board" (selectionChange)="setBoard($event.value)">
+                @for (b of boards(); track b.id) {
+                  <mat-option [value]="b.id">{{ b.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else if (selected()?.instance; as inst) {
+            <div class="sect-row">
+              <h2 class="sect">{{ inst.comp['title'] || inst.comp['id'] }}</h2>
+              <span class="spacer"></span>
+              <button mat-button class="danger" (click)="deleteSection()"><mat-icon>delete</mat-icon> Delete section</button>
+            </div>
+            @for (f of selectedFields(); track f.key) {
+              <app-field [f]="f" [obj]="inst.cfg" [parent]="inst.path" />
+            }
+          }
+        </div>
+      </section>
+
+      <section class="yaml ui-rounded-scroll" [class.hidden]="view().layout === 'form'" aria-label="YAML">
+        <app-code-editor
+          [text]="text()"
+          [markers]="markers()"
+          [secretNames]="ctx.secretNames()"
+          [reveal]="reveal()"
+          (edited)="onEdited($event)"
+        />
+      </section>
+    </div>
+
+    <div class="bottom">
+      <button mat-stroked-button [disabled]="locked()" (click)="validateNow()">
+        <mat-icon>rule</mat-icon> Validate{{ errorCount() ? ' (' + errorCount() + ')' : '' }}
+      </button>
+      <span class="spacer"></span>
+      @if (savedAt(); as at) {
+        <span class="hint">Saved {{ at | date: 'HH:mm:ss' }}</span>
+      }
+      <button mat-flat-button [disabled]="!dirty() || saving()" (click)="save()"><mat-icon>save</mat-icon> Save</button>
+    </div>
+  </div>
+}

@@ -33,6 +33,9 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 22 | [New UI 1: Angular + Material foundation, design rules, shell](22-ui-angular-foundation.md) | DONE (v0.9.0; Docker multi-stage build and real ingress not verified: no Docker here) |
 | 23 | [New UI 2: Devices dashboard](23-ui-dashboard.md) | DONE (v0.10.0; checked with ng build/test and headless Chrome; Docker and real ingress not verified) |
 | 24 | [New UI 3: Create-device wizard and board picker](24-ui-create-device-wizard.md) | DONE (v0.11.0; ng build/test, headless Chrome and cargo test/clippy run; Docker and real ingress not verified) |
-| 25 | [New UI 4: device page, install, jobs, secrets, settings (split into 25a-25c on start)](25-ui-device-page-and-install.md) | TODO (needs 17, 19, 22-24) |
+| 25 | [New UI 4: device page, install, jobs, secrets, settings (split into 25a-25c)](25-ui-device-page-and-install.md) | SPLIT (25a-25c) |
+| 25a | [New UI 4a: device page (YAML editor + forms, validate, save, diagnostics)](25a-device-page.md) | DONE (v0.13.0; ng build/test and headless Chrome run; Docker, real ingress and a human look not verified) |
+| 25b | [New UI 4b: install and jobs dialog (draft)](25b-install-and-jobs.md) | TODO (draft; next, needs 19, 25a) |
+| 25c | [New UI 4c: secrets page and settings (draft)](25c-secrets-and-settings.md) | TODO (draft; after 25b) |
 | 26 | [Remove the old ui/](26-remove-old-ui.md) | TODO (after 25) |
 | 27 | [Implement the `status_led` component (replaces the LED switch workaround of the wizard)](27-status-led-component.md) | TODO (needs a firmware task; independent of the UI) |

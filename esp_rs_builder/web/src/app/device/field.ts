@@ -1,12 +1,16 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { ApiClient } from '../api/api';
 import { FormContext, setValue } from './form-context';
 import { Cfg, Field, fieldPath, isSecretRef, parseSecretText, secretText } from './model';
+import { moveToSecret, suggestSecretName, validSecretName } from './secrets';
+
+const NEW_SECRET = '\u0000new';
 
 /** One schema-driven form field; objects render their children with the same component. */
 @Component({
@@ -21,6 +25,14 @@ export class FieldView {
   /** Path of the parent (`sensor[0]`); the field's own path is `parent.key`. */
   readonly parent = input.required<string>();
   protected readonly ctx = inject(FormContext);
+  private readonly api = inject(ApiClient);
+
+  protected readonly NEW = NEW_SECRET;
+  protected readonly creating = signal(false);
+  protected readonly newName = signal('');
+  protected readonly newValue = signal('');
+  protected readonly secretMsg = signal('');
+  protected readonly secretBusy = signal(false);
 
   protected readonly path = computed(() => fieldPath(this.parent(), this.f().key));
 
@@ -122,6 +134,13 @@ export class FieldView {
   }
 
   protected pickSecret(name: string): void {
+    if (name === NEW_SECRET) {
+      this.newName.set(this.suggest());
+      this.newValue.set('');
+      this.secretMsg.set('');
+      this.creating.set(true);
+      return;
+    }
     this.obj()[this.f().key] = { $secret: name };
     this.ctx.changed();
   }
@@ -134,5 +153,85 @@ export class FieldView {
   protected secretValue(): string {
     const v = this.value();
     return isSecretRef(v) ? String((v as { $secret: string }).$secret) : "";
+  }
+
+  /** `sensor[0].password` -> `sensor_password`: the base of a suggested secret name. */
+  private suggest(): string {
+    return suggestSecretName(this.path().replace(/\[\d+\]/g, ''), this.ctx.secretNames());
+  }
+
+  /** Fresh names from the server (never overwrite a secret that was added elsewhere). */
+  private async refreshNames(): Promise<void> {
+    try {
+      this.ctx.secretNames.set(await this.api.secretNames());
+    } catch {
+      /* keep the list we have */
+    }
+  }
+
+  protected cancelCreate(): void {
+    this.creating.set(false);
+    this.newValue.set('');
+    this.secretMsg.set('');
+  }
+
+  protected async createSecret(): Promise<void> {
+    const name = this.newName();
+    if (!validSecretName(name)) {
+      this.secretMsg.set('The name may only contain letters, digits and underscores (max 64).');
+      return;
+    }
+    if (this.newValue() === '') {
+      this.secretMsg.set('Enter a value.');
+      return;
+    }
+    await this.store(name, this.newValue(), true);
+  }
+
+  /** "Move to secrets": store the literal under a suggested name, then write the reference instead. */
+  protected async moveToSecrets(): Promise<void> {
+    const literal = this.value();
+    if (typeof literal !== 'string' || literal === '') return;
+    this.secretBusy.set(true);
+    try {
+      await this.refreshNames();
+      await this.store(this.suggest(), literal, false);
+    } finally {
+      this.secretBusy.set(false);
+    }
+  }
+
+  private async store(name: string, value: string, mustBeNew: boolean): Promise<void> {
+    const before = this.ctx.currentText();
+    this.secretBusy.set(true);
+    try {
+      if (mustBeNew) {
+        await this.refreshNames();
+        if (this.ctx.secretNames().includes(name)) {
+          this.secretMsg.set(`A secret named "${name}" already exists: pick it in the list or choose another name.`);
+          return;
+        }
+      }
+      try {
+        await this.api.putSecret(name, value);
+      } catch (e) {
+        this.secretMsg.set(`Cannot store the secret: ${e instanceof Error ? e.message : String(e)}`);
+        return;
+      }
+      this.newValue.set('');
+      await this.refreshNames();
+      if (this.ctx.currentText() !== before) {
+        // The YAML changed during the request: do not rewrite it from a stale model.
+        this.secretMsg.set(`Stored as "${name}", but the YAML changed meanwhile; pick it again.`);
+        return;
+      }
+      this.creating.set(false);
+      this.secretMsg.set('');
+      if (mustBeNew) this.obj()[this.f().key] = { $secret: name };
+      else moveToSecret(this.obj(), this.f().key, name);
+      this.ctx.changed();
+    } finally {
+      this.secretBusy.set(false);
+    }
   }
 }

@@ -31,28 +31,37 @@ const PARSED = { board: 'esp32c6', name: 'bench', wifi: { ssid: 'home', password
 interface Opts {
   validate?: unknown[];
   modified?: number[];
+  /** The Wi-Fi password is a literal string instead of a `!secret` reference. */
+  literal?: boolean;
 }
 
 function setup(opts: Opts = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   const modified = [...(opts.modified ?? [5])];
+  const secrets = ['wp', 'ws'];
+  const yaml = opts.literal ? YAML.replace('!secret wp', 'dummy-pass') : YAML;
+  const parsed = opts.literal ? { ...PARSED, wifi: { ssid: 'home', password: 'dummy-pass' } } : PARSED;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
       calls.push({ url, method, body: init?.body });
       const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
-      if (url.endsWith('api/devices/bench') && method === 'GET') return new Response(YAML);
+      if (url.endsWith('api/devices/bench') && method === 'GET') return new Response(yaml);
       if (url.endsWith('api/devices/bench') && method === 'PUT') return new Response(null, { status: 204 });
       if (url.endsWith('api/devices')) return json([{ id: 'bench', name: 'bench', board: 'esp32c6', board_label: 'x', last_build: null, modified: modified.length > 1 ? modified.shift() : modified[0], error: false }]);
       if (url.endsWith('api/boards')) return json(BOARDS);
       if (url.endsWith('api/components')) return json(COMPONENTS);
-      if (url.endsWith('api/secrets')) return json(['wp', 'ws']);
+      if (url.endsWith('api/secrets')) return json(secrets);
+      if (url.includes('api/secrets/') && method === 'PUT') {
+        secrets.push(decodeURIComponent(url.split('api/secrets/')[1]));
+        return new Response(null, { status: 204 });
+      }
       if (url.endsWith('api/validate')) return json(opts.validate ?? []);
       if (url.endsWith('api/parse')) {
         return String(init?.body).includes('broken')
           ? json({ error: { message: 'bad', line: 1, column: 1 } }, 422)
-          : json({ config: PARSED });
+          : json({ config: parsed });
       }
       return new Response(null, { status: 404 });
     }),
@@ -175,5 +184,51 @@ describe('DevicePage', () => {
     await p.click('.bottom button:last-child');
     expect(t.calls.some((c) => c.method === 'PUT')).toBe(false);
     expect(p.el.textContent).toContain('Unsaved changes');
+  });
+
+  it('Move to secrets stores the literal under a suggested name and writes the reference', async () => {
+    const t = setup({ literal: true });
+    const p = await open(t);
+    await p.click('app-tile:nth-of-type(2)');
+    const btn = [...p.el.querySelectorAll<HTMLButtonElement>('[data-path="wifi.password"] button')].find((b) => b.textContent?.includes('Move to secrets'))!;
+    btn.click();
+    await p.settle();
+    const put = t.calls.find((c) => c.method === 'PUT' && c.url.includes('api/secrets/'));
+    expect(put?.url).toContain('api/secrets/wifi_password');
+    expect(put?.body).toBe('dummy-pass');
+    const text = p.el.querySelector('.cm-content')?.textContent ?? '';
+    expect(text).toContain('password: !secret wifi_password');
+    expect(text).not.toContain('dummy-pass');
+  });
+
+  it('"new secret..." creates a secret, refuses an existing name and writes the reference', async () => {
+    const t = setup();
+    const p = await open(t);
+    await p.click('app-tile:nth-of-type(2)');
+    // jsdom cannot drive the select overlay: call the field the way the option does
+    const fieldEl = p.q<HTMLElement>('[data-path="wifi.password"]')!.closest('app-field')!;
+    const field = (globalThis as unknown as { ng: { getComponent(e: Element): { pickSecret(v: string): void } } }).ng.getComponent(fieldEl);
+    field.pickSecret('\u0000new');
+    await p.settle();
+    const name = p.q<HTMLInputElement>('[data-path="wifi.password"] input[aria-label="New secret name"]')!;
+    const value = p.q<HTMLInputElement>('[data-path="wifi.password"] input[aria-label="New secret value"]')!;
+    expect(name.value).toBe('wifi_password');
+    expect(value.type).toBe('password');
+    const create = () => [...p.el.querySelectorAll<HTMLButtonElement>('[data-path="wifi.password"] .secret-new button')].find((b) => b.textContent?.includes('Create'))!;
+    name.value = 'ws'; // taken
+    name.dispatchEvent(new Event('input'));
+    value.value = 'dummy-x';
+    value.dispatchEvent(new Event('input'));
+    create().click();
+    await p.settle();
+    expect(p.el.textContent).toContain('already exists');
+    expect(t.calls.some((c) => c.method === 'PUT' && c.url.includes('api/secrets/'))).toBe(false);
+    name.value = 'wifi_pw_2';
+    name.dispatchEvent(new Event('input'));
+    create().click();
+    await p.settle();
+    expect(t.calls.some((c) => c.method === 'PUT' && c.url.endsWith('api/secrets/wifi_pw_2'))).toBe(true);
+    expect(p.el.querySelector('.cm-content')?.textContent).toContain('password: !secret wifi_pw_2');
+    expect(p.el.querySelector('.secret-new')).toBeNull();
   });
 });

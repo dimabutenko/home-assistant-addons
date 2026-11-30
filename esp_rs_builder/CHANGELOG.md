@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+- **New web UI (`/new/`): secrets page and settings.** `#/secrets` (menu *Secrets*) shows the stored secret names and the `secrets.yaml` file masked (names and comments visible, values as dots); you can add or replace a secret (a taken name asks first), delete one (confirmed), and use *Show values* to edit and save the raw file (the server checks it; unsaved edits block add / delete and ask before you leave). The file is only editable after it was read successfully.
+- The device page's secret picker now has *new secret...* (name suggested, value masked, an existing name is refused) and *Move to secrets* for a literal value (stores it, then writes `!secret name`).
+- *Settings* gained the default layout of the device page (Form / Split / YAML, kept in this browser; `?layout=` in the address still wins) and a link to the Secrets page.
+- No server, dependency or privilege change.
+
 ## 0.14.0
 - **New web UI (`/new/`): install and build.** The device page has *Build*, *Install* and a *More* menu (*Build history*, *Download firmware*); the dashboard cards and menus have *Install*, *Build*, *Download firmware* and *Build history*. *Install* offers *Download firmware* or *Plug into this computer* (flash from the browser with Web Serial; Chrome or Edge over HTTPS or localhost). The build window shows the live log in colour, the result with Download / Flash, and the device's build history (view the log, download the image, delete a build). A configuration with errors is reported with its list of problems and is not built; a second build while one runs is refused with a message. A running build cannot be cancelled.
 - The device page builds the text in the editor, including changes that are not saved yet (the window says so).

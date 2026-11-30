@@ -15,7 +15,6 @@ import { firstValueFrom, map } from 'rxjs';
 import { ApiClient } from '../api/api';
 import { BoardSchema } from '../api/types';
 import {
-  DEFAULT_EDITOR_STATE,
   EditorLayout,
   EditorState,
   NavGroup,
@@ -25,6 +24,7 @@ import {
 import { BuildActions } from '../build/build-actions';
 import { Confirm } from '../shared/confirm-dialog';
 import { GroupHeader } from '../shared/group-header';
+import { Prefs } from '../shared/prefs.service';
 import { Notify } from '../shared/notify.service';
 import { Tile } from '../shared/tile';
 import { CodeEditor, Marker } from './code-editor';
@@ -90,7 +90,12 @@ export class DevicePage {
     ),
     { requireSync: true },
   );
-  protected readonly view = computed<EditorState>(() => parseEditorState(this.query()));
+  private readonly prefs = inject(Prefs);
+  protected readonly view = computed<EditorState>(() => {
+    const state = parseEditorState(this.query());
+    // No valid `?layout=`: the user's default layout (settings dialog).
+    return ['form', 'split', 'yaml'].includes(this.query().layout ?? '') ? state : { ...state, layout: this.prefs.layout() };
+  });
 
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
@@ -140,6 +145,7 @@ export class DevicePage {
 
   constructor() {
     this.ctx.onChange = () => this.fromForm();
+    this.ctx.currentText = () => this.text();
     effect(() => {
       const id = this.id();
       if (id) untracked(() => void this.load(id));
@@ -259,7 +265,10 @@ export class DevicePage {
     const next = { ...this.view(), ...patch };
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: editorStateToParams(next),
+      queryParams: {
+        ...editorStateToParams(next),
+        layout: next.layout === this.prefs.layout() ? undefined : next.layout,
+      },
       replaceUrl: true,
     });
   }
@@ -414,6 +423,4 @@ export class DevicePage {
   protected onUnload(e: BeforeUnloadEvent): void {
     if (this.dirty()) e.preventDefault();
   }
-
-  protected readonly defaultLayout = DEFAULT_EDITOR_STATE.layout;
 }

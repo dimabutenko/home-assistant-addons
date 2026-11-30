@@ -82,16 +82,35 @@
             @for (n of ctx.secretNames(); track n) {
               <mat-option [value]="n">{{ n }}</mat-option>
             }
+            <mat-option [value]="NEW">new secret...</mat-option>
           </mat-select>
           @if (isRef()) {
             <button mat-button type="button" (click)="clear()">Clear</button>
           } @else if (value()) {
+            <button mat-button type="button" [disabled]="secretBusy()" title="Store this value as a secret and write !secret instead" (click)="moveToSecrets()">Move to secrets</button>
             <span class="hint">A literal value is visible in the YAML; prefer a secret.</span>
           }
           @if (badSecretText()) {
             <span class="err">Not a valid !secret reference: this is stored as a literal string.</span>
           }
         </div>
+      }
+      @if (creating()) {
+        <div class="secret-new">
+          <mat-form-field class="nm" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Secret name</mat-label>
+            <input matInput maxlength="64" autocomplete="off" aria-label="New secret name" [value]="newName()" (input)="newName.set($any($event.target).value)" />
+          </mat-form-field>
+          <mat-form-field class="nm" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Value</mat-label>
+            <input matInput type="password" autocomplete="new-password" aria-label="New secret value" [value]="newValue()" (input)="newValue.set($any($event.target).value)" />
+          </mat-form-field>
+          <button mat-flat-button type="button" [disabled]="secretBusy()" (click)="createSecret()">Create</button>
+          <button mat-button type="button" (click)="cancelCreate()">Cancel</button>
+        </div>
+      }
+      @if (secretMsg()) {
+        <div class="err" role="status">{{ secretMsg() }}</div>
       }
       @if (firstError()) {
         <div class="err" [class.warn]="messages()[0].severity !== 'error'">{{ firstError() }}</div>

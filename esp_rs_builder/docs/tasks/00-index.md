@@ -36,6 +36,6 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 25 | [New UI 4: device page, install, jobs, secrets, settings (split into 25a-25c)](25-ui-device-page-and-install.md) | SPLIT (25a-25c) |
 | 25a | [New UI 4a: device page (YAML editor + forms, validate, save, diagnostics)](25a-device-page.md) | DONE (v0.13.0; ng build/test and headless Chrome run; Docker, real ingress and a human look not verified) |
 | 25b | [New UI 4b: install and jobs dialog](25b-install-and-jobs.md) | DONE (v0.14.0; ng build/test and headless Chrome incl. one real local build run; Web Serial flashing, Docker and real ingress not verified) |
-| 25c | [New UI 4c: secrets page and settings (draft)](25c-secrets-and-settings.md) | TODO (draft; next, needs 25b) |
+| 25c | [New UI 4c: secrets page and settings](25c-secrets-and-settings.md) | DONE (v0.15.0; ng build/test, headless Chrome and cargo test run; real ingress, Docker and a human look not verified) |
 | 26 | [Remove the old ui/](26-remove-old-ui.md) | TODO (after 25) |
 | 27 | [Implement the `status_led` component (replaces the LED switch workaround of the wizard)](27-status-led-component.md) | TODO (needs a firmware task; independent of the UI) |

@@ -17,6 +17,8 @@ export class FormContext {
   board: BoardSchema | null = null;
   /** Set by the page: regenerate the YAML text from the model. */
   onChange: () => void = () => undefined;
+  /** Set by the page: the YAML text as it is now (a picker checks it did not change during a request). */
+  currentText: () => string = () => '';
 
   changed(): void {
     this.rev.update((n) => n + 1);

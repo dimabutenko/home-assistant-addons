@@ -35,7 +35,8 @@ async fn main() {
     };
     let mut state = AppState::new(registry, work.join("jobs"), Arc::new(runner))
         .with_ui_dir(env_path("BUILDER_UI_DIR", "ui"))
-        .with_secrets_file(secrets_file);
+        .with_secrets_file(secrets_file)
+        .with_devices_dir(env_path("BUILDER_DEVICES_DIR", "devices"));
     // Comma separated peer IPs allowed to call the API (the image sets the Supervisor address); unset = anyone.
     if let Ok(list) = std::env::var("BUILDER_ALLOWED_PEERS") {
         let peers: Result<Vec<IpAddr>, _> = list.split(',').map(str::trim).filter(|p| !p.is_empty()).map(str::parse).collect();
@@ -48,6 +49,10 @@ async fn main() {
         }
     }
     if let Err(e) = state.init_secrets() {
+        eprintln!("error: {e}");
+        std::process::exit(2);
+    }
+    if let Err(e) = state.init_devices() {
         eprintln!("error: {e}");
         std::process::exit(2);
     }

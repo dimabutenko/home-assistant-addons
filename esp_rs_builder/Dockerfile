@@ -53,6 +53,7 @@ ENV RUSTUP_HOME=/usr/local/rustup \
     BUILDER_ESPFLASH=/usr/local/bin/espflash \
     BUILDER_WORK_DIR=/data/work \
     BUILDER_SECRETS_FILE=/data/secrets.yaml \
+    BUILDER_DEVICES_DIR=/data/devices \
     BUILDER_ALLOWED_PEERS=172.30.32.2
 EXPOSE 8099
 CMD ["/run.sh"]

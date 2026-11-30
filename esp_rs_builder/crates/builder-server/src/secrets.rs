@@ -85,34 +85,39 @@ impl SecretStore {
         }
     }
 
-    /// Temp file next to the target (owner-only from the start), fsync, rename over it.
     fn write(&self, text: &str) -> Result<(), String> {
-        let fail = |what: &str, e: std::io::Error| format!("cannot {what} {}: {}", self.path.display(), e.kind());
-        let mut tmp = self.path.clone().into_os_string();
-        tmp.push(".tmp");
-        let tmp = PathBuf::from(tmp);
-        if let Some(dir) = self.path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir).map_err(|e| fail("create folder for", e))?;
-        }
-        let mut opts = std::fs::OpenOptions::new();
-        opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.mode(0o600);
-        }
-        let mut f = opts.open(&tmp).map_err(|e| fail("write", e))?;
-        #[cfg(unix)]
-        {
-            // A leftover temp file may predate the mode; force it.
-            use std::os::unix::fs::PermissionsExt;
-            f.set_permissions(std::fs::Permissions::from_mode(0o600)).map_err(|e| fail("protect", e))?;
-        }
-        f.write_all(text.as_bytes()).and_then(|()| f.sync_all()).map_err(|e| fail("write", e))?;
-        drop(f);
-        std::fs::rename(&tmp, &self.path).map_err(|e| {
-            let _ = std::fs::remove_file(&tmp);
-            fail("replace", e)
-        })
+        write_atomic(&self.path, text)
     }
+}
+
+/// Temp file next to the target (owner-only from the start), fsync, rename over it. Creates the folder.
+/// Errors name the path, never the content.
+pub(crate) fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
+    let fail = |what: &str, e: std::io::Error| format!("cannot {what} {}: {}", path.display(), e.kind());
+    let mut tmp = path.to_path_buf().into_os_string();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir).map_err(|e| fail("create folder for", e))?;
+    }
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(&tmp).map_err(|e| fail("write", e))?;
+    #[cfg(unix)]
+    {
+        // A leftover temp file may predate the mode; force it.
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(std::fs::Permissions::from_mode(0o600)).map_err(|e| fail("protect", e))?;
+    }
+    f.write_all(text.as_bytes()).and_then(|()| f.sync_all()).map_err(|e| fail("write", e))?;
+    drop(f);
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        fail("replace", e)
+    })
 }

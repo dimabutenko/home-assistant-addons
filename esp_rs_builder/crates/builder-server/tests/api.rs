@@ -459,3 +459,92 @@ async fn only_allowed_peers_may_call_the_api() {
     assert_eq!(send(Some("172.30.33.5")).await.unwrap().status(), StatusCode::FORBIDDEN);
     assert_eq!(send(None).await.unwrap().status(), StatusCode::FORBIDDEN);
 }
+
+async fn post_json(app: &Router, uri: &str, body: &str) -> (StatusCode, Vec<u8>) {
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri(uri)
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_owned()))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    (status, res.into_body().collect().await.unwrap().to_bytes().to_vec())
+}
+
+fn devices_app(name: &str) -> (Router, PathBuf) {
+    let dir = temp_dir(&format!("devices-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let runner = FakeRunner { started: Arc::new(Notify::new()), gate: None };
+    let state = AppState::new(Registry::embedded().unwrap(), temp_dir(name), Arc::new(runner))
+        .with_secrets_file(temp_dir(name).join("no-secrets"))
+        .with_devices_dir(dir.clone());
+    (router(state), dir)
+}
+
+#[tokio::test]
+async fn device_store_api() {
+    let (app, dir) = devices_app("dev-api");
+    assert_eq!(call(&app, Method::GET, "/api/devices", "").await.1, b"[]");
+    assert_eq!(call(&app, Method::GET, "/api/devices/nope", "").await.0, StatusCode::NOT_FOUND);
+
+    // Create, read back byte for byte.
+    assert_eq!(call(&app, Method::PUT, "/api/devices/living-room", VALID).await.0, StatusCode::NO_CONTENT);
+    let (st, body) = call(&app, Method::GET, "/api/devices/living-room", "").await;
+    assert_eq!((st, body.as_slice()), (StatusCode::OK, VALID.as_bytes()));
+
+    // A draft that does not parse is stored and listed with error=true.
+    assert_eq!(call(&app, Method::PUT, "/api/devices/draft", "name: [oops\n").await.0, StatusCode::NO_CONTENT);
+    // Empty draft is not an error.
+    assert_eq!(call(&app, Method::PUT, "/api/devices/blank", "").await.0, StatusCode::NO_CONTENT);
+    let list = json(&call(&app, Method::GET, "/api/devices", "").await.1);
+    let find = |id: &str| list.as_array().unwrap().iter().find(|d| d["id"] == id).unwrap().clone();
+    let lr = find("living-room");
+    assert_eq!((lr["name"].as_str(), lr["board"].as_str(), lr["error"].as_bool()), (Some("living-room"), Some("esp32c6"), Some(false)));
+    assert!(lr["board_label"].is_string() && lr["last_build"].is_null() && lr["modified"].as_u64().unwrap() > 0);
+    let dr = find("draft");
+    assert_eq!((dr["name"].as_str(), dr["board"].is_null(), dr["error"].as_bool()), (Some("draft"), true, Some(true)));
+    assert_eq!(find("blank")["error"], false);
+
+    // Rename / clone / delete and their errors.
+    let to = |t: &str| format!(r#"{{"to":"{t}"}}"#);
+    assert_eq!(post_json(&app, "/api/devices/draft/rename", &to("blank")).await.0, StatusCode::CONFLICT);
+    assert_eq!(post_json(&app, "/api/devices/ghost/rename", &to("x")).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(post_json(&app, "/api/devices/draft/rename", &to("../x")).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(post_json(&app, "/api/devices/draft/rename", &to("renamed")).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, Method::GET, "/api/devices/draft", "").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(post_json(&app, "/api/devices/living-room/clone", &to("renamed")).await.0, StatusCode::CONFLICT);
+    assert_eq!(post_json(&app, "/api/devices/ghost/clone", &to("x")).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(post_json(&app, "/api/devices/living-room/clone", &to("copy")).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, Method::GET, "/api/devices/copy", "").await.1, VALID.as_bytes());
+    assert_eq!(call(&app, Method::DELETE, "/api/devices/copy", "").await.0, StatusCode::NO_CONTENT);
+    assert_eq!(call(&app, Method::DELETE, "/api/devices/copy", "").await.0, StatusCode::NOT_FOUND);
+
+    // Invalid ids never reach the file system.
+    for bad in ["A", "a_b", "-a", &"a".repeat(64), "%2e%2e", "a%2fb", "a%5cb"] {
+        assert_eq!(call(&app, Method::PUT, &format!("/api/devices/{bad}"), "x").await.0, StatusCode::BAD_REQUEST, "{bad}");
+    }
+    assert_eq!(call(&app, Method::GET, "/api/devices/", "").await.0, StatusCode::NOT_FOUND);
+
+    // Body limit.
+    let big = "x".repeat(builder_server::MAX_YAML_BYTES + 1);
+    assert_eq!(call(&app, Method::PUT, "/api/devices/big", &big).await.0, StatusCode::PAYLOAD_TOO_LARGE);
+
+    // Restart: a second app on the same folder sees the data.
+    let runner = FakeRunner { started: Arc::new(Notify::new()), gate: None };
+    let again = router(AppState::new(Registry::embedded().unwrap(), temp_dir("dev-api2"), Arc::new(runner)).with_devices_dir(dir.clone()));
+    assert_eq!(call(&again, Method::GET, "/api/devices/living-room", "").await.1, VALID.as_bytes());
+    assert!(std::fs::read_dir(&dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".tmp")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn device_store_limits_return_413() {
+    let (app, dir) = devices_app("dev-limit");
+    for i in 0..200 {
+        assert_eq!(call(&app, Method::PUT, &format!("/api/devices/d{i}"), "x").await.0, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(call(&app, Method::PUT, "/api/devices/extra", "x").await.0, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(post_json(&app, "/api/devices/d0/clone", r#"{"to":"extra"}"#).await.0, StatusCode::PAYLOAD_TOO_LARGE);
+    let _ = std::fs::remove_dir_all(&dir);
+}

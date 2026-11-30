@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.8.0
+- **Saved devices, backend (no UI yet).** The server keeps one YAML file per device in `/data/devices` (included in add-on backups): `GET /api/devices` (id, name, board, board label, modified, parse-error flag), `GET|PUT|DELETE /api/devices/{id}`, `POST /api/devices/{id}/rename` and `/clone`. Drafts that do not validate or parse are stored as typed; writes are atomic; at most 200 devices / 8 MiB; ids are `a-z 0-9 -` (max 63). New env `BUILDER_DEVICES_DIR` (set in the image).
 ## 0.7.0
 - **Secrets UI.** A **Secrets** button opens an editor: quick add (name + value), a masked view of the stored file, *Show values* to edit the raw `name: value` file and save it (validated by the server, unsaved-changes warning). Values live in the browser only while the dialog is open.
 - `!secret ` autocomplete in the code editor offers the stored names; a password-type form field has a *use secret...* picker (existing names or a new one created inline) with a chip and *Clear*; a literal value gets **Move to secrets**. Unknown names are marked as errors.

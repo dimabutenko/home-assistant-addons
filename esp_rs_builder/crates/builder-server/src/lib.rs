@@ -5,6 +5,7 @@
 //! A subscriber first gets the buffered lines, then the current status, then live events; the
 //! socket is closed after a final status (`succeeded` / `failed`).
 
+pub mod devices;
 pub mod jobs;
 pub mod runner;
 pub mod secrets;
@@ -31,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 
+use crate::devices::{DeviceStore, StoreError};
 use crate::jobs::{Event, Job, Jobs, Status};
 use crate::runner::{BuildRequest, Runner};
 use crate::secrets::SecretStore;
@@ -47,6 +49,7 @@ pub struct AppState {
     runner: Arc<dyn Runner>,
     ui_dir: Arc<PathBuf>,
     secrets: Arc<SecretStore>,
+    devices: Arc<DeviceStore>,
     /// When set, only these peer addresses may call the server (the Supervisor / ingress proxy).
     allowed_peers: Option<Arc<Vec<IpAddr>>>,
 }
@@ -60,6 +63,8 @@ impl AppState {
             ui_dir: Arc::new(PathBuf::from("ui")),
             // Default: next to the jobs folder; the real server sets `BUILDER_SECRETS_FILE` explicitly.
             secrets: Arc::new(SecretStore::new(jobs_dir.with_file_name("secrets.yaml"))),
+            // Default: next to the jobs folder; the real server sets `BUILDER_DEVICES_DIR` explicitly.
+            devices: Arc::new(DeviceStore::new(jobs_dir.with_file_name("devices"))),
             allowed_peers: None,
         }
     }
@@ -77,6 +82,21 @@ impl AppState {
     pub fn with_secrets_file(mut self, path: PathBuf) -> Self {
         self.secrets = Arc::new(SecretStore::new(path));
         self
+    }
+
+    /// Folder with the saved devices (`<id>.yaml` files).
+    #[must_use]
+    pub fn with_devices_dir(mut self, dir: PathBuf) -> Self {
+        self.devices = Arc::new(DeviceStore::new(dir));
+        self
+    }
+
+    /// Create the devices folder if it does not exist yet.
+    pub fn init_devices(&self) -> Result<(), String> {
+        self.devices.ensure_exists().map_err(|e| match e {
+            StoreError::Io(m) => m,
+            other => format!("{other:?}"),
+        })
     }
 
     /// Create the secrets file if it does not exist yet.
@@ -99,6 +119,10 @@ pub fn router(state: AppState) -> Router {
         .route("/api/secrets", get(secret_names))
         .route("/api/secrets/file", get(secrets_raw).put(secrets_put_raw))
         .route("/api/secrets/{name}", put(secret_put).delete(secret_delete))
+        .route("/api/devices", get(devices_list))
+        .route("/api/devices/{id}", get(device_get).put(device_put).delete(device_delete))
+        .route("/api/devices/{id}/rename", post(device_rename))
+        .route("/api/devices/{id}/clone", post(device_clone))
         .route("/api/validate", post(validate_cfg))
         .route("/api/parse", post(parse_cfg))
         .route("/api/generate", post(generate_cfg))
@@ -413,5 +437,109 @@ async fn secrets_put_raw(State(s): State<AppState>, body: String) -> Response {
     match s.secrets.put_raw(&body) {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(m) => secret_error(m),
+    }
+}
+
+// ---- saved devices -------------------------------------------------------------------------
+
+fn store_error(e: StoreError) -> Response {
+    match e {
+        StoreError::BadId => error(StatusCode::BAD_REQUEST, "a device id is 1-63 characters: a-z, 0-9 and '-', not starting with '-'"),
+        StoreError::NotFound => error(StatusCode::NOT_FOUND, "no such device"),
+        StoreError::Exists => error(StatusCode::CONFLICT, "a device with that id already exists"),
+        StoreError::Full(m) => error(StatusCode::PAYLOAD_TOO_LARGE, m),
+        StoreError::Io(m) => error(StatusCode::INTERNAL_SERVER_ERROR, &m),
+    }
+}
+
+#[derive(Serialize)]
+struct DeviceInfo {
+    id: String,
+    /// The `name:` of the YAML, or the id when it is missing, not a plain string or the file does not parse.
+    name: String,
+    board: Option<String>,
+    /// Label of the known board schema named by `board`.
+    board_label: Option<String>,
+    /// Filled by the build history (task 19): `{status, finished}`.
+    last_build: Option<Value>,
+    /// Milliseconds since the Unix epoch.
+    modified: u64,
+    error: bool,
+}
+
+/// Name and board are read leniently: a draft that does not parse is still listed.
+fn device_info(s: &AppState, e: devices::Entry) -> DeviceInfo {
+    let parsed = e.text.as_deref().map(parse_marked);
+    let config = match &parsed {
+        Some(Ok(v)) => v.as_object(),
+        _ => None,
+    };
+    // An empty file is a blank draft, not an error.
+    let blank = matches!(&parsed, Some(Ok(Value::Null)));
+    let text_of = |k: &str| config.and_then(|c| c.get(k)).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_owned);
+    let board = text_of("board");
+    let board_label = board
+        .as_deref()
+        .and_then(|b| s.registry.boards.get(b))
+        .map(|b| if b.label.is_empty() { b.chip.clone() } else { b.label.clone() });
+    DeviceInfo {
+        name: text_of("name").unwrap_or_else(|| e.id.clone()),
+        id: e.id,
+        board,
+        board_label,
+        last_build: None,
+        modified: e.modified,
+        error: !blank && config.is_none(),
+    }
+}
+
+async fn devices_list(State(s): State<AppState>) -> Response {
+    match s.devices.list() {
+        Ok(all) => Json(all.into_iter().map(|e| device_info(&s, e)).collect::<Vec<_>>()).into_response(),
+        Err(e) => store_error(e),
+    }
+}
+
+async fn device_get(State(s): State<AppState>, Path(id): Path<String>) -> Response {
+    match s.devices.read(&id) {
+        Ok(text) => ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], text).into_response(),
+        Err(e) => store_error(e),
+    }
+}
+
+/// Drafts are allowed: the text is stored as given, valid or not.
+async fn device_put(State(s): State<AppState>, Path(id): Path<String>, body: String) -> Response {
+    if body.len() > MAX_YAML_BYTES {
+        return error(StatusCode::PAYLOAD_TOO_LARGE, "the YAML is larger than 256 KiB");
+    }
+    match s.devices.put(&id, &body) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => store_error(e),
+    }
+}
+
+async fn device_delete(State(s): State<AppState>, Path(id): Path<String>) -> Response {
+    match s.devices.delete(&id) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => store_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct Target {
+    to: String,
+}
+
+async fn device_rename(State(s): State<AppState>, Path(id): Path<String>, Json(t): Json<Target>) -> Response {
+    match s.devices.rename(&id, &t.to) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => store_error(e),
+    }
+}
+
+async fn device_clone(State(s): State<AppState>, Path(id): Path<String>, Json(t): Json<Target>) -> Response {
+    match s.devices.clone_to(&id, &t.to) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => store_error(e),
     }
 }

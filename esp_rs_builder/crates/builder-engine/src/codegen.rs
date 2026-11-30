@@ -9,7 +9,8 @@
 //!   string enums: `<module>::<Prop>::<Variant>`); optional properties without a default are `Option<_>`;
 //! * network components: `<module>::start(spawner, &CONFIG, peripherals..)`;
 //! * buses: `<module>::init(&CONFIG, peripherals.., pins..) -> <module>::Bus`, stored in a `StaticCell`;
-//! * other components: a generated task calling `<module>::run(&CONFIG, pins.., bus refs..).await`.
+//! * other components: a generated task calling `<module>::run(&CONFIG, pins.., bus refs..).await`
+//!   (task `task_<id>`; a singleton such as `status_led` uses `task_<component id>` and `<COMPONENT>_CONFIG`).
 //!
 //! * `firmware.shared_peripherals` (e.g. `PCNT`, one block with several units): the first instance of the module
 //!   emits `<module>::init_shared(p.<NAME>..)` once, before any task of that module is spawned;
@@ -143,8 +144,11 @@ pub fn generate(model: &DeviceModel, reg: &Registry) -> Result<String, EngineErr
                 bus_local.insert(id.to_owned(), local);
             }
             _ => {
-                let id = instance_id.ok_or_else(|| err(format!("{}: unexpected singleton", cm.path)))?;
-                let task = format_ident!("task_{}", id);
+                // A singleton plain component (e.g. `status_led`) is named after its component id.
+                let task = match instance_id {
+                    Some(id) => format_ident!("task_{}", id),
+                    None => format_ident!("task_{}", comp.id),
+                };
                 if !periph.is_empty() {
                     return Err(err(format!("{}: peripherals on plain components are not supported yet", cm.path)));
                 }

@@ -14,6 +14,8 @@ use esp_radio::wifi::sta::StationConfig;
 use esp_radio::wifi::{AuthenticationMethodConfig, Config as RadioConfig, ControllerConfig, Interface, WifiController};
 use static_cell::StaticCell;
 
+use crate::runtime::status;
+
 pub struct FallbackApConfig {
     pub ssid: &'static str,
     pub password: Option<&'static str>,
@@ -47,11 +49,18 @@ pub async fn stack() -> Stack<'static> {
     *STA_STACK.0.get().await
 }
 
+/// Whether the station has an IPv4 address (false before `start`, or when the radio could not start).
+pub fn link_up() -> bool {
+    STA_STACK.0.try_get().is_some_and(|s| s.is_config_up())
+}
+
 pub fn start(spawner: Spawner, cfg: &'static Config, wifi: WIFI<'static>) {
+    status::want_wifi();
     let controller = match WifiController::new(wifi, ControllerConfig::default()) {
         Ok(c) => c,
         Err(e) => {
             log::error!("wifi: radio init failed: {:?}", e);
+            status::set_error();
             return;
         }
     };
@@ -60,6 +69,7 @@ pub fn start(spawner: Spawner, cfg: &'static Config, wifi: WIFI<'static>) {
 
     let Some(sta) = Interface::try_station() else {
         log::error!("wifi: station interface unavailable");
+        status::set_error();
         return;
     };
     let (sta_stack, sta_runner) = embassy_net::new(
@@ -135,10 +145,12 @@ fn access_point_config(ap: &FallbackApConfig) -> Option<AccessPointConfig> {
 async fn connection_task(mut controller: WifiController<'static>, cfg: &'static Config) {
     let Some(sta) = station_config(cfg) else {
         log::error!("wifi: invalid station SSID or password (length), not connecting");
+        status::set_error();
         return;
     };
     if let Err(e) = controller.set_config(&RadioConfig::Station(sta.clone())) {
         log::error!("wifi: cannot apply station config: {:?}", e);
+        status::set_error();
         return;
     }
     let interval = u64::from(cfg.reconnect_interval_s.max(1));

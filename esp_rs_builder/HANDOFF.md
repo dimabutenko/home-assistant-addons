@@ -1,8 +1,16 @@
 # HANDOFF
 
 ## Status
-- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) and 20 (device logs, v0.17.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). Next = 27 (`status_led`, firmware + schema) or 16 (XIAO pinout, now also needs the drawing built in `web/`) and 27 (`status_led`) are independent.
+- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) 20 (device logs, v0.17.0) and 27 (`status_led`, v0.18.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). Next = 16 (XIAO pinout; the pinout drawing now has to be built in `web/`) or 20b (network logs, draft).
 - Older sections below that mention `ui/` describe the removed first UI (history).
+
+## Task 27 result (2026-11-30)
+- Done: `status_led` is a real component (schema `indicator`, singleton, `pin` + `inverted`, pin `allow_flags: [onboard]`); firmware `runtime/status.rs` (atomic flags -> `Off` / `Warning` / `Error`) and `runtime/status_led.rs` (ESPHome patterns: warning 1500/250 ms, error 250/150 ms, 25 ms poll), hooks in `wifi.rs` (`link_up()`, error on start-up faults) and `mqtt.rs` (session up/down); codegen accepts a singleton plain component (`task_<component id>`, `<COMPONENT>_CONFIG`); fixture + golden file; 3 validator tests; wizard writes `status_led` instead of the LED switch (workaround removed, specs updated); `ARCHITECTURE.md` ("Status LED (task 27)"), README, CHANGELOG + `config.yaml` 0.18.0, addon-check `reference.md` version, `ESPHOME_IMPORT.md` note, spec Research + Result, index. No new dependency, no privilege change.
+- Research: ESPHome `status_led.cpp` read from GitHub (dev); the Wi-Fi bits come from a model summary of a truncated file, MQTT verbatim. API component not checked (this firmware has none).
+- Verified here: `cargo test --workspace` pass, `cargo clippy --workspace --all-targets` clean, firmware `cargo check --features esp32c6` (with `firmware/src/generated.rs` regenerated from the fixture: it now contains `status_led`, dummy values only), `npx ng test --watch=false` (20 files, 133 tests), `npx ng build`.
+- **Not verified:** a real board (blink pattern, active-low LED, transitions), ESP32-S3 firmware check, Docker, `cargo fmt --check` (pre-existing diffs), a headless browser look at the wizard. No host unit test for `status_led::lit` (firmware is a standalone `no_std` crate). The post-edit hook flagged `wizard-logic.spec.ts` (dummy `password: 'p'` fixtures that were already there): a false positive.
+- Decisions: no `id` option; the error state is sticky and only set for start-up faults (no sensor/driver error source exists yet); Wi-Fi "up" = has an IPv4 address (like ESPHome's `connected_`).
+- Context judgment: 16 is the pinout drawing in `web/` (UI subsystem, different from this firmware task): start a **new chat**.
 
 ## Task 26 result (2026-11-30)
 - Done: `ui/` removed; the server serves `web/dist` at `/` only (`static_files.rs`, no `/new` prefix or redirect); `with_ui_dir` / `BUILDER_UI_DIR` removed; `API_BASE` = `new URL('./', document.baseURI)`; Dockerfile, `.dockerignore`, `.gitignore`, docs, CHANGELOG + `config.yaml` 0.16.0, addon-check `reference.md`, task 16 note, spec "Result", index. `docs/ui-prototype/` kept (design reference). No new dependency, no privilege change. Decision (user): the new UI moves to the root.
@@ -105,7 +113,6 @@
 - `ARCHITECTURE.md` has stray cp1252 bytes and CRLF; edit with byte-safe tools. The Bash guard hook blocks commands whose text looks like a secrets-file read (even `f.key` in a heredoc): write helper scripts with the Write tool and run them by path.
 
 ## Known limitations / follow-ups (no task yet unless noted)
-- **`status_led` is only a stub** (task 11), so the wizard (task 24) writes a GPIO `switch` on the user LED instead. A workaround, to be replaced by the real component: **task 27**.
 - Stubs are shape-only (task 11); filters/automations -> task 15; XIAO drawing -> task 16.
 - API has no auth (H2).
 - The last build ELF (with compiled-in credentials) stays in `/data/work/target`; the per-job `generated.rs` holds real values until pruned (last 5 kept).
@@ -144,5 +151,5 @@
 
 ## Prompt for next session
 ```
-Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md, HANDOFF.md and docs/tasks/27-status-led-component.md. Tasks 01-14, 15 (research), 17, 19, 20 (device logs, v0.17.0), 21-24, 25a-25c and 26 are DONE; 15a-15e are deferred; 18 is superseded; 20b (network logs) and 16 (XIAO pinout) are drafts/TODO. Next: task 27 - implement the status_led component. Check the spec first (refine it with the new-task skill rules if needed), implement, verify with cargo test --workspace and the firmware cargo check for the C6 target, say honestly what could not run (hardware, Docker), then update 00-index.md and HANDOFF.md.
+Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md, HANDOFF.md and docs/tasks/16-xiao-full-pinout.md. Tasks 01-14, 15 (research), 17, 19, 20, 21-24, 25a-25c, 26 and 27 (status_led, v0.18.0) are DONE; 15a-15e are deferred; 18 is superseded; 20b (network logs) is a draft. Next: task 16 - XIAO ESP32-C6 full pinout (note: the old SVG pinout drawing was removed with ui/ in task 26, so the drawing has to be built in web/). Check the spec first (refine it with the new-task skill rules if needed), implement, verify (cargo test --workspace, ng build/test), say honestly what could not run, then update 00-index.md and HANDOFF.md.
 ```

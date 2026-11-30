@@ -25,6 +25,7 @@ use rust_mqtt::Bytes;
 
 use crate::generated::{BOARD, DEVICE_NAME};
 use crate::runtime::ha::{self, Entity, HomeAssistantLink, StateTracker, Topics};
+use crate::runtime::status;
 use crate::runtime::wifi;
 
 pub struct Config {
@@ -48,6 +49,7 @@ const PACKET_BUF: usize = 1024;
 type Mqtt<'a, 'c> = Client<'a, 'c, TcpSocket<'a>, BumpBuffer<'c>, 4, 2, 2, 0, 0, 0, 0>;
 
 pub fn start(spawner: Spawner, cfg: &'static Config) {
+    status::want_mqtt();
     match mqtt_task(cfg) {
         Ok(token) => spawner.spawn(token),
         Err(_) => log::error!("mqtt: cannot spawn the client task"),
@@ -60,7 +62,9 @@ async fn mqtt_task(cfg: &'static Config) {
     loop {
         stack.wait_config_up().await;
         log::info!("mqtt: connecting to {}:{}", cfg.broker, cfg.port);
-        match session(stack, cfg).await {
+        let result = session(stack, cfg).await;
+        status::set_mqtt_up(false);
+        match result {
             Ok(()) => log::warn!("mqtt: session closed"),
             Err(why) => log::warn!("mqtt: session ended: {}", why),
         }
@@ -148,6 +152,7 @@ async fn session(stack: Stack<'static>, cfg: &'static Config) -> Result<(), &'st
         "mqtt connect failed"
     })?;
     log::info!("mqtt: connected");
+    status::set_mqtt_up(true);
 
     let mut tracker = StateTracker::new();
     {

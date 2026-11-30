@@ -4,7 +4,7 @@ A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 
 
 ## Usage
 1. Install and start the add-on, open **ESP-RS Builder** from the sidebar (ingress).
-2. Choose a board (ESP32-C6, ESP32-S3 or **Seeed XIAO ESP32-C6** with its `D0`..`D10` labels), add components (Wi-Fi, MQTT, I2C bus, GPIO switch/sensor, BME280, **pulse counter** for flow meters / Hall sensors), assign pins on the pinout.
+2. Choose a board (ESP32-C6, ESP32-S3 or **Seeed XIAO ESP32-C6** with its `D0`..`D10` labels), add components (Wi-Fi, MQTT, I2C bus, GPIO switch/sensor, BME280, **pulse counter** for flow meters / Hall sensors, **status LED** that blinks by Wi-Fi / MQTT state), assign pins on the pinout.
    Components shown greyed out with a "not implemented" badge are ESPHome components that are not ported yet (their option names are ready, the firmware is missing); they cannot be added. Search the list, and see the **Coverage** section for how many components are implemented.
 3. Switch between **Code**, **Split** and **Visual** in the header: the YAML editor and the forms stay in sync (edit either one). A syntax error is shown at its line and the forms stay read-only until it is fixed; unknown keys are kept. Validation problems are marked in the code too.
 4. Press **Build**; the log streams live. When it finishes, either **Flash** (Web Serial) or **Download .bin** (a merged image to write at offset `0x0`, e.g. with `espflash write-bin 0x0 firmware.bin`).

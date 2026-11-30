@@ -1,39 +1,15 @@
 {
+  "id": "status_led", "kind": "indicator", "title": "Status LED", "yaml_key": "status_led", "singleton": true,
+  "x-esphome-source": {"esphome_version": "2026.11.1", "key": "status_led"},
   "config": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "additionalProperties": false,
+    "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
     "properties": {
-      "pin": {
-        "minimum": 0,
-        "type": "integer"
-      }
+      "pin": {"type": "integer", "minimum": 0, "title": "GPIO", "description": "Output pin of the LED."},
+      "inverted": {"type": "boolean", "default": false, "title": "Inverted", "description": "Set for an active-low LED (ON = pin low), e.g. the XIAO ESP32-C6 user LED."}
     },
-    "required": [
-      "pin"
-    ],
-    "type": "object"
+    "required": ["pin"], "additionalProperties": false
   },
-  "extends": {
-    "entity": [
-      "id"
-    ]
-  },
-  "firmware": null,
-  "id": "status_led",
-  "kind": "platform",
-  "pins": {
-    "pin": {
-      "caps": [
-        "output"
-      ]
-    }
-  },
-  "singleton": true,
-  "status": "stub",
-  "title": "status_led (ESPHome stub)",
-  "x-esphome-source": {
-    "esphome_version": "2026.11.1",
-    "key": "status_led"
-  },
-  "yaml_key": "status_led"
+  "pins": {"pin": {"caps": ["output"], "allow_flags": ["onboard"]}},
+  "requires": [], "provides": null,
+  "firmware": {"module": "runtime::status_led"}
 }

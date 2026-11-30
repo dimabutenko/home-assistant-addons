@@ -8,4 +8,6 @@ pub mod entity;
 pub mod gpio;
 pub mod ha;
 pub mod mqtt;
+pub mod status;
+pub mod status_led;
 pub mod wifi;

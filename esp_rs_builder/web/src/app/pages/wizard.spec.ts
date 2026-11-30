@@ -128,7 +128,7 @@ describe('Wizard', () => {
     expect(yaml).toContain('password: !secret wifi_password_2');
     expect(yaml).not.toContain('dummy-value');
     expect(yaml).not.toContain('Home Net');
-    expect(yaml).toContain('pin: 15');
+    expect(yaml).toContain('status_led:\n  pin: 15\n  inverted: true');
     expect(t.nav).toHaveBeenCalledWith(['/device', 'bench']);
   });
 

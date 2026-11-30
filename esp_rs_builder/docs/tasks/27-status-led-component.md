@@ -20,5 +20,14 @@
 ## Verification
 - `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo check` of `firmware/` for the board target, `ng test`; say what could not run (no hardware: the blink pattern is not seen on a real board).
 
+## Research (done in task 27)
+ESPHome `status_led.cpp` (dev branch): error = 250 ms period, on 150 ms; warning = 1500 ms period, on 250 ms; else off. Wi-Fi scanning / connecting / cooldown and MQTT disconnected set the warning bit only; nothing in Wi-Fi / MQTT sets error. `pin` is required; `inverted` is a pin sub-option there and a flat key here. This firmware reports: Wi-Fi without an IPv4 address and MQTT session down = warning; radio / station interface cannot start, bad SSID or password length = error (sticky).
+
 ## Definition of Done
 - A config with `status_led` validates and builds; the wizard writes it; the LED switch workaround is gone; docs/CHANGELOG/version, `00-index.md` and `HANDOFF.md` updated.
+
+## Result (2026-11-30)
+- Done: `schemas/components/status_led.json` (real component, `inverted`, pin `allow_flags: [onboard]`), `firmware/src/runtime/status.rs` + `status_led.rs`, hooks in `wifi.rs` (`link_up()`, error flag) and `mqtt.rs` (session flag), codegen accepts a singleton plain component, fixture `valid_c6.yaml` + golden file, 3 validator tests, wizard writes `status_led` (specs updated), docs, CHANGELOG + `config.yaml` 0.18.0.
+- Verified: `cargo test --workspace`, `cargo clippy --workspace --all-targets`, firmware `cargo check --features esp32c6` (with the fixture's `generated.rs`), `npx ng test --watch=false` (133 tests), `npx ng build`.
+- Not verified: a real board (blink pattern, active-low LED, Wi-Fi/MQTT transitions), ESP32-S3 firmware check (`espup` toolchain), Docker. The pure pattern function `status_led::lit` has no unit test (`firmware/` is a standalone `no_std` crate with no host test target).
+- Decisions: no `id` option (singleton); error is sticky and only set for start-up faults, since no other error source exists yet; no new dependency.

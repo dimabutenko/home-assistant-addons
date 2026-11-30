@@ -104,7 +104,7 @@ describe('starterYaml', () => {
     expect(starterYaml({ id: 'bench', board: C6 })).toBe('name: bench\nboard: esp32c6\n');
   });
 
-  it('refers to Wi-Fi through !secret and adds the on-board LED switch', () => {
+  it('refers to Wi-Fi through !secret and adds status_led on the on-board LED', () => {
     const yaml = starterYaml({ id: 'bench', board: XIAO, wifi: { ssid: 'wifi_ssid', password: 'wifi_password' } });
     expect(yaml).toBe(
       [
@@ -115,12 +115,9 @@ describe('starterYaml', () => {
         '  ssid: !secret wifi_ssid',
         '  password: !secret wifi_password',
         '',
-        'switch:',
-        '  - platform: gpio',
-        '    id: user_led',
-        '    name: User LED',
-        '    pin: 15',
-        '    inverted: true',
+        'status_led:',
+        '  pin: 15',
+        '  inverted: true',
         '',
       ].join('\n'),
     );
@@ -131,7 +128,10 @@ describe('starterYaml', () => {
     expect(yaml).not.toContain('wifi');
     expect(onboardLed(C6)).toBeNull();
     expect(onboardLed({ ...C6, onboard: [{ id: 'boot_button', gpio: 9 }] })).toBeNull();
-    expect(starterYaml({ id: 'a', board: { ...C6, onboard: [{ id: 'led', gpio: 8 }] } })).not.toContain('inverted');
+    const plain = starterYaml({ id: 'a', board: { ...C6, onboard: [{ id: 'led', gpio: 8 }] } });
+    expect(plain).toContain('status_led:\n  pin: 8\n');
+    expect(plain).not.toContain('inverted');
+    expect(plain).not.toContain('switch');
   });
 
   it('quotes ids that YAML would read as another type', () => {

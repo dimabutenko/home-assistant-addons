@@ -31,3 +31,7 @@ binary_sensor:
     id: door
     name: Door
     pin: 11
+
+status_led:
+  pin: 3
+  inverted: true

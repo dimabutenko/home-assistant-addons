@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+- **`status_led` is a real component.** An indicator LED that the firmware drives by itself, like in ESPHome: a short pulse every 1.5 s while Wi-Fi has no address or the MQTT session is down, a fast blink when Wi-Fi cannot start at all (bad radio / SSID or password length), off when all is well. YAML: `status_led:` with `pin:` and optional `inverted: true` (active-low LED); no `id`, no entity in Home Assistant. The pin check does not warn about the board's own LED (that is the intended place).
+- The *Create device* wizard now writes `status_led` on the board's user LED instead of a GPIO switch named *User LED*. Existing devices are not changed.
+- Codegen: a singleton component without an `id` can now be a plain task. No dependency or privilege change. Not tried on a real board (the blink pattern was not seen).
+
 ## 0.17.0
 - **Device logs.** New *Logs* entry in the dashboard menu and the device page menu: a live view of what the firmware prints over Web Serial (receive time, level colours, level and text filter, pause, clear, **Download .txt**; reconnects after a device reset; sends nothing to the board).
 - **Firmware fix:** the log was never switched on, so `log::info!/warn!/error!` lines were dropped and only panics were printed. Firmware now calls `esp_println::logger::init_logger(Info)` first in `main`. Rebuild and re-flash a device to get its log.

@@ -265,3 +265,30 @@ fn board_catalog_keys_are_served_and_checked() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn status_led_is_a_real_component() {
+    let r = run("board: esp32c6\nname: t\nstatus_led:\n  pin: 3\n");
+    assert!(!r.has_errors(), "{:#?}", r.diagnostics);
+    assert!(!r.diagnostics.iter().any(|d| d.message.contains("not implemented")), "{:#?}", r.diagnostics);
+}
+
+#[test]
+fn status_led_pin_checks() {
+    // Same pin as the binary sensor of the fixture.
+    let r = run(&VALID.replace("status_led:\n  pin: 3", "status_led:\n  pin: 11"));
+    assert!(r.errors().any(|d| d.path == "status_led.pin" && d.message.contains("already used")), "{:#?}", r.diagnostics);
+    let r = run(&VALID.replace("status_led:\n  pin: 3", "status_led:\n  pin: 99"));
+    assert!(has_error(&r, "status_led.pin", "does not exist"), "{:#?}", r.diagnostics);
+    // Unknown option / wrong type.
+    let r = run("board: esp32c6\nname: t\nstatus_led:\n  pin: 3\n  blink: fast\n");
+    assert!(r.has_errors());
+}
+
+#[test]
+fn status_led_on_the_onboard_led_is_not_warned_about() {
+    // The on-board LED is the intended place for a status LED (the wizard writes it): no `onboard` warning.
+    let r = run("board: xiao_esp32c6\nname: t\nstatus_led:\n  pin: 15\n  inverted: true\n");
+    assert!(!r.has_errors(), "{:#?}", r.diagnostics);
+    assert!(!r.diagnostics.iter().any(|d| d.message.contains("wired to")), "{:#?}", r.diagnostics);
+}

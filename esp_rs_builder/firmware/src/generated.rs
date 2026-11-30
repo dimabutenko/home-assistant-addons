@@ -52,6 +52,13 @@ static CFG_ENV: runtime::drivers::bme280::Config = runtime::drivers::bme280::Con
 async fn task_env(ref_i2c_id: &'static runtime::bus::i2c::Bus) {
     runtime::drivers::bme280::run(&CFG_ENV, ref_i2c_id).await
 }
+static STATUS_LED_CONFIG: runtime::status_led::Config = runtime::status_led::Config {
+    inverted: true,
+};
+#[embassy_executor::task]
+async fn task_status_led(pin_pin: esp_hal::gpio::AnyPin<'static>) {
+    runtime::status_led::run(&STATUS_LED_CONFIG, pin_pin).await
+}
 static CFG_RELAY: runtime::gpio::switch::Config = runtime::gpio::switch::Config {
     id: "relay",
     inverted: false,
@@ -73,6 +80,9 @@ pub async fn setup(spawner: Spawner, p: Peripherals) {
         spawner.spawn(token);
     }
     if let Ok(token) = task_env(bus_bus0) {
+        spawner.spawn(token);
+    }
+    if let Ok(token) = task_status_led(p.GPIO3.into()) {
         spawner.spawn(token);
     }
     if let Ok(token) = task_relay(p.GPIO10.into()) {

@@ -39,5 +39,7 @@ cargo run -p builder-engine -- import-esphome --from esphome-schema/schema --esp
 ## Seed set (23 stubs, ESPHome 2026.11.1)
 Buses/hubs: `uart`, `spi`, `one_wire` (from `gpio.one_wire`), `ads1115`, `status_led`, `interval`. Sensors: `dht`, `dallas_temp` (DS18B20), `aht10`, `sht3xd`, `sht4x`, `scd4x`, `bh1750`, `ads1115_sensor`, `ina219`, `adc`, `hx711`, `hlw8012`, `ntc`, `max31855`, `pmsx003`. Other: `ledc` (output), `sntp` (time). Chosen as widely used I2C / 1-wire / analog / SPI / UART sensors plus the buses they need; `light` platforms are not in the seed (the shared light options are not modelled yet).
 
+> `status_led` was ported in task 27 (a real component, no longer a stub).
+
 ## Limits of a stub
 It checks key names, types, enums and pin capabilities only. ESPHome allows more (`state_class`, `filters`, `on_*`, `!lambda`, `never` for `update_interval`, pin schemas with `inverted`/`mode`); those are rejected by the stub's `additionalProperties: false` or not modelled until the component is ported (and then follow the component contract, which differs from ESPHome in the documented ways).

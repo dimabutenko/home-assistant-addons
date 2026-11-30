@@ -39,4 +39,4 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 25b | [New UI 4b: install and jobs dialog](25b-install-and-jobs.md) | DONE (v0.14.0; ng build/test and headless Chrome incl. one real local build run; Web Serial flashing, Docker and real ingress not verified) |
 | 25c | [New UI 4c: secrets page and settings](25c-secrets-and-settings.md) | DONE (v0.15.0; ng build/test, headless Chrome and cargo test run; real ingress, Docker and a human look not verified) |
 | 26 | [Remove the old ui/](26-remove-old-ui.md) | DONE (v0.16.0; new UI at `/`, `ui/` removed; cargo test/clippy, ng build/test and a headless Chrome load of `/` run; Docker, real ingress and a human look not verified) |
-| 27 | [Implement the `status_led` component (replaces the LED switch workaround of the wizard)](27-status-led-component.md) | TODO (needs a firmware task; independent of the UI) |
+| 27 | [Implement the `status_led` component (replaces the LED switch workaround of the wizard)](27-status-led-component.md) | DONE (v0.18.0; cargo test/clippy, firmware `cargo check` for the C6 target, ng build/test run; no board, no Docker) |

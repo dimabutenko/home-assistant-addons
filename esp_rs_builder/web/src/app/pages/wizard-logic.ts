@@ -123,8 +123,8 @@ export function onboardLed(b: BoardSchema): { id: string; gpio: number; active_l
 
 /**
  * Starter YAML of a new device: name, board, Wi-Fi with `!secret` references (never literals) when the board has
- * Wi-Fi and secrets were chosen, and a GPIO switch on the board's user LED. (`status_led` is an ESPHome stub that
- * cannot be built, so the LED is a real `switch` the user can toggle from Home Assistant.)
+ * Wi-Fi and secrets were chosen, and `status_led` on the board's user LED (the firmware blinks it by Wi-Fi / MQTT
+ * state, task 27).
  */
 export function starterYaml(i: StarterInput): string {
   const out = [`name: ${scalar(i.id)}`, `board: ${scalar(i.board.id)}`];
@@ -133,8 +133,8 @@ export function starterYaml(i: StarterInput): string {
   }
   const led = onboardLed(i.board);
   if (led) {
-    out.push('', 'switch:', '  - platform: gpio', `    id: ${scalar(led.id)}`, '    name: User LED', `    pin: ${led.gpio}`);
-    if (led.active_low) out.push('    inverted: true');
+    out.push('', 'status_led:', `  pin: ${led.gpio}`);
+    if (led.active_low) out.push('  inverted: true');
   }
   return out.join('\n') + '\n';
 }

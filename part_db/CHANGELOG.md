@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.3
+* Part-DB 2.21.3 (from 2.21.2): part filter fixes (including negated filters such as "not in project"), attachment list crash, several permission checks, backups fail loudly if the database dump fails
+* No database migrations
+
 ## 2.21.2.1
 * Ingress: accept `X-Forwarded-Prefix` from the Supervisor ingress proxy, so the add-on keeps working after
   `X-Ingress-Path` is removed (Home Assistant 2027.12)

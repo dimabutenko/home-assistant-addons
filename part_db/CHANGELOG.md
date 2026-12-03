@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.2.1
+* Ingress: accept `X-Forwarded-Prefix` from the Supervisor ingress proxy, so the add-on keeps working after
+  `X-Ingress-Path` is removed (Home Assistant 2027.12)
+
 ## 2.21.2
 * Part-DB 2.21.2 (from 2.20.7): label editor improvements (real paper size, part images, barcode size), creating/updating parts from info providers via API and MCP
 * Database migrations run automatically on start (`DB_AUTOMIGRATE`), as required by 2.21.0

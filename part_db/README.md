@@ -7,8 +7,9 @@ Wraps the upstream image `jbtronics/part-db1` (the version in `config.yaml` / `D
 
 ## How it works
 
-* **Ingress**: Home Assistant sends the path prefix in `X-Ingress-Path`; `ha-ingress.conf` (Apache) copies it to
-  `X-Forwarded-Prefix`, which Part-DB understands. Requests on the direct port get no prefix.
+* **Ingress**: Part-DB understands the path prefix in `X-Forwarded-Prefix`. Newer Supervisor versions send it
+  themselves; for older ones `ha-ingress.conf` (Apache) copies it from the deprecated `X-Ingress-Path`. The header is
+  dropped for anything but the ingress proxy, so requests on the direct port get no prefix.
 * **Data**: `ha-entrypoint.sh` bind-mounts `/data/partdb/uploads` (SQLite DB `app.db`, attachments, automigration backups) and
   `/data/partdb/media` over the image's `VOLUME` paths, so everything is part of the add-on backup. `APP_SECRET` is generated
   once into `/data/partdb/app_secret`.

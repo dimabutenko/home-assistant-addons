@@ -91,3 +91,15 @@ content["etc/config/network"] = b"z2"; time.sleep(1.1); g.backup_kroks()
 content["etc/config/network"] = b"z3"; time.sleep(1.1); g.backup_kroks()
 assert g.restore_candidate() and g.restore_candidate()[1]["good"], "good backup survived pruning"
 print("prune test passed")
+
+# the restore command really receives the archive (stubs for the router's tools)
+import shutil, subprocess
+sh = shutil.which("sh") or r"C:\Program Files\Git\bin\sh.exe"
+received = "restore.tar.gz"
+stubs = "sysupgrade() { cp \"$2\" \"$2.applied\"; }; sync() { :; }; reboot() { :; }; "
+command = stubs + g.RESTORE_COMMAND.replace("/tmp/restore.tar.gz", received)
+archive = blob({"etc/config/network": b"x"})
+subprocess.run([sh, "-c", command], input=archive, check=True, timeout=30, cwd=tmp)
+assert (tmp / (received + ".applied")).read_bytes() == archive
+assert subprocess.run([sh, "-c", command], input=b"", capture_output=True, timeout=30, cwd=tmp).returncode != 0, "empty archive"
+print("restore command test passed")

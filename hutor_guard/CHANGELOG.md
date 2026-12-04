@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+- Re-provisioning never worked: the restore command sent an empty archive to the router (the whole command chain was in
+  the background, so it read `/dev/null`). Found by a real factory reset. The archive is now checked before it is applied.
+
 ## 0.1.2
 - Router watchdog: the router is never rebooted before 10 minutes offline, whatever the config says, and nothing is
   counted during the first 3 minutes after a boot. A 30 s test threshold had produced an endless reboot loop.

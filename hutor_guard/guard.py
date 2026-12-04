@@ -29,6 +29,12 @@ KROKS_BOARD = "kroks,kndrt31r33"
 SSH_KEY = DATA / "ssh_key"
 STATE_FILE = DATA / "state.json"
 KEEP_BACKUPS = 20
+# Only the reboot goes to the background: "a && b &" would background the whole chain, and a background job reads
+# /dev/null instead of the archive sent over SSH.
+RESTORE_COMMAND = (
+    "f=/tmp/restore.tar.gz; cat > $f && tar -tzf $f >/dev/null && sysupgrade -r $f && sync && "
+    "{ (sleep 3; reboot) >/dev/null 2>&1 & }"
+)
 STATE_TOPIC = "hutor_guard/kroks_modem/state"
 
 DEFAULTS = {
@@ -379,8 +385,7 @@ def reprovision():
         return
 
     log("reprovision", f"restoring {path.name}")
-    ssh("cat > /tmp/restore.tar.gz && sysupgrade -r /tmp/restore.tar.gz && sync && "
-        "(sleep 3; reboot) >/dev/null 2>&1 &", factory=True, data=path.read_bytes(), timeout=120)
+    ssh(RESTORE_COMMAND, factory=True, data=path.read_bytes(), timeout=120)
     deadline = time.monotonic() + 420
     time.sleep(90)
     while True:

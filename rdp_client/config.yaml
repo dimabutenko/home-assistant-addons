@@ -1,0 +1,51 @@
+name: RDP Client
+url: "https://github.com/dimabutenko/home-assistant-addons"
+version: 0.1.0
+slug: rdp_client
+description: "Thin client on the host's HDMI output: Remmina full screen, driven by a USB keyboard and mouse plugged into the host"
+arch: ["aarch64"]
+startup: application
+boot: auto
+init: false
+# X needs the DRM card, the input devices, a writable /dev (tty0 hack) and udev events.
+# Reasons are recorded in rdp_client/HANDOFF.md.
+host_network: true
+usb: true
+privileged:
+  - SYS_ADMIN
+devices:
+  - /dev/dri/card0
+  - /dev/dri/card1
+  - /dev/dri/renderD128
+  - /dev/input/event0
+  - /dev/input/event1
+  - /dev/input/event2
+  - /dev/input/event3
+  - /dev/input/event4
+  - /dev/input/event5
+  - /dev/input/event6
+  - /dev/input/event7
+  - /dev/input/event8
+  - /dev/input/event9
+  - /dev/input/event10
+  - /dev/input/event11
+  - /dev/input/event12
+  - /dev/input/event13
+  - /dev/input/event14
+  - /dev/input/event15
+  - /dev/input/event16
+  - /dev/input/event17
+  - /dev/input/event18
+  - /dev/input/event19
+options:
+  keyboard_layout: "us,ru"
+  keyboard_options: "grp:alt_shift_toggle"
+  output_number: 1
+  rotate_display: normal
+  screen_timeout: 0
+schema:
+  keyboard_layout: str
+  keyboard_options: str?
+  output_number: int(1,2)
+  rotate_display: list(normal|left|right|inverted)
+  screen_timeout: int(0,86400)

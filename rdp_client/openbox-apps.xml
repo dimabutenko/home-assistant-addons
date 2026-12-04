@@ -1,0 +1,6 @@
+    <!-- rdp_client: every normal window (the Remmina list, the RDP session) fills the screen without borders -->
+    <application class="*" type="normal">
+      <decor>no</decor>
+      <maximized>yes</maximized>
+      <focus>yes</focus>
+    </application>

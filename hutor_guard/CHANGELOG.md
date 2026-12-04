@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+- New option `router_factory_reset` (default `false`): after a re-provisioning the router watchdog's `factory_enabled` is
+  set from it. Before, the flag came from the restored copy, and a copy taken before the flag was turned on silently
+  switched the factory-reset step off (seen after the live test).
+
 ## 0.1.3
 - Re-provisioning never worked: the restore command sent an empty archive to the router (the whole command chain was in
   the background, so it read `/dev/null`). Found by a real factory reset. The archive is now checked before it is applied.

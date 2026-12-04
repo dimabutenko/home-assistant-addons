@@ -82,6 +82,22 @@ assert g.heartbeat_flag() == "disarmed"
 logs.clear(); g.reprovision(); assert "DRY-RUN: would restore" in logs[-1], logs
 logs.clear(); g.reprovision(); assert not logs, "rate limited"
 g.OPTIONS["reprovision"] = "on"; assert g.heartbeat_flag() == "armed"
+
+# a real re-provisioning sets factory_enabled from the add-on option, whatever the restored copy says
+sent = []
+def provision_ssh(cmd, host=None, factory=False, data=None, timeout=60):
+    if factory and ("board" in cmd or "DISTRIB_REVISION" in cmd): return fake_ssh(cmd, host, factory, data, timeout)
+    sent.append(cmd); return b""
+g.ssh = provision_ssh
+real_sleep = g.time.sleep
+g.time.sleep = lambda s: None
+for option, expected in ((True, "factory_enabled=1"), (False, "factory_enabled=0")):
+    g.STATE_FILE.write_text("{}"); sent.clear(); g.OPTIONS["router_factory_reset"] = option
+    g.reprovision()
+    assert any(expected in c and "uci commit hutor-watchdog" in c for c in sent), sent
+g.time.sleep = real_sleep
+g.ssh = fake_ssh
+g.OPTIONS["router_factory_reset"] = False
 print("all guard tests passed")
 
 # pruning keeps the newest good backup

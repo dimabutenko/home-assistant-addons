@@ -44,6 +44,7 @@ DEFAULTS = {
     "poll_seconds": 60,
     "backup_hours": 6,
     "reprovision": "dry_run",
+    "router_factory_reset": False,
     "keenetic_watchdog": "dry_run",
     "pi_guard": "dry_run",
     "internet_probes": ["1.1.1.1:443", "8.8.8.8:443", "77.88.8.8:443"],
@@ -397,8 +398,11 @@ def reprovision():
                 raise
             time.sleep(15)
     install_watchdog()
-    # Remember the factory reset on the router, so its watchdog does not repeat it within a day.
-    ssh("mkdir -p /etc/hutor-watchdog; printf 'REBOOTS=0\\nLAST_RESTORE=0\\nLAST_FACTORY=%s\\n' $(date +%s) "
+    # The restored copy may predate a change of factory_enabled, so the add-on option decides it, not the copy.
+    # Also remember the factory reset on the router, so its watchdog does not repeat it within a day.
+    factory = 1 if OPTIONS["router_factory_reset"] else 0
+    ssh(f"uci set hutor-watchdog.main.factory_enabled={factory} && uci commit hutor-watchdog && "
+        "mkdir -p /etc/hutor-watchdog; printf 'REBOOTS=0\\nLAST_RESTORE=0\\nLAST_FACTORY=%s\\n' $(date +%s) "
         "> /etc/hutor-watchdog/state; /etc/init.d/hutor-watchdog restart")
     log("reprovision", "router restored and watchdog installed")
 

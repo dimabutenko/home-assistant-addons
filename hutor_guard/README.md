@@ -12,7 +12,8 @@ logs what it would do) or `on`.
   router had internet and it still contains this add-on's public key.
 - **Re-provisioning** (`reprovision`): the Kroks does not answer for `unreachable_minutes` and a factory-default
   `kroks,kndrt31r33` answers at `kroks_factory_host` -> restore the newest good copy (same firmware revision only) and
-  reinstall the router watchdog. At most 2 tries a day.
+  reinstall the router watchdog. At most 2 tries a day. After the restore the router's `factory_enabled` is set from
+  `router_factory_reset` (default `false`), because the restored copy may be older than the last change of that flag.
 - **Keenetic watchdog** (`keenetic_watchdog`): no `internet_probes` answer for `keenetic_minutes` while the Kroks reports
   online -> reboot Keenetic through the `keenetic_api` integration. At least 6 h apart, 3 a day.
 - **Host guard** (`pi_guard`): no disk write for `disk_reboot_minutes` -> reboot the host; Home Assistant Core down for

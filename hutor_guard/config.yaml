@@ -1,5 +1,5 @@
 name: Hutor Guard
-version: "0.1.0"
+version: "0.1.1"
 slug: hutor_guard
 description: Self-recovery of a remote site - Kroks modem data and watchdog, router backups and re-provisioning, Keenetic and host watchdogs
 url: https://github.com/dimabutenko/home-assistant-addons/tree/main/hutor_guard
@@ -11,8 +11,10 @@ init: true
 homeassistant_api: true
 hassio_api: true
 hassio_role: manager
-# Needed only for the sysrq fallback of the Pi guard, and only with protection mode off
-full_access: true
+# Both only for the sysrq fallback of the host guard: it mounts its own /proc
+privileged:
+  - SYS_ADMIN
+apparmor: false
 map:
   - share:rw
 options:

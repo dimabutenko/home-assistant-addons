@@ -466,7 +466,30 @@ def keenetic_loop():
 
 # --- Pi guard ----------------------------------------------------------------
 
+HOST_PROC = Path("/tmp/hostproc")
+
+
+def sysrq_ready():
+    """/proc/sysrq-trigger is read-only in a container; a proc mount of our own is not (needs SYS_ADMIN).
+    Mounted at start, so nothing has to be executed once the disk is broken."""
+    try:
+        if not (HOST_PROC / "sysrq-trigger").exists():
+            HOST_PROC.mkdir(exist_ok=True)
+            subprocess.run(["mount", "-t", "proc", "proc", str(HOST_PROC)], check=True, capture_output=True)
+        return os.access(HOST_PROC / "sysrq-trigger", os.W_OK)
+    except (OSError, subprocess.CalledProcessError) as error:
+        log("pi", f"sysrq is not available: {error}")
+        return False
+
+
+def sysrq(command):
+    with open(HOST_PROC / "sysrq-trigger", "w") as handle:
+        handle.write(command)
+
+
 def disk_ok(timeout=60):
+    if Path("/tmp/simulate_disk_failure").exists():  # live test of the guard
+        return False
     result = []
 
     def probe():
@@ -508,8 +531,9 @@ def reboot_host(reason, disk_broken):
         log("pi", f"supervisor reboot failed: {error}")
     time.sleep(180)
     log("pi", "still running, using sysrq")
-    with open("/proc/sysrq-trigger", "w") as handle:
-        handle.write("b")
+    sysrq("s")  # emergency sync, does not block
+    time.sleep(5)
+    sysrq("b")
 
 
 def pi_step(disk, core, core_restarted):
@@ -537,7 +561,7 @@ def pi_step(disk, core, core_restarted):
 
 
 def pi_loop():
-    log("pi", f"sysrq writable: {os.access('/proc/sysrq-trigger', os.W_OK)}")
+    log("pi", f"sysrq writable: {sysrq_ready()}")
     disk, core, core_restarted = Failing(), Failing(), False
     while True:
         try:

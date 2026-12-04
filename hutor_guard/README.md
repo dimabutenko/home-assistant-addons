@@ -17,7 +17,7 @@ logs what it would do) or `on`.
   online -> reboot Keenetic through the `keenetic_api` integration. At least 6 h apart, 3 a day.
 - **Host guard** (`pi_guard`): no disk write for `disk_reboot_minutes` -> reboot the host; Home Assistant Core down for
   `core_restart_minutes` -> restart it, for `core_reboot_minutes` -> reboot the host. If the Supervisor cannot reboot, it
-  uses sysrq, which needs protection mode **off**.
+  uses sysrq through its own `/proc` mount (`SYS_ADMIN`).
 
 ## Router watchdog (`kroks/`)
 Installed on the router as `/usr/sbin/hutor-watchdog` (copy the folder to the router and run `install.sh`; the add-on

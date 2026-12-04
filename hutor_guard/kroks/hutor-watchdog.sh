@@ -21,6 +21,14 @@ STATUS="$RUN/hutor-watchdog.status"
 FORCE="$RUN/hutor-watchdog.force_offline"
 HEARTBEAT="$RUN/hutor-pi-heartbeat"
 GPIO=/sys/class/gpio/modem1power/value
+# Floors that no config can lower (only a sandbox run with HW_UCI_DIR skips them): the modem needs about a minute to
+# connect after a boot, so an early reboot threshold turns into an endless reboot loop (happened in a live test).
+MIN_REBOOT_AFTER=600
+BOOT_GRACE=180
+if [ -n "$HW_UCI_DIR" ]; then
+	MIN_REBOOT_AFTER=0
+	BOOT_GRACE=0
+fi
 CONFIG_FILES="etc/config/network etc/config/firewall etc/config/dhcp etc/config/system etc/config/wireless etc/config/kroks-dev-modem etc/config/kroks-net-check etc/config/dropbear"
 
 cfg() { # option default
@@ -224,6 +232,10 @@ check_once() {
 
 	ONLINE_SINCE=""
 	now=$(now_up)
+	if [ "$now" -lt "$BOOT_GRACE" ]; then
+		echo "state=booting dry_run=$DRY_RUN reboots=$REBOOTS" >"$STATUS"
+		return
+	fi
 	[ -z "$OFFLINE_SINCE" ] && OFFLINE_SINCE=$now && log "internet check failed"
 	OFFLINE=$((now - OFFLINE_SINCE))
 	echo "state=offline seconds=$OFFLINE dry_run=$DRY_RUN reboots=$REBOOTS" >"$STATUS"
@@ -235,6 +247,7 @@ check_once() {
 		[ "$i" -ge "$REBOOTS" ] && break
 		i=$((i + 1))
 	done
+	[ "${limit:-0}" -lt "$MIN_REBOOT_AFTER" ] && limit=$MIN_REBOOT_AFTER
 
 	if [ "$OFFLINE" -ge "$limit" ]; then
 		reboot_stage

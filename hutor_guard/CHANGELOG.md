@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+- Router watchdog: the router is never rebooted before 10 minutes offline, whatever the config says, and nothing is
+  counted during the first 3 minutes after a boot. A 30 s test threshold had produced an endless reboot loop.
+
 ## 0.1.1
 - The sysrq fallback of the host guard never worked: `/proc/sysrq-trigger` is read-only even with protection mode off.
   It now mounts its own `/proc` (`SYS_ADMIN`, `apparmor: false`, no `full_access`) and syncs before rebooting.

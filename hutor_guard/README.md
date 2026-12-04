@@ -25,7 +25,8 @@ does it itself after a restore). Config `/etc/config/hutor-watchdog`, log `/etc/
 `hutor-watchdog`. Offline = every ping and HTTP target fails. Steps: 10 min restart the mobile interface; 15 min reset
 the modem and its services; 22 min power-cycle the modem; 28 min reboot the SIM injector; 35 min reboot the router (then
 60/120/240/360 min). From the third reboot it restores the known-good config (saved after 6 h online) when the current
-one differs. The factory reset (`factory_enabled`) also needs a fresh heartbeat with `armed`, which this add-on writes
+one differs. No config can make it reboot before 10 minutes offline, and the first 3 minutes after a boot are not counted.
+The factory reset (`factory_enabled`) also needs a fresh heartbeat with `armed`, which this add-on writes
 only when `reprovision` is `on` and a good copy exists.
 
 ## Setup

@@ -1,6 +1,8 @@
 # Hutor Guard handoff
 
-Status: 0.1.1 released 2026-12-04, live checks on site in progress.
+Status: 0.1.3 live on the remote site since 2026-12-04, tested there: factory reset with re-provisioning, Keenetic reboot,
+Core restart, host reboot on a simulated disk failure. Not tested: the sysrq reboot itself, host reboot because Core
+stays down, a real disk fault.
 
 Decisions:
 - `SYS_ADMIN` + `apparmor: false`: only for the sysrq fallback (own `/proc` mount; works with protection mode on).

@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+
+START=99
+USE_PROCD=1
+
+start_service() {
+	procd_open_instance hutor-watchdog
+	procd_set_param command /bin/sh /usr/sbin/hutor-watchdog
+	procd_set_param respawn 3600 30 0
+	procd_close_instance
+}

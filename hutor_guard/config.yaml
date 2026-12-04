@@ -1,0 +1,51 @@
+name: Hutor Guard
+version: "0.1.0"
+slug: hutor_guard
+description: Self-recovery of a remote site - Kroks modem data and watchdog, router backups and re-provisioning, Keenetic and host watchdogs
+url: https://github.com/dimabutenko/home-assistant-addons/tree/main/hutor_guard
+arch:
+  - aarch64
+startup: application
+boot: auto
+init: true
+homeassistant_api: true
+hassio_api: true
+hassio_role: manager
+# Needed only for the sysrq fallback of the Pi guard, and only with protection mode off
+full_access: true
+map:
+  - share:rw
+options:
+  kroks_host: 192.168.2.1
+  kroks_factory_host: 192.168.1.1
+  keenetic_entry_id: ""
+  poll_seconds: 60
+  backup_hours: 6
+  reprovision: dry_run
+  keenetic_watchdog: dry_run
+  pi_guard: dry_run
+  internet_probes:
+    - "1.1.1.1:443"
+    - "8.8.8.8:443"
+    - "77.88.8.8:443"
+  unreachable_minutes: 10
+  keenetic_minutes: 15
+  disk_reboot_minutes: 5
+  core_restart_minutes: 30
+  core_reboot_minutes: 60
+schema:
+  kroks_host: str
+  kroks_factory_host: str
+  keenetic_entry_id: str
+  poll_seconds: int(30,600)
+  backup_hours: int(1,168)
+  reprovision: list(off|dry_run|on)
+  keenetic_watchdog: list(off|dry_run|on)
+  pi_guard: list(off|dry_run|on)
+  internet_probes:
+    - str
+  unreachable_minutes: int(1,120)
+  keenetic_minutes: int(1,240)
+  disk_reboot_minutes: int(1,120)
+  core_restart_minutes: int(1,240)
+  core_reboot_minutes: int(2,480)

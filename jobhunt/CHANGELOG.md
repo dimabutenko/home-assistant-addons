@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.1.2`: the interface is English only for now, the language menu is hidden.
+
 ## 0.1.1
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.1.1`: resume import keeps the technologies of each position, turns PDF

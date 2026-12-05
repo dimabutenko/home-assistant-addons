@@ -8,6 +8,7 @@
 | `part_db` | upstream wrapper (`ha-entrypoint.sh`, `ha-ingress.conf`) | none | none |
 | `esp_rs_builder` | Rust workspace + firmware, ingress 8099, version 0.18.0 (in development) | PowerShell, from the folder: `cargo test --workspace` | `build-esp-rs-builder.yml` |
 | `koinsight`, `dzen_analytics`, `samba-v1` | config-only / minimal | none | none |
+| `jobhunt` | prebuilt core image (`ghcr.io/dimabutenko/jobhunt`, amd64 + aarch64), ingress 8080, no Dockerfile | none here (tests run in the core repository `dimabutenko/job-hunt`) | in the core repository (`publish-image.yml`, `v*` tag) |
 
 Notes
 - `cargo` is missing from the Git Bash PATH here; use PowerShell with `%USERPROFILE%\.cargo\bin`.

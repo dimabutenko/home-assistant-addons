@@ -38,3 +38,18 @@ ingress panel for all Home Assistant users, so the owner can run the stage 1 UAT
   `0.1.0` = version; no Dockerfile by design (prebuilt `image:`); no privileges requested; CI lives in the core
   repository (`publish-image.yml`), not here; no add-on tests. Not done: `reference.md` row (outside `jobhunt/`).
 - Next: commit and push (owner), install (owner), then the read-only checks under Verification.
+## Install (2026-12-05)
+- Owner installed and started 0.1.0 at 00:55. Supervisor log: data folder created, image `0.1.0` pulled (arm64),
+  container started; state `started`; no exit or watchdog restart afterwards (an entrypoint failure on `/data`
+  ownership or `setpriv` would have stopped it). The add-on's own log could not be read here: the Home Assistant
+  connector's log sources did not list the new add-on yet, and SSH was not available in this session.
+- Add-on log (pasted by the owner, 00:55:44 to 01:00:21): data directory `/data`, migrations applied, the line
+  "Home Assistant mode: users sign in through Home Assistant ingress", no permission, AppArmor or startup error
+  (the entrypoint ran: the app wrote the database and the key ring to the root-owned `/data`). Watchdog
+  `/health/live` answers 200 every 30 s. The admin opened the panel through ingress: `/api/me` 401, `POST
+  /api/auth/home-assistant` 200, "linked ... with role Admin (enabled: true)", then `/api/me` 200, settings saved
+  (language switched to Russian), `/api/admin/users` 200. No "forged header" warning, so the Supervisor address is
+  trusted. Expected warnings only: Data Protection "no XML encryptor" (key ring protected by the `/data` permissions,
+  core ADR 000003) and the known `AddScoring` non-transactional pragma.
+- Non-admin Home Assistant user: added and enabled by the admin, confirmed by the owner (2026-12-05); the add-on log
+  for that step was not read here.

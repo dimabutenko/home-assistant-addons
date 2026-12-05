@@ -1,8 +1,8 @@
 # JobHunt add-on - handoff
 
 ## Active task
-02 Add-on skeleton, install and smoke check: IN_PROGRESS. Files written and checked locally; not committed, not
-pushed, not installed.
+02 Add-on skeleton, install and smoke check: DONE (2026-12-05). Commit 21dc975 pushed; installed as
+`896c87a1_jobhunt` 0.1.0 on the owner's Home Assistant (aarch64); admin and a non-admin user work through ingress.
 
 ## Done
 - `config.yaml` (version 0.1.0, image `ghcr.io/dimabutenko/jobhunt`, aarch64 + amd64, ingress 8080, no ports, no extra
@@ -20,11 +20,10 @@ pushed, not installed.
   `apparmor: false`. If the Supervisor's profile blocks `chown`/`setpriv`, that is a core change, not an add-on one.
 
 ## Open
-- `.claude/skills/addon-check/reference.md` (repo root, outside this folder) has no `jobhunt` row; add it when the
-  owner allows touching it (it already has unrelated uncommitted changes).
-- Commit and push wait for the owner. Install on Home Assistant is done by the owner.
+- The Home Assistant connector did not list the new add-on as a log source yet; the add-on log was pasted by the
+  owner. SSH from the agent was blocked by the session's permission mode.
 
 ## Next
-After the owner pushes and installs: read add-on state and log (`896c87a1_jobhunt`) read-only, check the log for the
-Home Assistant mode start-up line and no `/data`/AppArmor error, the panel for the admin, then for a non-admin user;
-record the result in task 02 and set it DONE. Then the stage 1 UAT in the core repository.
+No planned add-on task remains. A new add-on version follows each new core image tag (bump `version` and
+`CHANGELOG.md`). The next work is the stage 1 UAT in the core repository (`dimabutenko/job-hunt`,
+`.claude-docs/03_uat/000001-stage1-core-profile-sources-scoring-plan.md`) on this installation.

@@ -5,7 +5,8 @@
 `896c87a1_jobhunt` 0.1.0 on the owner's Home Assistant (aarch64); admin and a non-admin user work through ingress.
 
 ## Done
-- `config.yaml` (version 0.1.0, image `ghcr.io/dimabutenko/jobhunt`, aarch64 + amd64, ingress 8080, no ports, no extra
+- 2026-12-05: version 0.1.1 for core image `0.1.1` (resume import fixes, core change plan 000006).
+- `config.yaml` (version 0.1.0 at first, image `ghcr.io/dimabutenko/jobhunt`, aarch64 + amd64, ingress 8080, no ports, no extra
   privileges, watchdog `/health/live`, `JobHunt__HomeAssistant__Enabled=true`), `README.md`, `CHANGELOG.md`,
   `icon.png` 128x128, `logo.png` 250x100 (drawn with Pillow).
 - `addon-check` run by hand (see task 02, Progress). Image 0.1.0 pulls anonymously with amd64 and arm64.

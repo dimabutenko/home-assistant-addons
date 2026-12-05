@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.1.1`: resume import keeps the technologies of each position, turns PDF
+  ligatures into plain letters and asks for an ISO country code. Re-import the resume to get the technologies.
+
 ## 0.1.0
 
 - First add-on release: runs `ghcr.io/dimabutenko/jobhunt:0.1.0` (amd64, aarch64) as an ingress panel for all Home

@@ -1,0 +1,36 @@
+name: Zigbee2MQTT Hutor
+version: "0.2.0"
+slug: zigbee2mqtt_hutor
+description: "Second, independent Zigbee2MQTT for the Hutor network through a network coordinator (restored from backup, fail-closed start)"
+url: https://github.com/dimabutenko/home-assistant-addons/tree/main/zigbee2mqtt_hutor
+arch:
+  - aarch64
+startup: services
+# Manual on purpose: it must not grab the single-client coordinator socket by itself after a host reboot.
+boot: manual
+init: true
+services:
+  - mqtt:want
+ports:
+  8100/tcp: 8100
+ports_description:
+  8100/tcp: Zigbee2MQTT Hutor web frontend (must equal the frontend_port option)
+watchdog: tcp://[HOST]:[PORT:8100]
+options:
+  confirm_hutor_server_offline: false
+  base_topic: zigbee2mqtt_hutor
+  frontend_port: 8100
+  log_level: info
+  mqtt_server: ""
+  mqtt_user: ""
+  mqtt_password: ""
+  restore_bundle: ""
+schema:
+  confirm_hutor_server_offline: bool
+  base_topic: str
+  frontend_port: port
+  log_level: list(debug|info|warning|error)
+  mqtt_server: str?
+  mqtt_user: str?
+  mqtt_password: password?
+  restore_bundle: password?

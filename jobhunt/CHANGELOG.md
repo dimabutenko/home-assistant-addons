@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.3.1`: better tailored resumes. All skill groups of your profile are kept and only reordered, each position prints its technologies, and the "Skills" label is no longer repeated. Wording copied from the vacancy into claims about you ("global teams", "high-load", "secure") is refused unless your profile says it. Resume and cover letter now use the stronger `gemini-3.6-flash` model until you choose another in Settings. Regenerate existing documents to get the new result.
+
 ## 0.3.0
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.3.0`: two new job sources, Himalayas and Working Nomads. Enable them in Searches like the other feeds; no key is needed.

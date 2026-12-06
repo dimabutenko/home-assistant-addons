@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.2.0`: tailored resume for approved vacancies (prepare, review, edit) and PDF download. The first PDF render on a Raspberry Pi can take a few seconds.
+
 ## 0.1.2
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.1.2`: the interface is English only for now, the language menu is hidden.

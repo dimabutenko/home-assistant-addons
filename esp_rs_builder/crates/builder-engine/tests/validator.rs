@@ -267,6 +267,55 @@ fn board_catalog_keys_are_served_and_checked() {
 }
 
 #[test]
+fn fixed_pins_are_served_checked_and_never_gpio() {
+    use std::fs;
+    let reg = Registry::embedded().expect("embedded schemas load");
+    let fixed = reg.boards["xiao_esp32c6"].raw["fixed"].as_array().expect("fixed served").clone();
+    let labels: Vec<_> = fixed.iter().map(|f| f["label"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["5V", "GND", "3V3"]);
+    assert!(reg.boards["esp32c6"].raw.get("fixed").is_none());
+    // A fixed pin is not a GPIO: no board pin carries its label.
+    assert!(reg.boards["xiao_esp32c6"].pins.iter().all(|p| !labels.contains(&p.label.as_deref().unwrap_or(""))));
+
+    let dir = std::env::temp_dir().join(format!("esp_rs_builder_boards4_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("boards")).unwrap();
+    fs::create_dir_all(dir.join("components")).unwrap();
+    fs::write(dir.join("boards/esp32c6.json"), include_str!("../../../schemas/boards/esp32c6.json")).unwrap();
+    let load = |fixed: &str| {
+        let pin = r#"{"gpio":0,"label":"A","flags":["pad"],"ui":{"side":"left","x":0,"y":0}}"#;
+        fs::write(dir.join("boards/b.json"), format!(r#"{{"id":"b","chip_base":"esp32c6","fixed":{fixed},"pins":[{pin}]}}"#)).unwrap();
+        Registry::from_dir(&dir).map_err(|e| e.to_string())
+    };
+    let ui = r#""ui":{"side":"left","x":0,"y":20}"#;
+    let ok = load(&format!(r#"[{{"id":"a","label":"5V","kind":"power",{ui}}}]"#)).expect("valid fixed");
+    assert_eq!(ok.boards["b"].raw["fixed"][0]["kind"], "power");
+    for (fixed, msg) in [
+        (r#"{}"#.to_string(), "`fixed` must be an array"),
+        (format!(r#"[{{"label":"5V","kind":"power",{ui}}}]"#), "without a string `id`"),
+        (format!(r#"[{{"id":"a","label":"5V","kind":"power",{ui}}},{{"id":"a","label":"G","kind":"ground",{ui}}}]"#), "listed twice"),
+        (format!(r#"[{{"id":"a","gpio":4,"label":"X","kind":"power",{ui}}}]"#), "must not have `gpio`"),
+        (format!(r#"[{{"id":"a","kind":"power",{ui}}}]"#), "needs a string `label`"),
+        (format!(r#"[{{"id":"a","label":"X","kind":"magic",{ui}}}]"#), "`kind` must be one of"),
+        (r#"[{"id":"a","label":"X","kind":"power"}]"#.to_string(), "has no `ui`"),
+    ] {
+        let e = load(&fixed).map(|_| ()).expect_err(&fixed);
+        assert!(e.contains(msg), "{fixed}: {e}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn extra_pad_gpio_gives_a_soldering_warning() {
+    let mut reg = Registry::embedded().expect("embedded schemas load");
+    let xiao = reg.boards.get_mut("xiao_esp32c6").unwrap();
+    xiao.pins.iter_mut().find(|p| p.gpio == 22).unwrap().flags.push("pad".into());
+    let r = validate_str(&reg, XIAO).expect("yaml parses");
+    assert!(!r.has_errors(), "{:#?}", r.diagnostics);
+    assert!(r.diagnostics.iter().any(|d| d.severity == Severity::Warning && d.message.contains("needs soldering")), "{:#?}", r.diagnostics);
+}
+
+#[test]
 fn status_led_is_a_real_component() {
     let r = run("board: esp32c6\nname: t\nstatus_led:\n  pin: 3\n");
     assert!(!r.has_errors(), "{:#?}", r.diagnostics);

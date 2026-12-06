@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+- **Board pinout drawing** on the device page (board card, shown when no tile is selected): the board's GPIO pins with their silkscreen labels and GPIO numbers, plus the **5V / GND / 3V3 power pins** of the XIAO ESP32-C6 (not assignable), and a legend. New optional board key `fixed[]` (non-GPIO pins) and pin flag `pad` (validator warning "needs soldering").
+- The extra pads of the XIAO (JTAG test points, battery pads, U.FL) are **not drawn**: their position on the board could not be confirmed from the wiki or the schematic.
+- No dependency or privilege change.
+
 ## 0.18.0
 - **`status_led` is a real component.** An indicator LED that the firmware drives by itself, like in ESPHome: a short pulse every 1.5 s while Wi-Fi has no address or the MQTT session is down, a fast blink when Wi-Fi cannot start at all (bad radio / SSID or password length), off when all is well. YAML: `status_led:` with `pin:` and optional `inverted: true` (active-low LED); no `id`, no entity in Home Assistant. The pin check does not warn about the board's own LED (that is the intended place).
 - The *Create device* wizard now writes `status_led` on the board's user LED instead of a GPIO switch named *User LED*. Existing devices are not changed.

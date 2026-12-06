@@ -24,7 +24,7 @@ Statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 | 15c | [Automations, firmware side: runtime, `interval`, `on_boot`](15c-automation-runtime.md) | TODO (deferred by the user, 2026-11-30) |
 | 15d | [Expressions: the safe `lambda` replacement](15d-expressions.md) | TODO (deferred by the user, 2026-11-30) |
 | 15e | [UI for filters, automations, expressions (draft)](15e-filters-automations-ui-draft.md) | TODO (draft, deferred by the user, depends on 21-24) |
-| 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | TODO |
+| 16 | [XIAO ESP32-C6: complete pinout (power pins, extra pads)](16-xiao-full-pinout.md) | DONE (v0.19.0; `fixed[]` + `pad` in the board schema, drawing in `web/` on the device page with 5V/GND/3V3; extra pads NOT drawn: positions unverified; cargo test/clippy, ng build/test run; no browser look) |
 | 17 | [Saved devices, backend: device store in /data](17-device-store-backend.md) | DONE (v0.8.0; real /data volume and Docker not verified) |
 | 18 | [Saved devices, UI (SUPERSEDED by 22-25)](18-device-list-ui.md) | DONE (superseded, not implemented) |
 | 19 | [Build history and logs per device](19-build-history-and-logs.md) | DONE (v0.12.0; backend, API and API client; cargo test/clippy and ng build/test run; Docker and a real build not run) |

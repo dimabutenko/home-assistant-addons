@@ -15,6 +15,14 @@ export interface BoardPin {
   flags?: string[];
 }
 
+export interface FixedPin {
+  id: string;
+  label: string;
+  kind: string;
+  note?: string;
+  ui?: { side?: string; x?: number; y?: number };
+}
+
 /** A board or chip schema (`GET /api/boards`). */
 export interface BoardSchema {
   id: string;
@@ -31,6 +39,8 @@ export interface BoardSchema {
   /** Things wired on the board itself (user LED, BOOT button, ...). */
   onboard?: { id: string; gpio: number; active_low?: boolean }[];
   pins?: BoardPin[];
+  /** Pins that are drawn but are not GPIOs (power, ground, reset). Never valid as a pin value. */
+  fixed?: FixedPin[];
   [key: string]: unknown;
 }
 

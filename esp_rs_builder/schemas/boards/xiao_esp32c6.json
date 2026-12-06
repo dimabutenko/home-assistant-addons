@@ -5,7 +5,7 @@
   "featured": true,
   "tags": ["ESP32-C6", "Wi-Fi", "USB-C", "user LED"],
   "url": "https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/",
-  "description": "Seeed Studio XIAO ESP32-C6 (14-pin, ESP32-C6FH4). Pin map verified against https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/, the schematic https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf and https://raw.githubusercontent.com/espressif/arduino-esp32/master/variants/XIAO_ESP32C6/pins_arduino.h. User LED polarity (active low) is read from the schematic (3V3 -> R -> LED -> GPIO15), not stated in the wiki. Pin rows are drawn with the USB-C connector at the top: left D0..D6, right 5V, GND, 3V3, D10..D7 (power pins are not drawn).",
+  "description": "Seeed Studio XIAO ESP32-C6 (14-pin, ESP32-C6FH4). Pin map verified against https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/, the schematic https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf and https://raw.githubusercontent.com/espressif/arduino-esp32/master/variants/XIAO_ESP32C6/pins_arduino.h. User LED polarity (active low) is read from the schematic (3V3 -> R -> LED -> GPIO15), not stated in the wiki. Pin rows are drawn with the USB-C connector at the top: left D0..D6, right 5V, GND, 3V3, D10..D7; the schematic numbers the 14 castellations 1..14 as D0..D10, 3V3, GND, 5V (U2, sheet 3), which gives that order going round the board. The left/right split itself is the usual XIAO layout and is not stated in text by the primary sources. Extra pads that exist on the schematic but are NOT drawn because their position on the board is unverified: test points TP1..TP8 (3V3, BOOT = GPIO9, GND, MTMS = GPIO4, MTDI = GPIO5, MTCK = GPIO6, MTDO = GPIO7, EN = CHIP_PU), battery pads BAT+/BAT-, the U.FL antenna connector. GPIO4..GPIO7 are therefore not offered as pins.",
   "chip_base": "esp32c6",
   "pins": [
     { "gpio": 0, "label": "D0", "ui": { "side": "left", "x": 0, "y": 20 } },
@@ -19,6 +19,11 @@
     { "gpio": 20, "label": "D9", "ui": { "side": "right", "x": 100, "y": 100 } },
     { "gpio": 19, "label": "D8", "ui": { "side": "right", "x": 100, "y": 120 } },
     { "gpio": 17, "label": "D7", "ui": { "side": "right", "x": 100, "y": 140 } }
+  ],
+  "fixed": [
+    { "id": "5v", "label": "5V", "kind": "power", "note": "VBUS: 5 V from USB; no voltage when the board runs from a battery", "ui": { "side": "right", "x": 100, "y": 20 } },
+    { "id": "gnd", "label": "GND", "kind": "ground", "ui": { "side": "right", "x": 100, "y": 40 } },
+    { "id": "3v3", "label": "3V3", "kind": "power", "note": "3.3 V output of the board regulator", "ui": { "side": "right", "x": 100, "y": 60 } }
   ],
   "onboard": [
     { "id": "user_led", "gpio": 15, "active_low": true },

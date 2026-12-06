@@ -467,13 +467,15 @@ fn resolve_board(chips: &BTreeMap<String, Value>, own: &Value) -> Result<Value, 
         }
     }
 
+    check_fixed(own)?;
+
     let mut out = base.clone();
     // Chip-level hints (`defaults`, `notes`) refer to the chip's pins, not to this board's.
     if let Some(o) = out.as_object_mut() {
         o.remove("defaults");
         o.remove("notes");
     }
-    for key in ["id", "description", "chip_base", "onboard", "reserved", "featured", "tags", "image", "url"] {
+    for key in ["id", "description", "chip_base", "onboard", "reserved", "fixed", "featured", "tags", "image", "url"] {
         if let Some(v) = own.get(key) {
             out[key] = v.clone();
         }
@@ -481,6 +483,39 @@ fn resolve_board(chips: &BTreeMap<String, Value>, own: &Value) -> Result<Value, 
     out["label"] = own.get("label").or_else(|| own.get("id")).cloned().unwrap_or(Value::Null);
     out["pins"] = Value::Array(pins);
     Ok(out)
+}
+
+/// Kinds of non-GPIO pins a board may draw (`fixed[]`).
+const FIXED_KINDS: [&str; 4] = ["power", "ground", "reset", "other"];
+
+/// Check the optional `fixed[]` list: pins that are drawn but are not GPIOs (power, ground, reset). Each entry
+/// needs a unique `id`, a `label`, a known `kind` and a `ui` position; a `gpio` key is refused, so a fixed pin
+/// can never be a pin value or reach codegen.
+fn check_fixed(own: &Value) -> Result<(), String> {
+    let Some(fixed) = own.get("fixed") else { return Ok(()) };
+    let list = fixed.as_array().ok_or("`fixed` must be an array")?;
+    let mut ids: Vec<&str> = Vec::new();
+    for f in list {
+        let id = f.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()).ok_or("`fixed` entry without a string `id`")?;
+        if ids.contains(&id) {
+            return Err(format!("`fixed` entry `{id}` listed twice"));
+        }
+        ids.push(id);
+        if f.get("gpio").is_some() {
+            return Err(format!("`fixed` entry `{id}` must not have `gpio`: GPIO pads belong in `pins`"));
+        }
+        if f.get("label").and_then(Value::as_str).is_none_or(str::is_empty) {
+            return Err(format!("`fixed` entry `{id}` needs a string `label`"));
+        }
+        match f.get("kind").and_then(Value::as_str) {
+            Some(k) if FIXED_KINDS.contains(&k) => {}
+            _ => return Err(format!("`fixed` entry `{id}`: `kind` must be one of {}", FIXED_KINDS.join(", "))),
+        }
+        if !f.get("ui").is_some_and(Value::is_object) {
+            return Err(format!("`fixed` entry `{id}` has no `ui`"));
+        }
+    }
+    Ok(())
 }
 
 fn add_flags(pin: &mut Value, extra: impl IntoIterator<Item = Value>) {

@@ -1,8 +1,15 @@
 # HANDOFF
 
 ## Status
-- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) 20 (device logs, v0.17.0) and 27 (`status_led`, v0.18.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). Next = 16 (XIAO pinout; the pinout drawing now has to be built in `web/`) or 20b (network logs, draft).
+- **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) 20 (device logs, v0.17.0) and 27 (`status_led`, v0.18.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). 16 (XIAO pinout, v0.19.0) DONE. Nothing firmly planned next; candidate: 20b (network logs, draft).
 - Older sections below that mention `ui/` describe the removed first UI (history).
+
+## Task 16 result (2026-11-30, v0.19.0)
+- Done: board schema `fixed[]` (non-GPIO pins; `check_fixed` in `schema.rs`) and pin flag `pad` (validator warning); XIAO gets 5V / GND / 3V3 on the right edge; read-only pinout drawing `web/src/app/device/pinout.ts` + `pinout-logic.ts` in the board card of the device page; tests (2 Rust, 5 web); `ARCHITECTURE.md` "Board pinout drawing (task 16)", README, CHANGELOG + `config.yaml` 0.19.0, addon-check `reference.md`, spec Result, index. No dependency, no privilege change.
+- Research: the extra pads (TP1..TP8 incl. JTAG GPIO4..7, battery pads, U.FL) exist on the schematic but **no source gives their position**; they are not drawn and GPIO4..7 are not offered (spec rule: unverified stays out). Needs the Seeed back-view picture or the board to finish.
+- Verified here: `cargo test --workspace` pass, `cargo clippy --workspace --all-targets` clean, `npx ng build` (no warnings), `npx ng test --watch=false` (21 files, 138 tests).
+- **Not verified:** the drawing in a browser (never looked at, layout/colours unchecked, light theme, narrow width), Docker, real ingress, ESP32-S3. Assign-by-click of the old drawing was not rebuilt.
+- Context judgment: nothing planned is left except the draft 20b (network logs, a new firmware + MQTT subsystem): start a **new chat** if you take it.
 
 ## Task 27 result (2026-11-30)
 - Done: `status_led` is a real component (schema `indicator`, singleton, `pin` + `inverted`, pin `allow_flags: [onboard]`); firmware `runtime/status.rs` (atomic flags -> `Off` / `Warning` / `Error`) and `runtime/status_led.rs` (ESPHome patterns: warning 1500/250 ms, error 250/150 ms, 25 ms poll), hooks in `wifi.rs` (`link_up()`, error on start-up faults) and `mqtt.rs` (session up/down); codegen accepts a singleton plain component (`task_<component id>`, `<COMPONENT>_CONFIG`); fixture + golden file; 3 validator tests; wizard writes `status_led` instead of the LED switch (workaround removed, specs updated); `ARCHITECTURE.md` ("Status LED (task 27)"), README, CHANGELOG + `config.yaml` 0.18.0, addon-check `reference.md` version, `ESPHOME_IMPORT.md` note, spec Research + Result, index. No new dependency, no privilege change.
@@ -151,5 +158,5 @@
 
 ## Prompt for next session
 ```
-Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md, HANDOFF.md and docs/tasks/16-xiao-full-pinout.md. Tasks 01-14, 15 (research), 17, 19, 20, 21-24, 25a-25c, 26 and 27 (status_led, v0.18.0) are DONE; 15a-15e are deferred; 18 is superseded; 20b (network logs) is a draft. Next: task 16 - XIAO ESP32-C6 full pinout (note: the old SVG pinout drawing was removed with ui/ in task 26, so the drawing has to be built in web/). Check the spec first (refine it with the new-task skill rules if needed), implement, verify (cargo test --workspace, ng build/test), say honestly what could not run, then update 00-index.md and HANDOFF.md.
+Work in esp_rs_builder/. Read esp_rs_builder/CLAUDE.md, ARCHITECTURE.md, HANDOFF.md and docs/tasks/20b-*.md (network logs, draft). Tasks 01-14, 15 (research), 16 (v0.19.0), 17, 19, 20, 21-24, 25a-25c, 26 and 27 are DONE; 15a-15e are deferred; 18 is superseded. Refine the 20b spec with the new-task skill rules first, implement, verify (cargo test --workspace, ng build/test), say honestly what could not run, then update 00-index.md and HANDOFF.md.
 ```

@@ -31,6 +31,7 @@ import { CodeEditor, Marker } from './code-editor';
 import { AddComponentDialog, DiagnosticsDialog, UnsavedDialog, UnsavedChoice } from './device-dialogs';
 import { FieldView } from './field';
 import { FormContext } from './form-context';
+import { Pinout } from './pinout';
 import { Comp, Diag, Model, fieldsFor, fromConfig, groupDiagnostics, newInstance, toConfig, toYaml } from './model';
 import {
   DEVICE_SECTION,
@@ -67,6 +68,7 @@ export const leaveGuard: CanDeactivateFn<DevicePage> = (page) => page.canLeave()
     Tile,
     CodeEditor,
     FieldView,
+    Pinout,
     DatePipe,
   ],
   providers: [FormContext],

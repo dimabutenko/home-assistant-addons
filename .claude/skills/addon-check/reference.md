@@ -6,9 +6,10 @@
 | `calibre_web_automated` | wrapper of an upstream image, `privileged`, `map: media` | none | `build.yml` (single arch, ghcr) |
 | `nvme_smart` | shell (`run.sh`), `privileged` + `devices` | none | none |
 | `part_db` | upstream wrapper (`ha-entrypoint.sh`, `ha-ingress.conf`) | none | none |
-| `esp_rs_builder` | Rust workspace + firmware, ingress 8099, version 0.18.0 (in development) | PowerShell, from the folder: `cargo test --workspace` | `build-esp-rs-builder.yml` |
+| `esp_rs_builder` | Rust workspace + firmware, ingress 8099, version 0.19.0 (in development) | PowerShell, from the folder: `cargo test --workspace` | `build-esp-rs-builder.yml` |
 | `koinsight`, `dzen_analytics`, `samba-v1` | config-only / minimal | none | none |
 | `jobhunt` | prebuilt core image (`ghcr.io/dimabutenko/jobhunt`, amd64 + aarch64), ingress 8080, no Dockerfile | none here (tests run in the core repository `dimabutenko/job-hunt`) | in the core repository (`publish-image.yml`, `v*` tag) |
+| `zigbee2mqtt_hutor` | wrapper of `koenkk/zigbee2mqtt:2.14.4` (Dockerfile, `run.sh`, `prestart.py`), aarch64, no ingress, `boot: manual` | `python tests/test_prestart.py` (needs PyYAML and sh) | none (builds on the host) |
 
 Notes
 - `cargo` is missing from the Git Bash PATH here; use PowerShell with `%USERPROFILE%\.cargo\bin`.

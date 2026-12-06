@@ -24,3 +24,9 @@ The pinout drawing of `xiao_esp32c6` shows the whole board, not only the 14 GPIO
 
 ## Definition of Done
 - Researched, sourced pin/pad list; schema + engine + UI implemented; tests green; docs, CHANGELOG, version bump; `00-index.md` and `HANDOFF.md` updated with the next-session prompt.
+
+## Result (2026-11-30)
+- Research (researcher agent, wiki + schematic sheets 3-4 + `pins_arduino.h`): side pins and GPIOs confirmed; schematic has TP1..TP8 (3V3, BOOT, GND, MTMS=GPIO4, MTDI=GPIO5, MTCK=GPIO6, MTDO=GPIO7, EN), BAT+/BAT-, U.FL. **No primary source gives the positions of the extra pads**, so per the spec they are left out of the drawing (recorded in the board `description` and `ARCHITECTURE.md`); the 2.54 mm pitch and the left/right split are also not stated in text (the split is the usual XIAO layout and matches the schematic's numbering).
+- Done: `fixed[]` (checked in `schema.rs`, served to the UI), `pad` flag warning in `validate.rs`, XIAO gets 5V/GND/3V3, `web/src/app/device/pinout.ts|pinout-logic.ts` shown in the device page board card, tests (`fixed_pins_are_served_checked_and_never_gpio`, `extra_pad_gpio_gives_a_soldering_warning`, 5 pinout-logic specs), docs, 0.19.0.
+- Scope change: assign-by-click was not rebuilt (the old drawing had it); the drawing is read-only. The "pad" path has no shipped data.
+- Follow-up (needs a human with the board or the Seeed back-view picture): positions of TP4..TP7 / battery pads / U.FL, then add them to `pins[]` (`flags: ["pad"]`) and `fixed[]`.

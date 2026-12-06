@@ -194,6 +194,7 @@ fn check_pins(board: &Board, instances: &[Instance<'_>], report: &mut Report) {
                             if board.is_active_low(gpio) { " (active low: use `inverted: true` so ON lights it)" } else { "" }
                         ),
                     ),
+                    "pad" => report.warn(&path, format!("GPIO{gpio} is a pad on `{}` that needs soldering", board.id)),
                     "usb" | "flash" | "reserved" => {
                         let why = board.note(gpio).map(|n| format!(" ({n})")).unwrap_or_default();
                         report.error(&path, format!("GPIO{gpio} is not usable: flagged `{flag}` on `{}`{why}", board.id))

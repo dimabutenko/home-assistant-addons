@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.2.2`: a cover letter for a vacancy that has a tailored resume. Review and edit it, copy the saved text or download it as a PDF, regenerate or delete it. Its model can be chosen in Settings (Cover letter stage).
+
 ## 0.2.1
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.2.1`: when a vacancy is missing a requirement you can confirm that you have it before the resume is built, regenerate a prepared resume, and turn on an automatic resume run when you approve a vacancy (Settings).

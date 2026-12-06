@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.3.0`: two new job sources, Himalayas and Working Nomads. Enable them in Searches like the other feeds; no key is needed.
+
 ## 0.2.2
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.2.2`: a cover letter for a vacancy that has a tailored resume. Review and edit it, copy the saved text or download it as a PDF, regenerate or delete it. Its model can be chosen in Settings (Cover letter stage).

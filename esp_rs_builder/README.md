@@ -1,5 +1,7 @@
 # ESP-RS Builder
 
+> **MOTHBALLED (2026-12-06): this add-on is archived. No further work is planned; do not continue development.**
+
 A Home Assistant add-on: a visual builder for smart-home firmware on **ESP32-C6 / ESP32-S3**, written in Rust + Embassy (`no_std`). Describe the device in the web UI (components, pins), the YAML is validated against the JSON schemas, compiled to Rust, built, and flashed from your browser.
 
 ## Usage

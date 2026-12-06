@@ -1,5 +1,7 @@
 # HANDOFF
 
+> **MOTHBALLED (2026-12-06): this add-on is archived. No further work is planned; do not continue development.**
+
 ## Status
 - **Tasks 01-14, 15 (research), 17, 19, 21-24, 25a-25c and 26 (remove the old `ui/`, new UI at `/`, v0.16.0) 20 (device logs, v0.17.0) and 27 (`status_led`, v0.18.0) DONE; 15a-15e DEFERRED by the user; 18 SUPERSEDED.** UI = Angular + Angular Material in `web/` (`docs/UI_PARITY.md`). 16 (XIAO pinout, v0.19.0) DONE. Nothing firmly planned next; candidate: 20b (network logs, draft).
 - Older sections below that mention `ui/` describe the removed first UI (history).

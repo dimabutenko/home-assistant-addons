@@ -1,6 +1,6 @@
 name: JobHunt
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/jobhunt"
-version: 0.2.0
+version: 0.2.1
 slug: jobhunt
 description: "Remote job search: collects vacancies, scores them against your resume with an LLM, keeps a shortlist"
 arch: ["aarch64", "amd64"]

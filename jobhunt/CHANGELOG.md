@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Runs `ghcr.io/dimabutenko/jobhunt:0.2.1`: when a vacancy is missing a requirement you can confirm that you have it before the resume is built, regenerate a prepared resume, and turn on an automatic resume run when you approve a vacancy (Settings).
+
 ## 0.2.0
 
 - Runs `ghcr.io/dimabutenko/jobhunt:0.2.0`: tailored resume for approved vacancies (prepare, review, edit) and PDF download. The first PDF render on a Raspberry Pi can take a few seconds.

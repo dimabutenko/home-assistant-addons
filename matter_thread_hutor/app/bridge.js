@@ -12,10 +12,12 @@ let seq = 0;
 
 async function broker() {
   if (process.env.MQTT_URL) return { url: process.env.MQTT_URL }; // local test
+  if (opts.mqtt_server) return { url: opts.mqtt_server, username: opts.mqtt_user, password: opts.mqtt_password };
   const res = await fetch('http://supervisor/services/mqtt', {
     headers: { Authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}` },
   });
   const { data } = await res.json();
+  if (!data) throw new Error('Supervisor has no MQTT service, set the mqtt_server option');
   return { url: `mqtt://${data.host}:${data.port}`, username: data.username, password: data.password };
 }
 
@@ -25,6 +27,7 @@ function discovery(client, component, id, extra, node) {
   published.add(topic);
   client.publish(topic, JSON.stringify({
     unique_id: `${ROOT}_${id}`,
+    // The entity id on the Hutor server plus the hutor_ prefix: strip it when moving the history back.
     default_entity_id: `${component}.hutor_${id}`,
     availability: [{ topic: `${ROOT}/bridge` }, { topic: `${ROOT}/${node.id}/available` }],
     device: { identifiers: [`${ROOT}_${node.id}`], name: `Hutor ${node.name}`, manufacturer: 'IKEA (Matter)' },
@@ -100,8 +103,15 @@ function command(topic, payload, packet) {
   setTimeout(() => send('get_nodes'), 2000);
 }
 
-(async () => {
-  const { url, ...auth } = await broker();
+async function startMqtt() {
+  let found;
+  try {
+    found = await broker();
+  } catch (e) {
+    console.error(`MQTT: ${e.message}, retrying`);
+    return setTimeout(startMqtt, CHECK_MS);
+  }
+  const { url, ...auth } = found;
   const client = mqtt.connect(url, { ...auth, will: { topic: `${ROOT}/bridge`, payload: 'offline', retain: true } });
   client.on('error', (e) => console.error(`MQTT: ${e.message}`));
   client.on('connect', () => { published.clear(); client.subscribe(`${ROOT}/+/set`); send('get_nodes'); });
@@ -110,6 +120,10 @@ function command(topic, payload, packet) {
   });
   connectMatter(client);
   setInterval(() => send('get_nodes'), 15000);
+}
+
+(async () => {
+  startMqtt();
 
   // Release the radio after 2 answers of the Hutor server, take it back after 10 silent checks
   // (a plain reboot of that server must not make us grab the radio).

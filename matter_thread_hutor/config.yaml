@@ -1,5 +1,5 @@
 name: Matter Thread Hutor
-version: "0.2.0"
+version: "0.2.1"
 slug: matter_thread_hutor
 description: "Temporary Thread border router and Matter controller for the Hutor network through its network radio (restored from backup)"
 url: https://github.com/dimabutenko/home-assistant-addons/tree/main/matter_thread_hutor
@@ -17,21 +17,27 @@ privileged:
 devices:
   - /dev/net/tun
 services:
-  - mqtt:need
+  - mqtt:want
 map:
   - share:rw
 options:
   hutor_server: 192.168.0.140
   rcp: "192.168.0.69:6638"
+  mqtt_server: ""
+  mqtt_user: ""
+  mqtt_password: ""
   nodes:
-    - {id: 1, key: living_room_light, name: Living room light}
-    - {id: 2, key: kitchen_light, name: Kitchen light}
-    - {id: 4, key: bedroom_light, name: Bedroom light}
-    - {id: 5, key: bedroom, name: Bedroom}
-    - {id: 8, key: living_room, name: Living room}
+    - {id: 1, key: living_room_lights_living_room, name: Living room light}
+    - {id: 2, key: kitchen_lights_kitchen, name: Kitchen light}
+    - {id: 4, key: bedroom_lights_bedroom, name: Bedroom light}
+    - {id: 5, key: bedroom_temperature_bedroom, name: Bedroom}
+    - {id: 8, key: living_room_temperature_living_room, name: Living room}
 schema:
   hutor_server: str
   rcp: str
+  mqtt_server: str?
+  mqtt_user: str?
+  mqtt_password: password?
   nodes:
     - id: int
       key: match(^[a-z0-9_]+$)

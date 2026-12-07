@@ -22,10 +22,15 @@ First start only: put `restore.tar.gz` (folders `thread/` = OTBR `/data/thread`,
 `/share/matter_thread_hutor/`. It is unpacked into the add-on data and deleted. It contains the network keys; never
 commit it.
 
-## Entities
-`light.hutor_living_room_light`, `light.hutor_kitchen_light`, `light.hutor_bedroom_light` (on/off, brightness),
-`sensor.hutor_bedroom_temperature` / `_humidity` / `_battery`, `sensor.hutor_living_room_temperature` / `_humidity` /
-`_battery`. Node ids and names are in the `nodes` option. The scroll buttons are not bridged.
+## Entities and history
+The `key` of a node is the entity id the device had on the Hutor server; Home gets it with the `hutor_` prefix (Home has
+look-alike sensors of its own): `light.hutor_living_room_lights_living_room`, `light.hutor_kitchen_lights_kitchen`,
+`light.hutor_bedroom_lights_bedroom`, `sensor.hutor_bedroom_temperature_bedroom_temperature` / `_humidity` / `_battery`,
+`sensor.hutor_living_room_temperature_living_room_temperature` / `_humidity` / `_battery`. Keep the keys as they are, so
+that stripping the prefix gives the Hutor id when the history is moved back. The scroll buttons are not bridged.
+
+## MQTT
+Uses the Supervisor MQTT service; where there is none (Home), set `mqtt_server`, `mqtt_user`, `mqtt_password`.
 
 ## Tested
 2026-12-07 on a PC (amd64, Docker, only `NET_ADMIN` + TUN, IPv6 network) against the real radio: restore, all five

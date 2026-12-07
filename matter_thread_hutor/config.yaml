@@ -1,0 +1,38 @@
+name: Matter Thread Hutor
+version: "0.2.0"
+slug: matter_thread_hutor
+description: "Temporary Thread border router and Matter controller for the Hutor network through its network radio (restored from backup)"
+url: https://github.com/dimabutenko/home-assistant-addons/tree/main/matter_thread_hutor
+arch:
+  - aarch64
+startup: services
+# Safe to start by itself: it stands by while the Hutor server answers and releases the radio when it returns.
+boot: auto
+init: false
+# Own network namespace (no host_network): wpan0, routes and ports never touch the host
+# or the stock OpenThread Border Router add-on. No ports are published.
+host_network: false
+privileged:
+  - NET_ADMIN
+devices:
+  - /dev/net/tun
+services:
+  - mqtt:need
+map:
+  - share:rw
+options:
+  hutor_server: 192.168.0.140
+  rcp: "192.168.0.69:6638"
+  nodes:
+    - {id: 1, key: living_room_light, name: Living room light}
+    - {id: 2, key: kitchen_light, name: Kitchen light}
+    - {id: 4, key: bedroom_light, name: Bedroom light}
+    - {id: 5, key: bedroom, name: Bedroom}
+    - {id: 8, key: living_room, name: Living room}
+schema:
+  hutor_server: str
+  rcp: str
+  nodes:
+    - id: int
+      key: match(^[a-z0-9_]+$)
+      name: str

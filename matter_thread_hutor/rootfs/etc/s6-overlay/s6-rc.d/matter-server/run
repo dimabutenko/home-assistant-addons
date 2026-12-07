@@ -1,0 +1,5 @@
+#!/command/with-contenv sh
+# Vendor id 4939 / fabric id 2 are the Home Assistant fabric the devices were commissioned into.
+exec node /app/node_modules/matter-server/dist/esm/MatterServer.js \
+  --storage-path /data/matter --vendorid 4939 --fabricid 2 \
+  --primary-interface eth0 --listen-address 127.0.0.1 --disable-ota --log-level warn

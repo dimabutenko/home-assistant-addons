@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `twinkly_garland` | Python 3.12 FastAPI + numpy, ingress 8099, aarch64, `image: ghcr.io/dimabutenko/ha-addon-twinkly` | `python tests/test_channels.py`, `tests/test_golden.py`, `tests/test_live.py`, `tests/test_theme.py`, `tests/edge_cases.py` | `build-twinkly.yml` |
 | `calibre_web_automated` | wrapper of an upstream image, `privileged`, `map: media` | none | `build.yml` (single arch, ghcr) |
-| `nvme_smart` | shell (`run.sh`), `privileged` + `devices` | none | none |
+| `host_monitor` (was `nvme_smart`) | shell (`run.sh`) + Python (`collector.py`), `privileged` + `devices`, `host_pid`, `docker_api` | none | none |
 | `part_db` | upstream wrapper (`ha-entrypoint.sh`, `ha-ingress.conf`) | none | none |
 | `esp_rs_builder` | Rust workspace + firmware, ingress 8099, version 0.19.0 (in development) | PowerShell, from the folder: `cargo test --workspace` | `build-esp-rs-builder.yml` |
 | `koinsight`, `dzen_analytics`, `samba-v1` | config-only / minimal | none | none |

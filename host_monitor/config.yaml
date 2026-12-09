@@ -1,24 +1,33 @@
-name: NVMe SMART
+name: Host Monitor
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.1.0
-slug: nvme_smart
-description: "Reads the NVMe SMART health log every few minutes (read-only): sensors in Home Assistant and a log line in Loki"
+version: 0.2.0
+slug: host_monitor
+description: "Read-only host monitor: NVMe SMART sensors in Home Assistant, and per-add-on memory, swap, peaks, disk and network in Loki"
 arch: ["aarch64"]
 startup: application
 boot: auto
 init: false
+host_pid: true
+docker_api: true
 homeassistant_api: true
 apparmor: false
 privileged:
   - SYS_ADMIN
   - SYS_RAWIO
+  - SYS_PTRACE
 devices:
   - /dev/nvme0
 options:
   device: /dev/nvme0
   interval_s: 300
   loki_url: "http://71dadad1-grafana-loki:3100/loki/api/v1/push"
+  metrics: true
+  metrics_interval_s: 60
+  metrics_sample_s: 10
 schema:
   device: str
   interval_s: int(30,86400)
   loki_url: str?
+  metrics: bool
+  metrics_interval_s: int(10,3600)
+  metrics_sample_s: int(2,300)

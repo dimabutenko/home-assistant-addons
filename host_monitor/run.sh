@@ -1,11 +1,13 @@
 #!/bin/sh
-# NVMe SMART -> Home Assistant sensors + one log line in Loki, every interval_s seconds.
-# Read-only: only `nvme smart-log` is run against the device.
+# Host Monitor:
+#  1. NVMe SMART -> Home Assistant sensors + one log line in Loki, every interval_s seconds (only `nvme smart-log` is run).
+#  2. collector.py -> per-container memory / swap / peaks / disk / network lines in Loki (everything it does is read-only).
 
 OPTS=/data/options.json
 DEV="$(jq -r '.device // "/dev/nvme0"' "$OPTS")"
 INTERVAL="$(jq -r '.interval_s // 300' "$OPTS")"
 LOKI="$(jq -r '.loki_url // ""' "$OPTS")"
+METRICS="$(jq -r '.metrics // true' "$OPTS")"
 HA_API="http://supervisor/core/api"
 LAST_FILE=/data/last_counters
 
@@ -82,7 +84,10 @@ poll() {
   fi
 }
 
-log "NVMe SMART started: device=$DEV interval=${INTERVAL}s loki=${LOKI:-off}"
+log "Host Monitor started: device=$DEV interval=${INTERVAL}s loki=${LOKI:-off} metrics=$METRICS"
+if [ "$METRICS" = "true" ]; then
+  ( while true; do python3 /collector.py; log "WARN: collector.py exited, restarting in 30 s"; sleep 30; done ) &
+fi
 while true; do
   poll
   sleep "$INTERVAL"

@@ -149,9 +149,10 @@ does not pick it.
 
 The Wizard tab builds a live effect from 1 to 4 layers without writing code (`app/layered.py`): **Colours** (a palette or own colours;
 fixed, blended or stepped by a sensor), **Pattern** (Stripes, Rings, Spiral, Flame, Twinkle, Balls), **Tune** (sliders, opacity,
-mixing and mask of every layer, the mapping on a tree) and **Sensors** (what follows a sensor, what a jump does). Every slider has a
+mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does). Every slider has a
 sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels tab) is made or
-reused behind the scenes. A pattern layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into
+reused behind the scenes. For a garland set as a tree (Library tab) the choice how the effect lies on it (front view, from
+the tip, around the cone, wrapped) is under the preview. A pattern layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into
 layers. "Save and play on the garland" or `live:<name>` in the effect list; `live:random` does not pick these effects yet. Saved in
 `/data/wizard.json`.
 

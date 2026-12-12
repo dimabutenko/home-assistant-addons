@@ -435,7 +435,7 @@ async function wzFormula(n, save) {
 }
 
 function wzTune() {
-  const it = WZ.item, shape = WZ.data.shapes[wzDevice()];
+  const it = WZ.item;
   const layer = (ly, n) => {
     const t = wzType(ly.type), m = ly.mask;
     const f = WZ.formula && WZ.formula.n === n ? WZ.formula : null;
@@ -464,9 +464,7 @@ function wzTune() {
   return [
     it.layers.map(layer),
     h('div', { class: 'card layer' }, h('h3', {}, 'The whole effect'),
-      wzSlider({ slot: 'brightness', label: 'Brightness', lo: 0.05, hi: 1, step: 0.05, value: it.brightness, set: v => { it.brightness = v; } }),
-      shape === 'tree' || it.mapping !== 'plane' ? h('div', { class: 'row wz-row' }, 'On a tree',
-        wzSelect(WZ_MAPPINGS, it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); })) : null),
+      wzSlider({ slot: 'brightness', label: 'Brightness', lo: 0.05, hi: 1, step: 0.05, value: it.brightness, set: v => { it.brightness = v; } })),
   ];
 }
 
@@ -529,6 +527,10 @@ function wzEditor() {
     h('div', { class: 'card sticky wz-preview' },
       names.length > 1 ? h('div', { class: 'row', style: 'margin-bottom:8px' }, wzSeg(names.map(n => [n, `${n} (${WZ.data.shapes[n]})`]), wzDevice(), n => { setPreviewDevice(n); })) : null,
       canvas,
+      WZ.data.shapes[wzDevice()] === 'tree' || it.mapping !== 'plane'
+        ? h('div', { class: 'row', style: 'margin-top:8px' }, 'On a tree',
+          wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }))
+        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Library tab, the ways to lay an effect on it appear here.'),
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('input', { type: 'text', value: it.name, maxlength: 32, oninput: e => { it.name = e.target.value; WZ.dirty = true; } }),
         h('button', { onclick: wzSave }, 'Save'),

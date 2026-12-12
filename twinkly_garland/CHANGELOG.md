@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.24.1
+- **Wizard: the choice how an effect lies on a tree is under the preview**, visible on every step (it was at the bottom of Tune). For a garland that is not set as a tree a note says where to set it.
+
 ## 0.24.0
 - **Wizard tab (first version): layered live effects without formulas.** An effect is 1 to 4 layers: a pattern (Stripes, Rings, Spiral, Flame, Twinkle) or Balls, mixed with the blend modes and masks of the effect editor. Four steps: Colours, Pattern, Tune, Sensors (in order for a new effect, any order when editing). Start from a gallery of live previews, "6 random variations", save, play on a garland; `live:<name>` in the effect list (`live:random` does not pick these yet).
 - **Sensors are picked at the slider.** Search the entity, one scale in real units ("at 300 W -> 0.25, at 2300 W -> 0.80") or "follow the last 30 minutes", a chart of the last 30 minutes with the jumps marked, reaction instant / smooth / very smooth, jump sensitivity, a manual value and a test jump. Any slider can follow a sensor; the colours can blend or step by a sensor; a jump can make a flash or throw the balls up.

@@ -149,7 +149,7 @@ does not pick it.
 
 The Wizard tab builds a live effect from 1 to 4 layers without writing code (`app/layered.py`): **Colours** (a palette or own colours;
 fixed, blended or stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame,
-Twinkle; particles: Balls, Snow, Fireworks, Meteors, Fireflies; simulations: Rain on water, Lava lamp, Real fire, Aurora;
+Twinkle, Colour wave, Plasma, Drifting clouds, Ocean waves; particles: Balls, Snow, Fireworks, Meteors, Fireflies; simulations: Rain on water, Lava lamp, Real fire, Aurora;
 `app/sims.py`), **Tune** (sliders, opacity,
 mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does). Every slider has a
 sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels tab) is made or

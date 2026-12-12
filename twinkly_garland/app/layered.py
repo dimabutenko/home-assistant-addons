@@ -79,6 +79,31 @@ k = floor(cyc)
 lit = step(1 - density, hash(i, k + 3))
 b = sin(pi * fract(cyc))
 palette("theme", 0.35 + 0.65 * hash(i, k + 7)) * sat(b * b * lit + glow)"""},
+    "wave": {"title": "Colour wave", "palette": "rainbow", "params": [
+        _p("scale", "Colours across", 0.2, 3, 0.1, 0.7), _p("angle", "Direction, turns", 0, 1, 0.025, 0),
+        _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        "code": _HEAD + """cpalette("theme", rotx(px, py, angle) * scale - move)"""},
+    "plasma": {"title": "Plasma", "palette": "rainbow", "params": [
+        _p("scale", "Scale", 1, 6, 0.5, 3), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        "code": _HEAD + """s = sin(tau * (px * scale * 0.5 + move)) + sin(tau * (py * scale * 0.7 + move))
+s = s + sin(tau * ((px + py) * scale * 0.35 + 2 * move)) + sin(tau * (dist(px, py, 0, 0) * scale * 0.6 - move))
+q = 0.5 + s / 8
+cpalette("theme", q) * (0.3 + 0.7 * q)"""},
+    "clouds": {"title": "Drifting clouds", "palette": "sunset", "params": [
+        _p("scale", "Scale", 0.3, 4, 0.1, 1.2), _p("speed", "Speed", -1, 1, 0.01, 0.15),
+        _p("contrast", "Contrast", 0.5, 4, 0.1, 2.2)],
+        "code": _HEAD + """q = 0.65 * noise(px * scale * 2 + move, py * scale * 2 + move * 0.3)
+q = q + 0.35 * noise(px * scale * 4 + move * 0.7 + 5, py * scale * 4 - move * 0.4)
+q = sat((q - 0.5) * contrast + 0.5)
+palette("theme", q) * (0.25 + 0.75 * q)"""},
+    "ocean": {"title": "Ocean waves", "palette": "ocean", "params": [
+        _p("level", "Water level", 0.2, 0.9, 0.05, 0.55), _p("amp", "Wave height", 0.02, 0.3, 0.01, 0.1),
+        _p("speed", "Speed", -1, 1, 0.01, 0.15)],
+        "code": _HEAD + """surf = level + amp * sin(tau * (1.3 * px - move)) + amp * 0.5 * sin(tau * (2.7 * px + 2 * move + 0.3))
+d = surf - v
+deep = 1 - min(d * 2.2, 1)
+water = palette("theme", 0.15 + 0.7 * deep) * (0.4 + 0.6 * deep)
+mix(water, palette("theme", 1), step(d, 0.05)) * step(0, d)"""},
 }
 
 

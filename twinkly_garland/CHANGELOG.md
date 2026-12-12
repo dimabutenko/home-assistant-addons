@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23.0
+- **Particles tab (first version): balls that move and collide.** A formula colours every LED on its own, so it cannot make two objects bounce off each other; a particle effect remembers its balls and moves them frame by frame. Sliders for the number, size, speed, gravity, wind, bounciness and trail; what happens on a hit (nothing, a spark, the colours swap); the palette. A slider of speed, gravity, wind, bounciness or trail can follow a channel, and a jump of a channel can throw the balls up. Two effects come with it: "Billiard balls" and "Falling balls".
+- A saved particle effect is in the effect list of the light (`live:<name>`) and starts with `api/live/play` like a formula scene. `live:random` does not pick particle effects yet.
+- The tabs wrap on a narrow screen.
+- Saved in `/data/particles.json`. A channel used by a particle effect cannot be deleted; merging channels moves the effect too.
+- Checks: `python tests/test_particles.py`; `tests/particles_demo.py` tries the engine from a PC (a GIF, or a stream straight to a garland).
+
 ## 0.22.1
 - **Fix: the Channels tab listed the signals as "[object HTMLDivElement]"** (the cards were handed to the page as an array). They are drawn as cards again, the entity field is wider and the usage line reads "used in N (scenes and effects)". Found by opening the tab on the real channels of the running add-on in a headless browser; the checks of 0.22.0 do not render the pages.
 

@@ -139,6 +139,12 @@ garland" in the Formulas tab, `POST api/live/play {"scene": "<formula name>"}` o
 - If the add-on dies while streaming, the device stays in real-time mode showing the last frame; the add-on switches it back at its
   next start and the automation's next `random` restores it as well.
 
+## Particle effects
+
+The Particles tab: balls that remember where they are, move and collide (`app/particles.py`). Set them up with sliders, let a slider follow a channel,
+press "Save and play on the garland". The preview is drawn on the real LED layout. A saved effect is `live:<name>` in the effect list; `live:random`
+does not pick it.
+
 ## Scanning LED positions
 
 Tab **Scan**: open it on a phone through the https address of Home Assistant (browsers give the camera only to https

@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import channels, compose, device, effects, formula, hadata, live, mqtt_bridge, palettes, rounds, scan
+from . import channels, compose, device, effects, formula, hadata, live, mqtt_bridge, palettes, particles, rounds, scan
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -139,6 +139,7 @@ class _BridgeGlue:
         keys = [i["key"] for i in load_instances()
                 if i.get("on_device", True) and (not i.get("devices") or dev["name"] in i["devices"])]
         scenes = [f["name"] for f in formula.load() if f.get("inputs")]
+        scenes += [p["name"] for p in particles.load() if p["name"] not in scenes]
         return ["random", "live:random"] + [f"live:{n}" for n in scenes] + keys
 
     def play(self, effect: str, names: list):
@@ -360,7 +361,11 @@ def api_ha_history(req: HAHistoryReq):
 # ---- API: channels -------------------------------------------------------------------------------------------
 
 def _users() -> dict:
-    return channels.usage(formula.load(), load_instances())
+    out = channels.usage(formula.load(), load_instances())
+    for p in particles.load():  # a particle effect keeps its channels from being deleted
+        for cid in particles.channel_ids(p):
+            out.setdefault(cid, {"scenes": [], "effects": []})["scenes"].append(p["name"])
+    return out
 
 
 @app.get("/api/channels")
@@ -426,6 +431,12 @@ def api_channel_merge(cid: str, req: ChannelMerge):
     _channel_call(channels.merge_preview, cid, req.into, _users())  # the checks
     items = channels.merge(cid, req.into, formula.load())
     _channel_call(formula.save, items)
+    moved = particles.load()
+    for p in moved:
+        p["kick"] = req.into if p["kick"] == cid else p["kick"]
+        for b in p["bind"].values():
+            b["channel"] = req.into if b["channel"] == cid else b["channel"]
+    particles.save(moved)
     _channel_call(channels.delete, cid, _users())
     _changed()
     return {"merged": cid, "into": req.into}
@@ -486,7 +497,8 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
         return start_random(names, fps, restart)
     running = {n: device.live_hosts.get(find_device(n)["host"]) for n in names}
     spec = formula.get(scene_name)
-    if spec is None:
+    balls = particles.get(scene_name) if spec is None else None
+    if spec is None and balls is None:
         raise HTTPException(404, f"unknown formula {scene_name!r}: save it in the Formulas tab first")
     out = []
     for n in names:
@@ -499,8 +511,11 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
             if running[n] is not None and running[n].name == scene_name and not restart:
                 out.append({"device": n, "live": scene_name, "fps": running[n].fps, "kept": True})
                 continue
-            layout = device.render_layout(dev, spec.get("mapping", "plane"))
-            scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
+            if balls is not None:
+                scene = particles.build(balls, device.render_layout(dev))
+            else:
+                layout = device.render_layout(dev, spec.get("mapping", "plane"))
+                scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
             stream = live.LiveStream(dev, scene, scene_name, dev_fps, in_round)
             old = running[n]
             if old is not None and old.thread.is_alive():
@@ -639,6 +654,49 @@ def api_live_preview_stop(sid: str):
     with _live_lock:
         _live.pop(sid, None)
     return {"stopped": True}
+
+
+# ---- API: particle effects ----------------------------------------------------------------------------------
+
+@app.get("/api/particles")
+def api_particles():
+    return {"items": particles.load(), "schema": particles.SCHEMA, "on_hit": particles.ON_HIT, "defaults": particles.defaults(),
+            "channels": channels.values(), "palettes": [p["name"] for p in palettes.listing()]}
+
+
+@app.put("/api/particles")
+def api_save_particles(items: list[dict]):
+    taken = {f["name"] for f in formula.load()} & {str(i.get("name", "")).strip() for i in items}
+    if taken:
+        raise HTTPException(400, f"a formula already has the name: {', '.join(sorted(taken))}")
+    try:
+        clean = particles.save(items)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc))
+    _changed()
+    return {"saved": len(clean)}
+
+
+class ParticlePreview(BaseModel):
+    device: str
+    item: dict
+
+
+@app.post("/api/particles/preview/start")
+def api_particle_preview_start(req: ParticlePreview):
+    """A preview of an effect that need not be saved; frames, manual values and stop: the api/live/preview calls."""
+    dev = find_device(req.device)
+    layout = device.render_layout(dev)
+    try:
+        scene = particles.build({**req.item, "name": "preview"}, layout)
+    except (channels.ChannelError, ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc))
+    sid = uuid.uuid4().hex[:12]
+    with _live_lock:
+        for k in [k for k, v in _live.items() if time.time() - v["touched"] > LIVE_IDLE_S]:
+            _live.pop(k, None)
+        _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock(), "replay": None}
+    return {"id": sid, "layout": [[p["x"], p["y"]] for p in layout]}
 
 
 @app.put("/api/formulas")

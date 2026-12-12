@@ -131,6 +131,10 @@ def _changed():
 async def lifespan(_app):
     global bridge
     try:
+        cleanup.open_shapes()
+    except Exception:
+        log.exception("the saved effects could not be opened to all garlands")
+    try:
         formula.load()  # 0.22.0: the first start moves the inputs of the saved formulas into channels (after a backup of /data)
     except Exception:
         log.exception("the formulas could not be loaded (the move of the inputs to channels failed)")

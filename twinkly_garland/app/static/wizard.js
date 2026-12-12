@@ -329,6 +329,8 @@ async function wzPickEntity(slot, e, attribute = '') {
     if (s.max === s.min) s.max = s.min + 1;
   }
   const bind = { sensor: s, channel: old ? old.channel : '' };
+  if (old && old.jump) bind.jump = old.jump;
+  if (old && old.color) bind.color = old.color;
   const slider = wzSliderOf(slot);
   if (slider) {
     bind.from = old ? old.from : slider.reading ? 0 : slider.value;  // a reading is shown over its whole range
@@ -383,6 +385,18 @@ function wzChart(info) {
   return c;
 }
 
+// what one sensor does when it jumps, and in which colour (the event sensor has its action in "When a sensor jumps")
+function wzJump(slot, b) {
+  const event = slot === 'event';
+  const set = (key, v) => { if (v) b[key] = v; else delete b[key]; wzChanged(); };
+  return [
+    event ? null : h('div', { class: 'row' }, 'on a jump', wzSeg([['', 'nothing of its own'], ['ring', 'ring at a random place'], ['flash', 'flash']], b.jump || '', v => set('jump', v))),
+    (event ? WZ.item.event === 'ring' : b.jump) ? h('div', { class: 'row' }, event ? 'colour of the ring' : 'in',
+      wzSeg([['auto', 'its colour'], ['own', 'own colour']], b.color ? 'own' : 'auto', v => set('color', v === 'own' ? b.color || '#ffffff' : '')),
+      b.color ? h('input', { type: 'color', value: b.color, onchange: e => set('color', e.target.value) }) : null) : null,
+  ];
+}
+
 function wzPicker(slot, slider) {
   const b = WZ.item.bind[slot], st = WZ.sensor || (WZ.sensor = { q: '', results: null });
   const search = h('input', { type: 'text', placeholder: b ? 'another sensor...' : 'search a sensor...', value: st.q,
@@ -419,6 +433,7 @@ function wzPicker(slot, slider) {
     h('div', { class: 'row' }, 'reaction', wzSeg(WZ_REACTION.map(([label, v]) => [v, label]), s.smooth, v => set('smooth', v, false))),
     h('div', { class: 'row' }, 'jump sensitivity',
       h('input', { type: 'range', min: 1, max: 10, step: 1, value: sense, onchange: e => set('kick', wzRound(0.5 - (e.target.value - 1) / 9 * 0.48)) })),
+    wzJump(slot, b),
     h('div', { class: 'row' }, 'try by hand',
       h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, oninput: e => wzManual({ value: Number(e.target.value) }) }),
       h('button', { class: 'small', onclick: () => wzManual({ value: null }) }, 'back to the sensor'),
@@ -597,20 +612,35 @@ function wzSensors() {
   return [
     h('div', { class: 'card layer' }, h('h3', {}, 'When a sensor jumps'),
       h('div', { class: 'row wz-row' },
-        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
+        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ring: 'a ring at a random place', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
           it.event = v;
           if (v === 'none') { delete it.bind.event; if (WZ.open === 'event') WZ.open = null; }
           else if (!it.bind.event) { WZ.open = 'event'; WZ.sensor = { q: '', results: null }; }
           wzChanged();
         }),
         it.event === 'none' ? null : wzSensorButton('event')),
-      WZ.open === 'event' && it.event !== 'none' ? wzPicker('event', null) : null),
+      WZ.open === 'event' && it.event !== 'none' ? wzPicker('event', null) : null,
+      h('div', { class: 'muted' }, 'A sensor of a slider can also have its own ring or flash: open it and choose "on a jump".')),
     h('div', { class: 'card layer' }, h('h3', {}, 'What follows sensors'),
       rows.length ? rows.map(slot => h('div', { class: 'wz-row' },
-        h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot)), wzSensorButton(slot)),
+        h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + (it.bind[slot].jump ? ` · ${it.bind[slot].jump} on a jump` : '')), wzSensorButton(slot)),
         WZ.open === slot ? wzPicker(slot, wzSliderOf(slot)) : null))
         : h('div', { class: 'muted' }, 'Nothing yet. Press "◎ sensor" next to a slider in Tune, or choose the colours "by a sensor" in Colours.')),
   ];
+}
+
+// "?" next to the choice how an effect lies on a tree: a picture of all the ways (tests/tree_mappings_picture.py draws it).
+// A click and not a hover, so it works on a phone; a click anywhere or Escape closes it.
+function treeHelp() {
+  const open = e => {
+    e.preventDefault();  // inside a <label> the click would otherwise go on to its control
+    const d = h('dialog', { class: 'help-pic', onclick: () => d.close() },
+      h('div', { class: 'muted' }, 'The same effects on a wall and on the front of a tree. Click to close.'),
+      h('div', { class: 'help-scroll' }, h('img', { src: 'static/tree-mappings.png', alt: 'Stripes and rings on a wall and on a tree: front view, from the tip, around the cone, wrapped' })));
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal();
+  };
+  return h('button', { class: 'small help', type: 'button', title: 'What do these look like?', onclick: open }, '?');
 }
 
 // -- the page ----------------------------------------------------------------------------------------------
@@ -627,8 +657,8 @@ function wzEditor() {
       canvas,
       WZ.data.shapes[wzDevice()] === 'tree' || it.mapping !== 'plane'
         ? h('div', { class: 'row', style: 'margin-top:8px' }, 'On a tree',
-          wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }))
-        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay an effect on it appear here.'),
+          wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }), treeHelp())
+        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay an effect on it appear here. ', treeHelp()),
       h('div', { class: 'row', style: 'margin-top:8px', title: 'Which garlands "random" may give this effect to. Saved with the effect.' }, 'Meant for',
         wzSeg([['any', 'any'], ['wall', 'wall'], ['tree', 'tree']], it.shape || 'any', v => { it.shape = v; WZ.dirty = true; wzRender(); })),
       h('div', { class: 'row', style: 'margin-top:8px' },

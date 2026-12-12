@@ -131,6 +131,47 @@ def test_jump_event():
     assert scene.kicks_seen == 1
 
 
+def test_own_jump_actions():
+    item = layered.default_item("readings")
+    item["bind"] = {f"l1.r{k}": {"sensor": sensor(entity=f"sensor.{k}"), "from": 0, "to": 1} for k in (1, 2)}
+    frames = {}
+    for action in (None, "ring", "flash"):
+        if action:
+            item["bind"]["l1.r1"]["jump"] = action
+        value = {"sensor.1": 0.0, "sensor.2": 0.0}
+        scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[i["entity"]], None), history=lambda i: [], seed=3)
+        for k in range(100):
+            scene.frame(scene.t0 + k * 0.1)
+        value["sensor.1"] = 100.0
+        frames[action] = [scene.frame(scene.t0 + 10 + k * 0.1) for k in range(1, 40)]
+        assert len(scene.jumps.rings) == 0, action  # a ring is gone after two seconds
+    assert frames[None] != frames["ring"] != frames["flash"] != frames[None]
+    assert frames["ring"][-1] == frames[None][-1]  # afterwards the picture is the same again
+
+    colors = scene._colors(0.1)  # the colour of a reading is the one it has in the picture, an own colour wins
+    lut = np.array(colors.lut)
+    assert np.array_equal(scene._jump_color("l1.r1", colors), lut[int(0.35 * 255 + 0.5)])
+    item["bind"]["l1.r1"].update(color="#FF8000")
+    item["bind"]["l1.r2"].update(jump="nonsense", color="red")
+    item.update(event="ring")
+    item["bind"]["event"] = {"sensor": sensor(entity="sensor.3"), "jump": "flash"}
+    out = layered.clean(item)["bind"]
+    assert out["l1.r1"]["color"] == "#ff8000" and "jump" not in out["l1.r2"] and "color" not in out["l1.r2"] and "jump" not in out["event"]
+
+    value = {"sensor.1": 0.0, "sensor.2": 0.0, "sensor.3": 0.0}
+    scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[i["entity"]], None), history=lambda i: [], seed=3)
+    run(scene, 100)
+    scene.fire("l1.r1")  # "test a jump"
+    value["sensor.3"] = 100.0
+    scene.frame(scene.t0 + 10.1)
+    assert len(scene.jumps.rings) == 1  # the ring of the event sensor; r1 only flashes
+
+    item["name"] = "Jumpy"
+    saved = layered.save(item, None, {})["item"]["bind"]["l1.r1"]
+    assert (saved["jump"], saved["color"]) == ("flash", "#ff8000")
+    layered.delete("Jumpy")
+
+
 def test_particles_and_simulations_follow_sliders_and_jumps():
     for kind in sims.TYPES:
         item = layered.default_item(kind)
@@ -165,9 +206,23 @@ def test_ready_effects():
     before = path.read_bytes() if path.exists() else None
     path.unlink(missing_ok=True)
     added = layered.seed_ready({"Rain"})
-    assert len(added) == len(layered.TYPES) - 2 and "Rain" not in added and "Readings" not in added and layered.get("Kaleidoscope")["shape"] == "wall"
+    assert len(added) == len(layered.TYPES) - 2 and "Rain" not in added and "Readings" not in added and layered.get("Kaleidoscope")["shape"] == "any"
     layered.delete("Tunnel")
     assert layered.seed_ready(set()) == [] and "Tunnel" not in layered.names()  # offered once
+    path.write_bytes(before) if before else path.unlink()
+
+
+def test_open_shapes():
+    from app import cleanup, device
+    path, marker = layered._path(), device.DATA_DIR / "shapes_opened"
+    before = path.read_bytes() if path.exists() else None
+    marker.unlink(missing_ok=True)
+    layered._write([{**layered.default_item("rings", "Closed"), "shape": "wall"}])
+    cleanup.open_shapes()
+    assert layered.get("Closed")["shape"] == "any" and path.with_name("wizard.json.bak-shapes").exists()
+    layered._write([{**layered.default_item("rings", "Closed"), "shape": "tree"}])
+    cleanup.open_shapes()  # once: a later choice stays
+    assert layered.get("Closed")["shape"] == "tree"
     path.write_bytes(before) if before else path.unlink()
 
 

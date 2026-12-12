@@ -9,7 +9,7 @@ import json
 import logging
 import os
 
-from . import device, layered, particles
+from . import device, formula, layered, particles
 
 log = logging.getLogger("twinkly.cleanup")
 
@@ -32,6 +32,32 @@ def _set_pending(names: list) -> None:
     tmp = _pending_path().with_name("movie_cleanup.json.tmp")
     tmp.write_text(json.dumps({"pending": names}))
     os.replace(tmp, _pending_path())
+
+
+def open_shapes() -> None:
+    """0.33.0: every saved effect and formula may go to walls and trees. Once (the marker file), so a later restriction stays;
+    a changed file is copied to <name>.bak-shapes first. Runs before formula.load(), which caches the list."""
+    marker = device.DATA_DIR / "shapes_opened"
+    if marker.exists():
+        return
+    for path in (layered._path(), formula._path()):
+        if not path.exists():
+            continue
+        data = json.loads(path.read_text())
+        closed = [i for i in (data["items"] if isinstance(data, dict) else data) if i.get("shape", "any") != "any"]
+        if not closed:
+            continue
+        bak = path.with_name(path.name + ".bak-shapes")
+        if not bak.exists():
+            bak.write_bytes(path.read_bytes())
+        for item in closed:
+            item["shape"] = "any"
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(data, indent=1))
+        os.replace(tmp, path)
+        log.info("%s: %d effects are meant for walls and trees now", path.name, len(closed))
+    device.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    marker.write_text("")
 
 
 def upgrade(device_names: list) -> None:

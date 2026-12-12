@@ -6,13 +6,14 @@ an edited formula does not turn back into layers). Balls are the particle engine
 the simulations are in sims.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
-    {name, mapping, brightness, event: none|flash|throw,
+    {name, mapping, brightness, event: none|flash|ring|throw,
      colors: {mode: fixed|blend|steps, palettes: [name or ["#rrggbb", ...]], at: [0..1, ...]},
      layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{},
               readings: [{id, level, x, y}] (a "readings" layer only)}],
-     bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, channel, from, to}}}
+     bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, channel, from, to,
+                   jump: ring|flash (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it}}}
 A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors" or "event".
-In DATA_DIR/wizard.json a binding keeps only the channel id (and from / to): the sensor settings live in the channel.
+In DATA_DIR/wizard.json a binding keeps only the channel id (and from / to, jump, color): the sensor settings live in the channel.
 """
 import json
 import logging
@@ -24,7 +25,7 @@ import time
 
 import numpy as np
 
-from . import channels, compose, device, formula, hadata, palettes, particles, readings, sims
+from . import channels, compose, device, formula, hadata, jumps, palettes, particles, readings, sims
 from .live import MAX_SLEW, InputTracker
 
 log = logging.getLogger("twinkly.layered")
@@ -34,7 +35,7 @@ MAX_LAYERS = 4
 ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
-EVENTS = ("none", "flash", "throw")
+EVENTS = ("none", "flash", "ring", "throw")
 SHAPES = ("any", "wall", "tree")  # the garlands a live:random round may give the effect to
 SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
 
@@ -391,6 +392,10 @@ def clean(item: dict) -> dict:
             out["to"] = _clamp(b.get("to"), lo, hi, hi)
         if b.get("apply") in ("everywhere", "here"):
             out["apply"] = b["apply"]
+        if b.get("jump") in jumps.ACTIONS and slot != "event":  # the event sensor has the action of the effect
+            out["jump"] = b["jump"]
+        if HEX_RE.match(str(b.get("color") or "").lower()):
+            out["color"] = b["color"].lower()
         bind[slot] = out
     return {"name": name, "mapping": item.get("mapping") if item.get("mapping") in device.MAPPINGS else "plane",
             "shape": item.get("shape") if item.get("shape") in SHAPES else "any",
@@ -518,7 +523,7 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
         elif action == "update":
             channels.update(cid, {k: s[k] for k in SENSOR_FIELDS})
         b["channel"] = cid
-    keep = ("channel", "from", "to")
+    keep = ("channel", "from", "to", "jump", "color")
     record = {**item, "bind": {slot: {k: v for k, v in b.items() if k in keep} for slot, b in item["bind"].items()}}
     items = stored()
     at = next((i for i, it in enumerate(items) if it["name"] == orig), None)
@@ -531,9 +536,6 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
 
 
 # ---- ready effects ------------------------------------------------------------------------------------------
-
-WALL_READY = ("spiral", "pinwheel", "radar", "kaleidoscope", "mandala", "tunnel")  # built round a centre
-
 
 def seed_ready(taken: set) -> list:
     """One saved effect for every kind of layer, so each can be played (and joins live:random) without any set-up.
@@ -548,7 +550,7 @@ def seed_ready(taken: set) -> list:
     for kind in new:
         name = TYPES[kind]["title"]
         if name not in used:
-            items.append(clean({**default_item(kind, name), "shape": "wall" if kind in WALL_READY else "any"}))
+            items.append(clean(default_item(kind, name)))
             added.append(name)
     bak = _path().with_name("wizard.json.bak")
     if _path().exists() and not bak.exists():
@@ -751,6 +753,7 @@ class LayeredScene:
         self.col_fade = None    # [progress, step, palette shown] of the colour steps
         self._col_cache: dict = {}
         self.kicks_seen = 0
+        self.jumps = jumps.Jumps(layout, seed)
         self.apply(item)
 
     def apply(self, item: dict) -> None:
@@ -778,6 +781,7 @@ class LayeredScene:
         self.masks, self.trk, self.states, self.item = masks, trk, states, item
         self._col_cache, self.col_fade = {}, None
         self.kicks_seen = trk["event"].count if "event" in trk else 0
+        self.jumps_seen = {slot: trk[slot].count for slot, b in item["bind"].items() if "jump" in b}
         first = item["colors"]["palettes"][0]
         self.theme = {"palette": first if isinstance(first, str) else "own colours", "pace": 1.0}
 
@@ -814,6 +818,22 @@ class LayeredScene:
         self.col_fade[0] = min(1.0, self.col_fade[0] + dt / 1.5)
         return _mix(self.col_fade[2], pals[step], self.col_fade[0])
 
+    def _jump_color(self, slot: str, colors: palettes.Palette) -> np.ndarray:
+        """The colour of a sensor: its own, else that of its reading, else one of the colours of its layer or the effect."""
+        own = self.item["bind"][slot].get("color")
+        if own:
+            return np.array([int(own[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float64)
+        lid, _, key = slot.partition(".")
+        ly = next((ly for ly in self.item["layers"] if ly["id"] == lid), None)
+        pal = colors if ly is None or ly["palette"] is None else self._pal(ly["palette"])
+        ids = [r["id"] for r in ly.get("readings", ())] if ly else []
+        if key in ids:  # the colour the reading has in the picture (readings.py)
+            v = 0.35 + 0.65 * ids.index(key) / max(1, len(ids) - 1)
+        else:
+            order = [s for s, b in self.item["bind"].items() if "jump" in b or s == "event"]
+            v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)
+        return np.array(pal.lut[int(v * 255 + 0.5)], dtype=np.float64)
+
     def set_manual(self, name: str, value) -> None:
         self.trk[name].manual = None if value is None else min(1.0, max(0.0, float(value)))
 
@@ -835,7 +855,12 @@ class LayeredScene:
         if ev is not None and ev.count != self.kicks_seen:
             self.kicks_seen = ev.count
             thrown = event == "throw"
+            fired = event == "ring"
+        else:
+            fired = False
         colors = self._colors(dt)
+        if fired:
+            self.jumps.ring(self._jump_color("event", colors))
         el = now - self.t0
         out = np.zeros((self.prep.n, 3))
         for n, ly in enumerate(self.item["layers"]):
@@ -862,6 +887,15 @@ class LayeredScene:
         out *= bright
         if event == "flash" and ev is not None:
             out += (255 * bright - out).clip(0) * 0.7 * ev.kick
+        for slot, seen in self.jumps_seen.items():
+            t, action = self.trk[slot], self.item["bind"][slot]["jump"]
+            if action == "flash" and t.count:  # t.kick fades by itself
+                self.jumps.flash(out, self._jump_color(slot, colors) * bright, t.kick)
+            if t.count != seen:
+                self.jumps_seen[slot] = t.count
+                if action == "ring":
+                    self.jumps.ring(self._jump_color(slot, colors))
+        self.jumps.paint(out, dt, bright)
         if self.shade:
             out *= np.asarray(self.shade)[:, None]
         return np.clip(out, 0, 255).astype(np.uint8).tobytes()

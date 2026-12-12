@@ -424,10 +424,8 @@ mix(palette("theme", 0.05), palette("theme", 0.6), w2)""", "params": [],
 
 # Which garlands `live:random` puts a scene on: a window / wall, a tree, or both. Scenes built round a centre are for a wall,
 # the ones that fill and wind round a cone are for a tree.
-WALL_ONLY = ["Heartbeat live", "Kaleidoscope live", "Mandala live", "Pulse rings live", "Rings live", "Spiral live", "Tunnel live", "Zigbee mesh live"]
-TREE_ONLY = ["Live DNA ladder", "Live christmas spiral", "Live frosted candy", "Live rainbow spiral", "Live ribbons", "Live spiral candy", "Live triple helix", "Live twisted candy", "Live wavy candy"]
 for _e in LIVE_EXAMPLES:
-    _e["shape"] = "wall" if _e["name"] in WALL_ONLY else ("tree" if _e["name"] in TREE_ONLY else "any")
+    _e["shape"] = "any"  # every example may go to a wall and to a tree
 
 # The inputs above are written as full definitions for readability. What the examples carry is an alias and a reference to a channel:
 # the id `ex:<hash>` stands for the channel with exactly this behaviour; taking an example in the editor (channels.adopt) replaces it by

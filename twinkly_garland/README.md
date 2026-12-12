@@ -22,7 +22,8 @@ Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing co
 Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel; particles: Balls, Snow,
 Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
 **Readings**, up to 8 sensors, each with its own place and colour, as towers, bars, stars or wave sources; `app/readings.py`), **Tune**
-(sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does). Every slider
+(sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
+ring at a random place or flash in its colour, `app/jumps.py`). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels
 tab) is made or reused behind the scenes. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
 (front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). A pattern

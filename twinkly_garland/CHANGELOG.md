@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0
+- **Every sensor of an effect can react to its own jumps:** open a sensor (of a slider, a reading or the colours) and choose **on a jump**: a ring at a random place or a flash of the whole garland. The colour is that of the reading, else one of the effect's colours, or your own.
+- **"When a sensor jumps"** has a new choice, a ring at a random place.
+- Effects without these settings look as before.
+- **A picture of "On a tree":** the **?** next to it (effect editor and Formulas tab) shows stripes, diagonals and rings on a wall and on a tree in all four ways.
+- **Every effect is meant for walls and trees:** on the first start the saved effects and formulas that were limited to one of them are set to "any" (copies: `wizard.json.bak-shapes`, `formulas.json.bak-shapes`). "Meant for" under the preview limits an effect again. New ready effects and examples are "any" too.
+
 ## 0.32.1
 - **Fixed: two effects could stream to one garland at once**, taking turns, and Stop reached only one of them. It happened when a second start (a click, `random` from an automation or the light) came while the first was still being prepared. Starts and stops of one garland now run one after another; Stop pressed during a start stops the effect that was starting.
 

@@ -123,8 +123,8 @@ A saved formula (typically with inputs from Home Assistant) can be played **live
 values and streams them to the garland in real-time mode, instead of storing a movie. Start it with the button "Play live on the
 garland" in the Formulas tab, `POST api/live/play {"scene": "<formula name>"}` or, through the existing `rest_command`, `effect: "live:<name>"`.
 
-- **From the automation:** `effect: "live:<name>"` plays a saved formula; `effect: "live:random"` starts a **round**: every garland gets one of the saved formulas that have
-  inputs (every live scene you save joins the rotation) meant for its shape (a wall: "wall" or "any", a tree: "tree" or "any", set in "Meant for" of the
+- **From the automation:** `effect: "live:<name>"` plays a saved formula; `effect: "live:random"` starts a **round**: every garland gets one of the saved wizard effects or formulas
+  that have inputs (every live scene you save joins the rotation) meant for its shape (a wall: "wall" or "any", a tree: "tree" or "any", set in "Meant for" of the
   editor), preferring another one than the current and the scenes that use the theme; where the pools overlap the garlands share the scene. **All the garlands of a
   round share one theme** (a palette and a pace, picked at random, shown in the device card). A garland that asks within 2 minutes after another one
   started a round joins its theme (and its scene, if it may play it). The same scene called again is kept
@@ -157,8 +157,8 @@ mixing and mask of every layer) and **Sensors** (what follows a sensor, what a j
 sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels tab) is made or
 reused behind the scenes. For a garland set as a tree (Library tab) the choice how the effect lies on it (front view, from
 the tip, around the cone, wrapped) is under the preview. A pattern layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into
-layers. "Save and play on the garland" or `live:<name>` in the effect list; `live:random` does not pick these effects yet. Saved in
-`/data/wizard.json`.
+layers. "Save and play on the garland" or `live:<name>` in the effect list. Every saved effect also joins `live:random` on the garlands it is meant for ("Meant for" under
+the preview: any / wall / tree); it keeps its own colours. Saved in `/data/wizard.json`.
 
 ## Scanning LED positions
 

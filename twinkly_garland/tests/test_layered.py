@@ -206,6 +206,9 @@ def test_api_and_play():
     main.find_device = lambda n: {"name": n, "host": "test"}
     try:
         assert main.start_live("Wizard spiral", ["Balcony"])[0]["live"] == "Wizard spiral"
+        assert saved["shape"] == "any"
+        out = main.start_random(["Balcony"], None, False)  # no formula is saved here: the pool is the wizard effect
+        assert out[0]["live"] == "Wizard spiral" and started[-1].round_theme["palette"]
         start = main.api_wizard_preview_start(main.WizardItem(device="Balcony", item=saved))
         main.api_wizard_preview_update(start["id"], saved)
         assert main.api_live_preview_frame(start["id"])["frame"]

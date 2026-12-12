@@ -34,6 +34,7 @@ ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "throw")
+SHAPES = ("any", "wall", "tree")  # the garlands a live:random round may give the effect to
 SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
 
 
@@ -335,6 +336,7 @@ def clean(item: dict) -> dict:
             out["apply"] = b["apply"]
         bind[slot] = out
     return {"name": name, "mapping": item.get("mapping") if item.get("mapping") in device.MAPPINGS else "plane",
+            "shape": item.get("shape") if item.get("shape") in SHAPES else "any",
             "brightness": _clamp(item.get("brightness"), 0.05, 1.0, 0.9),
             "event": item.get("event") if item.get("event") in EVENTS else "none",
             "colors": {"mode": mode, "palettes": pals, "at": at}, "layers": layers, "bind": bind}

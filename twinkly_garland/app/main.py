@@ -468,18 +468,18 @@ RANDOM_FOLLOW_S = 120  # a device that asks for live:random within this time aft
 def start_random(names: list, fps: float | None, restart: bool) -> list:
     """One `live:random` round: every garland gets a scene meant for its shape (wall: "wall" or "any", tree: "tree" or "any"),
     the same scene where the pools allow it, and ALL of them one theme (palette and pace, see app/rounds.py)."""
-    live_scenes = [f for f in formula.load() if f.get("inputs")]
+    live_scenes = [f for f in formula.load() if f.get("inputs")] + layered.load()
     if not live_scenes:
-        raise HTTPException(404, "no live scene is saved yet: save a formula with inputs in the Formulas tab")
+        raise HTTPException(404, "no live scene is saved yet: save an effect in the Wizard tab or a formula with inputs")
     running = {n: device.live_hosts.get(find_device(n)["host"]) for n in names}
     now = time.time()
     # a round that another garland (not in this call) started a moment ago: the garlands of one room change together even
     # when the automation asks for them one by one
     recent = sorted((st for st in device.live_hosts.values() if st.in_round and st.started and now - st.started < RANDOM_FOLLOW_S
                      and st.dev["name"] not in names and st.thread.is_alive()), key=lambda st: st.started, reverse=True)
-    avoid = {st.scene.theme["palette"] for st in device.live_hosts.values()}
+    avoid = {(st.round_theme or st.scene.theme)["palette"] for st in device.live_hosts.values()}
     rnd = rounds.plan(live_scenes, {n: device.device_shape(n) for n in names}, {n: running[n].name if running[n] else None for n in names},
-                      [(st.name, st.scene.theme) for st in recent], avoid, channels.theme_override())
+                      [(st.name, st.round_theme) for st in recent], avoid, channels.theme_override())
     out = []
     for g in rnd["groups"]:
         if g["error"]:
@@ -524,6 +524,7 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
                 layout = device.render_layout(dev, spec.get("mapping", "plane"))
                 scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
             stream = live.LiveStream(dev, scene, scene_name, dev_fps, in_round)
+            stream.round_theme = theme  # a wizard effect has its own colours, the round keeps its theme for the next garland
             old = running[n]
             if old is not None and old.thread.is_alive():
                 inherit = (old.prev_mode, old.prev_uid)

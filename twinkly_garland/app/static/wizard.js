@@ -34,7 +34,7 @@ function wzLayer(kind, id) {
   for (const [k, c] of Object.entries(t.choices)) params[k] = c.default;
   return { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, mask: { type: 'none', from: 0, to: 1, invert: false } };
 }
-const wzTemplate = kind => ({ name: '', mapping: 'plane', brightness: 0.9, event: 'none',
+const wzTemplate = kind => ({ name: '', mapping: 'plane', shape: 'any', brightness: 0.9, event: 'none',
   colors: { mode: 'fixed', palettes: [wzType(kind).palette], at: [] }, layers: [wzLayer(kind, 'l1')], bind: {} });
 
 function wzFreeName(base) {
@@ -531,6 +531,8 @@ function wzEditor() {
         ? h('div', { class: 'row', style: 'margin-top:8px' }, 'On a tree',
           wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }))
         : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Library tab, the ways to lay an effect on it appear here.'),
+      h('div', { class: 'row', style: 'margin-top:8px', title: 'Which garlands "live:random" may give this effect to. Saved with the effect.' }, 'Meant for',
+        wzSeg([['any', 'any'], ['wall', 'wall'], ['tree', 'tree']], it.shape || 'any', v => { it.shape = v; WZ.dirty = true; wzRender(); })),
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('input', { type: 'text', value: it.name, maxlength: 32, oninput: e => { it.name = e.target.value; WZ.dirty = true; } }),
         h('button', { onclick: wzSave }, 'Save'),

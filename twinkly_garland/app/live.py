@@ -204,6 +204,7 @@ class LiveStream:
     def __init__(self, dev: dict, scene: LiveScene, name: str, fps: float = 8.0, in_round: bool = False):
         self.dev, self.scene, self.name = dev, scene, name
         self.in_round = in_round   # started by live:random (other garlands that ask soon after join its round)
+        self.round_theme: dict | None = None  # the theme of the live:random round, also for a scene that does not use it
         self.set_fps(fps)
         self.stop_evt = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)

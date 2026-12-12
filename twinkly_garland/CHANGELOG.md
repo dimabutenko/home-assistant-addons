@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0
+- **`live:random` picks wizard effects too**, together with the formulas that have inputs. Every saved wizard effect joins the rotation.
+- Wizard: **Meant for** (any / wall / tree) under the preview decides which garlands a round may give the effect to. Effects saved earlier count as "any".
+- A wizard effect keeps its own colours in a round; the theme of the round still applies to the formulas on the other garlands.
+
 ## 0.27.0
 - **Wizard: the rest of the stored effects.** New patterns: Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain, Equalizer bars, Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat. New particles: Confetti (a jump throws a handful more). All run live and every slider can follow a sensor. Every stored effect now has a live counterpart.
 - Differences from the stored ones: lightning strikes at random moments and places; bars have a height slider; confetti spots are placed anew each time.

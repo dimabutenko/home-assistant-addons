@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+- **Wizard: the rest of the stored effects.** New patterns: Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain, Equalizer bars, Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat. New particles: Confetti (a jump throws a handful more). All run live and every slider can follow a sensor. Every stored effect now has a live counterpart.
+- Differences from the stored ones: lightning strikes at random moments and places; bars have a height slider; confetti spots are placed anew each time.
+
 ## 0.26.0
 - **Wizard: four more patterns from the stored effects:** Colour wave, Plasma, Drifting clouds, Ocean waves. They run live, every slider can follow a sensor, and the speed can be turned both ways. The clouds are now made of noise instead of five sine waves.
 - With Flame, Aurora, Snow, Meteors and Fireflies of 0.24.0 and 0.25.0 every effect of the porting list has a live counterpart. The stored effects are still there.

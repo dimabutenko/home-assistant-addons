@@ -104,6 +104,110 @@ d = surf - v
 deep = 1 - min(d * 2.2, 1)
 water = palette("theme", 0.15 + 0.7 * deep) * (0.4 + 0.6 * deep)
 mix(water, palette("theme", 1), step(d, 0.05)) * step(0, d)"""},
+    "ripple": {"title": "Ripples", "palette": "neon", "params": [
+        _p("rings", "Rings", 1, 8, 0.5, 3), _p("speed", "Speed (minus: inwards)", -1, 1, 0.01, 0.1),
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        "code": _HEAD + """s = 0.5 + 0.5 * sin(tau * (dist(px, py, (cx - 0.5) * w / h, cy - 0.5) * rings - move))
+palette("theme", s) * s * s"""},
+    "candy": {"title": "Candy stripes", "palette": "candy", "params": [
+        _p("count", "Stripes", 2, 16, 1, 6), _p("angle", "Direction, turns", 0, 1, 0.025, 0.125),
+        _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        "code": _HEAD + """s = fract(rotx(px, py, angle) * count * 0.5 + move)
+band = smoothstep(0.42, 0.5, s) - smoothstep(0.92, 1, s)
+mix(palette("theme", 0), palette("theme", 1), band)"""},
+    "pinwheel": {"title": "Pinwheel", "palette": "rainbow", "params": [
+        _p("arms", "Arms", 1, 8, 1, 3), _p("speed", "Speed", -1, 1, 0.01, 0.1),
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        "code": _HEAD + """qx = (cx - 0.5) * w / h
+qy = cy - 0.5
+turn = floor(arms + 0.5) * atan2(py - qy, px - qx) / tau + move
+cpalette("theme", turn) * (0.45 + 0.55 * sin(tau * (turn + dist(px, py, qx, qy))))"""},
+    "stars": {"title": "Slow stars", "palette": "starlight", "params": [
+        _p("density", "How many stars", 0.05, 0.8, 0.05, 0.25), _p("speed", "Pulses a second", 0.02, 1, 0.01, 0.15)],
+        "code": """cyc = move * (0.7 + 0.6 * hash(i, 22)) + hash(i, 21)
+lit = step(1 - density, hash(i, 23))
+s = 0.5 + 0.5 * sin(tau * cyc)
+palette("theme", hash(i, 24)) * (s * s * s * lit)"""},
+    "glitter": {"title": "Glitter", "palette": "neon", "params": [
+        _p("density", "How many sparkle", 0.1, 1, 0.05, 0.6), _p("speed", "Flashes a second", 0.05, 2, 0.05, 0.3)],
+        "code": """s = sin(pi * min(fract(move + hash(i, 41)) / 0.35, 1))
+lit = step(1 - density, hash(i, 42))
+cpalette("theme", hash(i, 43)) * (s * s * lit)"""},
+    "breathe": {"title": "Breathing colours", "palette": "sunset", "params": [
+        _p("spread", "Delay across", 0, 2, 0.1, 0.5), _p("speed", "Breaths a second", 0.02, 1, 0.01, 0.1)],
+        "code": _HEAD + """ph = move - px * spread * 0.25
+tone = 0.5 + 0.5 * sin(tau * ph)
+glow = 0.5 + 0.5 * sin(tau * (ph - 0.2))
+palette("theme", tone) * (0.25 + 0.75 * glow)"""},
+    "storm": {"title": "Thunderstorm", "palette": "storm", "params": [
+        _p("speed", "Flashes a second", 0.05, 2, 0.05, 0.3), _p("fade", "Flash fades, seconds", 0.05, 1.5, 0.05, 0.4)],
+        "code": _HEAD + """q1 = move / 3
+q2 = move / 3 + 0.37
+q3 = move / 3 + 0.71
+s1 = fract(q1) - hash(floor(q1), 31) * 0.6
+s2 = fract(q2) - hash(floor(q2), 32) * 0.6
+s3 = fract(q3) - hash(floor(q3), 33) * 0.6
+d1 = px - (hash(floor(q1), 34) - 0.5) * w / h
+d2 = px - (hash(floor(q2), 35) - 0.5) * w / h
+d3 = px - (hash(floor(q3), 36) - 0.5) * w / h
+tail = 3 / (speed * fade)
+f1 = step(0, s1) * exp(-max(s1, 0) * tail) * (0.35 + 0.65 * exp(-d1 * d1 * 1.5))
+f2 = step(0, s2) * exp(-max(s2, 0) * tail) * (0.35 + 0.65 * exp(-d2 * d2 * 1.5))
+f3 = step(0, s3) * exp(-max(s3, 0) * tail) * (0.35 + 0.65 * exp(-d3 * d3 * 1.5))
+sky = 0.5 + 0.5 * sin(tau * (0.7 * px + now * 0.1) + 2 * sin(tau * (v * 1.3 - now * 0.1)))
+palette("theme", 0.1 + 0.25 * sky) * 0.5 + palette("theme", 1) * max(f1, max(f2, f3))"""},
+    "rain": {"title": "Rain", "palette": "ice", "params": [
+        _p("count", "Columns", 6, 40, 1, 20), _p("density", "Drops in a column", 1, 4, 0.5, 2),
+        _p("speed", "Falling speed", 0.05, 2, 0.05, 0.4), _p("tail", "Streak length", 0.1, 0.8, 0.05, 0.4)],
+        "code": """lane = floor(u * count)
+f = fract(v * density + move + hash(lane, 61))
+s = max(1 - f / tail, 0)
+palette("theme", 0.3 + 0.7 * s * s) * (s * s)"""},
+    "bars": {"title": "Equalizer bars", "palette": "sunset", "params": [
+        _p("count", "Bars", 3, 20, 1, 10), _p("level", "Height", 0, 0.85, 0.05, 0.75),
+        _p("speed", "Speed", 0.02, 1, 0.01, 0.2)],
+        "code": """pos = u * count
+col = floor(pos)
+gap = step(0.12, fract(pos)) * step(fract(pos), 0.88)
+beat = move * (0.5 + hash(col, 71)) + hash(col, 72)
+top = 0.15 + level * (0.5 + 0.5 * sin(tau * beat))
+body = palette("theme", v / top) * 0.8
+mix(body, palette("theme", 1), step(top - 0.07, v)) * (gap * step(v, top))"""},
+    "scanner": {"title": "Scanner", "palette": "lava", "params": [
+        _p("width", "Beam width", 0.03, 0.5, 0.01, 0.12), _p("angle", "Direction, turns", 0, 1, 0.025, 0),
+        _p("speed", "Sweeps a second", 0.02, 1, 0.01, 0.1)],
+        "code": _HEAD + """reach = abs(cos(tau * angle)) * w / h + abs(sin(tau * angle))
+d = 0.5 + rotx(px, py, angle) / reach - (0.5 + 0.5 * sin(tau * move))
+s = exp(-d * d / (2 * width * width))
+palette("theme", 0.3 + 0.7 * s) * s"""},
+    "helix": {"title": "Double helix", "palette": "neon", "params": [
+        _p("turns", "Turns", 0.5, 4, 0.25, 1.5), _p("width", "Strand width", 0.03, 0.3, 0.01, 0.08),
+        _p("amp", "Swing", 0.2, 1, 0.05, 0.75), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        "code": _HEAD + """ph = tau * (v * turns - move)
+swing = amp * 0.5 * w / h * sin(ph)
+d1 = px - swing
+d2 = px + swing
+s1 = exp(-d1 * d1 / (2 * width * width)) * (0.55 + 0.45 * cos(ph))
+s2 = exp(-d2 * d2 / (2 * width * width)) * (0.55 - 0.45 * cos(ph))
+mix(palette("theme", 0.85) * s2, palette("theme", 0.15) * s1, step(s2, s1))"""},
+    "checker": {"title": "Checkerboard", "palette": "neon", "params": [
+        _p("count", "Cells across", 2, 12, 1, 6), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        "code": """cells = floor(u * count) + floor(v * h / w * count)
+q = 0.5 + 0.5 * sin(tau * (move + fract(cells * 0.5)))
+palette("theme", q)"""},
+    "radar": {"title": "Radar sweep", "palette": "forest", "params": [
+        _p("speed", "Turns a second", 0.02, 1, 0.01, 0.1), _p("tail", "Trail length", 0.1, 1, 0.05, 0.6),
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        "code": _HEAD + """f = fract(atan2(py - (cy - 0.5), px - (cx - 0.5) * w / h) / tau - move)
+s = max(1 - f / tail, 0)
+palette("theme", 0.25 + 0.75 * s * s) * (s * s)"""},
+    "pulse": {"title": "Heartbeat", "palette": "lava", "params": [
+        _p("speed", "Beats a second", 0.05, 3, 0.05, 0.5), _p("spread", "Wave spread", 0, 2, 0.1, 0.6)],
+        "code": _HEAD + """tt = fract(move - spread * dist(px, py, 0, -0.1) * 0.5)
+p1 = (tt - 0.1) / 0.09
+p2 = (tt - 0.3) / 0.1
+g = min(exp(-p1 * p1) + 0.7 * exp(-p2 * p2), 1)
+palette("theme", g) * (0.08 + 0.92 * g)"""},
 }
 
 

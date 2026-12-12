@@ -31,7 +31,7 @@ def test_every_type_gives_a_moving_picture():
     for kind in layered.TYPES:
         for lay in harness.layouts().values():
             frames = run(layered.LayeredScene(layered.default_item(kind), lay, **NO_HA), 20)
-            assert len(frames[0]) == 3 * len(lay) and max(frames[-1]) > 100, kind
+            assert len(frames[0]) == 3 * len(lay) and max(max(f) for f in frames) > 100, kind  # a beat is dim between beats
             assert frames[5] != frames[-1], kind
 
 

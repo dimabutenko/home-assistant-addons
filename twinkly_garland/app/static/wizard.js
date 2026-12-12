@@ -141,7 +141,7 @@ async function wzFetchClips() {
       if (c && part.some(p => p.key === t.key) && t.canvas.isConnected) makeAnim(t.canvas, c.layout, c.frames, c.fps, 1.7);
     }
   }
-  while (WZ.clips.size > 80) WZ.clips.delete(WZ.clips.keys().next().value);
+  while (WZ.clips.size > 240) WZ.clips.delete(WZ.clips.keys().next().value);
 }
 
 // -- saving and the garland ------------------------------------------------------------------------------

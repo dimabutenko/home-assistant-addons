@@ -1,4 +1,4 @@
-"""Layers of the wizard that remember where things are: particles (snow, fireworks, meteors, fireflies) and
+"""Layers of the wizard that remember where things are: particles (snow, fireworks, meteors, fireflies, confetti) and
 simulations (water, lava lamp, fire, aurora).
 
 Every class has the face of a layer of layered.py: render(values, choices, palette, el, dt, thrown) returns the colours of
@@ -242,6 +242,35 @@ class Fireflies(_Sim):
         return self.lut(pal, s[:, 5])[best] * a[np.arange(self.n), best][:, None]
 
 
+class Confetti(_Sim):
+    """Round spots of all colours that swell and fade, each time at a new place. A jump throws a handful more."""
+
+    def __init__(self, layout, seed=None):
+        super().__init__(layout, seed)
+        self.s = np.zeros((0, 4))  # x, y, age (0..1), place in the palette
+        self.extra = np.zeros((0, 4))
+
+    def _new(self, k: int, ages: np.ndarray) -> np.ndarray:
+        return np.column_stack((self.random(0, self.width, k), self.random(0, 1, k), ages, self.random(0, 1, k)))
+
+    def render(self, v, choices, pal, el, dt, thrown):
+        dt = min(dt, 0.25)
+        self.s = _fit(self.s, int(round(v["count"])), lambda k: self._new(k, self.random(0, 1, k)))
+        self.s[:, 2] += v["speed"] * dt
+        self.extra[:, 2] += max(0.5, v["speed"]) * dt
+        gone = self.s[:, 2] >= 1.0
+        if gone.any():
+            self.s[gone] = self._new(int(gone.sum()), self.s[gone, 2] % 1.0)
+        if thrown:
+            self.extra = np.concatenate((self.extra, self._new(12, self.random(0.0, 0.2, 12))))[-36:]
+        self.extra = self.extra[self.extra[:, 2] < 1.0]
+        s = np.concatenate((self.s, self.extra))
+        d2 = (self.x[:, None] - s[None, :, 0]) ** 2 + (self.y[:, None] - s[None, :, 1]) ** 2
+        a = np.exp(-d2 / (2 * v["size"] ** 2)) * np.sin(math.pi * s[None, :, 2]) ** 2
+        best = a.argmax(axis=1)
+        return self.lut(pal, s[:, 3])[best] * a[np.arange(self.n), best][:, None]
+
+
 # ---- simulations ---------------------------------------------------------------------------------------------
 
 class _Grid(_Sim):
@@ -456,6 +485,9 @@ TYPES = {
         _p("count", "How many", 3, 60, 1, 30), _p("size", "Size", 0.01, 0.08, 0.005, 0.04),
         _p("speed", "Wandering speed", 0, 0.4, 0.01, 0.08), _p("blink", "Blinks a second", 0.05, 1.5, 0.05, 0.35),
         _p("sync", "Blink together", 0, 1, 0.05, 0.0)]),
+    "confetti": _type(Confetti, "Confetti", "particles", "rainbow", "a handful more", [
+        _p("count", "Spots", 3, 30, 1, 14), _p("size", "Size", 0.02, 0.2, 0.005, 0.07),
+        _p("speed", "Lifetimes a second", 0.05, 1.5, 0.05, 0.2)], 1.0),
     "water": _type(Water, "Rain on water", "simulation", "ocean", "a big splash", [
         _p("rate", "Drops a second", 0.2, 6, 0.1, 1.2), _p("speed", "Speed of the waves", 0.2, 2, 0.05, 0.7),
         _p("calm", "Waves last, seconds", 0.3, 5, 0.1, 1.6), _p("size", "Size of a drop", 0.02, 0.15, 0.005, 0.05),

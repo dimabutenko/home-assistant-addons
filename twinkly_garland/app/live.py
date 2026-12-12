@@ -212,6 +212,7 @@ class LiveStream:
         self.restore = True
         self.ended = None          # why the stream ended, if it did
         self.frames = 0
+        self.last_frame: bytes | None = None  # the bytes of the last packet given to the device, for the page
         self.fps_actual = 0.0
         self.compute_ms = 0.0
         self.ping_ms = 0.0
@@ -274,6 +275,7 @@ class LiveStream:
                 self.compute_ms = self.compute_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
                 try:
                     self.ci.set_rt_frame_socket(io.BytesIO(frame), 3)  # no HTTP lock: the token is only read
+                    self.last_frame = frame
                     errors = 0
                 except Exception as exc:  # e.g. the token is being renewed right now
                     errors += 1

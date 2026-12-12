@@ -90,9 +90,10 @@ function showTab(t) {
   if (t !== 'scan' && typeof scanStopCamera === 'function' && !SC.running) scanStopCamera();
   if (t !== 'formulas' && typeof fmLiveStop === 'function') fmLiveStop();
   if (t !== 'wizard' && typeof wzStop === 'function') wzStop();
+  if (t !== 'garlands') glStop();
   if (t === 'library') { libOpen(); loadStatus(); }
   if (t === 'wizard') wzOpen();
-  if (t === 'garlands') { renderGarlands(); loadStatus(); }
+  if (t === 'garlands') { GL.views.clear(); renderGarlands(); loadStatus(); glStart(); }
   if (t === 'palettes') renderPalettes();
   if (t === 'scan') renderScan();
   if (t === 'formulas') renderFormulas();
@@ -133,9 +134,62 @@ function setPreviewDevice(name) {
 }
 
 // the layout, shape or colours changed: the thumbnails of the library are drawn again
-function layoutChanged() { if (typeof WZ !== 'undefined') WZ.clips.clear(); }
+function layoutChanged() { GL.views.clear(); if (typeof WZ !== 'undefined') WZ.clips.clear(); }
 
 // ---- garlands ------------------------------------------------------------------------
+// The picture on a card is the frame last sent to that garland, drawn on its LEDs as they hang.
+const GL = { views: new Map(), run: null };  // views: name -> {canvas, anim}
+
+function glView(name) {
+  let v = GL.views.get(name);
+  if (!v) {
+    GL.views.set(name, v = { canvas: h('canvas', { width: 360, class: 'gl-view' }), anim: null });
+    api(`api/devices/${encodeURIComponent(name)}/view`).then(layout => {
+      v.anim = makeAnim(v.canvas, layout, [new Uint8Array(3 * layout.length)], 30, 2.6);
+    }).catch(e => { GL.views.delete(name); toast(`${name}: ${e.message}`, true); });
+  } else if (v.anim) { anims.add(v.anim); v.anim.last = -1; }
+  return v.canvas;
+}
+
+function glStop() { if (GL.run) clearTimeout(GL.run.timer); GL.run = null; }
+
+function glStart() {
+  glStop();
+  const mine = GL.run = { timer: null, stale: 0 };
+  const next = async () => {
+    let wait = 60;
+    try {
+      if (!document.hidden) {
+        const frames = await api('api/live/frames');
+        if (GL.run !== mine) return;
+        for (const [name, f] of Object.entries(frames)) {
+          const v = GL.views.get(name);
+          if (!v || !v.anim) continue;
+          v.anim.frames[0] = Uint8Array.from(atob(f.frame), c => c.charCodeAt(0));
+          v.anim.last = -1; anims.add(v.anim);
+        }
+        // a stream started, ended or changed its effect (a new round): the cards follow
+        const changed = S.status.some(d => (d.live && d.live.scene) !== (frames[d.name] && frames[d.name].scene));
+        if (changed && Date.now() - mine.stale > 3000) { mine.stale = Date.now(); await loadStatus(); }
+      }
+    } catch { wait = 3000; }
+    if (GL.run === mine) mine.timer = setTimeout(next, wait);
+  };
+  next();
+}
+
+// the editor of the effect a garland plays: a Library effect or a formula
+async function editPlaying(name) {
+  if (!await wzLoad()) return;
+  const item = WZ.data.items.find(i => i.name === name);
+  if (item) return libEdit(item);
+  try {
+    if (!FM.loaded) await loadFormulas();
+    if (!FM.items.some(i => i.name === name)) return toast(`"${name}" does not exist any more.`, true);
+    showTab('formulas'); if (FM.orig !== name) fmPick(name);  // unsaved edits of this one stay
+  } catch (e) { toast(e.message, true); }
+}
+
 const fpsInput = d => h('label', { class: 'muted', title: 'Frames a second of a live scene on this garland (2-25). More is smoother, but the garland and the Wi-Fi have to keep up; a running scene takes the new value at once.' }, 'Live frames/s ',
   h('input', { type: 'number', min: 2, max: 25, step: 1, style: 'width:60px', value: Math.round(d.live_fps || 12), onchange: e => saveLiveFps(d.name, Number(e.target.value)) }));
 
@@ -156,7 +210,10 @@ function deviceCard(d) {
   else if (d.live) now = [
     h('div', {}, h('b', {}, `Live scene: ${d.live.scene}`), h('span', { class: 'muted' }, `  ·  palette ${d.live.theme.palette} · pace ×${d.live.theme.pace}  ·  ${d.live.fps} fps · ${d.live.seconds} s · frame ${d.live.compute_ms} ms`)),
     h('div', { class: 'muted' }, 'The garland is streamed in real time. It goes back to how it was when you stop it.' + (d.live.relogins ? ` Re-logins: ${d.live.relogins}.` : '')),
-    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: () => stopLive(d.name) }, 'Stop live scene'))];
+    glView(d.name),
+    h('div', { class: 'row', style: 'margin-top:8px' },
+      h('button', { class: 'primary', onclick: () => editPlaying(d.live.scene) }, 'Edit this effect'),
+      h('button', { onclick: () => stopLive(d.name) }, 'Stop live scene'))];
   else now = [
     h('div', {}, h('b', {}, d.mode === 'off' ? 'Off' : `On (mode: ${d.mode})`), h('span', { class: 'muted' }, `  ·  fw ${d.firmware}`)),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { onclick: () => loadStatus(true) }, 'Refresh'))];

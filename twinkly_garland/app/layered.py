@@ -3,14 +3,15 @@ masks of compose.py, with sensors on any slider, on the colours and on events.
 
 A pattern is a ready formula of the formula engine, so it can be shown and copied to the Formulas tab (one way only:
 an edited formula does not turn back into layers). Balls are the particle engine of particles.py; the other particles and
-the simulations are in sims.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
+the simulations are in sims.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
     {name, mapping, brightness, event: none|flash|throw,
      colors: {mode: fixed|blend|steps, palettes: [name or ["#rrggbb", ...]], at: [0..1, ...]},
-     layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{}}],
+     layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{},
+              readings: [{id, level, x, y}] (a "readings" layer only)}],
      bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, channel, from, to}}}
-A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "colors" or "event".
+A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors" or "event".
 In DATA_DIR/wizard.json a binding keeps only the channel id (and from / to): the sensor settings live in the channel.
 """
 import json
@@ -23,7 +24,7 @@ import time
 
 import numpy as np
 
-from . import channels, compose, device, formula, hadata, palettes, particles, sims
+from . import channels, compose, device, formula, hadata, palettes, particles, readings, sims
 from .live import MAX_SLEW, InputTracker
 
 log = logging.getLogger("twinkly.layered")
@@ -253,6 +254,9 @@ TYPES = {
     "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(), "jump": "the balls fly up", "warmup": 1.0,
               "choices": {"on_hit": {"label": "When two balls hit", "options": particles.ON_HIT, "default": particles.DEFAULTS["on_hit"]}}},
     **{k: {**{f: v[f] for f in ("title", "kind", "palette", "params", "jump", "warmup")}, "choices": {}} for k, v in sims.TYPES.items()},
+    "readings": {"title": "Readings", "kind": "readings", "palette": "rainbow", "params": readings.PARAMS, "jump": None, "warmup": 1.0,
+                 "choices": {"look": {"label": "Shown as", "options": readings.LOOKS, "default": readings.LOOKS[0]}},
+                 "readings": readings.DEFAULTS, "max_readings": readings.MAX_READINGS},
 }
 
 
@@ -288,8 +292,11 @@ def default_layer(kind: str, lid: str) -> dict:
     t = TYPES[kind]
     params = {p["key"]: p["default"] for p in t["params"]}
     params.update({k: c["default"] for k, c in t["choices"].items()})
-    return {"id": lid, "type": kind, "params": params, "palette": None, "blend": "screen", "opacity": 1.0,
-            "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
+    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": "screen", "opacity": 1.0,
+             "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
+    if "readings" in t:
+        layer["readings"] = [dict(r) for r in t["readings"]]
+    return layer
 
 
 def default_item(kind: str, name: str = "") -> dict:
@@ -307,6 +314,23 @@ def slots(layers: list, mode: str) -> dict:
         out[f"{ly['id']}.opacity"] = (0.0, 1.0)
         for p in TYPES[ly["type"]]["params"]:
             out[f"{ly['id']}.{p['key']}"] = (p["min"], p["max"])
+        for r in ly.get("readings", ()):
+            out[f"{ly['id']}.{r['id']}"] = (0.0, 1.0)
+    return out
+
+
+def _readings(given) -> list:
+    """The readings of a layer: 1 to MAX_READINGS, each with an id r1.., a level for when no sensor drives it and a place."""
+    given = list(given or readings.DEFAULTS)
+    if not 1 <= len(given) <= readings.MAX_READINGS:
+        raise ValueError(f"a readings layer needs 1 to {readings.MAX_READINGS} readings")
+    out, ids = [], set()
+    for r in given:
+        rid = str(r.get("id", ""))
+        if not re.fullmatch(readings.ID_PREFIX + r"[0-9]{1,2}", rid) or rid in ids:
+            raise ValueError("bad reading id")
+        ids.add(rid)
+        out.append({"id": rid, **{k: _clamp(r.get(k), 0.0, 1.0, 0.5) for k in ("level", "x", "y")}})
     return out
 
 
@@ -339,6 +363,8 @@ def clean(item: dict) -> dict:
         base["mask"] = {"type": m.get("type") if m.get("type") in compose.MASKS else "none",
                         "from": _clamp(m.get("from"), 0.0, 1.0, 0.0), "to": _clamp(m.get("to"), 0.0, 1.0, 1.0),
                         "invert": bool(m.get("invert"))}
+        if "readings" in base:
+            base["readings"] = _readings(ly.get("readings"))
         layers.append(base)
 
     col = item.get("colors") or {}
@@ -514,7 +540,7 @@ def seed_ready(taken: set) -> list:
     Every kind is offered once: a deleted one does not come back. A name that is in use (`taken`: formulas) is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
-    new = [k for k in TYPES if k not in done]
+    new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
     if not new:
         return []
     used = set(taken) | {i["name"] for i in items}
@@ -610,7 +636,7 @@ def to_formula(item: dict, index: int) -> dict:
     item = clean(item)
     ly = item["layers"][index]
     if TYPES[ly["type"]]["kind"] != "pattern":
-        raise ValueError("particles and simulations are moved step by step, they cannot be written as a formula")
+        raise ValueError("only a pattern layer can be written as a formula")
     pat = PATTERNS[ly["type"]]
     head, params, inputs, notes = [], [], [], []
     for p in pat["params"]:
@@ -820,11 +846,15 @@ class LayeredScene:
             if state is None:
                 if kind == "balls":
                     state = _Balls(self.layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
+                elif kind == "readings":
+                    state = readings.Readings(self.layout, self.seed)
                 elif kind in sims.TYPES:
                     state = sims.TYPES[kind]["cls"](self.layout, self.seed)
                 else:
                     state = _Pattern(kind, self.prep)
                 self.states[lid] = (kind, state)
+            if kind == "readings":
+                values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
             src = state.render(values, ly["params"], pal, el, dt, thrown)
             alpha = self.masks[lid] * self._value(f"{lid}.opacity", ly["opacity"])
             out += (compose.blend_np("normal" if n == 0 else ly["blend"], out, src) - out) * alpha

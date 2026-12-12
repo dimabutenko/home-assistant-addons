@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0
+- **Garlands tab shows each garland live:** the frame that is being sent to it, on its LEDs as they hang, and **Edit this effect** opens the editor of what it plays.
+- **New layer "Readings":** up to 8 values, each with its own place and colour, shown as towers, bars, stars or wave sources ("Shown as" in Tune). Every reading has a sensor button like any slider (one scale in real units or "follow the last 30 minutes"); without a sensor it shows the level of its slider. Stars and wave sources are placed with "across" and "height". There is no ready effect of this kind: it says nothing until sensors are picked.
+
 ## 0.31.0
 - **Breaking: stored effects (movies) are gone.** Every effect is computed by the add-on and streamed to the garland. The Editor and Particles tabs, "On the garland", "In rotation", Sync and `api/instances|effects|gallery|preview|ensure|particles` are removed.
 - **Breaking: `random` starts a live round** (what `live:random` did); **`live:random` is removed**. Change automations that use `live:random`. `effect` is `random` or `live:<name>`.

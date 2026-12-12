@@ -20,18 +20,20 @@ effect from 1 to 4 layers without writing code (`app/layered.py`): **Colours** (
 stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
 Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain, Equalizer bars,
 Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel; particles: Balls, Snow,
-Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`), **Tune**
+Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
+**Readings**, up to 8 sensors, each with its own place and colour, as towers, bars, stars or wave sources; `app/readings.py`), **Tune**
 (sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels
 tab) is made or reused behind the scenes. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
 (front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). A pattern
 layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into layers. Saved in
-`/data/wizard.json`. Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones
+`/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 
 ## Garlands
 
-The device cards: online and mode, the running live scene and its Stop button, live frames a second, shape (wall / tree),
+The device cards: online and mode, the running live scene with a live picture of the frames being sent (on the LEDs as they
+hang), **Edit this effect**, its Stop button, live frames a second, shape (wall / tree),
 back dimming and the real size of the lit area.
 
 ## Upgrade to 0.31.0 (stored effects are gone)

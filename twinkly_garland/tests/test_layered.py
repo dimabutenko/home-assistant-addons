@@ -2,7 +2,7 @@
 import numpy as np
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import channels, compose, formula, layered, sims
+from app import channels, compose, formula, layered, readings, sims
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -35,6 +35,36 @@ def test_every_type_gives_a_moving_picture():
             frames = run(layered.LayeredScene(layered.default_item(kind), lay, **NO_HA), 20)
             assert len(frames[0]) == 3 * len(lay) and max(max(f) for f in frames) > 100, kind  # a beat is dim between beats
             assert frames[5] != frames[-1], kind
+
+
+def test_readings():
+    lay = harness.layouts()["wall"]
+    x = np.array([p["x"] for p in lay])
+    y = np.array([p["y"] for p in lay])
+    left = x < x.min() + (x.max() - x.min()) / 3
+    for look in readings.LOOKS:
+        item = layered.default_item("readings")
+        item["layers"][0]["params"]["look"] = look
+        item["bind"] = {"l1.r1": {"sensor": sensor(), "from": 0, "to": 1}}
+        value = [0.0]
+        out = []
+        for value[0] in (0.0, 100.0):
+            scene = layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3)
+            out.append(sum(pixels(f) for f in run(scene, 30)) / 30)
+        assert out[1].sum() > out[0].sum(), look
+        if look == "towers":  # only the first column follows the sensor, and it grows upwards
+            assert np.array_equal(out[0][~left], out[1][~left])
+            high = left & (y > y.min() + (y.max() - y.min()) * 0.7)
+            assert out[1][high].sum() > out[0][high].sum() + 100
+    item["layers"][0]["readings"] = item["layers"][0]["readings"][1:]
+    assert "l1.r1" not in layered.clean(item)["bind"]  # a removed reading takes its sensor along
+    for bad in ([{"id": "size"}], [{"id": "r1"}, {"id": "r1"}], [{"id": f"r{k}"} for k in range(9)]):
+        item["layers"][0]["readings"] = bad
+        try:
+            layered.clean(item)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
 
 
 def test_layers_opacity_and_mask():
@@ -135,7 +165,7 @@ def test_ready_effects():
     before = path.read_bytes() if path.exists() else None
     path.unlink(missing_ok=True)
     added = layered.seed_ready({"Rain"})
-    assert len(added) == len(layered.TYPES) - 1 and "Rain" not in added and layered.get("Kaleidoscope")["shape"] == "wall"
+    assert len(added) == len(layered.TYPES) - 2 and "Rain" not in added and "Readings" not in added and layered.get("Kaleidoscope")["shape"] == "wall"
     layered.delete("Tunnel")
     assert layered.seed_ready(set()) == [] and "Tunnel" not in layered.names()  # offered once
     path.write_bytes(before) if before else path.unlink()

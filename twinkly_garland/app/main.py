@@ -837,6 +837,25 @@ def api_status(fresh: bool = False):
     return out
 
 
+@app.get("/api/live/frames")
+def api_live_frames():
+    """What every streaming garland was sent last (RGB per LED, in the order of the LEDs). Does not contact a device."""
+    out = {}
+    for d in devices():
+        st = device.live_hosts.get(d["host"])
+        frame = st.last_frame if st is not None else None
+        if frame is not None:
+            out[d["name"]] = {"scene": st.name, "frame": base64.b64encode(frame).decode()}
+    return out
+
+
+@app.get("/api/devices/{name}/view")
+def api_device_view(name: str):
+    """[x, y] of every LED as the garland hangs: the scanned layout in its real proportions (no effect mapping)."""
+    pts = device.physical(device.get_layout(find_device(name)), device.device_aspect(name))
+    return [[p["x"], p["y"]] for p in pts]
+
+
 class DevSettings(BaseModel):
     aspect: float | None = None  # real width / height of the area the garland covers
     shape: str | None = None     # "wall" or "tree"

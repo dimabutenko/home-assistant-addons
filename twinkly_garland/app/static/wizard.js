@@ -110,8 +110,11 @@ function wzLayer(kind, id) {
   const t = wzType(kind);
   const params = Object.fromEntries(t.params.map(p => [p.key, p.default]));
   for (const [k, c] of Object.entries(t.choices)) params[k] = c.default;
-  return { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, mask: { type: 'none', from: 0, to: 1, invert: false } };
+  const layer = { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, mask: { type: 'none', from: 0, to: 1, invert: false } };
+  if (t.readings) layer.readings = clone(t.readings);
+  return layer;
 }
+const wzReading = (ly, key) => (ly.readings || []).findIndex(r => r.id === key);
 const wzTemplate = kind => ({ name: '', mapping: 'plane', shape: 'any', brightness: 0.9, event: 'none',
   colors: { mode: 'fixed', palettes: [wzType(kind).palette], at: [] }, layers: [wzLayer(kind, 'l1')], bind: {} });
 
@@ -328,8 +331,8 @@ async function wzPickEntity(slot, e, attribute = '') {
   const bind = { sensor: s, channel: old ? old.channel : '' };
   const slider = wzSliderOf(slot);
   if (slider) {
-    bind.from = old ? old.from : slider.value;
-    bind.to = old ? old.to : +(Math.round((slider.value + (slider.hi - slider.value) * 0.6) / slider.step) * slider.step).toFixed(3);
+    bind.from = old ? old.from : slider.reading ? 0 : slider.value;  // a reading is shown over its whole range
+    bind.to = old ? old.to : slider.reading ? 1 : +(Math.round((slider.value + (slider.hi - slider.value) * 0.6) / slider.step) * slider.step).toFixed(3);
   }
   WZ.item.bind[slot] = bind;
   if (WZ.open === slot) WZ.sensor = { q: '', results: null, info: null, attributes: e.attributes || [], entity: e };
@@ -360,6 +363,8 @@ function wzSliderOf(slot) {
   const ly = WZ.item.layers.find(l => l.id === id);
   if (!ly || !key) return null;
   if (key === 'opacity') return { value: ly.opacity, lo: 0, hi: 1, step: 0.05 };
+  const r = wzReading(ly, key);
+  if (r >= 0) return { value: ly.readings[r].level, lo: 0, hi: 1, step: 0.05, reading: true };
   const p = wzType(ly.type).params.find(x => x.key === key);
   return { value: ly.params[key], lo: p.min, hi: p.max, step: p.step };
 }
@@ -499,6 +504,32 @@ function wzPattern() {
   ];
 }
 
+// the values of a "readings" layer: each is a slider a sensor can drive; stars and wave sources also have a place
+function wzReadings(ly) {
+  const list = ly.readings, placed = ly.params.look === 'stars' || ly.params.look === 'waves';
+  const place = (r, key, label) => h('div', { class: 'wz-row' }, label, wzRange(r[key], 0, 1, 0.05, v => { r[key] = v; wzChanged(false); }));
+  const remove = r => {
+    list.splice(list.indexOf(r), 1);
+    const slot = `${ly.id}.${r.id}`;
+    delete WZ.item.bind[slot];
+    if (WZ.open === slot) WZ.open = null;
+    wzChanged();
+  };
+  const add = () => {
+    let id = 1; while (list.some(r => r.id === 'r' + id)) id++;
+    const k = list.length;
+    list.push({ id: 'r' + id, level: 0.5, x: wzRound(0.1 + (k * 0.618) % 0.8), y: wzRound(0.15 + (k * 0.414) % 0.7) });
+    wzChanged();
+  };
+  return [
+    list.map((r, i) => h('div', { class: 'wz-reading' },
+      wzSlider({ slot: `${ly.id}.${r.id}`, label: `Reading ${i + 1}`, lo: 0, hi: 1, step: 0.05, value: r.level, set: v => { r.level = v; } }),
+      placed ? [place(r, 'x', 'across'), place(r, 'y', 'height')] : null,
+      list.length > 1 ? h('button', { class: 'small danger', onclick: () => remove(r) }, `Remove reading ${i + 1}`) : null)),
+    list.length < wzType(ly.type).max_readings ? h('button', { class: 'small', onclick: add }, '+ Reading') : null,
+  ];
+}
+
 // -- step 3: tune ------------------------------------------------------------------------------------------
 async function wzFormula(n, save) {
   let name = null;
@@ -516,6 +547,7 @@ function wzTune() {
     const t = wzType(ly.type), m = ly.mask;
     const f = WZ.formula && WZ.formula.n === n ? WZ.formula : null;
     return h('div', { class: 'card layer' }, h('h3', {}, `Layer ${n + 1}: ${t.title}`),
+      ly.readings ? wzReadings(ly) : null,
       t.params.map(p => wzSlider({ slot: `${ly.id}.${p.key}`, label: p.label, lo: p.min, hi: p.max, step: p.step, value: ly.params[p.key], set: v => { ly.params[p.key] = v; } })),
       Object.entries(t.choices).map(([k, c]) => h('div', { class: 'row wz-row' }, c.label,
         wzSelect(Object.fromEntries(c.options.map(o => [o, o])), ly.params[k], v => { ly.params[k] = v; wzChanged(); }))),
@@ -553,7 +585,8 @@ function wzSlotLabel(slot) {
   const n = WZ.item.layers.findIndex(l => l.id === id);
   if (n < 0) return slot;
   const t = wzType(WZ.item.layers[n].type);
-  const label = key === 'opacity' ? 'Opacity' : t.params.find(p => p.key === key).label;
+  const r = wzReading(WZ.item.layers[n], key);
+  const label = key === 'opacity' ? 'Opacity' : r >= 0 ? `Reading ${r + 1}` : t.params.find(p => p.key === key).label;
   return `Layer ${n + 1} (${t.title}): ${label}`;
 }
 

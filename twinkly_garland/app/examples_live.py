@@ -94,30 +94,6 @@ pulse = cpalette("theme", cycle * 0.382 + vcpu * 0.5) * (0.04 + 0.96 * g ** 1.15
 flash = cpalette("theme", cycle * 0.382 + vcpu * 0.5 + 0.5) * (vgpu_kick * 0.7 * smoothstep(0.6, 0, r))
 (pulse + flash) * 1.7 * mix(rgb(0.9, 0.95, 1.1), rgb(1.15, 0.9, 0.8), house)""", "params": [],
      "inputs": [_in("vcpu", VCPU, 0, 100, 0.5), _in("dcpu", DCPU, 0, 30, 0.5), _in("vgpu", VGPU, 0, 80, 0.4, 0.3, kick=0.15), _in("house", HOUSE, 300, 2300, 1.0)]},
-    {"name": "House live", "code": """# The home as a living picture. Sky follows the sun (night blue, orange dusk, blue day); clouds thicken with cloud cover
-# and drift faster with network traffic; a warm glow rises from the bottom as far as the radiator valve is open and
-# flares when the house power jumps; the left half twinkles with Dima's CPU, the right half with Veron's (more load, more
-# sparkles, faster); the whole picture warms up with the power draw of the house.
-tm = now * pace
-night = palette("ocean", 0.3) * 0.3
-dusk = palette("sunset", 0.6)
-day = palette("ocean", 0.6)
-sky = mix(mix(night, dusk, smoothstep(0.05, 0.3, sun)), day, smoothstep(0.3, 0.6, sun))
-drift = noise(x * 2.2 + tm * 0.05 + down_phase * pace * 0.5, y * 2.5 - tm * 0.03)
-cover = smoothstep(0.75 - clouds * 0.5, 0.95 - clouds * 0.5, drift)
-base = mix(sky, gray(0.35 + 0.5 * sun), cover * (0.3 + 0.5 * clouds))
-glow = min(smoothstep(valve * 0.9 + house_kick * 0.5, 0, y) * (valve + house_kick * 0.8), 1)
-warm = palette("fire", 0.35 + 0.5 * glow) * glow
-side = step(0, x)
-load = mix(dcpu, vcpu, side)
-s = hash(i, seed)
-lit = step(hash(i, seed + 1), 0.08 + load * 0.8)
-tw = max(1 - fract(tm * (1.5 + load * 3) + s) * 3.5, 0) ** 2
-spark = hsv(0.55 + side * 0.25, 0.5, tw * lit * 1.8)
-(base + warm + spark) * mix(rgb(0.85, 1.0, 1.2), rgb(1.2, 1.0, 0.8), house)""", "params": [],
-     "inputs": [_slow("sun", "sun.sun", -8, 40, 5, 0.4, "elevation"), _slow("clouds", "weather.forecast_home_2", 0, 100, 10, 0.5, "cloud_coverage"),
-                _slow("valve", "sensor.living_room_radiator_position", 0, 100, 8, 0.25), _in("house", HOUSE, 300, 2300, 0.5, 0.4, kick=0.1),
-                _in("dcpu", DCPU, 0, 30, 0.4), _in("vcpu", VCPU, 0, 100, 0.4), _in("down", DOWN, 0, 60, 1.0)]},
     {"name": "Rings live", "code": """# Rings spreading from the centre, every ring in a different colour (neighbouring rings are far apart on the colour wheel) with
 # dark gaps between them. More rings when the house draws more power, they spread faster with the network traffic,
 # a spike of Veron's CPU flashes them and the sun shifts all the hues.
@@ -163,20 +139,6 @@ band = smoothstep(0, 0.25, f) * smoothstep(1, 0.7, f)
 cpalette("theme", arm * 0.3333 + dpow * 0.8 + sun * 0.4 + tm * 0.02) * band * (0.35 + 0.65 * (1 - r * 0.6)) * (0.8 + house_kick * 0.6)""", "params": [],
      "inputs": [_in("house", HOUSE, 300, 2300, 0.6, 0.4, kick=0.1), _in("down", DOWN, 0, 60, 0.6), _in("dpow", DPOW, 100, 450, 0.5),
                 _slow("sun", "sun.sun", -8, 40, 5, 0.4, "elevation")]},
-    {"name": "Tunnel live", "code": """# Feedback, like MilkDrop: the previous picture is pulled outward and faded, and a fresh ring is born in the middle in rhythm with
-# the network traffic. Every ring gets a hue far away from the previous one, so rings of very different colours fly outward.
-# When phase B (kettle, oven) jumps, a bright burst flies out of the centre. Needs live mode (stored it runs one warm-up loop).
-tm = now * pace
-zoom = 0.97 - down * 0.025
-old = prev(x * zoom, (y - 0.5) * zoom + 0.5) * 0.93
-beatn = tm * 0.6 + down_phase * pace * 0.4
-beat = max(sin(tau * beatn), 0) ** 2
-ring = smoothstep(0.07, 0, abs(r - 0.1)) * beat
-burst = smoothstep(0.35, 0, abs(r - 0.1)) * phb_kick
-hue = fract(floor(beatn) * 0.382 + sun + house * 0.3)
-old + cpalette("theme", hue) * (ring * (1.8 + house * 0.7) + burst)""", "params": [],
-     "inputs": [_in("down", DOWN, 0, 60, 0.5), _in("house", HOUSE, 300, 2300, 0.6), _slow("sun", "sun.sun", -8, 40, 5, 0.4, "elevation"),
-                _in("phb", PHB, 200, 2200, 0.3, 0.3, kick=0.1)]},
     {"name": "Mandala live", "code": """# Two seven-petal flowers turning in opposite directions (outer: the CPU of Dima's PC, inner: the CPU of Veron's) plus a thin outer ring.
 # The three parts use opposite colours (complementary and a third one), so the picture is contrasty. The sun and the loads
 # move all the hues together, the inner flower glows with the house power, a spike of Veron's GPU makes the flowers breathe out.
@@ -363,16 +325,6 @@ strand = palette("theme", 0.15) * ba if ba >= bb else palette("theme", 0.85) * b
 bg = mix(palette("theme", 0.1), palette("theme", 0.9), v) * 0.32
 strand + rgb(1, 1, 1) * rung * 0.8 + bg * (1 - min(max(ba, bb) * 1.5 + rung, 1))""", "params": [],
      "inputs": [{"name": "house", "entity": "sensor.main_energy_sensor_power", "attribute": "", "min": 300, "max": 2300, "smooth": 0.6, "default": 0.4, "auto": True, "kick": 0.1}, {"name": "dcpu", "entity": "sensor.dima_pc_satelite_cpuload", "attribute": "", "min": 0, "max": 30, "smooth": 0.4, "default": 0.3, "auto": True, "kick": 0.12}]},
-    {"name": 'Live ribbons', "mapping": 'plane', "code": """# Three ribbons of light sway up the tree and cross each other, where they meet the colours mix, on a deep colour that fills the tree.
-# The speed follows the download.
-tm = now * pace
-a1 = 0.5 + 0.34 * sin(tau * (y * 0.9 - tm * 0.05 - down_phase * pace * 0.1))
-a2 = 0.5 + 0.34 * sin(tau * (y * 1.3 - tm * 0.07 - down_phase * pace * 0.12) + 2)
-a3 = 0.5 + 0.34 * sin(tau * (y * 1.7 + tm * 0.04 + down_phase * pace * 0.08) + 4)
-wd = 0.1 + 0.05 * up
-bg = palette("theme", 0.3 + 0.25 * sin(tau * (v + tm * 0.02))) * 0.3
-palette("theme", 0.1) * exp(-((u - a1) ** 2) / (2 * wd * wd)) + palette("theme", 0.5) * exp(-((u - a2) ** 2) / (2 * wd * wd)) + palette("theme", 0.9) * exp(-((u - a3) ** 2) / (2 * wd * wd)) + bg""", "params": [],
-     "inputs": [{"name": "down", "entity": "sensor.keenetic_titan_wifistation_internal_downlink_speed", "attribute": "", "min": 0, "max": 60, "smooth": 0.5, "default": 0.4, "auto": True, "kick": 0.12}, {"name": "up", "entity": "sensor.keenetic_titan_wifistation_internal_uplink_speed", "attribute": "", "min": 0, "max": 40, "smooth": 0.5, "default": 0.4, "auto": True, "kick": 0.12}]},
     {"name": 'Live wavy candy', "mapping": 'plane', "code": """# Candy stripes that wave like a flag: the wind speed sets how strongly they sway, the wind bearing which way they lean.
 tm = now * pace
 ang = wb * tau
@@ -446,7 +398,6 @@ for _e in LIVE_EXAMPLES:
 # code is still exactly that is replaced by the new one on the first start (see formula.migrate_saved); an edited one is left alone.
 LEGACY_CODE = {
  "Heartbeat live": "fca54b1925688518",
- "House live": "4d5084d70b177186",
  "Kaleidoscope live": "e613e8df0eb9a73f",
  "Live DNA ladder": "91cd087bbc0fdb68",
  "Live candy": "02bf65080604c3f5",
@@ -456,7 +407,6 @@ LEGACY_CODE = {
  "Live helix": "9305722aa0220a22",
  "Live rain": "a93b2bf3e3f96682",
  "Live rainbow spiral": "165e1b87c9a125fd",
- "Live ribbons": "d6d5dd80b33834b0",
  "Live spiral candy": "452a9591041d9069",
  "Live stars": "96acad0ddbc62205",
  "Live triple helix": "d11144b0c63ab9f9",
@@ -471,6 +421,5 @@ LEGACY_CODE = {
  "Signal towers live": "296e4892276d3e4c",
  "Spectrum live": "4eb1dde5aaba4224",
  "Spiral live": "35f315c7e80fedbd",
- "Tunnel live": "7e7f2ebf46baff80",
  "Zigbee mesh live": "72cb8b99751edb62"
 }

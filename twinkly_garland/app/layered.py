@@ -11,10 +11,13 @@ The item the wizard works with:
      layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{},
               readings: [{id, level, x, y}] (a "readings" layer only)}],
      bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, channel, from, to,
-                   jump: ring|flash (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it}}}
-A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors" or "event".
+                   jump: ring|flash|brighten|push (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it,
+                   push: slot of the slider it pushes, push_to: the value the slider jumps to before it glides back}}}
+A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors", "event" or
+"jump1".."jump8" (a sensor only for a jump: it drives nothing). A slider takes one sensor: its own or one that pushes it.
 In DATA_DIR/wizard.json a binding keeps only the channel id (and from / to, jump, color): the sensor settings live in the channel.
 """
+import colorsys
 import json
 import logging
 import math
@@ -35,7 +38,8 @@ MAX_LAYERS = 4
 ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
-EVENTS = ("none", "flash", "ring", "throw")
+EVENTS = ("none", "flash", "ring", "throw", "brighten")
+JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a live:random round may give the effect to
 SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
 
@@ -43,6 +47,9 @@ SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto") 
 def _p(key, label, lo, hi, step, default):
     return {"key": key, "label": label, "min": lo, "max": hi, "step": step, "default": default}
 
+
+# every pattern layer can turn the hues of its colours; not a variable of the pattern code (LayeredScene turns the palette)
+SHIFT = _p("shift", "Colour shift, turns", 0, 1, 0.01, 0)
 
 _HEAD = "px = (u - 0.5) * w / h\npy = v - 0.5\n"
 
@@ -250,7 +257,7 @@ def _ball_params() -> list:
 
 
 TYPES = {
-    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"], "choices": {}, "jump": None, "warmup": v.get("warmup", 1.0)}
+    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"] + [SHIFT], "choices": {}, "jump": None, "warmup": v.get("warmup", 1.0)}
        for k, v in PATTERNS.items()},
     "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(), "jump": "the balls fly up", "warmup": 1.0,
               "choices": {"on_hit": {"label": "When two balls hit", "options": particles.ON_HIT, "default": particles.DEFAULTS["on_hit"]}}},
@@ -308,7 +315,7 @@ def default_item(kind: str, name: str = "") -> dict:
 
 def slots(layers: list, mode: str) -> dict:
     """{slot: (lo, hi)} of the sliders, (None, None) for a sensor without a slider."""
-    out = {"brightness": (0.05, 1.0), "event": (None, None)}
+    out = {"brightness": (0.05, 1.0), "event": (None, None), **{s: (None, None) for s in JUMP_SLOTS}}
     if mode != "fixed":
         out["colors"] = (None, None)
     for ly in layers:
@@ -382,6 +389,7 @@ def clean(item: dict) -> dict:
 
     bind = {}
     known = slots(layers, mode)
+    pushes = {}  # slot of the sensor -> (slot it pushes, value), checked when all bindings are known
     for slot, b in (item.get("bind") or {}).items():
         if slot not in known:  # a removed layer, or colours that do not follow a sensor any more
             continue
@@ -394,9 +402,22 @@ def clean(item: dict) -> dict:
             out["apply"] = b["apply"]
         if b.get("jump") in jumps.ACTIONS and slot != "event":  # the event sensor has the action of the effect
             out["jump"] = b["jump"]
+        if slot in JUMP_SLOTS:
+            out.setdefault("jump", "ring")
+        if out.get("jump") == "push":
+            pushes[slot] = (str(b.get("push") or ""), b.get("push_to"))
         if HEX_RE.match(str(b.get("color") or "").lower()):
             out["color"] = b["color"].lower()
         bind[slot] = out
+    taken = set()
+    for slot, (target, to) in pushes.items():
+        lo, hi = known.get(target, (None, None))
+        # no two sensors on one slider: the pushed one has no sensor (or this one) and nothing else pushes it
+        if lo is None or (target in bind and target != slot) or target in taken:
+            bind[slot]["push"] = ""  # nothing to push yet
+            continue
+        taken.add(target)
+        bind[slot].update(push=target, push_to=_clamp(to, lo, hi, hi))
     return {"name": name, "mapping": item.get("mapping") if item.get("mapping") in device.MAPPINGS else "plane",
             "shape": item.get("shape") if item.get("shape") in SHAPES else "any",
             "brightness": _clamp(item.get("brightness"), 0.05, 1.0, 0.9),
@@ -523,7 +544,7 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
         elif action == "update":
             channels.update(cid, {k: s[k] for k in SENSOR_FIELDS})
         b["channel"] = cid
-    keep = ("channel", "from", "to", "jump", "color")
+    keep = ("channel", "from", "to", "jump", "color", "push", "push_to")
     record = {**item, "bind": {slot: {k: v for k, v in b.items() if k in keep} for slot, b in item["bind"].items()}}
     items = stored()
     at = next((i for i, it in enumerate(items) if it["name"] == orig), None)
@@ -619,7 +640,7 @@ def variations(item: dict, n: int = 6, rng=None) -> list:
         v = json.loads(json.dumps(item))
         for ly in v["layers"]:
             for p in TYPES[ly["type"]]["params"]:
-                if f"{ly['id']}.{p['key']}" in v["bind"]:
+                if p is SHIFT or f"{ly['id']}.{p['key']}" in v["bind"]:
                     continue
                 lo, hi = p["min"], p["max"]
                 x = rng.uniform(lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.2)
@@ -668,6 +689,10 @@ def to_formula(item: dict, index: int) -> dict:
         notes.append("the colours of a formula do not follow the sensor: the first palette is used")
     if len(item["layers"]) > 1 or ly["opacity"] < 1 or ly["mask"]["type"] != "none":
         notes.append("only this layer: no blending, mask or opacity")
+    if ly["params"]["shift"] or f"{ly['id']}.shift" in item["bind"]:
+        notes.append("the colour shift is not part of a formula")
+    if any(b.get("push", "").startswith(f"{ly['id']}.") for b in item["bind"].values()):
+        notes.append("jumps do not push the parameters of a formula")
     return {"code": "\n".join(head) + "\n" + code, "params": params, "inputs": inputs, "notes": notes}
 
 
@@ -686,6 +711,15 @@ def _mix(a: palettes.Palette, b: palettes.Palette, k: float) -> palettes.Palette
         return b
     x = np.array(a.lut, dtype=np.float64) * (1 - k) + np.array(b.lut, dtype=np.float64) * k
     return palettes.Palette.from_lut([tuple(c) for c in x.tolist()], a.closed and b.closed)
+
+
+def _turned(pal: palettes.Palette, k: float) -> palettes.Palette:
+    """The palette with every hue turned by k of the colour wheel; white, grey and black stay."""
+    lut = []
+    for c in pal.lut:
+        h, s, v = colorsys.rgb_to_hsv(*c)
+        lut.append(colorsys.hsv_to_rgb((h + k) % 1.0, s, v))
+    return palettes.Palette.from_lut(lut, pal.closed)
 
 
 class _Pattern:
@@ -753,6 +787,7 @@ class LayeredScene:
         self.col_fade = None    # [progress, step, palette shown] of the colour steps
         self._col_cache: dict = {}
         self.kicks_seen = 0
+        self.pushes: dict = {}  # slot -> (value, how far 0..1) while a jump pushes its slider
         self.jumps = jumps.Jumps(layout, seed)
         self.apply(item)
 
@@ -780,6 +815,8 @@ class LayeredScene:
             states[ly["id"]] = old if old and old[0] == ly["type"] else (ly["type"], None)
         self.masks, self.trk, self.states, self.item = masks, trk, states, item
         self._col_cache, self.col_fade = {}, None
+        self._turn_cache: dict = {}  # layer id -> (palette, shift, the turned palette)
+        self.pushes = {}
         self.kicks_seen = trk["event"].count if "event" in trk else 0
         self.jumps_seen = {slot: trk[slot].count for slot, b in item["bind"].items() if "jump" in b}
         first = item["colors"]["palettes"][0]
@@ -787,7 +824,18 @@ class LayeredScene:
 
     def _value(self, slot: str, fixed: float) -> float:
         b = self.item["bind"].get(slot)
-        return fixed if b is None else b["from"] + (b["to"] - b["from"]) * self.trk[slot].value
+        v = fixed if b is None or "from" not in b else b["from"] + (b["to"] - b["from"]) * self.trk[slot].value
+        push = self.pushes.get(slot)
+        return v if push is None else v + (push[0] - v) * push[1]
+
+    def _shifted(self, lid: str, pal: palettes.Palette, shift: float) -> palettes.Palette:
+        k = round(shift * 200) % 200 / 200
+        if not k:
+            return pal
+        old = self._turn_cache.get(lid)
+        if old is None or old[0] is not pal or old[1] != k:
+            old = self._turn_cache[lid] = (pal, k, _turned(pal, k))
+        return old[2]
 
     def _pal(self, spec) -> palettes.Palette:
         key = json.dumps(spec)
@@ -830,7 +878,7 @@ class LayeredScene:
         if key in ids:  # the colour the reading has in the picture (readings.py)
             v = 0.35 + 0.65 * ids.index(key) / max(1, len(ids) - 1)
         else:
-            order = [s for s, b in self.item["bind"].items() if "jump" in b or s == "event"]
+            order = [s for s, b in self.item["bind"].items() if b.get("jump") in ("ring", "flash") or s == "event"]
             v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)
         return np.array(pal.lut[int(v * 255 + 0.5)], dtype=np.float64)
 
@@ -858,6 +906,8 @@ class LayeredScene:
             fired = event == "ring"
         else:
             fired = False
+        self.pushes = {b["push"]: (b["push_to"], min(1.0, self.trk[slot].kick))
+                       for slot, b in self.item["bind"].items() if b.get("push") and self.trk[slot].kick > 0.01}
         colors = self._colors(dt)
         if fired:
             self.jumps.ring(self._jump_color("event", colors))
@@ -867,6 +917,8 @@ class LayeredScene:
             lid, kind = ly["id"], ly["type"]
             values = {p["key"]: self._value(f"{lid}.{p['key']}", ly["params"][p["key"]]) for p in TYPES[kind]["params"]}
             pal = colors if ly["palette"] is None else self._pal(ly["palette"])
+            if "shift" in values:
+                pal = self._shifted(lid, pal, values["shift"])
             state = self.states[lid][1]
             if state is None:
                 if kind == "balls":
@@ -883,6 +935,11 @@ class LayeredScene:
             src = state.render(values, ly["params"], pal, el, dt, thrown)
             alpha = self.masks[lid] * self._value(f"{lid}.opacity", ly["opacity"])
             out += (compose.blend_np("normal" if n == 0 else ly["blend"], out, src) - out) * alpha
+        flare = [self.trk[slot].kick for slot, b in self.item["bind"].items() if b.get("jump") == "brighten"]
+        if event == "brighten" and ev is not None:
+            flare.append(ev.kick)
+        if max(flare, default=0.0) > 0:  # before the master brightness: the flare stays within it
+            self.jumps.brighten(out, max(flare))
         bright = self._value("brightness", self.item["brightness"])
         out *= bright
         if event == "flash" and ev is not None:

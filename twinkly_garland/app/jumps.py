@@ -1,12 +1,14 @@
-"""What one sensor of an effect does when it jumps: a ring at a random place or a flash, in the colour of that sensor.
+"""What one sensor of an effect does when it jumps: a ring at a random place or a flash in the colour of that sensor, the
+picture brightens, or a slider is pushed (the value jumps and glides back).
 
-Painted over the finished picture of layered.py, so the layers do not know about it.
+Ring, flash and brighten are painted over the finished picture of layered.py, so the layers do not know about them; a push
+is done by layered.py, which owns the sliders.
 """
 import numpy as np
 
 from .sims import _Sim
 
-ACTIONS = ("ring", "flash")
+ACTIONS = ("ring", "flash", "brighten", "push")
 RING_S = 2.0       # how long a ring lives
 RING_SPEED = 0.6   # heights of the lit area per second
 RING_WIDTH = 0.05  # half of the line: more than the distance between two LEDs
@@ -23,6 +25,12 @@ class Jumps(_Sim):
 
     def flash(self, out: np.ndarray, color: np.ndarray, kick: float) -> None:
         out += (color - out) * 0.7 * kick
+
+    def brighten(self, out: np.ndarray, kick: float) -> None:
+        """The lit parts flare up towards white; what is dark stays dark."""
+        lit = out.max(axis=1, keepdims=True) / 255
+        np.minimum(out * (1 + 0.8 * kick), 255.0, out=out)
+        out += (255 - out) * 0.5 * kick * lit
 
     def paint(self, out: np.ndarray, dt: float, bright: float) -> None:
         for r in self.rings:

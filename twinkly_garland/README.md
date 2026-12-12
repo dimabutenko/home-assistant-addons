@@ -23,7 +23,8 @@ Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Manda
 Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
 **Readings**, up to 8 sensors, each with its own place and colour, as towers, bars, stars or wave sources; `app/readings.py`), **Tune**
 (sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
-ring at a random place or flash in its colour, `app/jumps.py`). Every slider
+ring at a random place or flash in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
+be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels
 tab) is made or reused behind the scenes. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
 (front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). A pattern
@@ -75,7 +76,7 @@ every LED and every frame, so it is a function of the position and the loop time
 of `(px, py)`. `<input>_phase` is the running total of an input (value x seconds), so `cos(tau*(a + wind_phase*0.1))` turns at a speed
 that follows the wind without jumps. `prev(x, y)` is the colour of the previous frame at that position, interpolated between the LEDs:
 `prev(x*0.97, (y-0.5)*0.97 + 0.5) * 0.95` pulls the picture outward and fades it (a tunnel); add something new in the middle and it
-streams outward. Examples: "Rings live", "Kaleidoscope live", "Spiral live", "Tunnel live", "Mandala live" (bound to power, wind, sun,
+streams outward. Examples: "Rings live", "Kaleidoscope live", "Spiral live", "Mandala live" (bound to power, wind, sun,
 radiator valve and the load of two PCs).
 
 ### Inputs from Home Assistant and live preview
@@ -127,8 +128,8 @@ the house power jumps:
     ring = smoothstep(0.1, 0, abs(dist(x, y, (hash(house_count, 1) - 0.5) * w, hash(house_count, 2)) - house_age * 0.45))
     ring * max(1 - house_age / 3.5, 0)
 
-Examples: "Spectrum live", "Pulse rings live", "Network comets live", "Heartbeat live" and the retuned "House / Rings / Kaleidoscope /
-Spiral / Tunnel / Mandala live".
+Examples: "Spectrum live", "Pulse rings live", "Network comets live", "Heartbeat live" and the retuned "Rings / Kaleidoscope /
+Spiral / Mandala live".
 
 ### Live scenes on the garland
 

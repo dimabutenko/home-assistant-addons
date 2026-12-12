@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0
+- **Colour shift:** every pattern layer has a new slider that turns its colours round the colour wheel (white and black stay). A sensor can drive it like any slider.
+- **Two new actions on a jump:** **brighten** (the lit parts flare up; also in "When a sensor jumps") and **push a slider** (the value jumps to where you set it and glides back). A slider takes one sensor: a push needs a slider without its own sensor, or the sensor's own one.
+- **Sensors only for a jump:** in the Sensors step, up to 8 sensors that drive nothing and only react to their jumps.
+- Effects without these settings look as before.
+- **Removed formulas:** the examples "Tunnel live", "Live ribbons" and "House live". On the first start the saved formulas "Live tunnel", "Tunnel live", "Live ribbons" and "House live" are deleted, once (copy: `formulas.json.bak-removed`). An automation that plays one of them by name has to be changed. The Tunnel pattern is unchanged.
+
 ## 0.33.0
 - **Every sensor of an effect can react to its own jumps:** open a sensor (of a slider, a reading or the colours) and choose **on a jump**: a ring at a random place or a flash of the whole garland. The colour is that of the reading, else one of the effect's colours, or your own.
 - **"When a sensor jumps"** has a new choice, a ring at a random place.

@@ -285,8 +285,10 @@ function wzSensorButton(slot) {
 // a slider that a sensor can drive: {slot, label, lo, hi, step, value, set}
 function wzSlider(o) {
   const b = WZ.item.bind[o.slot];
+  const pusher = wzPusher(o.slot);
   return h('div', { class: 'wz-row' },
     h('div', { class: 'wz-head' }, h('span', {}, o.label), wzSensorButton(o.slot)),
+    pusher ? h('div', { class: 'muted' }, `jumps to ${WZ.item.bind[pusher].push_to} when ${WZ.item.bind[pusher].sensor.entity} jumps`) : null,
     b ? h('div', { class: 'muted' }, `follows the sensor: ${b.from} to ${b.to}`)
       : wzRange(o.value, o.lo, o.hi, o.step, v => { o.set(v); wzChanged(false); }),
     WZ.open === o.slot ? wzPicker(o.slot, o) : null);
@@ -329,9 +331,14 @@ async function wzPickEntity(slot, e, attribute = '') {
     if (s.max === s.min) s.max = s.min + 1;
   }
   const bind = { sensor: s, channel: old ? old.channel : '' };
-  if (old && old.jump) bind.jump = old.jump;
-  if (old && old.color) bind.color = old.color;
+  for (const k of ['jump', 'color', 'push', 'push_to']) if (old && old[k] !== undefined) bind[k] = old[k];
+  if (wzIsJump(slot) && !bind.jump) bind.jump = 'ring';
   const slider = wzSliderOf(slot);
+  const pusher = wzPusher(slot);
+  if (slider && pusher) {  // one sensor on a slider: its own one replaces the push of another
+    WZ.item.bind[pusher].push = '';
+    toast(`"${wzSlotLabel(slot)}" is not pushed by ${WZ.item.bind[pusher].sensor.entity} any more: a slider takes one sensor.`, false, 6000);
+  }
   if (slider) {
     bind.from = old ? old.from : slider.reading ? 0 : slider.value;  // a reading is shown over its whole range
     bind.to = old ? old.to : slider.reading ? 1 : +(Math.round((slider.value + (slider.hi - slider.value) * 0.6) / slider.step) * slider.step).toFixed(3);
@@ -358,7 +365,18 @@ async function wzSensorInfo(slot) {
   } catch (e) { toast(e.message, true, 7000); }
 }
 
-// {value, lo, hi} of the slider behind a slot, null for the slots without one (colours, event)
+const wzIsJump = slot => /^jump[1-8]$/.test(slot);
+// the binding of another sensor that pushes this slider on a jump
+const wzPusher = slot => Object.keys(WZ.item.bind).find(s => s !== slot && WZ.item.bind[s].push === slot);
+// after sliders are gone: a push that pointed at one has nothing to push
+function wzCleanPushes() {
+  for (const b of Object.values(WZ.item.bind)) if (b.push && !wzSliderSlots().includes(b.push)) b.push = '';
+}
+function wzSliderSlots() {
+  return ['brightness', ...WZ.item.layers.flatMap(l => [...wzType(l.type).params.map(p => p.key), ...(l.readings || []).map(r => r.id), 'opacity'].map(k => `${l.id}.${k}`))];
+}
+
+// {value, lo, hi} of the slider behind a slot, null for the slots without one (colours, event, jump)
 function wzSliderOf(slot) {
   if (slot === 'brightness') return { value: WZ.item.brightness, lo: 0.05, hi: 1, step: 0.05 };
   const [id, key] = slot.split('.');
@@ -385,16 +403,36 @@ function wzChart(info) {
   return c;
 }
 
-// what one sensor does when it jumps, and in which colour (the event sensor has its action in "When a sensor jumps")
+// what one sensor does when it jumps (the event sensor has its action in "When a sensor jumps")
 function wzJump(slot, b) {
   const event = slot === 'event';
   const set = (key, v) => { if (v) b[key] = v; else delete b[key]; wzChanged(); };
+  const actions = [...(wzIsJump(slot) ? [] : [['', 'nothing of its own']]), ['ring', 'ring at a random place'], ['flash', 'flash'], ['brighten', 'brighten'], ['push', 'push a slider']];
+  const coloured = event ? WZ.item.event === 'ring' : b.jump === 'ring' || b.jump === 'flash';
   return [
-    event ? null : h('div', { class: 'row' }, 'on a jump', wzSeg([['', 'nothing of its own'], ['ring', 'ring at a random place'], ['flash', 'flash']], b.jump || '', v => set('jump', v))),
-    (event ? WZ.item.event === 'ring' : b.jump) ? h('div', { class: 'row' }, event ? 'colour of the ring' : 'in',
+    event ? null : h('div', { class: 'row' }, 'on a jump', wzSeg(actions, b.jump || '', v => set('jump', v))),
+    !event && b.jump === 'push' ? wzPush(slot, b) : null,
+    coloured ? h('div', { class: 'row' }, event ? 'colour of the ring' : 'in',
       wzSeg([['auto', 'its colour'], ['own', 'own colour']], b.color ? 'own' : 'auto', v => set('color', v === 'own' ? b.color || '#ffffff' : '')),
       b.color ? h('input', { type: 'color', value: b.color, onchange: e => set('color', e.target.value) }) : null) : null,
   ];
+}
+
+// which slider jumps and how far: any without a sensor of its own, or the one of this sensor
+function wzPush(slot, b) {
+  const free = wzSliderSlots().filter(t => t === slot || (!WZ.item.bind[t] && (!wzPusher(t) || wzPusher(t) === slot)));
+  const slider = b.push ? wzSliderOf(b.push) : null;
+  const pick = target => {
+    b.push = target;
+    const s = target ? wzSliderOf(target) : null;
+    if (s) b.push_to = wzRound(s.value + (s.hi - s.value > s.value - s.lo ? s.hi - s.value : s.lo - s.value) * 0.6);
+    else delete b.push_to;
+    wzChanged();
+  };
+  return h('div', { class: 'row' }, 'push',
+    wzSelect({ '': 'pick a slider...', ...Object.fromEntries(free.map(t => [t, wzSlotLabel(t)])) }, b.push || '', pick),
+    slider ? ['to', wzNum(b.push_to, v => { b.push_to = Math.min(slider.hi, Math.max(slider.lo, v)); wzChanged(); }),
+      h('span', { class: 'muted' }, `(${slider.lo} to ${slider.hi}), then it glides back`)] : null);
 }
 
 function wzPicker(slot, slider) {
@@ -435,8 +473,8 @@ function wzPicker(slot, slider) {
       h('input', { type: 'range', min: 1, max: 10, step: 1, value: sense, onchange: e => set('kick', wzRound(0.5 - (e.target.value - 1) / 9 * 0.48)) })),
     wzJump(slot, b),
     h('div', { class: 'row' }, 'try by hand',
-      h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, oninput: e => wzManual({ value: Number(e.target.value) }) }),
-      h('button', { class: 'small', onclick: () => wzManual({ value: null }) }, 'back to the sensor'),
+      wzIsJump(slot) ? null : [h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, oninput: e => wzManual({ value: Number(e.target.value) }) }),
+        h('button', { class: 'small', onclick: () => wzManual({ value: null }) }, 'back to the sensor')],
       h('button', { class: 'small', onclick: () => wzManual({ kick: true }) }, 'test a jump')),
     h('div', { class: 'row' }, search, h('button', { class: 'small danger', onclick: () => { delete WZ.item.bind[slot]; WZ.open = null; wzChanged(); } }, 'Remove the sensor')),
     results);
@@ -495,6 +533,7 @@ function wzColours() {
 function wzDropBinds(id) {
   for (const slot of Object.keys(WZ.item.bind)) if (slot.startsWith(id + '.')) delete WZ.item.bind[slot];
   if (WZ.open && WZ.open.startsWith(id + '.')) WZ.open = null;
+  wzCleanPushes();
 }
 
 function wzPattern() {
@@ -528,6 +567,7 @@ function wzReadings(ly) {
     const slot = `${ly.id}.${r.id}`;
     delete WZ.item.bind[slot];
     if (WZ.open === slot) WZ.open = null;
+    wzCleanPushes();
     wzChanged();
   };
   const add = () => {
@@ -596,6 +636,7 @@ function wzSlotLabel(slot) {
   if (slot === 'brightness') return 'Brightness';
   if (slot === 'colors') return 'Colours';
   if (slot === 'event') return 'Jumps';
+  if (wzIsJump(slot)) return `Jump sensor ${slot.slice(4)}`;
   const [id, key] = slot.split('.');
   const n = WZ.item.layers.findIndex(l => l.id === id);
   if (n < 0) return slot;
@@ -607,12 +648,16 @@ function wzSlotLabel(slot) {
 
 function wzSensors() {
   const it = WZ.item;
-  const rows = Object.keys(it.bind).filter(s => s !== 'event');
+  const rows = Object.keys(it.bind).filter(s => s !== 'event' && !wzIsJump(s));
+  const onJump = b => b.jump ? ` · ${b.jump === 'push' ? 'pushes ' + (b.push ? wzSlotLabel(b.push) : 'nothing yet') : b.jump} on a jump` : '';
+  const only = Object.keys(it.bind).filter(wzIsJump);
+  if (WZ.open && wzIsJump(WZ.open) && !it.bind[WZ.open]) only.push(WZ.open);  // a new one, no sensor picked yet
+  const freeJump = [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'jump' + n).find(s => !only.includes(s));
   const jumps = [...new Set(it.layers.map(l => wzType(l.type).jump).filter(Boolean))];
   return [
     h('div', { class: 'card layer' }, h('h3', {}, 'When a sensor jumps'),
       h('div', { class: 'row wz-row' },
-        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ring: 'a ring at a random place', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
+        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ring: 'a ring at a random place', brighten: 'the picture brightens', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
           it.event = v;
           if (v === 'none') { delete it.bind.event; if (WZ.open === 'event') WZ.open = null; }
           else if (!it.bind.event) { WZ.open = 'event'; WZ.sensor = { q: '', results: null }; }
@@ -620,10 +665,16 @@ function wzSensors() {
         }),
         it.event === 'none' ? null : wzSensorButton('event')),
       WZ.open === 'event' && it.event !== 'none' ? wzPicker('event', null) : null,
-      h('div', { class: 'muted' }, 'A sensor of a slider can also have its own ring or flash: open it and choose "on a jump".')),
+      h('div', { class: 'muted' }, 'A sensor of a slider can also have its own action: open it and choose "on a jump".')),
+    h('div', { class: 'card layer' }, h('h3', {}, 'Sensors only for a jump'),
+      only.map(slot => h('div', { class: 'wz-row' },
+        h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + (it.bind[slot] ? onJump(it.bind[slot]) : '')), wzSensorButton(slot)),
+        WZ.open === slot ? wzPicker(slot, null) : null)),
+      freeJump ? h('button', { class: 'small', onclick: () => wzToggle(freeJump) }, '+ sensor for a jump') : null,
+      h('div', { class: 'muted' }, 'Drives nothing by itself: on a jump it makes a ring or a flash, brightens the picture or pushes a slider.')),
     h('div', { class: 'card layer' }, h('h3', {}, 'What follows sensors'),
       rows.length ? rows.map(slot => h('div', { class: 'wz-row' },
-        h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + (it.bind[slot].jump ? ` · ${it.bind[slot].jump} on a jump` : '')), wzSensorButton(slot)),
+        h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + onJump(it.bind[slot])), wzSensorButton(slot)),
         WZ.open === slot ? wzPicker(slot, wzSliderOf(slot)) : null))
         : h('div', { class: 'muted' }, 'Nothing yet. Press "◎ sensor" next to a slider in Tune, or choose the colours "by a sensor" in Colours.')),
   ];

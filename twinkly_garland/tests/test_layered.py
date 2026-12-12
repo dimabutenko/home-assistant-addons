@@ -1,4 +1,6 @@
 """Checks of the layered effects (the wizard): layers, sensors, channels behind the scenes. Run: python tests/test_layered.py"""
+import json
+
 import numpy as np
 
 import harness  # noqa: F401  (test data directory and import path)
@@ -324,6 +326,86 @@ def test_api_and_play():
         live.LiveStream, device.render_layout, main.find_device = real
     main.api_wizard_delete("Wizard spiral")
     assert layered.names() == []
+
+
+def test_colour_shift():
+    item = layered.default_item("rings")
+    base = run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1]
+    old = json.loads(json.dumps(item))
+    del old["layers"][0]["params"]["shift"]  # saved by 0.33.0
+    assert run(layered.LayeredScene(old, LAYOUT, **NO_HA))[-1] == base
+    item["layers"][0]["params"]["shift"] = 1.0  # a whole turn
+    assert run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1] == base
+    item["layers"][0]["params"]["shift"] = 0.33
+    assert run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1] != base
+    turned = layered._turned(layered._palette_of(["#ff0000", "#ffffff"]), 1 / 3)
+    assert np.allclose(turned.lut[0], (0, 255, 0)) and np.allclose(turned.lut[-1], (255, 255, 255))
+    assert all(("shift" in [p["key"] for p in t["params"]]) == (t["kind"] == "pattern") for t in layered.TYPES.values())
+    assert all(v["layers"][0]["params"]["shift"] == 0.33 for v in layered.variations(item, 3))
+
+
+def test_brighten_push_and_jump_only():
+    item = layered.default_item("rings")
+    value = {"sensor.j": 0.0}
+
+    def jumped(it):
+        value["sensor.j"] = 0.0
+        scene = layered.LayeredScene(it, LAYOUT, source=lambda i: (value[i["entity"]], None), history=lambda i: [], seed=3)
+        for k in range(100):
+            scene.frame(scene.t0 + k * 0.1)
+        value["sensor.j"] = 100.0
+        return scene, pixels(scene.frame(scene.t0 + 10))
+
+    quiet = jumped(item)[1]
+    item["bind"] = {"jump1": {"sensor": sensor(entity="sensor.j"), "jump": "brighten"}}
+    bright = jumped(item)[1].astype(int)
+    assert (bright >= quiet).all() and bright.sum() > quiet.sum() and bright[quiet.max(axis=1) == 0].max(initial=0) <= 3  # dark stays dark
+    assert bright.max() <= 255 * 0.9 + 1  # within the brightness of the effect
+    item.update(bind={"event": {"sensor": sensor(entity="sensor.j")}}, event="brighten")
+    assert np.array_equal(jumped(item)[1], bright)
+
+    item.update(event="none", bind={"jump1": {"sensor": sensor(entity="sensor.j"), "jump": "push", "push": "l1.width", "push_to": 9}})
+    out = layered.clean(item)["bind"]["jump1"]
+    assert (out["push"], out["push_to"]) == ("l1.width", 1)
+    scene, pushed = jumped(item)
+    assert not np.array_equal(pushed, quiet) and scene._value("l1.width", 0.6) > 0.8
+    for k in range(1, 150):
+        scene.frame(scene.t0 + 10 + k * 0.1)
+    assert scene._value("l1.width", 0.6) == 0.6  # glided back
+
+    # no two sensors on one slider
+    item["bind"]["l1.width"] = {"sensor": sensor(), "from": 0.2, "to": 1}
+    assert layered.clean(item)["bind"]["jump1"]["push"] == ""
+    item["bind"]["l1.width"].update(jump="push", push="l1.width", push_to=1)  # its own slider may be pushed
+    assert layered.clean(item)["bind"]["l1.width"]["push"] == "l1.width"
+    del item["bind"]["l1.width"]
+    item["bind"]["jump2"] = {"sensor": sensor(), "jump": "push", "push": "l1.width", "push_to": 0.2}
+    assert layered.clean(item)["bind"]["jump2"]["push"] == ""
+    item["bind"]["jump2"].pop("jump")
+    assert layered.clean(item)["bind"]["jump2"]["jump"] == "ring"
+
+    item["name"] = "Pushed"
+    saved = layered.save(item, None, {})["item"]["bind"]["jump1"]
+    assert (saved["jump"], saved["push"], saved["push_to"]) == ("push", "l1.width", 1) and saved["channel"]
+    layered.delete("Pushed")
+
+
+def test_remove_formulas():
+    from app import cleanup, device
+    path, marker = formula._path(), device.DATA_DIR / "formulas_removed"
+    before = path.read_bytes() if path.exists() else None
+    marker.unlink(missing_ok=True)
+    names = ["Live tunnel", "Live ribbons", "House live", "Live rings"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([{"name": n, "code": "gray(1)"} for n in names]))
+    cleanup.remove_formulas()
+    assert [i["name"] for i in json.loads(path.read_text())] == ["Live rings"]
+    assert len(json.loads(path.with_name("formulas.json.bak-removed").read_text())) == 4
+    path.write_text(json.dumps([{"name": "Live ribbons", "code": "gray(1)"}]))
+    cleanup.remove_formulas()  # once: one made later stays
+    assert json.loads(path.read_text())[0]["name"] == "Live ribbons"
+    path.write_bytes(before) if before else path.unlink()
+    assert not {e["name"] for e in formula.EXAMPLES} & set(cleanup.REMOVED_FORMULAS)
 
 
 if __name__ == "__main__":

@@ -151,7 +151,7 @@ The Wizard tab builds a live effect from 1 to 4 layers without writing code (`ap
 fixed, blended or stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame,
 Twinkle, Colour wave, Plasma, Drifting clouds, Ocean waves,
 Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain, Equalizer bars, Scanner, Double helix,
-Checkerboard, Radar sweep, Heartbeat; particles: Balls, Snow, Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora;
+Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel; particles: Balls, Snow, Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora;
 `app/sims.py`), **Tune** (sliders, opacity,
 mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does). Every slider has a
 sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels tab) is made or
@@ -159,6 +159,7 @@ reused behind the scenes. For a garland set as a tree (Library tab) the choice h
 the tip, around the cone, wrapped) is under the preview. A pattern layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into
 layers. "Save and play on the garland" or `live:<name>` in the effect list. Every saved effect also joins `live:random` on the garlands it is meant for ("Meant for" under
 the preview: any / wall / tree); it keeps its own colours. Saved in `/data/wizard.json`.
+Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones you do not want).
 
 ## Scanning LED positions
 
@@ -227,7 +228,9 @@ mqtt_password: "!secret twinkly_mqtt_password"
 
 Every device from `devices` then shows up in Home Assistant through MQTT discovery as `light.<device name in lowercase>`
 (spaces and symbols become `_`). Turn it on or off, set the brightness, pick an effect (`random`, `live:random`,
-`live:<scene>` or any library effect); the `light.turn_on` call with `effect:` does what `POST api/play` does. The state is read
+`live:<scene>` or any library effect); the `light.turn_on` call with `effect:` does what `POST api/play` does. Turning on
+without an effect a garland that is off starts `live:random` (if that fails, e.g. no live effect is saved, the stored movie
+plays); a garland that is already on is left as it is, so a brightness change never switches the effect. The state is read
 from the device every 15 s (not while a live scene runs, then the add-on already knows). The broker user needs access to
 `homeassistant/#` and `twinkly/#`. Remove the Home Assistant Twinkly integration of the same devices first or
 afterwards, otherwise the entity ids are taken.

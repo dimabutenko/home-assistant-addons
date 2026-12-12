@@ -128,6 +128,25 @@ def test_snow_drifts_grow():
     assert 0.05 < scene.states["l1"][1].pile.mean() <= sims.Snow.PILE_MAX
 
 
+def test_ready_effects():
+    path = layered._path()
+    before = path.read_bytes() if path.exists() else None
+    path.unlink(missing_ok=True)
+    added = layered.seed_ready({"Rain"})
+    assert len(added) == len(layered.TYPES) - 1 and "Rain" not in added and layered.get("Kaleidoscope")["shape"] == "wall"
+    layered.delete("Tunnel")
+    assert layered.seed_ready(set()) == [] and "Tunnel" not in layered.names()  # offered once
+    path.write_bytes(before) if before else path.unlink()
+
+
+def test_trail_stays():
+    for kind in ("kaleidoscope", "mandala", "tunnel"):
+        scene = layered.LayeredScene(layered.default_item(kind), LAYOUT, **NO_HA)
+        frames = [scene.frame(scene.t0 + k / 12) for k in range(48)]
+        assert any(frames[-1]) and frames[-1] != frames[-2], kind
+        assert ("prev(" in layered.to_formula(layered.default_item(kind), 0)["code"]) == (kind != "tunnel")
+
+
 def test_save_makes_and_reuses_channels():
     item = layered.default_item("rings", "One")
     item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 9}, "brightness": {"sensor": sensor(), "from": 0.3, "to": 1}}

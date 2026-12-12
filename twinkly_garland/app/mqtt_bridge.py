@@ -12,6 +12,7 @@ MQTT broker instead:
 
 The light uses the JSON schema: state, brightness (0..255) and effect. Effects are the effects of the library
 (played from the garland itself), `random`, the live scenes `live:<name>` and `live:random`.
+Turning a garland on without an effect starts `live:random`.
 Nothing here is required: without `mqtt_host` in the options the bridge stays off.
 """
 import json
@@ -283,7 +284,17 @@ class Bridge:
         if cmd.get("effect"):
             self.ctl.play(str(cmd["effect"]), [dev["name"]])
         elif state == "ON" and host not in device.live_hosts:
-            with device.lock_for(host):
-                ci = device.connect(host)
-                if device.retry(ci.get_mode).get("mode") == "off":
-                    device.retry(ci.set_mode, "movie")
+            self._turn_on(dev)
+
+    def _turn_on(self, dev: dict):
+        """A plain "turn on": a garland that is off starts `live:random`; one that is already on is left as it is."""
+        with device.lock_for(dev["host"]):
+            if device.retry(device.connect(dev["host"]).get_mode).get("mode") != "off":
+                return
+        try:
+            self.ctl.play("live:random", [dev["name"]])  # outside the lock: the stream takes it itself
+        except Exception as exc:  # e.g. no live effect is saved: the light must still turn on
+            log.warning("%s: live:random did not start (%s), playing the stored movie", dev["name"],
+                        getattr(exc, "detail", exc))
+            with device.lock_for(dev["host"]):
+                device.retry(device.connect(dev["host"]).set_mode, "movie")

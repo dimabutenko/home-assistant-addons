@@ -167,6 +167,10 @@ async def lifespan(_app):
         formula.load()  # 0.22.0: the first start moves the inputs of the saved formulas into channels (after a backup of /data)
     except Exception:
         log.exception("the formulas could not be loaded (the move of the inputs to channels failed)")
+    try:
+        layered.seed_ready({f["name"] for f in formula.load()} | {p["name"] for p in particles.load()})
+    except Exception:
+        log.exception("the ready effects of the wizard could not be added")
     asyncio.get_running_loop().run_in_executor(None, _recover_rt)
     opts = options()
     if opts.get("mqtt_host"):

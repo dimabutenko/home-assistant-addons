@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0
+- **Wizard: three more patterns:** Kaleidoscope, Mandala and Tunnel, with "Mirrors" and "Trail" sliders.
+- **Ready effects.** On the first start every kind of layer of the wizard is saved once as an effect under its own name, so it is in the effect list and in `live:random` without any set-up. They follow no sensors (add them in the wizard). Effects built round a centre (Spiral, Pinwheel, Radar sweep, Kaleidoscope, Mandala, Tunnel) are meant for a wall. A deleted one does not come back; a name already taken is left alone; the old `wizard.json` is kept as `wizard.json.bak`.
+
+## 0.29.0
+- **Turning a garland on starts `live:random`** (the Home Assistant light switched on without an effect). Before, it played the stored movie; that is still what happens when no live effect can start. A garland that is already on is left as it is.
+
 ## 0.28.0
 - **`live:random` picks wizard effects too**, together with the formulas that have inputs. Every saved wizard effect joins the rotation.
 - Wizard: **Meant for** (any / wall / tree) under the preview decides which garlands a round may give the effect to. Effects saved earlier count as "any".

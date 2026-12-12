@@ -44,7 +44,8 @@ def _p(key, label, lo, hi, step, default):
 
 _HEAD = "px = (u - 0.5) * w / h\npy = v - 0.5\n"
 
-# `move` is the running total of the speed, so a speed that follows a sensor never jumps
+# `move` is the running total of the speed, so a speed that follows a sensor never jumps.
+# `tick` is the time since the previous frame in 1/12 s, so a trail (prev) does not depend on the frame rate.
 PATTERNS = {
     "stripes": {"title": "Stripes", "palette": "rainbow", "params": [
         _p("count", "Stripes", 0.5, 10, 0.5, 3), _p("angle", "Angle, turns", 0, 1, 0.025, 0.125),
@@ -209,6 +210,36 @@ p1 = (tt - 0.1) / 0.09
 p2 = (tt - 0.3) / 0.1
 g = min(exp(-p1 * p1) + 0.7 * exp(-p2 * p2), 1)
 palette("theme", g) * (0.08 + 0.92 * g)"""},
+    "kaleidoscope": {"title": "Kaleidoscope", "palette": "rainbow", "warmup": 1.0, "params": [
+        _p("mirrors", "Mirrors", 2, 12, 1, 6), _p("detail", "Detail", 1, 8, 0.5, 3.5),
+        _p("speed", "Speed", -1, 1, 0.01, 0.15), _p("trail", "Trail", 0, 0.95, 0.05, 0.4)],
+        "code": _HEAD + """m = mirror(atan2(py, px) / tau + move * 0.25, floor(mirrors + 0.5))
+d = dist(px, py, 0, 0)
+z = noise(d * cos(m * tau) * detail + move, d * sin(m * tau) * detail - move * 0.8) * 4 + d * 3 + m * 10
+f = fract(z)
+seam = smoothstep(0, 0.14, f) * smoothstep(1, 0.86, f)
+mix(prev(x, y) * trail ** tick, cpalette("theme", floor(z) * 0.382 + move * 0.2), seam)"""},
+    "mandala": {"title": "Mandala", "palette": "neon", "warmup": 1.0, "params": [
+        _p("mirrors", "Mirrors (petals)", 3, 12, 1, 7), _p("width", "Line width", 0.03, 0.2, 0.01, 0.1),
+        _p("speed", "Speed", -1, 1, 0.01, 0.15), _p("trail", "Trail", 0, 0.95, 0.05, 0.5)],
+        "code": _HEAD + """d = dist(px, py, 0, 0)
+ang = atan2(py, px) / tau
+petals = floor(mirrors + 0.5)
+g1 = smoothstep(width, 0, abs(d - 0.32 - 0.1 * cos(tau * (ang * petals + move))))
+g2 = smoothstep(width * 0.8, 0, abs(d - 0.16 - 0.06 * cos(tau * (ang * petals - move * 1.3))))
+g3 = smoothstep(width * 0.5, 0, abs(d - 0.46 - 0.04 * sin(tau * move * 0.5))) * 0.8
+h1 = ang + move * 0.2
+col = cpalette("theme", h1) * g1 + cpalette("theme", h1 + 0.5) * g2 + cpalette("theme", h1 + 0.25) * g3
+mix(prev(x, y) * trail ** tick, col, sat(g1 + g2 + g3))"""},
+    "tunnel": {"title": "Tunnel", "palette": "rainbow", "params": [
+        _p("mirrors", "Mirrors (corners, 1 = round)", 1, 12, 1, 6), _p("rings", "Rings", 1, 8, 0.5, 3),
+        _p("speed", "Speed (minus: inwards)", -2, 2, 0.05, 0.4), _p("trail", "Trail", 0.1, 1, 0.05, 0.7)],
+        "code": _HEAD + """d = dist(px, py, 0, 0)
+corners = floor(mirrors + 0.5)
+d2 = d / (1 + 0.18 * cos(corners * atan2(py, px)) * step(2, corners))
+q = max(d2, 0.001) ** 0.6 * rings * 1.5 - move
+s = smoothstep(1 - trail, 1, fract(q)) * smoothstep(1, 0.92, fract(q))
+cpalette("theme", floor(q) * 0.382) * s * sat(d * 5)"""},
 }
 
 
@@ -217,7 +248,7 @@ def _ball_params() -> list:
 
 
 TYPES = {
-    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"], "choices": {}, "jump": None, "warmup": 1.0}
+    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"], "choices": {}, "jump": None, "warmup": v.get("warmup", 1.0)}
        for k, v in PATTERNS.items()},
     "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(), "jump": "the balls fly up", "warmup": 1.0,
               "choices": {"on_hit": {"label": "When two balls hit", "options": particles.ON_HIT, "default": particles.DEFAULTS["on_hit"]}}},
@@ -348,18 +379,23 @@ def _path():
     return device.DATA_DIR / "wizard.json"
 
 
+def _read() -> dict:
+    try:
+        return json.loads(_path().read_text())
+    except FileNotFoundError:
+        return {}
+
+
 def stored() -> list:
     """The saved effects as they are on disk (bindings: channel, from, to)."""
-    try:
-        return json.loads(_path().read_text())["items"]
-    except FileNotFoundError:
-        return []
+    return _read().get("items", [])
 
 
-def _write(items: list) -> None:
+def _write(items: list, seeded: list | None = None) -> None:
+    seeded = _read().get("seeded", []) if seeded is None else seeded
     device.DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp = _path().with_name("wizard.json.tmp")
-    tmp.write_text(json.dumps({"schema": SCHEMA, "items": items}, indent=1))
+    tmp.write_text(json.dumps({"schema": SCHEMA, "items": items, "seeded": seeded}, indent=1))
     os.replace(tmp, _path())
 
 
@@ -468,6 +504,34 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
     return {"item": clean(hydrate(record))}
 
 
+# ---- ready effects ------------------------------------------------------------------------------------------
+
+WALL_READY = ("spiral", "pinwheel", "radar", "kaleidoscope", "mandala", "tunnel")  # built round a centre
+
+
+def seed_ready(taken: set) -> list:
+    """One saved effect for every kind of layer, so each can be played (and joins live:random) without any set-up.
+    Every kind is offered once: a deleted one does not come back. A name that is in use (`taken`: formulas and particle
+    effects) is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
+    data = _read()
+    done, items = list(data.get("seeded", [])), data.get("items", [])
+    new = [k for k in TYPES if k not in done]
+    if not new:
+        return []
+    used = set(taken) | {i["name"] for i in items}
+    added = []
+    for kind in new:
+        name = TYPES[kind]["title"]
+        if name not in used:
+            items.append(clean({**default_item(kind, name), "shape": "wall" if kind in WALL_READY else "any"}))
+            added.append(name)
+    bak = _path().with_name("wizard.json.bak")
+    if _path().exists() and not bak.exists():
+        bak.write_bytes(_path().read_bytes())
+    _write(items, done + new)
+    return added
+
+
 # ---- variations ---------------------------------------------------------------------------------------------
 
 def variations(item: dict, n: int = 6, rng=None) -> list:
@@ -516,6 +580,8 @@ def to_formula(item: dict, index: int) -> dict:
         head.append(f"move = {b['from']:g} * now + {b['to'] - b['from']:g} * s_speed_phase")
     else:
         head.append("move = now * speed")
+    if "tick" in pat["code"]:
+        head.append("tick = 1")  # the Formulas tab plays at 12 frames a second
     pal = ly["palette"] or item["colors"]["palettes"][0]
     code = pat["code"]
     if isinstance(pal, str):
@@ -549,20 +615,22 @@ def _mix(a: palettes.Palette, b: palettes.Palette, k: float) -> palettes.Palette
 class _Pattern:
     def __init__(self, kind: str, prep):
         self.keys = [p["key"] for p in PATTERNS[kind]["params"]]
-        self.fn = formula.compile_formula(PATTERNS[kind]["code"], tuple(self.keys) + ("move",))
+        self.fn = formula.compile_formula(PATTERNS[kind]["code"], tuple(self.keys) + ("move", "tick"))
         self.prep = prep
+        self.prevfn, self.fb = formula.make_prev(prep, 1.0) if self.fn.uses_prev else (None, {})
         self.move = 0.0
         self.prev = None
 
     def render(self, values: dict, choices: dict, pal, el: float, dt: float, thrown: bool):
         self.move += values["speed"] * dt
-        out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, [values[k] for k in self.keys] + [self.move],
-                                 1.0, None, 1.0, pal)
+        out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, [values[k] for k in self.keys] + [self.move, dt * 12],
+                                 1.0, self.prevfn, 1.0, pal)
         a = np.frombuffer(out, dtype=np.uint8).astype(np.float64)
         if self.prev is not None:  # no strobing, as in a formula scene
             lim = max(1.0, MAX_SLEW * dt)
             a = self.prev + np.clip(a - self.prev, -lim, lim)
         self.prev = a
+        self.fb["frame"] = a.astype(np.uint8).tobytes()
         return a.reshape(-1, 3)
 
 

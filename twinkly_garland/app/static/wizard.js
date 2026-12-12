@@ -407,8 +407,8 @@ function wzChart(info) {
 function wzJump(slot, b) {
   const event = slot === 'event';
   const set = (key, v) => { if (v) b[key] = v; else delete b[key]; wzChanged(); };
-  const actions = [...(wzIsJump(slot) ? [] : [['', 'nothing of its own']]), ['ring', 'ring at a random place'], ['flash', 'flash'], ['brighten', 'brighten'], ['push', 'push a slider']];
-  const coloured = event ? WZ.item.event === 'ring' : b.jump === 'ring' || b.jump === 'flash';
+  const actions = [...(wzIsJump(slot) ? [] : [['', 'nothing of its own']]), ['ring', 'ring at a random place'], ['flash', 'flash'], ['burst', 'burst of blinks'], ['comet', 'shooting star'], ['brighten', 'brighten'], ['push', 'push a slider']];
+  const coloured = ['ring', 'flash', 'burst', 'comet'].includes(event ? WZ.item.event : b.jump) && !(event && WZ.item.event === 'flash');
   return [
     event ? null : h('div', { class: 'row' }, 'on a jump', wzSeg(actions, b.jump || '', v => set('jump', v))),
     !event && b.jump === 'push' ? wzPush(slot, b) : null,
@@ -657,7 +657,7 @@ function wzSensors() {
   return [
     h('div', { class: 'card layer' }, h('h3', {}, 'When a sensor jumps'),
       h('div', { class: 'row wz-row' },
-        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ring: 'a ring at a random place', brighten: 'the picture brightens', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
+        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ring: 'a ring at a random place', burst: 'a burst of quick blinks', comet: 'a shooting star along the wire', brighten: 'the picture brightens', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
           it.event = v;
           if (v === 'none') { delete it.bind.event; if (WZ.open === 'event') WZ.open = null; }
           else if (!it.bind.event) { WZ.open = 'event'; WZ.sensor = { q: '', results: null }; }
@@ -671,7 +671,7 @@ function wzSensors() {
         h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + (it.bind[slot] ? onJump(it.bind[slot]) : '')), wzSensorButton(slot)),
         WZ.open === slot ? wzPicker(slot, null) : null)),
       freeJump ? h('button', { class: 'small', onclick: () => wzToggle(freeJump) }, '+ sensor for a jump') : null,
-      h('div', { class: 'muted' }, 'Drives nothing by itself: on a jump it makes a ring or a flash, brightens the picture or pushes a slider.')),
+      h('div', { class: 'muted' }, 'Drives nothing by itself: on a jump it makes a ring, a flash, blinks or a shooting star, brightens the picture or pushes a slider.')),
     h('div', { class: 'card layer' }, h('h3', {}, 'What follows sensors'),
       rows.length ? rows.map(slot => h('div', { class: 'wz-row' },
         h('div', { class: 'wz-head' }, h('span', {}, wzSlotLabel(slot) + onJump(it.bind[slot])), wzSensorButton(slot)),

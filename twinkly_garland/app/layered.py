@@ -38,7 +38,7 @@ MAX_LAYERS = 4
 ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
-EVENTS = ("none", "flash", "ring", "throw", "brighten")
+EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a live:random round may give the effect to
 SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
@@ -266,15 +266,17 @@ seam = smoothstep(0, 0.14, f) * smoothstep(1, 0.86, f)
 mix(prev(x, y) * trail ** tick, cpalette("theme", floor(z) * 0.382 + move * 0.2), seam)"""},
     "mandala": {"title": "Mandala", "palette": "neon", "warmup": 1.0, "params": [
         _p("mirrors", "Mirrors (petals)", 3, 12, 1, 7), _p("width", "Line width", 0.03, 0.2, 0.01, 0.1),
-        _p("speed", "Speed", -1, 1, 0.01, 0.15), _p("trail", "Trail", 0, 0.95, 0.05, 0.5)],
+        _p("speed", "Speed", -1, 1, 0.01, 0.15), _p("trail", "Trail", 0, 0.95, 0.05, 0.5),
+        _extra("inner", "Inner flower, own speed", -1, 1, 0.01, 0), _extra("core", "Inner flower brightness", 0, 1, 0.05, 1),
+        _extra("size", "Flower size", 0.6, 1.5, 0.05, 1)],
         "code": _HEAD + """d = dist(px, py, 0, 0)
 ang = atan2(py, px) / tau
 petals = floor(mirrors + 0.5)
-g1 = smoothstep(width, 0, abs(d - 0.32 - 0.1 * cos(tau * (ang * petals + move))))
-g2 = smoothstep(width * 0.8, 0, abs(d - 0.16 - 0.06 * cos(tau * (ang * petals - move * 1.3))))
-g3 = smoothstep(width * 0.5, 0, abs(d - 0.46 - 0.04 * sin(tau * move * 0.5))) * 0.8
+g1 = smoothstep(width, 0, abs(d - (0.32 + 0.1 * cos(tau * (ang * petals + move))) * size))
+g2 = smoothstep(width * 0.8, 0, abs(d - (0.16 + 0.06 * cos(tau * (ang * petals - move * 1.3 - move2))) * size))
+g3 = smoothstep(width * 0.5, 0, abs(d - (0.46 + 0.04 * sin(tau * move * 0.5)) * size)) * 0.8
 h1 = ang + move * 0.2
-col = cpalette("theme", h1) * g1 + cpalette("theme", h1 + 0.5) * g2 + cpalette("theme", h1 + 0.25) * g3
+col = cpalette("theme", h1) * g1 + cpalette("theme", h1 + 0.5) * g2 * core + cpalette("theme", h1 + 0.25) * g3
 mix(prev(x, y) * trail ** tick, col, sat(g1 + g2 + g3))"""},
     "tunnel": {"title": "Tunnel", "palette": "rainbow", "params": [
         _p("mirrors", "Mirrors (corners, 1 = round)", 1, 12, 1, 6), _p("rings", "Rings", 1, 8, 0.5, 3),
@@ -713,6 +715,9 @@ def to_formula(item: dict, index: int) -> dict:
         head.append(f"move = {b['from']:g} * now + {b['to'] - b['from']:g} * s_speed_phase")
     else:
         head.append("move = now * speed")
+    if "move2" in pat["code"]:
+        b = item["bind"].get(f"{ly['id']}.inner")
+        head.append(f"move2 = {b['from']:g} * now + {b['to'] - b['from']:g} * s_inner_phase" if b else "move2 = now * inner")
     if "tick" in pat["code"]:
         head.append("tick = 1")  # the Formulas tab plays at 12 frames a second
     pal = ly["palette"] or item["colors"]["palettes"][0]
@@ -761,15 +766,20 @@ def _turned(pal: palettes.Palette, k: float) -> palettes.Palette:
 class _Pattern:
     def __init__(self, kind: str, prep):
         self.keys = [p["key"] for p in PATTERNS[kind]["params"]]
-        self.fn = formula.compile_formula(PATTERNS[kind]["code"], tuple(self.keys) + ("move", "tick"))
+        self.second = "move2" in PATTERNS[kind]["code"]  # the running total of a second speed, "inner"
+        self.fn = formula.compile_formula(PATTERNS[kind]["code"], tuple(self.keys) + ("move", "tick") + (("move2",) if self.second else ()))
         self.prep = prep
         self.prevfn, self.fb = formula.make_prev(prep, 1.0) if self.fn.uses_prev else (None, {})
-        self.move = 0.0
+        self.move = self.move2 = 0.0
         self.prev = None
 
     def render(self, values: dict, choices: dict, pal, el: float, dt: float, thrown: bool):
         self.move += values["speed"] * dt
-        out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, [values[k] for k in self.keys] + [self.move, dt * 12],
+        args = [values[k] for k in self.keys] + [self.move, dt * 12]
+        if self.second:
+            self.move2 += values["inner"] * dt
+            args.append(self.move2)
+        out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, args,
                                  1.0, self.prevfn, 1.0, pal)
         a = np.frombuffer(out, dtype=np.uint8).astype(np.float64)
         if self.prev is not None:  # no strobing, as in a formula scene
@@ -914,7 +924,7 @@ class LayeredScene:
         if key in ids:  # the colour the reading has in the picture (readings.py)
             v = 0.35 + 0.65 * ids.index(key) / max(1, len(ids) - 1)
         else:
-            order = [s for s, b in self.item["bind"].items() if b.get("jump") in ("ring", "flash") or s == "event"]
+            order = [s for s, b in self.item["bind"].items() if b.get("jump") in jumps.COLOURED or s == "event"]
             v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)
         return np.array(pal.lut[int(v * 255 + 0.5)], dtype=np.float64)
 
@@ -939,14 +949,14 @@ class LayeredScene:
         if ev is not None and ev.count != self.kicks_seen:
             self.kicks_seen = ev.count
             thrown = event == "throw"
-            fired = event == "ring"
+            fired = event
         else:
-            fired = False
+            fired = None
         self.pushes = {b["push"]: (b["push_to"], min(1.0, self.trk[slot].kick))
                        for slot, b in self.item["bind"].items() if b.get("push") and self.trk[slot].kick > 0.01}
         colors = self._colors(dt)
-        if fired:
-            self.jumps.ring(self._jump_color("event", colors))
+        if fired in ("ring", "comet"):
+            self.jumps.start(fired, self._jump_color("event", colors))
         el = now - self.t0
         out = np.zeros((self.prep.n, 3))
         for n, ly in enumerate(self.item["layers"]):
@@ -980,14 +990,16 @@ class LayeredScene:
         out *= bright
         if event == "flash" and ev is not None:
             out += (255 * bright - out).clip(0) * 0.7 * ev.kick
+        if event == "burst" and ev is not None and ev.count:
+            self.jumps.burst(out, self._jump_color("event", colors) * bright, ev.kick)
         for slot, seen in self.jumps_seen.items():
             t, action = self.trk[slot], self.item["bind"][slot]["jump"]
-            if action == "flash" and t.count:  # t.kick fades by itself
-                self.jumps.flash(out, self._jump_color(slot, colors) * bright, t.kick)
+            if action in ("flash", "burst") and t.count:  # t.kick fades by itself
+                getattr(self.jumps, action)(out, self._jump_color(slot, colors) * bright, t.kick)
             if t.count != seen:
                 self.jumps_seen[slot] = t.count
-                if action == "ring":
-                    self.jumps.ring(self._jump_color(slot, colors))
+                if action in ("ring", "comet"):
+                    self.jumps.start(action, self._jump_color(slot, colors))
         self.jumps.paint(out, dt, bright)
         if self.shade:
             out *= np.asarray(self.shade)[:, None]

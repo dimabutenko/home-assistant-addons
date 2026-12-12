@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.36.0
+- **Mandala:** new sliders "Inner flower, own speed", "Inner flower brightness" and "Flower size". For flowers that breathe on a jump, push "Flower size".
+- **Two new actions on a jump:** **burst of blinks** (LEDs all over the garland blink quickly) and **shooting star** (it runs along the wire). Both are also in "When a sensor jumps".
+- Effects without these settings look as before.
+
 ## 0.35.0
 - **Next effect:** a button at the top of the page. Every garland that is playing gets another random effect, with a new palette and pace.
 - **Candy stripes:** new sliders "Wavy stripes", "Colours in turn" (2 or 3; for red, green and white pick three own colours) and "Times round the tree".

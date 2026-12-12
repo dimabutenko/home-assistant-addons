@@ -466,6 +466,37 @@ def test_helix_strands_rungs_and_glow():
                for v in layered.variations(item, 3) for k in ("strands", "rungs", "glow"))
 
 
+def test_mandala_inner_flower_and_size():
+    base = one("mandala", LAYOUT).frame(1.0)
+    for params in ({"core": 0}, {"size": 1.4}):
+        assert one("mandala", LAYOUT, **params).frame(1.0) != base, params
+    a, b = one("mandala", LAYOUT), one("mandala", LAYOUT, inner=0.5)
+    assert run(a)[-1] != run(b)[-1]  # the inner flower has run further
+    item = layered.default_item("mandala")
+    f = layered.to_formula(item, 0)
+    assert "move2 = now * inner" in f["code"]
+    formula.compile_formula(f["code"], tuple(p["name"] for p in f["params"]))
+
+
+def test_burst_and_comet():
+    for action in ("burst", "comet"):
+        item = layered.default_item("wave")
+        item["brightness"] = 0.5
+        item["bind"] = {"jump1": {"sensor": sensor(), "jump": action, "color": "#ffffff"}}
+        scene = layered.LayeredScene(item, LAYOUT, **NO_HA)
+        calm = layered.LayeredScene(item, LAYOUT, **NO_HA)
+        for s in (scene, calm):
+            run(s, 3)
+        scene.fire("jump1")
+        a, b = pixels(scene.frame(scene.last + 0.1)), pixels(calm.frame(calm.last + 0.1))
+        assert (a.astype(int) - b).max() > 20 and a.max() <= 128, action  # within the brightness
+        for k in range(60):
+            a, b = scene.frame(scene.last + 0.1), calm.frame(calm.last + 0.1)
+        assert np.abs(pixels(a) - pixels(b)).max() <= 2, action  # it is over
+        item = {**layered.default_item("wave"), "event": action, "bind": {"event": {"sensor": sensor()}}}
+        assert layered.clean(item)["event"] == action
+
+
 def test_next_effect():
     scenes = [{"name": n, "code": "gray(1)"} for n in ("A", "B", "C")]
     shapes, running = {"wall": "wall", "tree": "tree"}, {"wall": "A", "tree": "B"}

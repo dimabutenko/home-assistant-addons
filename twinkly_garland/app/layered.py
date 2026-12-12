@@ -51,6 +51,15 @@ def _p(key, label, lo, hi, step, default):
 # every pattern layer can turn the hues of its colours; not a variable of the pattern code (LayeredScene turns the palette)
 SHIFT = _p("shift", "Colour shift, turns", 0, 1, 0.01, 0)
 
+
+def _extra(key, label, lo, hi, step, default):
+    """A setting that changes what the pattern draws; at its default the picture is the plain one. Variations leave it alone."""
+    return {**_p(key, label, lo, hi, step, default), "extra": True}
+
+
+# the sets of colours once round a tree (mapping "wrapped"), without a seam; the direction slider is not used then
+AROUND = _extra("around", "Times round the tree (0: by direction)", 0, 6, 1, 0)
+
 _HEAD = "px = (u - 0.5) * w / h\npy = v - 0.5\n"
 
 # `move` is the running total of the speed, so a speed that follows a sensor never jumps.
@@ -92,8 +101,9 @@ b = sin(pi * fract(cyc))
 palette("theme", 0.35 + 0.65 * hash(i, k + 7)) * sat(b * b * lit + glow)"""},
     "wave": {"title": "Colour wave", "palette": "rainbow", "params": [
         _p("scale", "Colours across", 0.2, 3, 0.1, 0.7), _p("angle", "Direction, turns", 0, 1, 0.025, 0),
-        _p("speed", "Speed", -1, 1, 0.01, 0.1)],
-        "code": _HEAD + """cpalette("theme", rotx(px, py, angle) * scale - move)"""},
+        _p("speed", "Speed", -1, 1, 0.01, 0.1), AROUND],
+        "code": _HEAD + """q = u * floor(around + 0.5) + py * scale if around > 0.5 else rotx(px, py, angle) * scale
+cpalette("theme", q - move)"""},
     "plasma": {"title": "Plasma", "palette": "rainbow", "params": [
         _p("scale", "Scale", 1, 6, 0.5, 3), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
         "code": _HEAD + """s = sin(tau * (px * scale * 0.5 + move)) + sin(tau * (py * scale * 0.7 + move))
@@ -122,10 +132,21 @@ mix(water, palette("theme", 1), step(d, 0.05)) * step(0, d)"""},
 palette("theme", s) * s * s"""},
     "candy": {"title": "Candy stripes", "palette": "candy", "params": [
         _p("count", "Stripes", 2, 16, 1, 6), _p("angle", "Direction, turns", 0, 1, 0.025, 0.125),
-        _p("speed", "Speed", -1, 1, 0.01, 0.1)],
-        "code": _HEAD + """s = fract(rotx(px, py, angle) * count * 0.5 + move)
+        _p("speed", "Speed", -1, 1, 0.01, 0.1), _extra("wave", "Wavy stripes", 0, 1, 0.05, 0),
+        _extra("colours", "Colours in turn", 2, 3, 1, 2), AROUND],
+        "code": _HEAD + """three = step(2.5, colours)
+flat = u * floor(around + 0.5) * (1 + 0.5 * three) + py * count * 0.5 if around > 0.5 else rotx(px, py, angle) * count * 0.5
+along = py if around > 0.5 else roty(u - 0.5, py, angle)
+c = flat + wave * sin(tau * (along * 2 + now * 0.08)) + move
+s = fract(c)
 band = smoothstep(0.42, 0.5, s) - smoothstep(0.92, 1, s)
-mix(palette("theme", 0), palette("theme", 1), band)"""},
+k = floor(c * 2) - 3 * floor(floor(c * 2) / 3)
+c0 = palette("theme", 0)
+c1 = palette("theme", 0.5)
+c2 = palette("theme", 1)
+here = c0 if k < 0.5 else (c1 if k < 1.5 else c2)
+after = c1 if k < 0.5 else (c2 if k < 1.5 else c0)
+mix(here, after, smoothstep(0.84, 1, fract(c * 2))) if three > 0.5 else mix(c0, c2, band)"""},
     "pinwheel": {"title": "Pinwheel", "palette": "rainbow", "params": [
         _p("arms", "Arms", 1, 8, 1, 3), _p("speed", "Speed", -1, 1, 0.01, 0.1),
         _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
@@ -193,14 +214,29 @@ s = exp(-d * d / (2 * width * width))
 palette("theme", 0.3 + 0.7 * s) * s"""},
     "helix": {"title": "Double helix", "palette": "neon", "params": [
         _p("turns", "Turns", 0.5, 4, 0.25, 1.5), _p("width", "Strand width", 0.03, 0.3, 0.01, 0.08),
-        _p("amp", "Swing", 0.2, 1, 0.05, 0.75), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
+        _p("amp", "Swing", 0.2, 1, 0.05, 0.75), _p("speed", "Speed", -1, 1, 0.01, 0.1),
+        _extra("strands", "Strands", 2, 3, 1, 2), _extra("rungs", "Rungs (2 strands)", 0, 1, 0.05, 0),
+        _extra("glow", "Background glow", 0, 0.6, 0.02, 0)],
         "code": _HEAD + """ph = tau * (v * turns - move)
 swing = amp * 0.5 * w / h * sin(ph)
 d1 = px - swing
 d2 = px + swing
 s1 = exp(-d1 * d1 / (2 * width * width)) * (0.55 + 0.45 * cos(ph))
 s2 = exp(-d2 * d2 / (2 * width * width)) * (0.55 - 0.45 * cos(ph))
-mix(palette("theme", 0.85) * s2, palette("theme", 0.15) * s1, step(s2, s1))"""},
+pair = mix(palette("theme", 0.85) * s2, palette("theme", 0.15) * s1, step(s2, s1))
+g1 = exp(-(px - swing) * (px - swing) / (2 * width * width)) * (0.55 + 0.45 * cos(ph))
+d3 = px - amp * 0.5 * w / h * sin(ph + tau / 3)
+d4 = px - amp * 0.5 * w / h * sin(ph + tau * 2 / 3)
+g2 = exp(-d3 * d3 / (2 * width * width)) * (0.55 + 0.45 * cos(ph + tau / 3))
+g3 = exp(-d4 * d4 / (2 * width * width)) * (0.55 + 0.45 * cos(ph + tau * 2 / 3))
+w1 = step(g2, g1) * step(g3, g1)
+w2 = (1 - w1) * step(g3, g2)
+triple = palette("theme", 0.15) * g1 * w1 + palette("theme", 0.5) * g2 * w2 + palette("theme", 0.85) * g3 * (1 - w1 - w2)
+three = step(2.5, strands)
+lit = max(g1, max(g2, g3)) if three > 0.5 else max(s1, s2)
+rung = rungs * (1 - three) * smoothstep(0.3, 0, abs(cos(ph))) * step(abs(px), abs(swing))
+back = mix(palette("theme", 0.1), palette("theme", 0.9), v) * glow
+(triple if three > 0.5 else pair) + rgb(1, 1, 1) * rung * 0.8 + back * (1 - min(lit * 1.5 + rung, 1))"""},
     "checker": {"title": "Checkerboard", "palette": "neon", "params": [
         _p("count", "Cells across", 2, 12, 1, 6), _p("speed", "Speed", -1, 1, 0.01, 0.1)],
         "code": """cells = floor(u * count) + floor(v * h / w * count)
@@ -640,7 +676,7 @@ def variations(item: dict, n: int = 6, rng=None) -> list:
         v = json.loads(json.dumps(item))
         for ly in v["layers"]:
             for p in TYPES[ly["type"]]["params"]:
-                if p is SHIFT or f"{ly['id']}.{p['key']}" in v["bind"]:
+                if p is SHIFT or p.get("extra") or f"{ly['id']}.{p['key']}" in v["bind"]:
                     continue
                 lo, hi = p["min"], p["max"]
                 x = rng.uniform(lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.2)

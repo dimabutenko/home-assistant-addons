@@ -24,13 +24,15 @@ Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, 
 **Readings**, up to 8 sensors, each with its own place and colour, as towers, bars, stars or wave sources; `app/readings.py`), **Tune**
 (sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
 ring at a random place or flash in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
-be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Every slider
+be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels
 tab) is made or reused behind the scenes. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
 (front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). A pattern
 layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into layers. Saved in
 `/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
+
+**Next effect** (top of the page) starts a new random round on every garland that is playing, with other effects than the ones shown.
 
 ## Garlands
 
@@ -172,7 +174,7 @@ says in the result what it could lock.
 ## HTTP API (also usable from HA `rest_command`)
 
 - `POST api/play` with `{"effect": "random" | "live:<name>", "devices": ["<name>", ...]}` (empty list = all devices). Returns 502 if no device could play it, 404 for another effect name.
-- `GET|PUT api/formulas`, `GET|POST api/channels`, `PUT|DELETE api/channels/<id>`, `POST api/channels/<id>/merge/preview|merge`, `POST api/channels/adopt`, `GET api/ha/status|entities`, `POST api/ha/read|history` (inputs `[{"name", "channel"}]`), `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop`, `POST api/live/preview/start|<id>/stop`, `GET api/live/preview/<id>/frame`, `POST api/formulas/check|preview`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
+- `GET|PUT api/formulas`, `GET|POST api/channels`, `PUT|DELETE api/channels/<id>`, `POST api/channels/<id>/merge/preview|merge`, `POST api/channels/adopt`, `GET api/ha/status|entities`, `POST api/ha/read|history` (inputs `[{"name", "channel"}]`), `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/live/preview/start|<id>/stop`, `GET api/live/preview/<id>/frame`, `POST api/formulas/check|preview`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
 
 ## Known issues / tech debt
 

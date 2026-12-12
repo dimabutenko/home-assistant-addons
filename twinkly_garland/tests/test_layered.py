@@ -1,10 +1,14 @@
 """Checks of the layered effects (the wizard): layers, sensors, channels behind the scenes. Run: python tests/test_layered.py"""
 import json
+import random
+import time
+from types import SimpleNamespace
 
 import numpy as np
+from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import channels, compose, formula, layered, readings, sims
+from app import channels, compose, formula, layered, readings, rounds, sims
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -309,6 +313,7 @@ def test_api_and_play():
         def start(self):
             assert len(self.scene.frame()) == 3 * len(LAYOUT)
 
+    real_devices = main.devices
     real = live.LiveStream, device.render_layout, main.find_device
     live.LiveStream, device.render_layout = Stream, lambda dev, mapping="plane": LAYOUT
     main.find_device = lambda n: {"name": n, "host": "test"}
@@ -320,6 +325,22 @@ def test_api_and_play():
         start = main.api_wizard_preview_start(main.WizardItem(device="Balcony", item=saved))
         main.api_wizard_preview_update(start["id"], saved)
         assert main.api_live_preview_frame(start["id"])["frame"]
+        try:
+            main.api_live_next()
+            raise AssertionError("next without a playing garland")
+        except HTTPException as exc:
+            assert exc.status_code == 409
+        second = main.api_wizard_save(main.WizardSave(item=layered.default_item("rings", "Wizard rings")))["item"]["name"]
+        main.devices = lambda: [{"name": "Balcony", "host": "test"}]
+        device.live_hosts["test"] = running = SimpleNamespace(name="Wizard spiral", in_round=True, started=time.time(), fps=12,
+                                                              thread=SimpleNamespace(is_alive=lambda: True),
+                                                              round_theme={"palette": "fire", "pace": 1.0}, dev={"name": "Balcony"})
+        try:
+            assert main.api_live_next()[0]["live"] == second and started[-1].name == second
+        finally:
+            device.live_hosts.pop("test")
+            main.devices = real_devices
+        main.api_wizard_delete(second)
         clips = main.api_wizard_clips(main.WizardClips(device="Balcony", items=[saved] + layered.variations(saved, 2)))
         assert len(clips["clips"]) == 3 and len(clips["clips"][0]) == 40
     finally:
@@ -406,6 +427,53 @@ def test_remove_formulas():
     assert json.loads(path.read_text())[0]["name"] == "Live ribbons"
     path.write_bytes(before) if before else path.unlink()
     assert not {e["name"] for e in formula.EXAMPLES} & set(cleanup.REMOVED_FORMULAS)
+
+
+def one(kind, lay, **params):
+    item = layered.default_item(kind)
+    item["layers"][0]["params"].update(params)
+    return layered.LayeredScene(item, lay, **NO_HA)
+
+
+def test_candy_wave_and_round_the_tree():
+    # pairs of LEDs at the two edges of the strip: u = 0 and u = 1, the two sides of the seam round a tree
+    edges = [{"x": x, "y": k / 40, "z": 0} for k in range(41) for x in (-0.8, 0.8)]
+    for kind, params in (("candy", {}), ("candy", {"wave": 0.7}), ("candy", {"colours": 3, "wave": 0.4}), ("wave", {})):
+        px = pixels(one(kind, edges, around=2, **params).frame(1.0))
+        assert np.abs(px[0::2] - px[1::2]).max() <= 2 and px.std() > 10, (kind, params)
+    base = one("candy", LAYOUT).frame(1.0)
+    assert one("candy", LAYOUT, wave=0.6).frame(1.0) != base
+    item = layered.default_item("candy")
+    item["colors"]["palettes"] = [["#ff0000", "#00ff00", "#ffffff"]]
+    item["layers"][0]["params"]["colours"] = 3
+    px = pixels(layered.LayeredScene(item, LAYOUT, **NO_HA).frame(1.0))
+    for rgb in ((255, 0, 0), (0, 255, 0), (255, 255, 255)):
+        assert (np.abs(px - rgb).max(axis=1) < 30).sum() > len(px) / 10, rgb
+
+
+def test_helix_strands_rungs_and_glow():
+    base = pixels(one("helix", LAYOUT).frame(1.0))
+    three = pixels(one("helix", LAYOUT, strands=3).frame(1.0))
+    rungs = pixels(one("helix", LAYOUT, rungs=1).frame(1.0))
+    glow = pixels(one("helix", LAYOUT, glow=0.4).frame(1.0))
+    assert not np.array_equal(three, base)
+    assert (rungs.min(axis=1) > 150).sum() > (base.min(axis=1) > 150).sum()  # white bars
+    dark = base.max(axis=1) < 5
+    assert dark.any() and (glow[dark].max(axis=1) > 20).all()
+    item = layered.default_item("helix")
+    item["layers"][0]["params"].update(strands=3, rungs=0.5, glow=0.2)
+    assert all(v["layers"][0]["params"][k] == item["layers"][0]["params"][k]
+               for v in layered.variations(item, 3) for k in ("strands", "rungs", "glow"))
+
+
+def test_next_effect():
+    scenes = [{"name": n, "code": "gray(1)"} for n in ("A", "B", "C")]
+    shapes, running = {"wall": "wall", "tree": "tree"}, {"wall": "A", "tree": "B"}
+    for seed in range(10):
+        out = rounds.plan(scenes, shapes, running, [], rng=random.Random(seed), skip={"A", "B"})
+        assert [g["scene"] for g in out["groups"]] == ["C", "C"]
+    out = rounds.plan(scenes[:2], {"wall": "wall"}, {"wall": "A"}, [], skip={"A", "B"})
+    assert out["groups"][0]["scene"] == "B"  # everything is shown: still another one than its own
 
 
 if __name__ == "__main__":

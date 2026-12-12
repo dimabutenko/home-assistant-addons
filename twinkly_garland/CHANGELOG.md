@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.0
+- **Next effect:** a button at the top of the page. Every garland that is playing gets another random effect, with a new palette and pace.
+- **Candy stripes:** new sliders "Wavy stripes", "Colours in turn" (2 or 3; for red, green and white pick three own colours) and "Times round the tree".
+- **Double helix:** new sliders "Strands" (2 or 3), "Rungs" (the DNA ladder) and "Background glow". For strands that get fatter on a jump, push the slider "Strand width".
+- **Colour wave:** new slider "Times round the tree".
+- "Times round the tree" above 0 winds the colours round a tree without a seam (lay the effect "wrapped"); the direction slider is not used then.
+- Effects without these settings look as before. "6 random variations" leave the new settings alone.
+
 ## 0.34.0
 - **Colour shift:** every pattern layer has a new slider that turns its colours round the colour wheel (white and black stay). A sensor can drive it like any slider.
 - **Two new actions on a jump:** **brighten** (the lit parts flare up; also in "When a sensor jumps") and **push a slider** (the value jumps to where you set it and glides back). A slider takes one sensor: a push needs a slider without its own sensor, or the sensor's own one.

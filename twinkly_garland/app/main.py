@@ -377,7 +377,7 @@ def api_health():
 RANDOM_FOLLOW_S = 120  # a device that asks for `random` within this time after another one switched joins its round (theme, and the scene if it may play it)
 
 
-def start_random(names: list, fps: float | None, restart: bool) -> list:
+def start_random(names: list, fps: float | None, restart: bool, skip: set = frozenset()) -> list:
     """One `random` round: every garland gets a scene meant for its shape (wall: "wall" or "any", tree: "tree" or "any"),
     the same scene where the pools allow it, and ALL of them one theme (palette and pace, see app/rounds.py)."""
     live_scenes = [f for f in formula.load() if f.get("inputs")] + layered.load()
@@ -391,7 +391,7 @@ def start_random(names: list, fps: float | None, restart: bool) -> list:
                      and st.dev["name"] not in names and st.thread.is_alive()), key=lambda st: st.started, reverse=True)
     avoid = {(st.round_theme or st.scene.theme)["palette"] for st in device.live_hosts.values()}
     rnd = rounds.plan(live_scenes, {n: device.device_shape(n) for n in names}, {n: running[n].name if running[n] else None for n in names},
-                      [(st.name, st.round_theme) for st in recent], avoid, channels.theme_override())
+                      [(st.name, st.round_theme) for st in recent], avoid, channels.theme_override(), skip=skip)
     out = []
     for g in rnd["groups"]:
         if g["error"]:
@@ -460,6 +460,18 @@ class LivePlay(BaseModel):
 def api_live_play(req: LivePlay):
     names = req.devices or [d["name"] for d in devices()]
     out = start_live(req.scene, names, req.fps, req.restart)
+    if not any("live" in o for o in out):
+        raise HTTPException(502, out)
+    return out
+
+
+@app.post("/api/live/next")
+def api_live_next():
+    """The "Next effect" button: a new round on every garland that is playing, with other scenes than the ones shown now."""
+    playing = {d["name"]: st.name for d in devices() if (st := device.live_hosts.get(d["host"])) and st.thread.is_alive()}
+    if not playing:
+        raise HTTPException(409, "nothing is playing: start an effect first")
+    out = start_random(list(playing), None, True, skip=set(playing.values()))
     if not any("live" in o for o in out):
         raise HTTPException(502, out)
     return out

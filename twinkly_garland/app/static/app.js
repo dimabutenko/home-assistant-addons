@@ -266,6 +266,16 @@ async function stopLive(name) {
   loadStatus();
 }
 
+document.getElementById('next-effect').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    const out = await send('api/live/next', {});
+    toast(out.map(o => `${o.device}: ${o.live || o.error}`).join(' · '), out.some(o => o.error));
+  } catch (err) { toast(err.message, true, 8000); }
+  b.disabled = false;
+  loadStatus();
+};
+
 // ---- palettes ----------------------------------------------------------------------------
 function renderPalettes() {
   const root = $('#view-palettes'); root.replaceChildren();

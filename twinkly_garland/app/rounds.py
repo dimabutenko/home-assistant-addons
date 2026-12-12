@@ -7,11 +7,13 @@ from . import formula, palettes
 THEMED_WEIGHT = 3  # a scene that uses the theme is this many times more likely than one that does not
 
 
-def plan(scenes: list, shapes: dict, running: dict, recent: list, avoid: set = frozenset(), override: dict | None = None, rng=random) -> dict:
+def plan(scenes: list, shapes: dict, running: dict, recent: list, avoid: set = frozenset(), override: dict | None = None, rng=random,
+         skip: set = frozenset()) -> dict:
     """scenes: the saved live scenes (specs); shapes: {device: "wall" | "tree"}; running: {device: name of its live scene or None};
     recent: [(scene name, theme)] of the round that another garland (not in this call) started a moment ago, newest first;
     avoid: palettes of the themes playing now (a new round takes another palette).
     override: the fields of the theme that the channels `pace` / `theme` fix (source fixed or Home Assistant); the rest is random.
+    skip: scenes not to pick while there is another one ("next effect": what any garland shows now).
     A garland takes a scene meant for its shape or for any; garlands share a scene where the pools allow it and share the theme always.
     Returns {"theme": {...}, "groups": [{"devices": [...], "scene": name | None, "kept": bool, "error": str | None}]}."""
     theme = dict(recent[0][1]) if recent else {**palettes.pick_theme(avoid, rng), **(override or {})}
@@ -28,7 +30,7 @@ def plan(scenes: list, shapes: dict, running: dict, recent: list, avoid: set = f
         joined = next((s for s in chosen if s in pool), None)
         if joined is None:
             current = {running[n] for n in group if running.get(n)}
-            fresh = [p for p in pool if p not in current]
+            fresh = [p for p in pool if p not in current | skip] or [p for p in pool if p not in current]
             if not fresh:  # nothing else to switch to: what runs keeps running (and nothing running: the first of the pool)
                 out.append({"devices": group, "scene": None if current else pool[0], "kept": bool(current), "error": None})
                 continue

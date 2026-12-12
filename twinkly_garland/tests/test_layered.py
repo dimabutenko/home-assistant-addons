@@ -2,7 +2,7 @@
 import numpy as np
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import channels, compose, formula, layered
+from app import channels, compose, formula, layered, sims
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -97,6 +97,35 @@ def test_jump_event():
     value[0] = 100.0
     scene.frame(scene.t0 + 10.1)
     assert scene.kicks_seen == 1
+
+
+def test_particles_and_simulations_follow_sliders_and_jumps():
+    for kind in sims.TYPES:
+        item = layered.default_item(kind)
+        item["event"] = "throw"
+        for end in ("min", "max"):  # the ends of every slider, also while the scene runs
+            item["layers"][0]["params"] = {p["key"]: p[end] for p in layered.TYPES[kind]["params"]}
+            scene = layered.LayeredScene(item, LAYOUT, **NO_HA)
+            run(scene, 20)
+            item["layers"][0]["params"] = {p["key"]: p["default"] for p in layered.TYPES[kind]["params"]}
+            scene.apply(item)
+            assert len(scene.frame(scene.t0 + 2.0)) == 3 * len(LAYOUT), kind
+        item.update(bind={"event": {"sensor": sensor()}})
+        value = [0.0]
+        quiet, jumped = (layered.LayeredScene(item, LAYOUT, source=lambda i, v=v: (v[0], None), history=lambda i: [], seed=3)
+                         for v in ([0.0], value))
+        for k in range(100):
+            quiet.frame(quiet.t0 + k * 0.1)
+            jumped.frame(jumped.t0 + k * 0.1)
+        value[0] = 100.0
+        after = [(quiet.frame(quiet.t0 + 10 + k * 0.1), jumped.frame(jumped.t0 + 10 + k * 0.1)) for k in range(1, 8)]
+        assert jumped.kicks_seen == 1 and any(a != b for a, b in after), kind
+
+
+def test_snow_drifts_grow():
+    scene = layered.LayeredScene(layered.default_item("snow"), LAYOUT, **NO_HA)
+    run(scene, 600, 0.2)
+    assert 0.05 < scene.states["l1"][1].pile.mean() <= sims.Snow.PILE_MAX
 
 
 def test_save_makes_and_reuses_channels():

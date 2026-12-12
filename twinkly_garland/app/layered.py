@@ -2,8 +2,8 @@
 effect (compose.py), with sensors on any slider, on the colours and on events.
 
 A pattern is a ready formula of the formula engine, so it can be shown and copied to the Formulas tab (one way only:
-an edited formula does not turn back into layers). Balls are the particle engine of particles.py. A new kind of layer
-(a simulation) is one more entry of TYPES and one more class with `render`.
+an edited formula does not turn back into layers). Balls are the particle engine of particles.py; the other particles and
+the simulations are in sims.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
     {name, mapping, brightness, event: none|flash|throw,
@@ -23,7 +23,7 @@ import time
 
 import numpy as np
 
-from . import channels, compose, device, formula, hadata, palettes, particles
+from . import channels, compose, device, formula, hadata, palettes, particles, sims
 from .live import MAX_SLEW, InputTracker
 
 log = logging.getLogger("twinkly.layered")
@@ -87,9 +87,11 @@ def _ball_params() -> list:
 
 
 TYPES = {
-    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"], "choices": {}} for k, v in PATTERNS.items()},
-    "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(),
+    **{k: {"title": v["title"], "kind": "pattern", "palette": v["palette"], "params": v["params"], "choices": {}, "jump": None, "warmup": 1.0}
+       for k, v in PATTERNS.items()},
+    "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(), "jump": "the balls fly up", "warmup": 1.0,
               "choices": {"on_hit": {"label": "When two balls hit", "options": particles.ON_HIT, "default": particles.DEFAULTS["on_hit"]}}},
+    **{k: {**{f: v[f] for f in ("title", "kind", "palette", "params", "jump", "warmup")}, "choices": {}} for k, v in sims.TYPES.items()},
 }
 
 
@@ -365,7 +367,7 @@ def to_formula(item: dict, index: int) -> dict:
     item = clean(item)
     ly = item["layers"][index]
     if TYPES[ly["type"]]["kind"] != "pattern":
-        raise ValueError("balls are moved step by step, they cannot be written as a formula")
+        raise ValueError("particles and simulations are moved step by step, they cannot be written as a formula")
     pat = PATTERNS[ly["type"]]
     head, params, inputs, notes = [], [], [], []
     for p in pat["params"]:
@@ -472,7 +474,7 @@ class LayeredScene:
         self.t0 = time.time()
         self.last = None
         self.trk: dict = {}
-        self.states: dict = {}  # layer id -> (type, _Pattern or _Balls or None)
+        self.states: dict = {}  # layer id -> (type, the object that renders the layer, or None)
         self.col_fade = None    # [progress, step, palette shown] of the colour steps
         self._col_cache: dict = {}
         self.kicks_seen = 0
@@ -569,8 +571,10 @@ class LayeredScene:
             pal = colors if ly["palette"] is None else self._pal(ly["palette"])
             state = self.states[lid][1]
             if state is None:
-                if TYPES[kind]["kind"] == "particles":
+                if kind == "balls":
                     state = _Balls(self.layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
+                elif kind in sims.TYPES:
+                    state = sims.TYPES[kind]["cls"](self.layout, self.seed)
                 else:
                     state = _Pattern(kind, self.prep)
                 self.states[lid] = (kind, state)
@@ -589,9 +593,10 @@ class LayeredScene:
 def clip(item: dict, layout: list, seconds: float = 4.0, fps: int = 10, source=None) -> list:
     """A short loop for a thumbnail: frames with the current values of the sensors (no history, a fixed start)."""
     scene = LayeredScene(item, layout, source=source, history=lambda i: [], seed=1)
-    for k in range(fps):  # one second unseen: the balls spread, their trails grow
+    warmup = max(TYPES[ly["type"]]["warmup"] for ly in scene.item["layers"])  # unseen: balls spread, snow and waves get going
+    for k in range(int(warmup * fps)):
         scene.frame(scene.t0 + k / fps)
-    return [scene.frame(scene.t0 + 1.0 + k / fps) for k in range(int(seconds * fps))]
+    return [scene.frame(scene.t0 + warmup + k / fps) for k in range(int(seconds * fps))]
 
 
 # ---- the chart of the sensor picker --------------------------------------------------------------------------

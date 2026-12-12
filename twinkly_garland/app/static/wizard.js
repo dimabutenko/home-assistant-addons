@@ -484,11 +484,11 @@ function wzSlotLabel(slot) {
 function wzSensors() {
   const it = WZ.item;
   const rows = Object.keys(it.bind).filter(s => s !== 'event');
-  const balls = it.layers.some(l => wzType(l.type).kind === 'particles');
+  const jumps = [...new Set(it.layers.map(l => wzType(l.type).jump).filter(Boolean))];
   return [
     h('div', { class: 'card layer' }, h('h3', {}, 'When a sensor jumps'),
       h('div', { class: 'row wz-row' },
-        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ...(balls || it.event === 'throw' ? { throw: 'the balls are thrown up' } : {}) }, it.event, v => {
+        wzSelect({ none: 'nothing happens', flash: 'a flash of light', ...(jumps.length || it.event === 'throw' ? { throw: jumps.join(', ') || 'nothing in these layers reacts' } : {}) }, it.event, v => {
           it.event = v;
           if (v === 'none') { delete it.bind.event; if (WZ.open === 'event') WZ.open = null; }
           else if (!it.bind.event) { WZ.open = 'event'; WZ.sensor = { q: '', results: null }; }

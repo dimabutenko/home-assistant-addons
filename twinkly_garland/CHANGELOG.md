@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0
+- **Wizard: eight new kinds of layers.** Particles: Snow (with drifts that grow and melt), Fireworks, Meteors, Fireflies (can fall into one rhythm). Simulations: Rain on water (rings come back from the edges and add up), Lava lamp, Real fire, Aurora. Every slider can follow a sensor, and the layers can be mixed with each other and with the patterns.
+- A jump of a sensor does something in each of them (a gust of snow, a salvo, a meteor shower, all fireflies light up, a splash, the lava boils up, a flare, a surge of light).
+
 ## 0.24.1
 - **Wizard: the choice how an effect lies on a tree is under the preview**, visible on every step (it was at the bottom of Tune). For a garland that is not set as a tree a note says where to set it.
 

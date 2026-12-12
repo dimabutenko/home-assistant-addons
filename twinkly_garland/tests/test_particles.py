@@ -61,39 +61,6 @@ def test_resting_balls_jump_again():
     assert np.all(s.vel[:, 1] > 0.5)
 
 
-def test_saved_effects_and_play():
-    """Save and load, the effect list of the light, and the play path with a fake stream instead of a garland."""
-    from app import channels, device, live, main
-
-    cid = channels.create({"name": "power", "entity": "sensor.x", "min": 0, "max": 100})["id"]
-    items = particles.load()
-    assert [i["name"] for i in items] == ["Billiard balls", "Falling balls"]
-    items[1].update(kick=cid, bind={"speed": {"channel": cid, "from": 0.2, "to": 9.0}, "radius": {"channel": cid}})
-    saved = particles.save(items)[1]
-    assert saved["bind"] == {"speed": {"channel": cid, "from": 0.2, "to": 1.5}}  # clamped; the size cannot follow a sensor
-    assert main._users()[cid]["scenes"] == ["Falling balls"]
-
-    started = []
-
-    class Stream:
-        def __init__(self, dev, scene, name, fps, in_round=False):
-            self.scene, self.name, self.fps = scene, name, fps
-            started.append(self)
-
-        def start(self, inherit=None):
-            assert len(self.scene.frame()) == 3 * len(LAYOUT)
-
-    real = live.LiveStream, device.render_layout, main.find_device
-    live.LiveStream, device.render_layout = Stream, lambda dev, mapping="plane": LAYOUT
-    main.find_device = lambda n: {"name": n, "host": "test"}
-    try:
-        assert "live:Falling balls" in main._BridgeGlue().effect_names({"name": "Balcony"})
-        out = main.start_live("Falling balls", ["Balcony"])
-        assert out[0]["live"] == "Falling balls" and started[0].scene.kick_input == cid, out
-    finally:
-        live.LiveStream, device.render_layout, main.find_device = real
-
-
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

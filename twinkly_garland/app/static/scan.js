@@ -1451,7 +1451,7 @@ CAREFUL: ${est} of ${n} LEDs (${pct}%) were not seen by the camera and are only 
   try {
     const res = await send('api/scan/apply', { device: SC.device, scan_type: r.stats.mode, hidden: r.layout.map((p, i) => p.src === 'interp' ? i : -1).filter(i => i >= 0), coordinates: r.layout.map(p => r.is3d ? { x: p.x, y: p.y, z: p.z } : { x: p.x, y: p.y }) });
     toast(`Layout written (${res.leds} LEDs). Backup: ${res.backup}`, false, 8000); scanLoadBackups();
-    SC.oldLayout = await api(`api/devices/${encodeURIComponent(SC.device)}/layout`); drawResults(); loadGallery();
+    SC.oldLayout = await api(`api/devices/${encodeURIComponent(SC.device)}/layout`); drawResults(); layoutChanged();
   } catch (e) { toast('Not applied: ' + e.message, true, 8000); }
 }
 
@@ -1467,7 +1467,7 @@ async function scanLoadBackups() {
     try {
       const res = await send('api/scan/restore', { device: dev, backup: name });
       toast(`Layout restored (${res.leds} LEDs).`, false, 8000);
-      SC.oldLayout = await api(`api/devices/${encodeURIComponent(dev)}/layout`); drawResults(); loadGallery(); scanLoadBackups();
+      SC.oldLayout = await api(`api/devices/${encodeURIComponent(dev)}/layout`); drawResults(); layoutChanged(); scanLoadBackups();
     } catch (e) { toast('Not restored: ' + e.message, true, 8000); }
   } }, 'Restore this layout')));
 }

@@ -22,12 +22,12 @@ import math
 import os
 import re
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from . import channels, palettes, vformula
-from .effects import Rendered
 
 TAU = 2 * math.pi
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
@@ -85,7 +85,7 @@ FUNCS = {
     'mirror': (2, 2, 'mirror(a, n): fold the angle a (turns) into n mirrored segments, 0..0.5/n (kaleidoscope: px = r*cos(tau*mirror(a, 6)))'),
     'wrap': (2, 2, 'wrap(x, p): x repeated with period p (tiling)'),
     'sat': (1, 1, 'sat(a): clamp to 0..1'),
-    'prev': (2, 2, 'prev(x, y): colour of the PREVIOUS frame at that position: feedback for trails, zooming tunnels, fading (stored effects run one warm-up loop first)'),
+    'prev': (2, 2, 'prev(x, y): colour of the PREVIOUS frame at that position: feedback for trails, zooming tunnels, fading (the 10 s preview runs one warm-up loop first)'),
 }
 PALETTE_FUNCS = {"palette", "cpalette"}
 
@@ -96,13 +96,13 @@ REFERENCE = {
         "r, a: distance and angle (in turns, -0.5..0.5) from the centre of the area",
         "i, n: number of this LED along the string and how many LEDs there are",
         "t: loop phase 0..1. Use whole cycles (sin(tau*2*t)) so the loop is seamless",
-        "now: seconds since the effect started (live mode) or t * loop length (stored effect). Do not make loops with it",
-        "pace: the speed multiplier of the round (0.6..1.6 in a live:random round, 1 otherwise): multiply the speeds by it, e.g. tm = now * pace, and use <input>_phase * pace",
-        'palette("theme", v), cpalette("theme", v): the palette of the round (picked at random by live:random for every scene of the round; a scene started by hand or a stored effect gets the default one, rainbow)',
+        "now: seconds since the effect started (live mode) or t * loop length (10 s preview). Do not make loops with it",
+        "pace: the speed multiplier of the round (0.6..1.6 in a `random` round, 1 otherwise): multiply the speeds by it, e.g. tm = now * pace, and use <input>_phase * pace",
+        'palette("theme", v), cpalette("theme", v): the palette of the round (picked at random by `random` for every scene of the round; a scene started by hand or a preview gets the default one, rainbow)',
         "<input>_phase: for every input its running total over time (value * seconds): use it as a speed that follows data without jumps, e.g. cos(tau * (a + wind_phase * 0.1))",
         "<input>_kick: 1 at the moment the input jumps (a kettle is switched on, a CPU spike) and fading to 0 in about 1.5 s; <input>_age: seconds since the last jump; <input>_count: number of jumps so far (a seed for random places: hash(power_count, 1)); <input>_dir: +1 / -1 for a rise / fall; <input>_delta: how fast it is changing",
         "an input with auto = on maps the range of the last 30 minutes to 0..1 (so any sensor uses its whole range); the jump threshold is set per input",
-        "inputs from Home Assistant: 0..1 numbers named by you (a temperature, a power, a valve...). An input is a name and a channel (Channels tab: the entity, its range, smoothing and default value); a stored effect uses the default value of the channel, a live scene the real value, and a channel that is not bound or not available gives its default value",
+        "inputs from Home Assistant: 0..1 numbers named by you (a temperature, a power, a valve...). An input is a name and a channel (Channels tab: the entity, its range, smoothing and default value); the 10 s preview uses the default value of the channel, a live scene the real value, and a channel that is not bound or not available gives its default value",
         "w, h: width and height of the area; seed: the Seed slider; tau, pi",
         "your own parameters (they become sliders) and any name you assign: speed = 2",
     ],
@@ -250,7 +250,7 @@ def all_names(defs: list, inputs: list) -> tuple:
 
 
 def input_defaults(inputs: list, now: float) -> list:
-    """Values of the per-input extras for a stored effect (no live data): a steady input, no events."""
+    """Values of the per-input extras for a preview loop (no live data): a steady input, no events."""
     out = [i["default"] * now for i in inputs]           # phase
     out += [0.0] * len(inputs)                           # kick
     out += [60.0] * len(inputs)                          # age
@@ -421,37 +421,7 @@ def get(name: str):
     return next((i for i in load() if i["name"] == name), None)
 
 
-def exists(effect: str) -> bool:
-    return effect.startswith("custom:") and get(effect[7:]) is not None
-
-
-COMMON = [
-    {"name": "intensity", "label": "Brightness", "min": 0.1, "max": 1.0, "step": 0.05, "default": 0.9},
-    {"name": "seed", "label": "Seed (random variation)", "min": 0, "max": 99, "step": 1, "default": 1},
-]
-
-
-def catalog() -> dict:
-    return {f"custom:{i['name']}": {"title": f"{i['name']} (formula)", "params": i["params"] + COMMON, "custom": True}
-            for i in load()}
-
-
 # ---- render ----------------------------------------------------------------------------------------------
-
-def render_effect(effect: str, layout: list, params: dict) -> Rendered:
-    if effect == "formula":
-        spec = params.get("_formula")
-        if not isinstance(spec, dict):
-            raise FormulaError("no formula given")
-        spec = validate_item({"name": "preview", **spec})
-    elif effect.startswith("custom:"):
-        spec = get(effect[7:])
-        if spec is None:
-            raise FormulaError(f"unknown formula {effect[7:]!r}")
-    else:
-        raise FormulaError(f"unknown effect {effect!r}")
-    return render_spec(layout, params, spec)
-
 
 def _line_of(exc, fn=None) -> int | None:
     tb, line = exc.__traceback__, None
@@ -487,6 +457,12 @@ def make_prev(prep: "Prepared", k: float):
     return vformula.make_prev(prep, k, state), state
 
 
+@dataclass
+class Rendered:
+    fps: int
+    frames: list  # bytes of one frame each: r, g, b of every LED
+
+
 def apply_shade(buf: bytes, weights: list) -> bytes:
     """A picture (r, g, b of every LED) with every LED multiplied by its own factor."""
     a = np.frombuffer(buf, dtype=np.uint8).astype(np.float64).reshape(-1, 3)
@@ -511,7 +487,7 @@ def eval_frame(fn, prep: Prepared, t: float, now: float, seed: float, vals: list
 
 
 def render_spec(layout: list, params: dict, spec: dict) -> Rendered:
-    """A looping movie. Inputs use their default value (a stored effect does not follow live data)."""
+    """A looping movie. Inputs use their default value (a loop does not follow live data)."""
     defs = spec["params"]
     inputs = expand_inputs(spec)
     fn = compile_formula(spec["code"], all_names(defs, inputs))

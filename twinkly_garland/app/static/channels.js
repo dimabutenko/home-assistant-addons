@@ -73,7 +73,7 @@ async function chMergePreview(c, into) {
 
 async function chMerge(c) {
   const m = CH.merge; if (!m) return;
-  if (!confirm(`Merge "${m.p.from.name}" into "${m.p.into.name}"? ${m.p.scenes.length} scene(s) and ${m.p.effects.length} effect(s) will read "${m.p.into.name}"; "${m.p.from.name}" is deleted.`)) return;
+  if (!confirm(`Merge "${m.p.from.name}" into "${m.p.into.name}"? ${m.p.scenes.length} scene(s) will read "${m.p.into.name}"; "${m.p.from.name}" is deleted.`)) return;
   try { await send(`api/channels/${encodeURIComponent(c.id)}/merge`, { into: m.into }); } catch (e) { toast('Not merged: ' + e.message, true, 9000); return; }
   CH.merge = null; await chLoad(); toast('Merged.'); renderChannels();
 }
@@ -103,21 +103,21 @@ function chCard(c) {
     h('div', { class: 'row', style: 'margin-bottom:6px' },
       h('input', { type: 'text', value: chValue(c, 'name'), maxlength: 48, size: 28, title: 'the name of the channel (you can rename it)', oninput: e => { (CH.draft[c.id] || (CH.draft[c.id] = {})).name = e.target.value; const b = document.getElementById('chs-' + c.id); if (b) b.disabled = false; } }),
       c.personal ? h('span', { class: 'badge', title: 'only one scene uses this channel' }, 'personal') : null,
-      h('span', { class: c.count ? 'muted' : 'warn' }, c.count ? `used in ${c.count} (scenes and effects)` : 'not used')),
+      h('span', { class: c.count ? 'muted' : 'warn' }, c.count ? `used in ${c.count} scene(s)` : 'not used')),
     h('div', { class: 'ch-grid' },
       chField(c, 'entity', 'entity', { wider: true, list: 'ch-ents', suggest: true, title: 'sensor.power_total; empty = not bound (the default value is used)' }),
       chField(c, 'attribute', 'attribute', { wide: true, title: 'optional, e.g. elevation of sun.sun' }),
       chField(c, 'min', '→ 0', { type: 'number', title: 'the value that maps to 0' }), chField(c, 'max', '→ 1', { type: 'number', title: 'the value that maps to 1' }),
       chField(c, 'smooth', 'smooth s', { type: 'number', title: 'smoothing in seconds (0.3 to 0.5 for fast signals)' }),
       chField(c, 'kick', 'event', { type: 'number', title: 'event threshold: a jump of this share of the 0..1 range fires <name>_kick / _count' }),
-      chField(c, 'default', 'default', { type: 'number', title: 'value 0..1 used when the channel is not bound, its entity is not available, or a scene is stored on the garland' }),
+      chField(c, 'default', 'default', { type: 'number', title: 'value 0..1 used when the channel is not bound, its entity is not available, or in the 10 s preview of a formula' }),
       chField(c, 'auto', 'auto range', { type: 'checkbox', title: 'the last 30 minutes of the sensor are mapped to 0..1 (the "→ 0" / "→ 1" values are only the starting guess)' })),
     h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted' }, 'more'),
       h('div', { class: 'ch-grid', style: 'margin-top:6px' },
         chField(c, 'span', 'min span', { type: 'number', title: 'smallest width of the auto range, in the units of the sensor (0 = a twentieth of the range)' }),
         chField(c, 'on_states', 'states that count as 1', { wide: true, title: 'for non-numeric states: states that count as 1, comma separated' }))),
     c.used_by.length ? h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted' }, 'who uses it'),
-      h('ul', {}, c.used_by.map(u => h('li', {}, `${u.type === 'scene' ? 'scene' : 'effect'}: ${u.name}`)))) : null,
+      h('ul', {}, c.used_by.map(u => h('li', {}, `scene: ${u.name}`)))) : null,
     h('div', { class: 'row', style: 'margin-top:8px' },
       h('button', { class: 'primary', id: 'chs-' + c.id, disabled: !dirty, onclick: () => chSave(c) }, 'Save'),
       h('button', { onclick: () => chReadNow(c, now), disabled: !CH.ha || !c.entity }, 'Read now'), now,
@@ -135,7 +135,7 @@ function chMergeBox(c, m) {
       : h('div', {}, h('div', { class: 'warn' }, 'The settings differ: the scenes that read the first channel will take the settings of the second.'),
         h('table', {}, h('tr', {}, h('th', {}, 'setting'), h('th', {}, p.from.name), h('th', {}, p.into.name)),
           p.diff.map(d => h('tr', {}, h('td', {}, d.field), h('td', {}, fmt(d.from)), h('td', {}, fmt(d.into)))))),
-    h('div', { class: 'muted', style: 'margin-top:4px' }, p.scenes.length || p.effects.length ? 'This changes: ' + [...p.scenes.map(n => `scene ${n}`), ...p.effects.map(n => `effect ${n}`)].join(', ') : 'No scene uses it.'),
+    h('div', { class: 'muted', style: 'margin-top:4px' }, p.scenes.length ? 'This changes: ' + p.scenes.map(n => `scene ${n}`).join(', ') : 'No scene uses it.'),
     h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'primary', onclick: () => chMerge(c) }, 'Merge'), h('button', { onclick: () => { CH.merge = null; renderChannels(); } }, 'Cancel')));
 }
 
@@ -147,7 +147,7 @@ function chSystemCard(c) {
   return h('div', { class: 'card ch-card' }, h('div', { class: 'row', style: 'margin-bottom:6px' }, h('b', {}, c.name),
     h('span', { class: 'muted' }, isPace ? 'the speed multiplier of the scenes of a live round (0.6 to 1.6)' : 'the palette of the scenes of a live round (palette("theme", v))')),
     h('div', { class: 'ch-grid' },
-      h('label', { class: 'wide', title: 'random: live:random picks one for every round, as before. fixed: always this one. Home Assistant: the value of an entity, read when a scene starts.' }, 'source',
+      h('label', { class: 'wide', title: 'random: "random" picks one for every round, as before. fixed: always this one. Home Assistant: the value of an entity, read when a scene starts.' }, 'source',
         h('select', { onchange: e => set('source', e.target.value) }, [['random', 'random (every round)'], ['fixed', 'fixed'], ['ha', 'Home Assistant']].map(([v, t]) => h('option', { value: v, selected: v === src }, t)))),
       src !== 'random' ? (isPace
         ? h('label', {}, src === 'ha' ? 'when not available' : 'pace', h('input', { type: 'number', step: 0.05, min: CH.paceRange[0], max: CH.paceRange[1], value: fixed, oninput: e => { d.fixed = e.target.value; } }))

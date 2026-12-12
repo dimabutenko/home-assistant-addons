@@ -25,7 +25,7 @@ def gray(i: int) -> int:
 
 
 class Session:
-    def __init__(self, dev: dict, inherit: tuple | None = None):
+    def __init__(self, dev: dict, inherit: str | None = None):
         self.dev = dev
         with device.lock_for(dev["host"]):
             self.ci = device.connect(dev["host"])
@@ -37,13 +37,9 @@ class Session:
             except Exception:
                 self.n = len(device.get_layout(dev))
             if inherit is not None:  # a live scene was streaming: what was on the garland before IT is what has to come back
-                self.prev_mode, self.prev_uid = inherit
+                self.prev_mode = inherit
             else:
                 self.prev_mode = device.retry(self.ci.get_mode).get("mode")
-                try:
-                    self.prev_uid = (device.retry(self.ci.get_movies_current).get("unique_id") or "").upper()
-                except Exception:
-                    self.prev_uid = ""
         self.frame = bytes(3 * self.n)
         self.lock = threading.Lock()
         self.wake = threading.Event()  # a new frame was set: send it now, do not wait for the next tick
@@ -85,10 +81,10 @@ class Session:
     def _restore(self):
         try:
             with device.lock_for(self.dev["host"]):
-                if self.prev_mode == "movie" and self.prev_uid:
-                    device._select(self.ci, self.prev_uid)
-                else:
+                try:
                     device.retry(self.ci.set_mode, self.prev_mode or "off")
+                except Exception:  # e.g. movie mode on a device with no movie
+                    device.retry(self.ci.set_mode, "off")
         except Exception as exc:
             log.warning("restore failed: %s", exc)
         device.scanning_hosts.discard(self.dev["host"])
@@ -132,7 +128,7 @@ def start(dev: dict) -> dict:
     inherit = None
     st = device.live_hosts.get(dev["host"])
     if st is not None:
-        inherit = (st.prev_mode, st.prev_uid)
+        inherit = st.prev_mode
         log.info("stopping the live scene %s on %s for the scan", st.name, dev["name"])
         live.stop_for(dev, restore=False)
     try:

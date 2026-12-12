@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.0
+- **Breaking: stored effects (movies) are gone.** Every effect is computed by the add-on and streamed to the garland. The Editor and Particles tabs, "On the garland", "In rotation", Sync and `api/instances|effects|gallery|preview|ensure|particles` are removed.
+- **Breaking: `random` starts a live round** (what `live:random` did); **`live:random` is removed**. Change automations that use `live:random`. `effect` is `random` or `live:<name>`.
+- **On the first start the movies on every garland are erased** (also ones made with the Twinkly app). `instances.json` and `seeded.json` move to `/data/backup-stored-effects/`.
+- **Library** lists the effects with live previews (play, edit, delete). **Create effect** opens the editor from scratch or from an existing effect. The Wizard tab is gone.
+- **Garlands** is a new tab with the device cards.
+- The particle effects became Library effects with a "Balls" layer (same sensors), so they join `random` now. `particles.json` is kept as `particles.json.bak`.
+- A renamed palette is renamed in the effects too.
+- A garland left streaming when the add-on stopped gets a new `random` round at the next start.
+- The options `auto_ensure` and `ensure_interval_min` are unused.
+
 ## 0.30.0
 - **Wizard: three more patterns:** Kaleidoscope, Mandala and Tunnel, with "Mirrors" and "Trail" sliders.
 - **Ready effects.** On the first start every kind of layer of the wizard is saved once as an effect under its own name, so it is in the effect list and in `live:random` without any set-up. They follow no sensors (add them in the wizard). Effects built round a centre (Spiral, Pinwheel, Radar sweep, Kaleidoscope, Mandala, Tunnel) are meant for a wall. A deleted one does not come back; a name already taken is left alone; the old `wizard.json` is kept as `wizard.json.bak`.

@@ -136,7 +136,7 @@ def get(name: str) -> Palette:
 # `live:random` picks one palette and one speed for every scene of the round; a formula reads them as
 # palette("theme", v) / cpalette("theme", v) and `pace`.
 
-DEFAULT_THEME = {"palette": "rainbow", "pace": 1.0}  # a scene started by name, a stored effect, a preview
+DEFAULT_THEME = {"palette": "rainbow", "pace": 1.0}  # a scene started by name, a preview
 THEME_SKIP = {"fire", "lava", "storm"}               # start in near black: whole regions of a scene would go dark
 PACE_RANGE = (0.6, 1.6)
 

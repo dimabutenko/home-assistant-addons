@@ -30,7 +30,7 @@ log = logging.getLogger("twinkly.channels")
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 SCHEMA = 1
-VERSION = 0  # bumped whenever a channel changes (a stored effect uses the default value of its channels: part of the render cache key)
+VERSION = 0  # bumped whenever a channel changes (the formulas read the channels)
 
 ENTITY_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 DEFAULT_ON_STATES = ["on", "home", "playing", "cleaning", "heat", "heating", "open", "detected"]
@@ -294,8 +294,8 @@ def delete(cid: str, users: dict) -> None:
         if cur["id"] in SYSTEM_IDS:
             raise ChannelError("the system channels cannot be deleted")
         used = users.get(cid)
-        if used and (used["scenes"] or used["effects"]):
-            raise ChannelError(f"the channel is used by: {', '.join(used['scenes'] + used['effects'])}")
+        if used and used["scenes"]:
+            raise ChannelError(f"the channel is used by: {', '.join(used['scenes'])}")
         _load()["channels"].remove(cur)
         _save()
 
@@ -338,18 +338,12 @@ def expand(inputs: list) -> list:
 
 # ---- usage, merging ---------------------------------------------------------------------------------------------
 
-def usage(formulas: list, instances: list) -> dict:
-    """{channel id: {"scenes": [formula names], "effects": [keys of the stored effects]}}. A stored effect uses the channels
-    of the formulas of its layers."""
+def usage(formulas: list) -> dict:
+    """{channel id: {"scenes": [names]}}: the formulas that read every channel (the caller adds the wizard effects)."""
     out: dict = {}
-    refs = {f["name"]: {i["channel"] for i in f.get("inputs", [])} for f in formulas}
     for f in formulas:
-        for cid in refs[f["name"]]:
-            out.setdefault(cid, {"scenes": [], "effects": []})["scenes"].append(f["name"])
-    for inst in instances:
-        names = {str(ly.get("effect", ""))[7:] for ly in inst.get("layers", []) if str(ly.get("effect", "")).startswith("custom:")}
-        for cid in set().union(*(refs.get(n, set()) for n in names)) if names else ():
-            out.setdefault(cid, {"scenes": [], "effects": []})["effects"].append(inst["key"])
+        for cid in {i["channel"] for i in f.get("inputs", [])}:
+            out.setdefault(cid, {"scenes": []})["scenes"].append(f["name"])
     return out
 
 
@@ -357,8 +351,8 @@ def describe(users: dict) -> list:
     """The channels for the UI: with the list of who uses them, the count and the "personal" mark (needed by one scene only)."""
     out = []
     for c in all_channels():
-        u = users.get(c["id"], {"scenes": [], "effects": []})
-        used = [{"type": "scene", "name": n} for n in sorted(u["scenes"])] + [{"type": "effect", "name": n} for n in sorted(u["effects"])]
+        u = users.get(c["id"], {"scenes": []})
+        used = [{"type": "scene", "name": n} for n in sorted(u["scenes"])]
         out.append({**c, "used_by": used, "count": len(used), "personal": len(u["scenes"]) == 1})
     return out
 
@@ -369,10 +363,10 @@ def merge_preview(src: str, dst: str, users: dict) -> dict:
         raise ChannelError("pick two different channels")
     if a.get("kind", "value") != "value" or b.get("kind", "value") != "value":
         raise ChannelError("the system channels cannot be merged")
-    u = users.get(src, {"scenes": [], "effects": []})
+    u = users.get(src, {"scenes": []})
     diff = [{"field": k, "from": a[k], "into": b[k]} for k in FIELDS if a[k] != b[k]]
     return {"from": {"id": src, "name": a["name"]}, "into": {"id": dst, "name": b["name"]}, "diff": diff,
-            "scenes": sorted(u["scenes"]), "effects": sorted(u["effects"]), "identical": not diff}
+            "scenes": sorted(u["scenes"]), "identical": not diff}
 
 
 def merge(src: str, dst: str, formulas: list) -> list:

@@ -1,4 +1,4 @@
-// Wizard tab: layered live effects. Colours -> Pattern -> Tune -> Sensors on top of api/wizard (app/layered.py).
+// Library tab and the effect editor (wizard): layered live effects, Colours -> Pattern -> Tune -> Sensors, on top of api/wizard (app/layered.py).
 'use strict';
 
 const WZ = {
@@ -24,7 +24,85 @@ async function wzOpen() {
 }
 
 async function wzLoad() {
-  try { WZ.data = await api('api/wizard'); return true; } catch (e) { toast('Wizard: ' + e.message, true, 8000); return false; }
+  try { WZ.data = await api('api/wizard'); return true; } catch (e) { toast('Effects: ' + e.message, true, 8000); return false; }
+}
+
+// -- the library -----------------------------------------------------------------------------------------------
+async function libOpen() {
+  S.creating = false;
+  if (!WZ.data) $('#view-library').replaceChildren(h('div', { class: 'muted' }, 'Loading...'));
+  if (await wzLoad()) libRender();
+}
+
+function libRender() {
+  if (!WZ.data || S.tab !== 'library') return;
+  WZ.pending = [];
+  const search = h('input', { type: 'text', placeholder: 'Filter...', value: S.filter, oninput: e => { S.filter = e.target.value; libRender(); const i = $('#view-library .toolbar input'); i.focus(); i.setSelectionRange(S.filter.length, S.filter.length); } });
+  const list = WZ.data.items.filter(i => i.name.toLowerCase().includes(S.filter.toLowerCase()));
+  $('#view-library').replaceChildren(...[
+    h('div', { class: 'toolbar' },
+      h('button', { class: 'primary', onclick: () => { S.creating = !S.creating; libRender(); } }, 'Create effect'),
+      WZ.item && WZ.dirty ? h('button', { onclick: () => showTab('wizard') }, `Continue editing "${WZ.item.name}"`) : null,
+      search,
+      h('span', { class: 'muted' }, `${WZ.data.items.length} effects, all of them in "random".`)),
+    S.creating ? h('div', { class: 'card', style: 'margin-bottom:12px' },
+      h('div', { class: 'row' },
+        h('button', { onclick: () => libNew(wzTemplate('stripes'), 'effect') }, 'From scratch'),
+        h('span', { class: 'muted' }, 'or from an existing effect:')),
+      h('div', { class: 'row', style: 'margin-top:8px' }, WZ.data.items.map(i => h('button', { class: 'small', onclick: () => libNew(i, `${i.name.slice(0, 24)} copy`) }, i.name)))) : null,
+    h('div', { class: 'grid' }, list.map(libCard)),
+  ].filter(Boolean));
+  libBadges();
+  wzFetchClips();
+}
+
+function libCard(item) {
+  const edit = () => libEdit(item);
+  return h('div', { class: 'card fx' },
+    wzThumb(item, edit, null),
+    h('div', { class: 'name' }, item.name),
+    h('div', { class: 'muted' }, `${item.layers.map(l => wzType(l.type).title).join(' + ')}${item.shape && item.shape !== 'any' ? ' · for a ' + item.shape : ''}`),
+    h('div', { class: 'row', 'data-playing': item.name }),
+    h('div', { class: 'row' },
+      h('button', { class: 'small primary', onclick: () => libPlay(item.name) }, 'Play'),
+      h('button', { class: 'small', onclick: edit }, 'Edit'),
+      h('button', { class: 'small danger', onclick: () => libDelete(item.name) }, 'Delete')));
+}
+
+// which garlands play an effect: updated in place, the previews keep running
+function libBadges() {
+  for (const box of document.querySelectorAll('#view-library [data-playing]')) {
+    const on = S.status.filter(d => d.live && d.live.scene === box.dataset.playing).map(d => d.name);
+    box.replaceChildren(...(on.length ? [h('span', { class: 'badge play' }, `playing on ${on.join(', ')}`)] : []));
+  }
+}
+
+const libDiscard = () => !(WZ.item && WZ.dirty) || confirm(`Drop the unsaved changes of "${WZ.item.name}"?`);
+
+function libEdit(item) {
+  if (WZ.item && WZ.dirty && WZ.orig === item.name) return showTab('wizard');
+  if (!libDiscard()) return;
+  wzEdit(item, false); showTab('wizard');
+}
+
+// a new effect: a template ("From scratch") or an unsaved copy of an existing one
+function libNew(source, base) {
+  if (!libDiscard()) return;
+  wzEdit(source, true, base); showTab('wizard');
+}
+
+async function libPlay(name) {
+  const dev = wzDevice();
+  if (!dev) { toast('No garland configured.', true); return; }
+  try { await send('api/live/play', { scene: name, devices: [dev], restart: true }); toast(`Playing "${name}" on ${dev}.`); } catch (e) { toast(e.message, true, 9000); }
+  loadStatus();
+}
+
+async function libDelete(name) {
+  if (!confirm(`Delete "${name}"?`)) return;
+  try { await api('api/wizard/' + encodeURIComponent(name), { method: 'DELETE' }); } catch (e) { toast(e.message, true); return; }
+  if (WZ.orig === name) WZ.item = null;
+  await wzLoad(); libRender();
 }
 
 // -- items ---------------------------------------------------------------------------------------------
@@ -39,23 +117,21 @@ const wzTemplate = kind => ({ name: '', mapping: 'plane', shape: 'any', brightne
 
 function wzFreeName(base) {
   const taken = new Set(WZ.data.items.map(i => i.name));
-  let name = `My ${base}`, k = 2;
-  while (taken.has(name)) name = `My ${base} ${k++}`;
+  let name = /copy$/.test(base) ? base : `My ${base}`, k = 2;
+  const stem = name;
+  while (taken.has(name)) name = `${stem.slice(0, 29)} ${k++}`;
   return name;
 }
 
-function wzEdit(item, isNew) {
+function wzEdit(item, isNew, base) {
+  wzStop();
   WZ.item = clone(item); WZ.isNew = isNew; WZ.orig = isNew ? null : item.name;
-  if (isNew) WZ.item.name = wzFreeName(wzType(item.layers[0].type).title.toLowerCase());
-  WZ.step = 0; WZ.reached = isNew ? 0 : WZ_STEPS.length - 1;
+  if (isNew) WZ.item.name = wzFreeName(base);
+  WZ.step = 0; WZ.reached = isNew && base === 'effect' ? 0 : WZ_STEPS.length - 1;
   WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.ask = null; WZ.formula = null; WZ.dirty = isNew;
-  wzRender(); wzStart();
 }
 
-function wzBack() {
-  if (WZ.dirty && !confirm('Leave without saving?')) return;
-  wzStop(); WZ.item = null; wzRender();
-}
+function wzBack() { showTab('library'); }  // unsaved changes stay: "Continue editing" in the library
 
 // a setting changed: the preview takes it, the page is redrawn if asked
 function wzChanged(redraw = true) {
@@ -163,7 +239,7 @@ function wzDecide(how) {
 async function wzDelete() {
   if (!WZ.orig || !confirm(`Delete "${WZ.orig}"?`)) return;
   try { await api('api/wizard/' + encodeURIComponent(WZ.orig), { method: 'DELETE' }); } catch (e) { toast(e.message, true); return; }
-  wzStop(); WZ.item = null; await wzLoad(); wzRender();
+  WZ.item = null; showTab('library');
 }
 
 async function wzPlay() {
@@ -171,7 +247,7 @@ async function wzPlay() {
   const dev = wzDevice();
   try {
     await send('api/live/play', { scene: WZ.orig, devices: [dev], restart: true });
-    toast(`Playing on ${dev}. The evening automation switches to another scene at its next 10-minute step.`, false, 8000);
+    toast(`Playing on ${dev}.`);
   } catch (e) { toast(e.message, true, 9000); }
 }
 
@@ -505,17 +581,6 @@ function wzSensors() {
 }
 
 // -- the page ----------------------------------------------------------------------------------------------
-function wzGallery() {
-  const mine = WZ.data.items;
-  return [
-    mine.length ? [h('h2', {}, 'Your effects'), h('div', { class: 'wz-grid' }, mine.map(i => wzThumb(i, () => wzEdit(i, false), i.name)))] : null,
-    h('h2', { style: 'margin-top:14px' }, 'Start a new one'),
-    h('div', { class: 'wz-grid' }, Object.keys(WZ.data.types).map(k => wzThumb(wzTemplate(k), () => wzEdit(wzTemplate(k), true), wzType(k).title))),
-    h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'primary', onclick: () => wzEdit(wzTemplate('stripes'), true) }, 'From scratch'),
-      h('span', { class: 'muted' }, `Previews are drawn on the LED layout of "${wzDevice() || '?'}" (the selector at the top).`)),
-  ];
-}
-
 function wzStepTo(n) { WZ.step = n; WZ.reached = Math.max(WZ.reached, n); WZ.open = null; WZ.formula = null; wzRender(); }
 
 function wzEditor() {
@@ -530,8 +595,8 @@ function wzEditor() {
       WZ.data.shapes[wzDevice()] === 'tree' || it.mapping !== 'plane'
         ? h('div', { class: 'row', style: 'margin-top:8px' }, 'On a tree',
           wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }))
-        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Library tab, the ways to lay an effect on it appear here.'),
-      h('div', { class: 'row', style: 'margin-top:8px', title: 'Which garlands "live:random" may give this effect to. Saved with the effect.' }, 'Meant for',
+        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay an effect on it appear here.'),
+      h('div', { class: 'row', style: 'margin-top:8px', title: 'Which garlands "random" may give this effect to. Saved with the effect.' }, 'Meant for',
         wzSeg([['any', 'any'], ['wall', 'wall'], ['tree', 'tree']], it.shape || 'any', v => { it.shape = v; WZ.dirty = true; wzRender(); })),
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('input', { type: 'text', value: it.name, maxlength: 32, oninput: e => { it.name = e.target.value; WZ.dirty = true; } }),
@@ -564,7 +629,7 @@ function wzRender() {
   if (!WZ.data || S.tab !== 'wizard') return;
   WZ.pending = [];
   const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('.wz-picker') && document.activeElement.type === 'text';
-  $('#view-wizard').replaceChildren(...[WZ.item ? wzEditor() : wzGallery()].flat(Infinity).filter(Boolean));
+  $('#view-wizard').replaceChildren(...[WZ.item ? wzEditor() : []].flat(Infinity).filter(Boolean));
   if (focus) { const el = document.querySelector('.wz-picker input[type=text]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
   wzFetchClips();
 }

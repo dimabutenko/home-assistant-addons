@@ -20,11 +20,13 @@ def sensor(**kw) -> dict:
     return {"entity": "sensor.x", "min": 0, "max": 100, "smooth": 0, "default": 0.5, **kw}
 
 
-def test_blend_matches_the_stored_effects():
+def test_blend_modes():
     rnd = np.random.default_rng(1)
     b, s = rnd.integers(0, 256, 200).astype(float), rnd.integers(0, 256, 200).astype(float)
     for mode in compose.BLENDS:
-        assert np.allclose(compose.blend_np(mode, b, s), [compose._blend(mode, x, y) for x, y in zip(b, s)]), mode
+        want = {"normal": s, "add": np.minimum(255, b + s), "screen": 255 - (255 - b) * (255 - s) / 255,
+                "multiply": b * s / 255, "max": np.maximum(b, s)}[mode]
+        assert np.allclose(compose.blend_np(mode, b, s), want), mode
 
 
 def test_every_type_gives_a_moving_picture():
@@ -158,7 +160,7 @@ def test_save_makes_and_reuses_channels():
     assert "sensor" not in layered.stored()[0]["bind"]["brightness"]
 
     # own channel: a new scale is written into it
-    users = {cid: {"scenes": ["One"], "effects": []}}
+    users = {cid: {"scenes": ["One"]}}
     for b in out["bind"].values():
         b["sensor"]["max"] = 200
     out = layered.save(out, "One", users)["item"]
@@ -170,7 +172,7 @@ def test_save_makes_and_reuses_channels():
     assert out["bind"]["brightness"]["channel"] != cid and channels.get(cid)["smooth"] == 0
 
     # shared with a formula: ask first, then "here" or "everywhere"
-    users = {cid: {"scenes": ["One", "A formula"], "effects": []}}
+    users = {cid: {"scenes": ["One", "A formula"]}}
     out["bind"]["l1.speed"]["sensor"]["max"] = 500
     asked = layered.save(out, "One", users)
     assert asked["ask"][0]["used_by"] == ["A formula"] and channels.get(cid)["max"] == 200

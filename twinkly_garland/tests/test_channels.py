@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (Path(tmp) / "formulas.json").write_text(json.dumps(before))
     items = {i["name"]: i for i in formula.load()}
     n_inputs = sum(len(e["inputs"]) for e in before)
-    users = channels.usage(list(items.values()), [])
+    users = channels.usage(list(items.values()))
     n_channels = len(channels.values())
     sequences = 0
     for ex in before:
@@ -133,12 +133,11 @@ with tempfile.TemporaryDirectory() as tmp:
     F = [{"name": "One", "code": code, "params": [], "inputs": [{"name": "x1", "channel": a}], "mapping": "plane", "shape": "any"},
          {"name": "Two", "code": code, "params": [], "inputs": [{"name": "x1", "channel": a}, {"name": "x2", "channel": b}], "mapping": "plane", "shape": "any"},
          {"name": "Three", "code": code, "params": [], "inputs": [{"name": "x1", "channel": a2}], "mapping": "plane", "shape": "any"}]
-    I = [{"key": "fx", "layers": [{"effect": "custom:Two"}]}, {"key": "other", "layers": [{"effect": "twinkle"}]}]
-    u = channels.usage(F, I)
+    u = channels.usage(F)
     d = {c["id"]: c for c in channels.describe(u)}
-    if d[a]["count"] != 3 or d[a]["personal"] or [x["name"] for x in d[a]["used_by"]] != ["One", "Two", "fx"]:
+    if d[a]["count"] != 2 or d[a]["personal"] or [x["name"] for x in d[a]["used_by"]] != ["One", "Two"]:
         bad.append(f"usage of a shared channel: {d[a]['used_by']}")
-    if d[b]["count"] != 2 or not d[b]["personal"]:       # one scene (and the effect made of it): personal
+    if d[b]["count"] != 1 or not d[b]["personal"]:       # one scene: personal
         bad.append(f"personal channel: {d[b]['count']} {d[b]['personal']}")
     if d[a2]["count"] != 1 or not d[a2]["personal"]:
         bad.append("personal channel (one scene)")
@@ -172,7 +171,7 @@ with tempfile.TemporaryDirectory() as tmp:
         bad.append("min == max accepted")
     except channels.ChannelError:
         pass
-    # a formula must point at an existing value channel; a change of a channel changes the render version of the stored effects
+    # a formula must point at an existing value channel; a change of a channel changes the version of the formulas
     try:
         formula.validate_item({"name": "x", "code": code, "inputs": [{"name": "x1", "channel": "nope"}]})
         bad.append("a formula with an unknown channel was accepted")
@@ -186,9 +185,9 @@ with tempfile.TemporaryDirectory() as tmp:
     v0 = formula.VERSION
     channels.update(a, {"default": 0.9})
     if formula.VERSION == v0:
-        bad.append("a channel change did not invalidate the stored renders")
+        bad.append("a channel change did not change the version of the formulas")
 
-# 6. not bound / not available: the default value; a stored effect takes the default of the channel
+# 6. not bound / not available: the default value; a rendered loop takes the default of the channel
 with tempfile.TemporaryDirectory() as tmp:
     fresh(tmp)
     unbound = channels.create({"entity": "", "min": 0, "max": 10, "default": 0.8, "smooth": 0})["id"]

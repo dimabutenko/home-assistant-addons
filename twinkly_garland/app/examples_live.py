@@ -261,7 +261,7 @@ stars + hsv(q5 * 0.6, 1 - 0.55 * q5, 1) * s5 + hsv(q6 * 0.6, 1 - 0.55 * q6, 1) *
      "inputs": [_slow("living", WIFI_LIVING, -95, -40, 3, 0.7), _slow("bed", WIFI_BED, -95, -40, 3, 0.5), _slow("dpc", WIFI_DPC, -95, -40, 3, 0.5),
                 _slow("vpc", WIFI_VPC, -95, -40, 3, 0.5), _slow("meters", WIFI_METERS, -95, -40, 3, 0.3), _slow("door", WIFI_DOOR, -95, -40, 3, 0.2),
                 _slow("water", WIFI_WATER, -95, -40, 3, 0.7), _slow("plant", BLE_PLANT, -95, -40, 3, 0.5)]},
-    # ---- in the manner of the stored effects that look good on the tree: every LED on its own (Twinkle, Slow stars, Glitter) or stripes / streaks /
+    # ---- in the manner of the classic effects that look good on the tree: every LED on its own (Twinkle, Slow stars, Glitter) or stripes / streaks /
     # strands drawn on the front view (Candy stripes, Rain, Double helix). Nothing turns round a centre, so they suit a wall and a tree alike.
     {"name": "Live twinkle", "code": """# Twinkle with a pulse from the home: every LED blinks on its own (warm white). The house power sets how fast they blink and how many LEDs take part,
 # the sun cools the colour by day (warm at night), a jump of the load of Dima's PC makes a burst of quick blinks over the whole tree.

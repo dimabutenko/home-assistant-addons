@@ -47,10 +47,10 @@ def run(mode: str, cmd: dict, fail: bool = False):
 
 
 g, c = run("off", {"state": "ON"})
-assert c.played == [("live:random", ["Wall"])], c.played
+assert c.played == [("random", ["Wall"])], c.played
 
 g, c = run("off", {"state": "ON", "brightness": 128})
-assert c.played == [("live:random", ["Wall"])] and g.brightness == 50
+assert c.played == [("random", ["Wall"])] and g.brightness == 50
 
 g, c = run("movie", {"state": "ON", "brightness": 255})  # the brightness slider of a garland that is on
 assert c.played == [] and g.mode == "movie"
@@ -59,7 +59,7 @@ g, c = run("off", {"state": "ON", "effect": "live:Flame"})
 assert c.played == [("live:Flame", ["Wall"])]
 
 g, c = run("off", {"state": "ON"}, fail=True)
-assert c.played == [] and g.mode == "movie"
+assert c.played == [] and g.mode == "off"  # no live effect: it stays off
 
 g, c = run("movie", {"state": "OFF"})
 assert c.played == [] and g.mode == "off"

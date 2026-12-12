@@ -73,7 +73,7 @@ async function fmPreview() {
   const tok = ++FM.tok, params = { _formula: fmSpec() };
   for (const d of fmDefs()) params[d.name] = FM.vals[d.name] !== undefined ? FM.vals[d.name] : d.default;
   try {
-    const r = await send('api/preview', { device: dev, instance: { key: 'preview', duration: 10, fps: 10, mapping: FM.cur.mapping || 'plane', layers: [{ effect: 'formula', params }] } });
+    const r = await send('api/formulas/preview', { device: dev, formula: { ...fmSpec(), mapping: FM.cur.mapping || 'plane' }, params });
     if (tok !== FM.tok || FM.live) return;
     FM.previewData = { layout: r.layout, frames: decode(r.frames), fps: r.fps };
     FM.status = { ok: true }; FM.seam = r.seam; FM.info = `${r.layout.length} LEDs · rendered in ${r.render_ms} ms`;
@@ -163,7 +163,7 @@ async function fmToggleGarland() {
   }
   if (!(await fmSave())) return;  // the server plays the saved formula
   toast(`Starting "${FM.orig}" on ${dev}...`, false, 0);
-  try { await send('api/live/play', { scene: FM.orig, devices: [dev], restart: true }); toast('Live on the garland. Any other effect (not "random") or the Stop button ends it.'); }
+  try { await send('api/live/play', { scene: FM.orig, devices: [dev], restart: true }); toast('Live on the garland. Another effect or the Stop button ends it.'); }
   catch (e) { toast('Live failed: ' + e.message, true, 9000); }
   await fmLoadStreams(); loadStatus();
 }
@@ -198,7 +198,7 @@ function fmShowStatus() {
   const seamOk = FM.seam === null || FM.seam <= 2.5;
   const liveStyle = FM.cur && (FM.cur.inputs.length > 0 || /\bnow\b/.test(FM.cur.code));
   el.append(h('span', { class: 'ok' }, 'The formula works. '), FM.info + '. ',
-    !seamOk && liveStyle ? h('span', { class: 'muted' }, 'This is a live scene (it uses now or Home Assistant inputs): it runs without a loop, so the jump at the end of this 10 s preview does not matter. Do not store it on the garland as a movie.')
+    !seamOk && liveStyle ? h('span', { class: 'muted' }, 'This is a live scene (it uses now or Home Assistant inputs): it runs without a loop, so the jump at the end of this 10 s preview does not matter.')
     : seamOk ? h('span', { class: 'ok' }, 'The loop is seamless.')
       : h('span', { class: 'warn' }, `The loop has a visible jump (${FM.seam}x a normal step). Use whole numbers of cycles of t, e.g. sin(tau*2*t), or tnoise / rise. (Ignore this for live scenes.)`));
 }
@@ -210,8 +210,8 @@ async function fmSave() {
   const list = clone(FM.items), idx = list.findIndex(i => i.name === FM.orig);
   if (idx >= 0) list[idx] = item; else if (list.some(i => i.name === item.name)) { toast('Another formula already has this name', true); return false; } else list.push(item);
   try { await send('api/formulas', list, 'PUT'); } catch (e) { toast('Not saved: ' + e.message, true, 9000); return false; }
-  await loadFormulas(); S.gens = await api('api/effects');
-  FM.orig = item.name; FM.cur.name = item.name; toast('Saved. It is now a generator in the effect editor.'); renderFormulas();
+  await loadFormulas();
+  FM.orig = item.name; FM.cur.name = item.name; toast('Saved.'); renderFormulas();
   return true;
 }
 
@@ -219,16 +219,7 @@ async function fmDelete() {
   if (!FM.orig || !confirm(`Delete the formula "${FM.orig}"?`)) return;
   try { await send('api/formulas', FM.items.filter(i => i.name !== FM.orig), 'PUT'); } catch (e) { toast(e.message, true, 9000); return; }
   fmLiveStop();
-  await loadFormulas(); S.gens = await api('api/effects'); FM.cur = null; FM.orig = null; renderFormulas();
-}
-
-async function fmMakeEffect() {
-  if (!(await fmSave())) return;
-  const name = FM.orig, key = uniqueKey(name);
-  const inst = { key, layers: [{ effect: `custom:${name}`, params: {}, blend: 'normal', opacity: 1, mask: { type: 'none', from: 0, to: 1, invert: false } }],
-    duration: 10, fps: 10, on_device: false, rotation: true, weight: 1, devices: [] };
-  try { await saveInsts([...S.insts, inst]); } catch (e) { toast(e.message, true); return; }
-  loadGallery(); openEditor(key);
+  await loadFormulas(); FM.cur = null; FM.orig = null; renderFormulas();
 }
 
 function fmParamRow(p, i) {
@@ -385,7 +376,7 @@ function renderFormulas() {
   if (!FM.histTimer) FM.histTimer = setInterval(() => { if (!document.getElementById('view-formulas').hidden) fmLoadHist(); }, 60000);
   const top = h('div', { class: 'card', style: 'margin-bottom:12px' },
     h('h2', {}, 'Formula effects'),
-    h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'Describe the colour of every LED with a few lines of maths: it is a function of the position (x, y), the loop time t, your own sliders and, if you like, live data from Home Assistant. The preview shows it on the real layout. Saved formulas appear as generators in the effect editor, so they can be mixed in layers like the built-in ones.'),
+    h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'Describe the colour of every LED with a few lines of maths: it is a function of the position (x, y), the loop time t, your own sliders and, if you like, live data from Home Assistant. The preview shows it on the real layout. A saved formula with inputs joins the "random" rounds; any saved one can be played from here.'),
     FM.ha && !FM.ha.available ? h('div', { class: 'warn', style: 'margin-bottom:8px' }, 'Home Assistant data is not available here (' + (FM.ha.error || '') + '): inputs will show their default values.') : null,
     h('div', { class: 'row' },
       FM.items.map(i => h('button', { class: i.name === FM.orig ? 'primary' : '', onclick: () => fmPick(i.name) }, i.name)),
@@ -423,7 +414,7 @@ function renderFormulas() {
     h('div', {},
       h('div', { class: 'card', style: 'margin-bottom:10px' },
         h('div', { class: 'field' }, h('label', {}, 'Name', h('input', { type: 'text', maxlength: 32, size: 22, value: c.name, oninput: e => { c.name = e.target.value; } })),
-          h('label', { title: 'Which garlands "live:random" (the automation) puts this scene on: any, only a wall / window or only a tree. A scene you start by hand plays on any garland.' }, 'Meant for ',
+          h('label', { title: 'Which garlands "random" (the automation) puts this scene on: any, only a wall / window or only a tree. A scene you start by hand plays on any garland.' }, 'Meant for ',
             h('select', { onchange: e => { c.shape = e.target.value; } }, [['any', 'any garland'], ['wall', 'a wall / window'], ['tree', 'a tree']].map(([v, t]) => h('option', { value: v, selected: (c.shape || 'any') === v }, t)))),
           h('label', { title: 'How the formula is put on a garland that is set as a tree. "As on a wall": the front view of the tree. "From the tip": the centre of the formula (r = 0) is the tip, r grows down to the base and a turns around the trunk. "Cone surface": the surface of the cone rolled out flat (a fan), shapes keep their true form. "Wrapped around": u is the way round the trunk (0 to 1, the front in the middle, the seam at the back), v the height. A wall ignores it.' }, 'On a tree ',
             h('select', { onchange: e => { c.mapping = e.target.value; fmSchedule(0); } }, [['plane', 'as on a wall'], ['apex', 'from the tip (rings run down from the top)'], ['cone', 'cone surface (the effect rolled onto the cone, true shapes)'], ['wrap', 'wrapped around (round the trunk and up, no seam)']].map(([v, t]) => h('option', { value: v, selected: (c.mapping || 'plane') === v }, t))))),
@@ -444,7 +435,6 @@ function renderFormulas() {
       fmMonitor(c),
       h('div', { class: 'row', style: 'margin-bottom:10px' },
         h('button', { class: 'primary', onclick: fmSave }, 'Save'),
-        h('button', { onclick: fmMakeEffect, title: 'Save and create an effect in the library that uses this formula' }, 'Save & make an effect'),
         FM.orig ? h('button', { class: 'danger', onclick: fmDelete }, 'Delete') : null),
       h('details', { class: 'card' }, h('summary', {}, 'Reference: variables and functions'),
         h('ul', {}, ref.rules.map(t => h('li', {}, t))),

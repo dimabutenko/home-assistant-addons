@@ -1,5 +1,5 @@
-"""Layered live effects, set up in the wizard: 1-4 layers (a pattern or particles) mixed like the layers of a stored
-effect (compose.py), with sensors on any slider, on the colours and on events.
+"""Layered live effects, set up in the wizard: 1-4 layers (a pattern or particles) mixed with the blends and
+masks of compose.py, with sensors on any slider, on the colours and on events.
 
 A pattern is a ready formula of the formula engine, so it can be shown and copied to the Formulas tab (one way only:
 an edited formula does not turn back into layers). Balls are the particle engine of particles.py; the other particles and
@@ -400,7 +400,7 @@ def _write(items: list, seeded: list | None = None) -> None:
 
 
 def hydrate(item: dict) -> dict:
-    """A stored effect with the settings of its channels filled in (a channel that is gone drops the binding)."""
+    """A saved effect with the settings of its channels filled in (a channel that is gone drops the binding)."""
     bind = {}
     for slot, b in item.get("bind", {}).items():
         c = channels.get(b["channel"])
@@ -456,7 +456,7 @@ def _same(cur: dict, sensor: dict) -> bool:
 def save(item: dict, orig: str | None, users: dict) -> dict:
     """Save one effect (replacing `orig`) and put every sensor into a channel behind the scenes.
     A changed scale or reaction of a channel that others read needs a decision: {"ask": [...]} is returned and nothing is
-    changed; the binding then carries "apply": "everywhere" or "here". `users` = channels.usage() of everything."""
+    changed; the binding then carries "apply": "everywhere" or "here". `users` = who reads every channel."""
     item = clean(item)
     if not item["name"]:
         raise ValueError("give the effect a name")
@@ -474,8 +474,8 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
         elif cur is None or (cur["entity"], cur["attribute"]) != (s["entity"], s["attribute"]):
             plan.append((b, "new", None, s))
         else:
-            u = users.get(cur["id"], {"scenes": [], "effects": []})
-            others = sorted({n for n in u["scenes"] + u["effects"] if n != orig})
+            u = users.get(cur["id"], {"scenes": []})
+            others = sorted({n for n in u["scenes"] if n != orig})
             # another slider of this effect that still reads the old settings
             own = any(o is not b and o["channel"] == cur["id"] and _same(cur, o["sensor"]) for o in item["bind"].values())
             if others and not b.get("apply"):
@@ -511,8 +511,7 @@ WALL_READY = ("spiral", "pinwheel", "radar", "kaleidoscope", "mandala", "tunnel"
 
 def seed_ready(taken: set) -> list:
     """One saved effect for every kind of layer, so each can be played (and joins live:random) without any set-up.
-    Every kind is offered once: a deleted one does not come back. A name that is in use (`taken`: formulas and particle
-    effects) is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
+    Every kind is offered once: a deleted one does not come back. A name that is in use (`taken`: formulas) is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done]
@@ -529,6 +528,55 @@ def seed_ready(taken: set) -> list:
     if _path().exists() and not bak.exists():
         bak.write_bytes(_path().read_bytes())
     _write(items, done + new)
+    return added
+
+
+# ---- upgrades -----------------------------------------------------------------------------------------------
+
+def rename_palette(old: str, new: str) -> None:
+    items = stored()
+    before = json.dumps(items)
+    for it in items:
+        it["colors"]["palettes"] = [new if p == old else p for p in it["colors"]["palettes"]]
+        for ly in it["layers"]:
+            if ly.get("palette") == old:
+                ly["palette"] = new
+    if json.dumps(items) != before:
+        _write(items)
+
+
+def adopt_particles(found: list) -> list:
+    """The particle effects of 0.30 and earlier (particles.validate_item) as effects with one "balls" layer. Their
+    sensors stay on the same channels. Safe to repeat. Returns the added names."""
+    items = stored()
+    added = []
+    for p in found:
+        def usable(cid):
+            c = channels.get(cid) if cid else None
+            return c is not None and c.get("kind", "value") == "value" and bool(c.get("entity"))
+
+        base = re.sub(r"[^A-Za-z0-9 _-]", "_", p["name"]).strip() or "Balls"
+        item = default_item("balls", base)
+        item["brightness"] = 1.0
+        ly = item["layers"][0]
+        ly["params"].update({k: p["params"][k] for k in ly["params"]})
+        item["colors"]["palettes"] = [p["params"]["palette"]]
+        bind = {f"l1.{k}": dict(b) for k, b in p["bind"].items() if usable(b["channel"])}
+        if usable(p["kick"]):
+            item["event"] = "throw"
+            bind["event"] = {"channel": p["kick"]}
+        record = {**clean({**item, "bind": {}}), "bind": bind}
+        name, n = base, 2
+        while any(i["name"] == name and {**i, "name": ""} != {**record, "name": ""} for i in items):
+            name, n = f"{base[:29]} {n}", n + 1
+        if not any(i["name"] == name for i in items):
+            items.append({**record, "name": name})
+            added.append(name)
+    if added:
+        bak = _path().with_name("wizard.json.bak-particles")
+        if _path().exists() and not bak.exists():
+            bak.write_bytes(_path().read_bytes())
+        _write(items)
     return added
 
 

@@ -219,7 +219,6 @@ class LiveStream:
         self._ping_peaks = []
         self.relogins0 = 0
         self.prev_mode = None
-        self.prev_uid = ""
         self.ci = None
         self.started = None
 
@@ -228,22 +227,18 @@ class LiveStream:
         self.interval = 1.0 / self.fps
 
     # -- control ------------------------------------------------------------------------------------------
-    def start(self, inherit: tuple | None = None):
-        """`inherit` = (mode, movie uid) of the stream this one replaces: the device is already streaming, so the
-        scene changes without a visit to the stored movie in between."""
+    def start(self, inherit: str | None = None):
+        """`inherit` = the mode before the stream this one replaces: the device is already streaming, so the
+        scene changes without leaving real-time mode in between."""
         host = self.dev["host"]
         with device.lock_for(host):
             if host in device.scanning_hosts:
                 raise RuntimeError("a position scan is running")
             self.ci = device.connect(host)
             if inherit is not None:
-                self.prev_mode, self.prev_uid = inherit
+                self.prev_mode = inherit
             else:
                 self.prev_mode = device.retry(self.ci.get_mode).get("mode")
-                try:
-                    self.prev_uid = (device.retry(self.ci.get_movies_current).get("unique_id") or "").upper()
-                except Exception:
-                    self.prev_uid = ""
                 device.retry(self.ci.set_mode, "rt")
         device.live_hosts[host] = self
         self.relogins0 = _relogins.count
@@ -330,10 +325,10 @@ class LiveStream:
     def _restore(self):
         try:
             with device.lock_for(self.dev["host"]):
-                if self.prev_mode == "movie" and self.prev_uid:
-                    device._select(self.ci, self.prev_uid)
-                else:
+                try:
                     device.retry(self.ci.set_mode, self.prev_mode or "off")
+                except Exception:  # e.g. movie mode on a device with no movie
+                    device.retry(self.ci.set_mode, "off")
         except Exception as exc:
             log.warning("restore after the live stream failed: %s", exc)
 

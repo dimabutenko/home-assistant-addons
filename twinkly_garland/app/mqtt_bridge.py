@@ -10,9 +10,8 @@ MQTT broker instead:
   twinkly/<slug>/state                                     JSON state of the light + diagnostics (retained)
   twinkly/<slug>/set                                       JSON light commands from Home Assistant
 
-The light uses the JSON schema: state, brightness (0..255) and effect. Effects are the effects of the library
-(played from the garland itself), `random`, the live scenes `live:<name>` and `live:random`.
-Turning a garland on without an effect starts `live:random`.
+The light uses the JSON schema: state, brightness (0..255) and effect. Effects are `random` and the live scenes
+`live:<name>`. Turning a garland on without an effect starts `random`.
 Nothing here is required: without `mqtt_host` in the options the bridge stays off.
 """
 import json
@@ -160,13 +159,7 @@ class Bridge:
             mode = device.retry(ci.get_mode).get("mode")
             br = device.retry(ci.get_brightness)
             pct = 100 if br.get("mode") == "disabled" else int(br.get("value", 100))
-            effect = None
-            if mode == "movie":
-                uid = (device.retry(ci.get_movies_current).get("unique_id") or "").upper()
-                for m in device.retry(ci.get_movies).get("movies", []):
-                    if (m.get("unique_id") or "").upper() == uid:
-                        effect = m.get("name")
-        return {"mode": mode, "brightness": round(pct * 255 / 100), "effect": effect}
+        return {"mode": mode, "brightness": round(pct * 255 / 100)}
 
     def _state(self, dev: dict, force: bool = False):
         """The payload to publish, or None when the device cannot be reached."""
@@ -195,7 +188,7 @@ class Bridge:
         self.cache[s] = d
         self.avail[s] = True
         return {"state": "OFF" if d["mode"] == "off" else "ON", "brightness": d["brightness"],
-                "effect": d["effect"] or "", "scene": "none", "fps": 0, "ping_max_ms": 0, "relogins": 0}
+                "effect": "", "scene": "none", "fps": 0, "ping_max_ms": 0, "relogins": 0}
 
     def _publish_state(self, dev: dict, force: bool = False):
         s = slug(dev["name"])
@@ -217,7 +210,7 @@ class Bridge:
         if not d:
             return None
         return {"state": "OFF" if d["mode"] == "off" else "ON", "brightness": d["brightness"],
-                "effect": d["effect"] or "", "scene": "none", "fps": 0, "ping_max_ms": 0, "relogins": 0}
+                "effect": "", "scene": "none", "fps": 0, "ping_max_ms": 0, "relogins": 0}
 
     def _loop(self):
         while not self.stop_evt.is_set():
@@ -287,14 +280,11 @@ class Bridge:
             self._turn_on(dev)
 
     def _turn_on(self, dev: dict):
-        """A plain "turn on": a garland that is off starts `live:random`; one that is already on is left as it is."""
+        """A plain "turn on": a garland that is off starts `random`; one that is already on is left as it is."""
         with device.lock_for(dev["host"]):
             if device.retry(device.connect(dev["host"]).get_mode).get("mode") != "off":
                 return
         try:
-            self.ctl.play("live:random", [dev["name"]])  # outside the lock: the stream takes it itself
-        except Exception as exc:  # e.g. no live effect is saved: the light must still turn on
-            log.warning("%s: live:random did not start (%s), playing the stored movie", dev["name"],
-                        getattr(exc, "detail", exc))
-            with device.lock_for(dev["host"]):
-                device.retry(device.connect(dev["host"]).set_mode, "movie")
+            self.ctl.play("random", [dev["name"]])  # outside the lock: the stream takes it itself
+        except Exception as exc:  # e.g. no live effect is saved
+            log.warning("%s: random did not start (%s)", dev["name"], getattr(exc, "detail", exc))

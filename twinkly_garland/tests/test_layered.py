@@ -249,7 +249,7 @@ def test_api_and_play():
             self.scene, self.name, self.fps = scene, name, fps
             started.append(self)
 
-        def start(self, inherit=None):
+        def start(self):
             assert len(self.scene.frame()) == 3 * len(LAYOUT)
 
     real = live.LiveStream, device.render_layout, main.find_device

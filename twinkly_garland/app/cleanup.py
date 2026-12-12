@@ -61,7 +61,7 @@ def wipe(dev: dict) -> bool:
     """Erase the movies of one pending garland. True = it was showing a movie or a stream and is dark now, so the caller
     should start a live scene. A garland that was off stays off. Raises when the garland cannot be reached."""
     host = dev["host"]
-    with device.lock_for(host):
+    with device.control_lock(host), device.lock_for(host):
         if host in device.scanning_hosts or host in device.live_hosts:
             return False  # later
         ci = device.connect(host)

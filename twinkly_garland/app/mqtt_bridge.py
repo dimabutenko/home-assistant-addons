@@ -265,9 +265,10 @@ class Bridge:
             return
         state = str(cmd.get("state", "")).upper()
         if state == "OFF":
-            live.stop_for(dev, restore=False)
-            with device.lock_for(host):
-                device.retry(device.connect(host).set_mode, "off")
+            with device.control_lock(host):  # no stream may start between the stop and "off"
+                live.stop_for(dev, restore=False)
+                with device.lock_for(host):
+                    device.retry(device.connect(host).set_mode, "off")
             return
         if "brightness" in cmd:
             pct = max(1, min(100, round(float(cmd["brightness"]) * 100 / 255)))

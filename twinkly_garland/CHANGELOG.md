@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.32.1
+- **Fixed: two effects could stream to one garland at once**, taking turns, and Stop reached only one of them. It happened when a second start (a click, `random` from an automation or the light) came while the first was still being prepared. Starts and stops of one garland now run one after another; Stop pressed during a start stops the effect that was starting.
+
 ## 0.32.0
 - **Garlands tab shows each garland live:** the frame that is being sent to it, on its LEDs as they hang, and **Edit this effect** opens the editor of what it plays.
 - **New layer "Readings":** up to 8 values, each with its own place and colour, shown as towers, bars, stars or wave sources ("Shown as" in Tune). Every reading has a sensor button like any slider (one scale in real units or "follow the last 30 minutes"); without a sensor it shows the level of its slider. Stars and wave sources are placed with "across" and "height". There is no ready effect of this kind: it says nothing until sensors are picked.

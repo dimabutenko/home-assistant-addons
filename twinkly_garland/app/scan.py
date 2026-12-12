@@ -126,11 +126,12 @@ def start(dev: dict) -> dict:
     # show a mix of both (the picture never calms down, red and blue run into each other): stop it, without restoring anything (the scan
     # restores what was on the garland before the live scene when it ends).
     inherit = None
-    st = device.live_hosts.get(dev["host"])
-    if st is not None:
-        inherit = st.prev_mode
-        log.info("stopping the live scene %s on %s for the scan", st.name, dev["name"])
-        live.stop_for(dev, restore=False)
+    with device.control_lock(dev["host"]):  # waits for a start that is in progress
+        st = device.live_hosts.get(dev["host"])
+        if st is not None:
+            inherit = st.prev_mode
+            log.info("stopping the live scene %s on %s for the scan", st.name, dev["name"])
+            live.stop_for(dev, restore=False)
     try:
         s = Session(dev, inherit)
     except Exception:

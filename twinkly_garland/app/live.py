@@ -228,24 +228,30 @@ class LiveStream:
         self.interval = 1.0 / self.fps
 
     # -- control ------------------------------------------------------------------------------------------
-    def start(self, inherit: str | None = None):
-        """`inherit` = the mode before the stream this one replaces: the device is already streaming, so the
-        scene changes without leaving real-time mode in between."""
+    def start(self):
+        """Replaces the stream that is running on the device, if any: the device is already streaming then, so the scene
+        changes without leaving real-time mode in between, and the mode from before the first stream is what is restored."""
         host = self.dev["host"]
-        with device.lock_for(host):
-            if host in device.scanning_hosts:
-                raise RuntimeError("a position scan is running")
-            self.ci = device.connect(host)
-            if inherit is not None:
-                self.prev_mode = inherit
-            else:
-                self.prev_mode = device.retry(self.ci.get_mode).get("mode")
-                device.retry(self.ci.set_mode, "rt")
-        device.live_hosts[host] = self
-        self.relogins0 = _relogins.count
-        self.started = time.time()
-        self.thread.start()
-        self.ping_thread.start()
+        with device.control_lock(host):
+            with device.lock_for(host):
+                if host in device.scanning_hosts:
+                    raise RuntimeError("a position scan is running")
+                self.ci = device.connect(host)  # before the old stream stops: an unreachable garland changes nothing
+            old, inherit = device.live_hosts.get(host), None
+            if old is not None:
+                inherit = old.prev_mode if old.thread.is_alive() else None
+                old.stop(restore=False)
+            with device.lock_for(host):
+                if inherit is not None:
+                    self.prev_mode = inherit
+                else:
+                    self.prev_mode = device.retry(self.ci.get_mode).get("mode")
+                    device.retry(self.ci.set_mode, "rt")
+                device.live_hosts[host] = self
+            self.relogins0 = _relogins.count
+            self.started = time.time()
+            self.thread.start()
+            self.ping_thread.start()
 
     def stop(self, restore: bool = True):
         self.restore = self.restore and restore
@@ -336,9 +342,10 @@ class LiveStream:
 
 
 def stop_for(dev: dict, restore: bool = True) -> bool:
-    """Stop the live stream of a device, if any."""
-    st = device.live_hosts.get(dev["host"])
-    if st is None:
-        return False
-    st.stop(restore)
-    return True
+    """Stop the live stream of a device, if any. Waits for a start that is in progress, and then stops that one."""
+    with device.control_lock(dev["host"]):
+        st = device.live_hosts.get(dev["host"])
+        if st is None:
+            return False
+        st.stop(restore)
+        return True

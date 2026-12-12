@@ -14,6 +14,7 @@ from xled.udp_client import UDPClient
 log = logging.getLogger("twinkly.device")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 _locks: dict = {}
+_control_locks: dict = {}
 scanning_hosts: set = set()  # devices in real-time mode for a position scan: leave them alone
 live_hosts: dict = {}  # host -> LiveStream: a live scene is streaming to this device
 
@@ -23,6 +24,13 @@ def lock_for(host: str) -> threading.RLock:
     requests logging in at the same time invalidate each other (HTTP 401, 'verify failed'):
     every sequence of calls to a device must run under this lock."""
     return _locks.setdefault(host, threading.RLock())
+
+
+def control_lock(host: str) -> threading.RLock:
+    """One re-entrant lock per device for who streams to it: every start and stop of a live stream (and whatever decides from
+    "nothing is streaming") runs under it, so two requests cannot both start one. Take it BEFORE lock_for(host), never while
+    holding that one: stopping a stream waits for threads that need lock_for."""
+    return _control_locks.setdefault(host, threading.RLock())
 
 
 def retry(fn, *args, tries=4):

@@ -74,7 +74,7 @@ def _recover_rt():
     """If the add-on died while streaming, the device may be stuck in real-time mode: start a live scene again."""
     for dev in devices():
         try:
-            with device.lock_for(dev["host"]):
+            with device.control_lock(dev["host"]), device.lock_for(dev["host"]):
                 ci = device.connect(dev["host"])
                 stuck = (device.retry(ci.get_mode).get("mode") == "rt" and dev["host"] not in device.live_hosts
                          and dev["host"] not in device.scanning_hosts)
@@ -403,7 +403,6 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
     of the round (None = the default theme, as for a scene started by name)."""
     if scene_name == "random":
         return start_random(names, fps, restart)
-    running = {n: device.live_hosts.get(find_device(n)["host"]) for n in names}
     spec = formula.get(scene_name)
     wizard = layered.get(scene_name) if spec is None else None
     if spec is None and wizard is None:
@@ -412,35 +411,32 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
     for n in names:
         dev = find_device(n)
         dev_fps = fps if fps is not None else device.device_live_fps(n)
-        if dev["host"] in device.scanning_hosts:
-            out.append({"device": n, "error": "a position scan is running"})
-            continue
-        try:
-            if running[n] is not None and running[n].name == scene_name and not restart:
-                out.append({"device": n, "live": scene_name, "fps": running[n].fps, "kept": True})
+        # held from "what is playing" to "the new one plays": a second request (a double click, `random` of the automation,
+        # Stop) waits and then sees the result of this one
+        with device.control_lock(dev["host"]):
+            running = device.live_hosts.get(dev["host"])
+            if dev["host"] in device.scanning_hosts:
+                out.append({"device": n, "error": "a position scan is running"})
                 continue
-            if wizard is not None:
-                scene = layered.LayeredScene(wizard, device.render_layout(dev, wizard["mapping"]))
-            else:
-                layout = device.render_layout(dev, spec.get("mapping", "plane"))
-                scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
-            stream = live.LiveStream(dev, scene, scene_name, dev_fps, in_round)
-            stream.round_theme = theme  # a wizard effect has its own colours, the round keeps its theme for the next garland
-            old = running[n]
-            if old is not None and old.thread.is_alive():
-                inherit = old.prev_mode
-                old.stop(restore=False)  # hand over: the garland stays in real-time mode, no flash in between
-                stream.start(inherit=inherit)
-            else:
-                live.stop_for(dev)
+            try:
+                if running is not None and running.name == scene_name and not restart:
+                    out.append({"device": n, "live": scene_name, "fps": running.fps, "kept": True})
+                    continue
+                if wizard is not None:
+                    scene = layered.LayeredScene(wizard, device.render_layout(dev, wizard["mapping"]))
+                else:
+                    layout = device.render_layout(dev, spec.get("mapping", "plane"))
+                    scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
+                stream = live.LiveStream(dev, scene, scene_name, dev_fps, in_round)
+                stream.round_theme = theme  # a wizard effect has its own colours, the round keeps its theme for the next garland
                 stream.start()
-            out.append({"device": n, "live": scene_name, "fps": stream.fps})
-        except HTTPException:
-            raise
-        except (formula.FormulaError, ValueError) as exc:
-            out.append({"device": n, "error": str(exc)})
-        except Exception as exc:
-            out.append({"device": n, "error": f"cannot start the live scene: {exc}"})
+                out.append({"device": n, "live": scene_name, "fps": stream.fps})
+            except HTTPException:
+                raise
+            except (formula.FormulaError, ValueError) as exc:
+                out.append({"device": n, "error": str(exc)})
+            except Exception as exc:
+                out.append({"device": n, "error": f"cannot start the live scene: {exc}"})
     _drop_status_cache()
     return out
 

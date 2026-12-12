@@ -154,7 +154,8 @@ class ParticleScene:
     # -- the balls --------------------------------------------------------------------------------------------
     def _spawn(self):
         n, r = int(self.p["count"]), float(self.p["radius"])
-        self.rad = np.array([r * self.rng.uniform(0.8, 1.2) for _ in range(n)])
+        self.jit = np.array([self.rng.uniform(0.8, 1.2) for _ in range(n)])  # every ball a bit bigger or smaller
+        self.rad = r * self.jit
         self.pos = np.zeros((n, 2))
         for i in range(n):
             for _ in range(50):  # a free place if there is one
@@ -164,8 +165,26 @@ class ParticleScene:
             self.pos[i] = at
         ang = np.array([self.rng.uniform(0, math.tau) for _ in range(n)])
         self.vel = np.column_stack((np.cos(ang), np.sin(ang))) * float(self.p["speed"])
-        pal = palettes.get(self.theme["palette"])
-        self.col = np.array([pal.at((i + 0.5) / n) for i in range(n)], dtype=np.float64)
+        self.tone = np.array([(i + 0.5) / n for i in range(n)])  # the place of every ball in the palette
+        self.recolor(palettes.get(self.theme["palette"]))
+
+    def recolor(self, pal):
+        self.col = np.array([pal.at(t) for t in self.tone], dtype=np.float64)
+
+    def resize(self, count: int, radius: float):
+        """Another number or size of the balls while they move (the others stay where they are)."""
+        n, old = max(1, int(round(count))), len(self.pos)
+        if n < old:
+            self.jit, self.pos, self.vel, self.tone, self.col = (a[:n] for a in (self.jit, self.pos, self.vel, self.tone, self.col))
+        elif n > old:
+            new = n - old
+            ang = np.array([self.rng.uniform(0, math.tau) for _ in range(new)])
+            self.jit = np.concatenate((self.jit, [self.rng.uniform(0.8, 1.2) for _ in range(new)]))
+            self.pos = np.concatenate((self.pos, [[self.rng.uniform(0, self.width), self.rng.uniform(0, 1)] for _ in range(new)]))
+            self.vel = np.concatenate((self.vel, np.column_stack((np.cos(ang), np.sin(ang))) * float(self.p["speed"])))
+            self.tone = np.concatenate((self.tone, [(i + 0.5) / n for i in range(old, n)]))
+            self.col = np.concatenate((self.col, np.full((new, 3), 255.0)))
+        self.rad = radius * self.jit
 
     def param(self, name: str) -> float:
         """A parameter: the value of the bound input mapped onto its range, or the fixed value."""
@@ -230,6 +249,7 @@ class ParticleScene:
     def _hit(self, i: int, j: int, at):
         if self.p["on_hit"] == "swap":
             self.col[[i, j]] = self.col[[j, i]]
+            self.tone[[i, j]] = self.tone[[j, i]]
         elif self.p["on_hit"] == "spark" and len(self.sparks) < 24:
             self.sparks.append([at[0], at[1], 0.0, (self.col[i] + self.col[j]) / 2])
 

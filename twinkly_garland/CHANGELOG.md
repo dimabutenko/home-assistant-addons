@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0
+- **Wizard tab (first version): layered live effects without formulas.** An effect is 1 to 4 layers: a pattern (Stripes, Rings, Spiral, Flame, Twinkle) or Balls, mixed with the blend modes and masks of the effect editor. Four steps: Colours, Pattern, Tune, Sensors (in order for a new effect, any order when editing). Start from a gallery of live previews, "6 random variations", save, play on a garland; `live:<name>` in the effect list (`live:random` does not pick these yet).
+- **Sensors are picked at the slider.** Search the entity, one scale in real units ("at 300 W -> 0.25, at 2300 W -> 0.80") or "follow the last 30 minutes", a chart of the last 30 minutes with the jumps marked, reaction instant / smooth / very smooth, jump sensitivity, a manual value and a test jump. Any slider can follow a sensor; the colours can blend or step by a sensor; a jump can make a flash or throw the balls up.
+- **Channels are made and reused behind the scenes.** A sensor with the same settings shares a channel; changing the scale of a channel that others read asks "everywhere or only here". Channels of wizard effects cannot be deleted; merging moves them.
+- A pattern layer can be shown as a formula and copied to the Formulas tab (one way).
+- New file `/data/wizard.json`; the other data files are not changed. The other tabs work as before.
+- Checks: `python tests/test_layered.py`.
+
 ## 0.23.0
 - **Particles tab (first version): balls that move and collide.** A formula colours every LED on its own, so it cannot make two objects bounce off each other; a particle effect remembers its balls and moves them frame by frame. Sliders for the number, size, speed, gravity, wind, bounciness and trail; what happens on a hit (nothing, a spark, the colours swap); the palette. A slider of speed, gravity, wind, bounciness or trail can follow a channel, and a jump of a channel can throw the balls up. Two effects come with it: "Billiard balls" and "Falling balls".
 - A saved particle effect is in the effect list of the light (`live:<name>`) and starts with `api/live/play` like a formula scene. `live:random` does not pick particle effects yet.

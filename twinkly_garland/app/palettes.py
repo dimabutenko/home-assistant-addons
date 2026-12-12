@@ -59,6 +59,13 @@ class Palette:
         # first == last colour: the gradient is a closed loop, wrap instead of mirror
         self.closed = stops[0][1] == stops[-1][1]
 
+    @classmethod
+    def from_lut(cls, lut: list, closed: bool) -> "Palette":
+        """A palette made of ready colours (256 of them), e.g. a mix of two palettes."""
+        p = cls.__new__(cls)
+        p.lut, p.closed = lut, closed
+        return p
+
     def at(self, v: float) -> tuple:
         """Colour at v, clamped to [0, 1]."""
         return self.lut[int(min(1.0, max(0.0, v)) * 255 + 0.5)]

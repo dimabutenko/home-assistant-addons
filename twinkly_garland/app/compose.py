@@ -8,6 +8,8 @@ import hashlib
 import json
 import math
 
+import numpy as np
+
 from . import effects, palettes
 
 BLENDS = ("normal", "add", "screen", "multiply", "max")
@@ -94,6 +96,19 @@ def _blend(mode: str, b: int, s: int) -> float:
         return b * s / 255
     if mode == "max":
         return max(b, s)
+    return s
+
+
+def blend_np(mode: str, b, s):
+    """_blend for whole frames: float arrays of 0..255, `b` below and `s` on top (the layers of a live effect)."""
+    if mode == "add":
+        return np.minimum(255.0, b + s)
+    if mode == "screen":
+        return 255 - (255 - b) * (255 - s) / 255
+    if mode == "multiply":
+        return b * s / 255
+    if mode == "max":
+        return np.maximum(b, s)
     return s
 
 

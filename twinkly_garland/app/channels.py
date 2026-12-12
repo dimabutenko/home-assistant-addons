@@ -218,6 +218,16 @@ def import_input(d: dict) -> str:
         return (found or _add(c))["id"]
 
 
+def ensure(d: dict) -> str:
+    """The id of a channel with exactly these settings: an existing one or a new one, saved (the effect wizard)."""
+    with _lock:
+        before = len(_load()["channels"])
+        cid = import_input(d)
+        if len(_load()["channels"]) != before:
+            _save()
+        return cid
+
+
 # ---- editing (the API) --------------------------------------------------------------------------------------
 
 def _check_name(name: str, cid: str | None) -> str:

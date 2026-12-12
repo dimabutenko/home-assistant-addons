@@ -1,0 +1,195 @@
+"""Checks of the layered effects (the wizard): layers, sensors, channels behind the scenes. Run: python tests/test_layered.py"""
+import numpy as np
+
+import harness  # noqa: F401  (test data directory and import path)
+from app import channels, compose, formula, layered
+
+LAYOUT = harness.layouts()["wall"]
+NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
+
+
+def pixels(frame: bytes) -> np.ndarray:
+    return np.frombuffer(frame, dtype=np.uint8).reshape(-1, 3).astype(float)
+
+
+def run(scene, n=10, step=0.1) -> list:
+    return [scene.frame(scene.t0 + k * step) for k in range(n)]
+
+
+def sensor(**kw) -> dict:
+    return {"entity": "sensor.x", "min": 0, "max": 100, "smooth": 0, "default": 0.5, **kw}
+
+
+def test_blend_matches_the_stored_effects():
+    rnd = np.random.default_rng(1)
+    b, s = rnd.integers(0, 256, 200).astype(float), rnd.integers(0, 256, 200).astype(float)
+    for mode in compose.BLENDS:
+        assert np.allclose(compose.blend_np(mode, b, s), [compose._blend(mode, x, y) for x, y in zip(b, s)]), mode
+
+
+def test_every_type_gives_a_moving_picture():
+    for kind in layered.TYPES:
+        for lay in harness.layouts().values():
+            frames = run(layered.LayeredScene(layered.default_item(kind), lay, **NO_HA), 20)
+            assert len(frames[0]) == 3 * len(lay) and max(frames[-1]) > 100, kind
+            assert frames[5] != frames[-1], kind
+
+
+def test_layers_opacity_and_mask():
+    item = layered.default_item("flame")
+    base = run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1]
+    top = layered.default_layer("stripes", "l2")
+    item["layers"].append({**top, "opacity": 0.0})
+    assert run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1] == base
+    item["layers"][1] = {**top, "blend": "add", "mask": {"type": "y", "from": 0.5, "to": 0.6, "invert": False}}
+    out = run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1]
+    low = np.array([p["y"] for p in LAYOUT]) < 0.4
+    assert np.array_equal(pixels(out)[low], pixels(base)[low]) and not np.array_equal(pixels(out)[~low], pixels(base)[~low])
+
+
+def test_sensor_drives_a_slider_and_the_colours():
+    item = layered.default_item("rings")
+    item["bind"] = {"brightness": {"sensor": sensor(), "from": 0.1, "to": 1.0},
+                    "colors": {"sensor": sensor()}}
+    item["colors"] = {"mode": "blend", "palettes": [["#ff0000", "#ff0000"], ["#0000ff", "#0000ff"]]}
+    value = [0.0]
+    scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[0], None), history=lambda i: [])
+    dark = pixels(run(scene)[-1])
+    assert 0 < dark[:, 0].max() <= 30 and dark[:, 2].max() == 0
+    value[0] = 100.0
+    light = pixels(run(scene, 30)[-1])
+    assert light[:, 2].max() > 200 and light[:, 0].max() == 0
+
+
+def test_colour_steps():
+    item = layered.default_item("stripes")
+    item["colors"] = {"mode": "steps", "palettes": [["#ff0000", "#ff0000"], ["#00ff00", "#00ff00"], ["#0000ff", "#0000ff"]], "at": [0.3, 0.7]}
+    item["bind"] = {"colors": {"sensor": sensor()}}
+    value = [10.0]
+    scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[0], None), history=lambda i: [])
+    for k, channel in enumerate((0, 1, 2)):
+        value[0] = (10.0, 50.0, 90.0)[k]
+        out = pixels([scene.frame(scene.t0 + 4 * k + j * 0.1) for j in range(30)][-1])
+        assert out.sum(axis=0).argmax() == channel and sorted(out.max(axis=0))[1] == 0, channel
+
+
+def test_update_keeps_the_balls_and_resizes_them():
+    item = layered.default_item("balls")
+    scene = layered.LayeredScene(item, LAYOUT, **NO_HA)
+    run(scene)
+    balls = scene.states["l1"][1].scene
+    item["layers"][0]["params"].update(speed=1.2, count=15, radius=0.1)
+    scene.apply(item)
+    scene.frame(scene.t0 + 2.0)
+    assert scene.states["l1"][1].scene is balls and len(balls.pos) == 15 == len(balls.col) == len(balls.vel)
+    item["layers"][0]["params"]["count"] = 3
+    scene.apply(item)
+    scene.frame(scene.t0 + 2.1)
+    assert len(balls.pos) == 3 and np.allclose(balls.rad, 0.1 * balls.jit)
+
+
+def test_jump_event():
+    item = layered.default_item("balls")
+    item.update(event="throw", bind={"event": {"sensor": sensor()}})
+    value = [0.0]
+    scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[0], None), history=lambda i: [], seed=3)
+    run(scene, 100)
+    value[0] = 100.0
+    scene.frame(scene.t0 + 10.1)
+    assert scene.kicks_seen == 1
+
+
+def test_save_makes_and_reuses_channels():
+    item = layered.default_item("rings", "One")
+    item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 9}, "brightness": {"sensor": sensor(), "from": 0.3, "to": 1}}
+    before = len(channels.values())
+    out = layered.save(item, None, {})["item"]
+    cid = out["bind"]["l1.speed"]["channel"]
+    assert len(channels.values()) == before + 1 and out["bind"]["brightness"]["channel"] == cid
+    assert out["bind"]["l1.speed"]["to"] == 2 and layered.channel_users() == {cid: ["One"]}
+    assert "sensor" not in layered.stored()[0]["bind"]["brightness"]
+
+    # own channel: a new scale is written into it
+    users = {cid: {"scenes": ["One"], "effects": []}}
+    for b in out["bind"].values():
+        b["sensor"]["max"] = 200
+    out = layered.save(out, "One", users)["item"]
+    assert out["bind"]["brightness"]["channel"] == cid and channels.get(cid)["max"] == 200 and len(channels.values()) == before + 1
+
+    # one of the two sliders changes: it gets its own channel, the other keeps the old settings
+    out["bind"]["brightness"]["sensor"]["smooth"] = 15
+    out = layered.save(out, "One", users)["item"]
+    assert out["bind"]["brightness"]["channel"] != cid and channels.get(cid)["smooth"] == 0
+
+    # shared with a formula: ask first, then "here" or "everywhere"
+    users = {cid: {"scenes": ["One", "A formula"], "effects": []}}
+    out["bind"]["l1.speed"]["sensor"]["max"] = 500
+    asked = layered.save(out, "One", users)
+    assert asked["ask"][0]["used_by"] == ["A formula"] and channels.get(cid)["max"] == 200
+    out["bind"]["l1.speed"]["apply"] = "here"
+    here = layered.save(out, "One", users)["item"]
+    assert here["bind"]["l1.speed"]["channel"] != cid and channels.get(cid)["max"] == 200
+    out["bind"]["l1.speed"]["apply"] = "everywhere"
+    every = layered.save(out, "One", users)["item"]
+    assert every["bind"]["l1.speed"]["channel"] == cid and channels.get(cid)["max"] == 500
+    layered.delete("One")
+    assert layered.load() == []
+
+
+def test_formula_of_a_layer():
+    item = layered.default_item("rings")
+    for kind, t in layered.TYPES.items():
+        if t["kind"] != "pattern":
+            continue
+        out = layered.to_formula(layered.default_item(kind), 0)
+        spec = formula.validate_item({"name": "t", "code": out["code"], "params": out["params"]})
+        formula.render_spec(LAYOUT, {"duration": 4, "fps": 5}, spec)
+    item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 0.8}, "l1.width": {"sensor": sensor(), "from": 0.3, "to": 0.9}}
+    out = layered.to_formula(item, 0)
+    inputs = [{"name": a, "channel": channels.ensure(s)} for a, s in out["inputs"]]
+    formula.validate_item({"name": "t", "code": out["code"], "params": out["params"], "inputs": inputs})
+    assert "s_speed_phase" in out["code"] and [i["name"] for i in inputs] == ["s_speed", "s_width"]
+
+
+def test_api_and_play():
+    """Save through the API, the effect list of the light and the play path with a fake stream instead of a garland."""
+    from app import device, live, main
+
+    item = layered.default_item("spiral", "Wizard spiral")
+    item["bind"] = {"l1.twist": {"sensor": sensor(entity="sensor.y"), "from": 0, "to": 2}}
+    saved = main.api_wizard_save(main.WizardSave(item=item))["item"]
+    cid = saved["bind"]["l1.twist"]["channel"]
+    assert main._users()[cid]["scenes"] == ["Wizard spiral"]
+    assert "live:Wizard spiral" in main._BridgeGlue().effect_names({"name": "Balcony"})
+
+    started = []
+
+    class Stream:
+        def __init__(self, dev, scene, name, fps, in_round=False):
+            self.scene, self.name, self.fps = scene, name, fps
+            started.append(self)
+
+        def start(self, inherit=None):
+            assert len(self.scene.frame()) == 3 * len(LAYOUT)
+
+    real = live.LiveStream, device.render_layout, main.find_device
+    live.LiveStream, device.render_layout = Stream, lambda dev, mapping="plane": LAYOUT
+    main.find_device = lambda n: {"name": n, "host": "test"}
+    try:
+        assert main.start_live("Wizard spiral", ["Balcony"])[0]["live"] == "Wizard spiral"
+        start = main.api_wizard_preview_start(main.WizardItem(device="Balcony", item=saved))
+        main.api_wizard_preview_update(start["id"], saved)
+        assert main.api_live_preview_frame(start["id"])["frame"]
+        clips = main.api_wizard_clips(main.WizardClips(device="Balcony", items=[saved] + layered.variations(saved, 2)))
+        assert len(clips["clips"]) == 3 and len(clips["clips"][0]) == 40
+    finally:
+        live.LiveStream, device.render_layout, main.find_device = real
+    main.api_wizard_delete("Wizard spiral")
+    assert layered.names() == []
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

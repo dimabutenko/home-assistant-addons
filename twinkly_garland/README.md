@@ -145,6 +145,16 @@ The Particles tab: balls that remember where they are, move and collide (`app/pa
 press "Save and play on the garland". The preview is drawn on the real LED layout. A saved effect is `live:<name>` in the effect list; `live:random`
 does not pick it.
 
+## Wizard (layered effects)
+
+The Wizard tab builds a live effect from 1 to 4 layers without writing code (`app/layered.py`): **Colours** (a palette or own colours;
+fixed, blended or stepped by a sensor), **Pattern** (Stripes, Rings, Spiral, Flame, Twinkle, Balls), **Tune** (sliders, opacity,
+mixing and mask of every layer, the mapping on a tree) and **Sensors** (what follows a sensor, what a jump does). Every slider has a
+sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels tab) is made or
+reused behind the scenes. A pattern layer can be shown as a formula and copied to the Formulas tab; a formula does not turn back into
+layers. "Save and play on the garland" or `live:<name>` in the effect list; `live:random` does not pick these effects yet. Saved in
+`/data/wizard.json`.
+
 ## Scanning LED positions
 
 Tab **Scan**: open it on a phone through the https address of Home Assistant (browsers give the camera only to https

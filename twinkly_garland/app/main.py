@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import channels, compose, device, effects, formula, hadata, live, mqtt_bridge, palettes, particles, rounds, scan
+from . import channels, compose, device, effects, formula, hadata, layered, live, mqtt_bridge, palettes, particles, rounds, scan
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -140,6 +140,7 @@ class _BridgeGlue:
                 if i.get("on_device", True) and (not i.get("devices") or dev["name"] in i["devices"])]
         scenes = [f["name"] for f in formula.load() if f.get("inputs")]
         scenes += [p["name"] for p in particles.load() if p["name"] not in scenes]
+        scenes += [n for n in layered.names() if n not in scenes]
         return ["random", "live:random"] + [f"live:{n}" for n in scenes] + keys
 
     def play(self, effect: str, names: list):
@@ -365,6 +366,8 @@ def _users() -> dict:
     for p in particles.load():  # a particle effect keeps its channels from being deleted
         for cid in particles.channel_ids(p):
             out.setdefault(cid, {"scenes": [], "effects": []})["scenes"].append(p["name"])
+    for cid, used in layered.channel_users().items():
+        out.setdefault(cid, {"scenes": [], "effects": []})["scenes"].extend(used)
     return out
 
 
@@ -437,6 +440,7 @@ def api_channel_merge(cid: str, req: ChannelMerge):
         for b in p["bind"].values():
             b["channel"] = req.into if b["channel"] == cid else b["channel"]
     particles.save(moved)
+    layered.move_channel(cid, req.into)
     _channel_call(channels.delete, cid, _users())
     _changed()
     return {"merged": cid, "into": req.into}
@@ -498,8 +502,9 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
     running = {n: device.live_hosts.get(find_device(n)["host"]) for n in names}
     spec = formula.get(scene_name)
     balls = particles.get(scene_name) if spec is None else None
-    if spec is None and balls is None:
-        raise HTTPException(404, f"unknown formula {scene_name!r}: save it in the Formulas tab first")
+    wizard = layered.get(scene_name) if spec is None and balls is None else None
+    if spec is None and balls is None and wizard is None:
+        raise HTTPException(404, f"unknown effect {scene_name!r}: save it first (Wizard, Formulas or Particles tab)")
     out = []
     for n in names:
         dev = find_device(n)
@@ -513,6 +518,8 @@ def start_live(scene_name: str, names: list, fps: float | None = None, restart: 
                 continue
             if balls is not None:
                 scene = particles.build(balls, device.render_layout(dev))
+            elif wizard is not None:
+                scene = layered.LayeredScene(wizard, device.render_layout(dev, wizard["mapping"]))
             else:
                 layout = device.render_layout(dev, spec.get("mapping", "plane"))
                 scene = live.LiveScene(spec, layout, {}, theme=theme or channels.theme_override())  # built first (it fetches history), while the old scene keeps playing
@@ -600,11 +607,7 @@ def api_live_preview_start(req: LiveStart):
         raise HTTPException(502, str(exc))
     except (formula.FormulaError, ValueError) as exc:
         raise HTTPException(400, str(exc))
-    sid = uuid.uuid4().hex[:12]
-    with _live_lock:
-        for k in [k for k, v in _live.items() if time.time() - v["touched"] > LIVE_IDLE_S]:
-            _live.pop(k, None)
-        _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock(), "replay": replay}
+    sid = _new_session(scene, replay)
     return {"id": sid, "layout": [[p["x"], p["y"]] for p in shown], "ha": hadata.available(),
             "replay_missing": replay.missing if replay else []}
 
@@ -666,9 +669,9 @@ def api_particles():
 
 @app.put("/api/particles")
 def api_save_particles(items: list[dict]):
-    taken = {f["name"] for f in formula.load()} & {str(i.get("name", "")).strip() for i in items}
+    taken = ({f["name"] for f in formula.load()} | set(layered.names())) & {str(i.get("name", "")).strip() for i in items}
     if taken:
-        raise HTTPException(400, f"a formula already has the name: {', '.join(sorted(taken))}")
+        raise HTTPException(400, f"a formula or a wizard effect already has the name: {', '.join(sorted(taken))}")
     try:
         clean = particles.save(items)
     except (ValueError, TypeError) as exc:
@@ -691,12 +694,157 @@ def api_particle_preview_start(req: ParticlePreview):
         scene = particles.build({**req.item, "name": "preview"}, layout)
     except (channels.ChannelError, ValueError, TypeError) as exc:
         raise HTTPException(400, str(exc))
+    return {"id": _new_session(scene), "layout": [[p["x"], p["y"]] for p in layout]}
+
+
+def _new_session(scene, replay=None) -> str:
+    """A browser preview: the frames, manual values and stop go through the api/live/preview calls."""
     sid = uuid.uuid4().hex[:12]
     with _live_lock:
         for k in [k for k, v in _live.items() if time.time() - v["touched"] > LIVE_IDLE_S]:
             _live.pop(k, None)
-        _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock(), "replay": None}
-    return {"id": sid, "layout": [[p["x"], p["y"]] for p in layout]}
+        _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock(), "replay": replay}
+    return sid
+
+
+# ---- API: the effect wizard ------------------------------------------------------------------------------------
+
+WIZARD_ERRORS = (channels.ChannelError, formula.FormulaError, ValueError, TypeError, KeyError)
+
+
+def _wizard_call(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except hadata.HAError as exc:
+        raise HTTPException(502, str(exc))
+    except WIZARD_ERRORS as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.get("/api/wizard")
+def api_wizard():
+    formula.load()  # the channels of the old inputs exist before they are read
+    return {"items": _wizard_call(layered.load), "types": layered.TYPES, "palettes": palettes.listing(), "blends": compose.BLENDS,
+            "masks": compose.MASKS, "max_layers": layered.MAX_LAYERS, "ha": hadata.available(),
+            "shapes": {d["name"]: device.device_shape(d["name"]) for d in devices()}}
+
+
+class WizardItem(BaseModel):
+    device: str
+    item: dict
+
+
+class WizardSave(BaseModel):
+    item: dict
+    orig: str | None = None
+
+
+@app.put("/api/wizard")
+def api_wizard_save(req: WizardSave):
+    """Save one effect; {"ask": [...]} means a sensor shared with others was changed and nothing is saved yet."""
+    name = str(req.item.get("name", "")).strip()
+    if name == "random" or name in {f["name"] for f in formula.load()} | {p["name"] for p in particles.load()}:
+        raise HTTPException(400, f"the name {name!r} is taken by a formula or a particle effect")
+    out = _wizard_call(layered.save, req.item, req.orig, _users())
+    if "item" in out:
+        _changed()
+    return out
+
+
+@app.delete("/api/wizard/{name}")
+def api_wizard_delete(name: str):
+    layered.delete(name)
+    _changed()
+    return {"deleted": name}
+
+
+@app.post("/api/wizard/preview/start")
+def api_wizard_preview_start(req: WizardItem):
+    dev = find_device(req.device)
+    mapping = str(req.item.get("mapping", "plane"))
+    layout = device.render_layout(dev, mapping)  # what the effect is computed on
+    shown = device.render_layout(dev)            # where the LEDs really are
+    scene = _wizard_call(layered.LayeredScene, req.item, layout)
+    return {"id": _new_session(scene), "layout": [[p["x"], p["y"]] for p in shown]}
+
+
+@app.post("/api/wizard/preview/{sid}/update")
+def api_wizard_preview_update(sid: str, item: dict):
+    s = _live.get(sid)
+    if s is None or not isinstance(s["scene"], layered.LayeredScene):
+        raise HTTPException(404, "the live preview expired")
+    s["touched"] = time.time()
+    with s["lock"]:
+        _wizard_call(s["scene"].apply, item)
+    return {"ok": True}
+
+
+class WizardClips(BaseModel):
+    device: str
+    items: list[dict]
+
+
+@app.post("/api/wizard/clips")
+def api_wizard_clips(req: WizardClips):
+    """Short loops for the thumbnails (the gallery, the random variations)."""
+    if len(req.items) > 24:
+        raise HTTPException(400, "at most 24 thumbnails at a time")
+    dev = find_device(req.device)
+    shown = device.render_layout(dev)
+    clips = []
+    for item in req.items:
+        layout = device.render_layout(dev, str(item.get("mapping", "plane")))
+        clips.append(_b64(_wizard_call(layered.clip, item, layout)))
+    return {"layout": [[p["x"], p["y"]] for p in shown], "fps": 10, "clips": clips}
+
+
+@app.post("/api/wizard/variations")
+def api_wizard_variations(item: dict):
+    return {"items": _wizard_call(layered.variations, item)}
+
+
+class WizardFormula(BaseModel):
+    item: dict
+    layer: int = 0
+    name: str | None = None  # given: save it in the Formulas tab under this name
+
+
+@app.post("/api/wizard/formula")
+def api_wizard_formula(req: WizardFormula):
+    """A pattern layer as a formula (one way: the formula does not turn back into layers)."""
+    if not 0 <= req.layer < len(req.item.get("layers") or []):
+        raise HTTPException(400, "no such layer")
+    out = _wizard_call(layered.to_formula, req.item, req.layer)
+    if req.name is not None:
+        name = req.name.strip()
+        have = formula.load()
+        if name in {f["name"] for f in have} | {p["name"] for p in particles.load()} | set(layered.names()):
+            raise HTTPException(400, f"the name {name!r} is taken")
+        inputs = [{"name": alias, "channel": _wizard_call(channels.ensure, sensor)} for alias, sensor in out["inputs"]]
+        _wizard_call(formula.save, have + [{"name": name, "code": out["code"], "params": out["params"], "inputs": inputs,
+                                             "mapping": req.item.get("mapping", "plane")}])
+        _changed()
+    return {"code": out["code"], "notes": out["notes"], "inputs": [{"name": a, "entity": s["entity"]} for a, s in out["inputs"]]}
+
+
+class SensorReq(BaseModel):
+    sensor: dict
+
+
+@app.post("/api/wizard/sensor")
+def api_wizard_sensor(req: SensorReq):
+    """The sensor picker: the value now, the last 30 minutes and where the effect would see a jump."""
+    s = _wizard_call(layered.sensor_clean, req.sensor)
+    state = hadata.WATCHER.get(s["entity"])
+    raw = hadata.raw_value(state, s["attribute"], s["on_states"])
+    out = {"value": raw, "unit": (state or {}).get("attributes", {}).get("unit_of_measurement", "") if not s["attribute"] else "",
+           "error": hadata.WATCHER.error(s["entity"]), "points": [], "jumps": [], "lo": None, "hi": None}
+    if s["attribute"]:
+        out["note"] = "no history for an attribute"
+    else:
+        points = _wizard_call(hadata.history_points, s["entity"], 30.0, s["on_states"])
+        out.update(layered.sensor_history(s, points, time.time()))
+    return out
 
 
 @app.put("/api/formulas")
@@ -706,6 +854,9 @@ def api_save_formulas(items: list[FormulaIn]):
     except formula.FormulaError as exc:
         raise HTTPException(400, str(exc))
     names = {c["name"] for c in clean}
+    taken = sorted(names & set(layered.names()))
+    if taken:
+        raise HTTPException(400, f"a wizard effect already has the name: {', '.join(taken)}")
     used = sorted({f"{i['key']}" for i in load_instances() for ly in i["layers"]
                    if ly["effect"].startswith("custom:") and ly["effect"][7:] not in names})
     if used:

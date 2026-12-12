@@ -193,6 +193,8 @@ _luts: dict = {}
 
 
 def _lut(name):
+    if isinstance(name, palettes.Palette):  # the theme of a live layer may be colours of its own (app/layered.py)
+        return np.array(name.lut, dtype=np.float64) / 255.0, name.closed
     key = (name, palettes.VERSION)
     if key not in _luts:
         p = palettes.get(name)

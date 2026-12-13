@@ -1,7 +1,7 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879894: arm64 build and smoke tests passed, image pushed). The add-on manifest says 0.4.0. **Not yet checked on Home Assistant**: the user updates the add-on, **after taking a backup** (new database column; 0.3.1 will not start on the migrated database). The plugin does not need reinstalling.
+Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879894: arm64 build and smoke tests passed, image pushed). The add-on manifest says 0.4.0. Updated by the user and checked on Home Assistant (read-only, ingress API and log): 0.4.0 started, migration passed, no error lines (only 404 for books without a cover), progress in the list, on the book page and in the total matches the reading statistics. Not checked: the new controls clicked on the instance, a book read on two devices (there is none yet). Going back to 0.3.1 needs the backup taken before the update.
 Next: task 10 (F25 book notes, spec not written yet).
 
 ## Task 09 (fork `master`)

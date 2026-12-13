@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.62.1
+
+**New page (prototype).**
+- The pictures of the effects no longer wait until every garland has answered (an offline one takes seconds).
+
 ## 0.62.0
 
 **New page (prototype).** The whole effect can now be made in the new editor.

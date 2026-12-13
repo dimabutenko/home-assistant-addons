@@ -88,9 +88,11 @@ export class Library {
     void this.store.loadStatus();
     const timer = setInterval(() => { if (!document.hidden) void this.store.loadStatus(false); }, 45000);
     inject(DestroyRef).onDestroy(() => { clearInterval(timer); this.run++; });
+    // the same effects read again must not ask for the pictures that are already on the way
+    const wanted = computed(() => JSON.stringify(this.store.data()!.items.map(i => key(this.store.device(), i))));
     effect(() => {
-      const items = this.store.data()!.items, device = this.store.device();
-      untracked(() => void this.fetch(items, device));
+      wanted();
+      untracked(() => void this.fetch(this.store.data()!.items, this.store.device()));
     });
     afterNextRender(() => scrollTo(0, libraryScroll));
   }

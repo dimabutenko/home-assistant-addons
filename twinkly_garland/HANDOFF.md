@@ -1,4 +1,8 @@
-# Handoff 2026-12-13: task 11 built as 0.62.0, not committed; waiting for the user's look
+# Handoff 2026-12-13: task 11 pushed as 0.62.0 (e4146ee); waiting for the user's look
+
+- 0.62.1: the pictures of the new page no longer wait for `/api/status` (seconds with an offline garland)
+  nor are the first 12 asked twice. Run: `ng build`, `test_web_texts.py`, request timing of old and new Library on a
+  local add-on with 73 effects.
 
 - Task 11 (spec: "Done in 0.62.0") is IN_PROGRESS: everything of the old wizard is in the new editor. New files
   `colours.ts`, `pattern.ts`, `sensors.ts`, `sensor-button.ts`; layer and colour operations in `store.ts`; the sensor

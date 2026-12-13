@@ -72,11 +72,9 @@ export class Store {
   start() { return this.loading ??= this.load(); }
 
   async load() {
-    try {
-      this.data.set(await api<Wizard>('wizard'));
-      this.status.set(await api<Status[]>('status'));
-    } catch (e) { this.fail(e); return; }
-    const names = this.status().length ? this.status().map(d => d.name) : Object.keys(this.data()!.shapes);
+    try { this.data.set(await api<Wizard>('wizard')); } catch (e) { this.fail(e); return; }
+    // the garlands are known from here: the status asks them all, an offline one takes seconds, no picture waits for it
+    const names = Object.keys(this.data()!.shapes);
     this.devices.set(names);
     const saved = recall('preview-device');
     this.device.set(saved && names.includes(saved) ? saved : names[0] ?? '');

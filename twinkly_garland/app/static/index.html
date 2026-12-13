@@ -9,14 +9,15 @@
 <body>
 <header>
   <h1>Twinkly Garland</h1>
-  <label class="devpick" title="Every preview (library, effect editor) is drawn on the LED layout of this garland">Preview on
-    <select id="dev-select"></select></label>
-  <button id="next-effect" title="Every garland that is playing gets another random effect">Next effect</button>
+  <span class="devpick"><label class="devpick"><span data-i18n="Preview on">Preview on</span>
+    <select id="dev-select"></select></label><span id="dev-help"></span></span>
+  <button id="next-effect" data-i18n="Next effect" data-i18n-title="Every garland that is playing gets another random effect" title="Every garland that is playing gets another random effect">Next effect</button>
+  <select id="lang-select" aria-label="Language / Язык"><option value="en">English</option><option value="ru">Русский</option></select>
   <nav>
-    <button data-tab="library" class="tab active">Library</button>
-    <button data-tab="garlands" class="tab">Garlands</button>
-    <button data-tab="palettes" class="tab">Palettes</button>
-    <button data-tab="scan" class="tab">Scan</button>
+    <button data-tab="library" class="tab active" data-i18n="Library">Library</button>
+    <button data-tab="garlands" class="tab" data-i18n="Garlands">Garlands</button>
+    <button data-tab="palettes" class="tab" data-i18n="Palettes">Palettes</button>
+    <button data-tab="scan" class="tab" data-i18n="Scan">Scan</button>
   </nav>
 </header>
 <main>
@@ -27,6 +28,10 @@
   <section id="view-scan" hidden></section>
 </main>
 <div id="toast" hidden></div>
+<script src="static/help.js"></script>
+<script src="static/ru-help.js"></script>
+<script src="static/ru.js"></script>
+<script src="static/i18n.js"></script>
 <script src="static/app.js"></script>
 <script src="static/scan.js"></script>
 <script src="static/wizard.js"></script>

@@ -11,7 +11,10 @@ Open the web UI from the "Garland" sidebar entry (ingress).
 
 ## Library
 
-The start tab shows the effects as live previews drawn on the LED layout of the garland picked in "Preview on": play, edit,
+The **?** next to a setting explains it with an example (a click, so also on a phone). The switch in the header changes
+the language of the page (English or Russian); effect names stay as they are.
+
+The start tab (effects sorted as saved, by name or by base pattern) shows the effects as live previews drawn on the LED layout of the garland picked in "Preview on": play, edit,
 delete, and the names of the garlands an effect is playing on. **Create effect** opens the editor **from scratch** or from
 an **existing** effect (an unsaved copy). Every effect is in `random` on the garlands it is meant for. The editor builds an
 effect from 1 to 4 layers without writing code (`app/layered.py`; every pattern is a formula of the small engine in

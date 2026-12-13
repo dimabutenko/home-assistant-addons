@@ -1,24 +1,28 @@
-# Handoff 2026-12-13: 0.40.0 (clean-up) committed and pushed; not installed
+# Handoff 2026-12-13: 0.41.0 (sorting, "?" texts, Russian) committed and pushed; not installed
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
 ## Status
-- 0.40.0 (clean-up, list approved by the user on 2026-12-13): **committed and pushed with the user's ok, not
-  installed**. Channels are gone (settings inside each binding, `app/sensors.py`), unused API, one-time upgrades from
-  0.33 and earlier, dead code and unused options removed; `app/cleanup.py` deletes the old files in `/data`.
-- Run: all `tests/test_*.py` and `edge_cases.py` pass; frames of the 60 real effects (88 bindings) are byte-identical
-  before and after the move (copy of the real data, fake sensor values); a local UI run with the real sensors (tabs,
-  editor, sensor chart, save). Not run: the Docker image, the real add-on, a garland.
-- On the real add-on on 2026-12-13: 0.38.0 installed (0.39.0 image built after that check, never checked there).
-  `rest_command` in the Home Assistant YAML was not checked (SSH: host key verification failed); automations and scripts
-  only ask for `random`.
-- Kept copies of the upgrade in `/data`: `wizard.json.bak-channels`, `channels.json.bak-channels`.
-- PC copies of the data before 0.39.0: `C:\temp\tw038\` (the formulas included; delete when 0.40.0 is checked).
+- 0.41.0 asked by the user (three tasks): sorting of the Library (as saved / name / base pattern), a click "?" next to every
+  setting, a switchable Russian UI. **Committed and pushed with the user's ok, not installed.**
+- Run: all `tests/test_*.py` (new `test_ui_texts.py`) and `edge_cases.py` pass; a local UI run in Edge at phone width with a
+  copy of real effects and real sensors (sorting, "?" on every tab, both languages, no JS errors, no English left in the
+  Russian UI but the language switch's label). Not run: the Docker image, the real add-on, a phone, the Scan tab with a
+  camera (its Russian status texts were not seen on screen); the checkbox-label CSS fix was not looked at again.
+- 0.40.0 is committed and pushed; whether it is installed and fine on the real add-on was **not checked** in this session.
+- PC copies of the data before 0.39.0: `C:\temp\tw038\` (formulas included; delete when 0.40.0 is checked).
+
+## How the texts work (0.41.0)
+- Client only; the API, MQTT and the add-on stay English. `app/static/i18n.js`: `T()` (the English text is the key), `N()`
+  marks a constant, `TS()` translates messages of the add-on (`RU_SERVER`, `RU_PATTERNS` in `ru.js`).
+- "?" texts: `help.js` / `ru-help.js`, keys `param.<type>.<key>` or `param.<key>`. `tests/test_ui_texts.py` fails on a
+  missing or left-over text.
+- Effect and garland names are never translated (user). The add-on log stays English.
 
 ## Next
 1. Check that the image build succeeded.
-2. After the update check read-only: version, `api/status`, `api/wizard` (60 effects, their sensors present); ask the
-   user to look at a garland.
+2. After the update check read-only: version, `api/status`, `api/wizard` (effects and their sensors present); ask the user to
+   look at a garland and at the Russian UI on the phone.
 
 ## Decisions of the user, 2026-12-13
 - The old formulas are deleted together with the Formulas tab.
@@ -109,7 +113,6 @@ This repository is public: no IP addresses, tokens or personal data in this file
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
 
-0.40.0 (clean-up, channels removed) is pushed. If it is
-and installed, check it read-only on the real add-on (version, api/status, api/wizard: 60 effects with their sensors).
-No commit or push without my explicit ok.
+0.41.0 (Library sorting, "?" texts, Russian UI) is pushed. If it is installed, check it read-only
+on the real add-on (version, api/status, api/wizard). No commit or push without my explicit ok.
 ```

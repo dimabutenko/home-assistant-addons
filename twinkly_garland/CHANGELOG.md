@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.41.0
+
+- **Library:** sorting of the effects: as saved, by name, by base pattern (the kind of the first layer). The choice is
+  remembered in the browser.
+- **"?" next to every setting** (effect editor, sensor picker, Garlands, Palettes, Scan): what it means, how it behaves and
+  an example. Opens with a click, so it works on a phone. They replace the hover tooltips of those settings.
+- **Russian interface:** a language switch in the header (English by default, remembered in the browser). The pages, the
+  "?" texts and the messages of the add-on are translated; effect and garland names and the HTTP API are not.
+- A garland that could not play is now named with its error instead of the raw JSON.
+- The pictures of the effects do not change.
+
 ## 0.40.0
 
 - Channels are gone, with the Channels tab and the "change everywhere / only here" question: every slider, reading and

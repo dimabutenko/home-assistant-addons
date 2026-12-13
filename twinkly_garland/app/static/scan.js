@@ -646,7 +646,7 @@ const ScanLib = (() => {
       else if (b) P[i] = { x: b.x, y: b.y, side: -1, src: Bm[i].src };
     }
     const known = []; P.forEach((p, i) => p && known.push(i));
-    if (known.length < 5) throw new Error('Too few LEDs were seen in the two views to build the tree.');
+    if (known.length < 5) throw new Error(T('Too few LEDs were seen in the two views to build the tree.'));
     const xs = known.map(i => P[i].x), cx = (quant(xs, 0.01) + quant(xs, 0.99)) / 2, ys = known.map(i => P[i].y);
     const y0 = Math.min(...ys), y1 = Math.max(...ys), H = (y1 - y0) || 1;
     // half width of the tree at every height
@@ -654,7 +654,7 @@ const ScanLib = (() => {
     for (const i of known) bands[Math.min(nb - 1, Math.floor((P[i].y - y0) / H * nb))].push(Math.abs(P[i].x - cx));
     let Rb = bands.map(b => b.length >= 3 ? quant(b, 0.95) : NaN);
     const have = Rb.map((v, k) => isNaN(v) ? -1 : k).filter(k => k >= 0);
-    if (!have.length) throw new Error('Could not measure the width of the tree.');
+    if (!have.length) throw new Error(T('Could not measure the width of the tree.'));
     const Rraw = Rb;
     Rb = Rraw.map((v, k) => {
       if (!isNaN(v)) return v;
@@ -704,14 +704,14 @@ const ScanLib = (() => {
 // tree-round (planned): four sides of a tree one after another. Not implemented yet.
 const TREE = { minShare: 0.05, minCount: 30, refineHidden: false, aloneToo: false, refineLimit: 40, arc: true, searchRuns: true, searchLimit: 60, singleFactor: 0.3 };
 const SCAN_MODES = {
-  flat: { label: 'Flat wall or window: every LED is visible', minShare: 0.5, minCount: 20, refineHidden: true, aloneToo: true, refineLimit: 150, arc: false,
-    hint: 'Put the phone on a tripod in front of the garland so that all of it is in view.' },
-  tree: { label: 'Tree, one side (profile): the LEDs on the far side are estimated', ...TREE,
-    hint: 'Put the phone on a tripod straight in front of the tree, the whole tree in view (top and bottom too), as dark as you can. The LEDs on the far side and behind the branches cannot be seen: they are estimated along the string.' },
-  'tree-fb': { label: 'Tree, front and back (3D): two views are joined', ...TREE, views: 2,
-    nextHint: 'Front view done. Now move the phone to the OPPOSITE side of the tree (or turn the tree by 180 degrees): same distance, same height, the whole tree in view, the top up. Press "Next view" when it stands still.',
-    hint: 'Two views of the whole tree, front and back, each as for "Tree, one side". The scan asks you to move the phone to the opposite side after the first view. The views are joined by the LEDs that both can see (at the edges of the tree), so both must show the whole tree from the bottom to the top.' },
-  'tree-round': { label: 'Tree, all sides (planned, not available yet)', disabled: true },
+  flat: { label: N('Flat wall or window: every LED is visible'), minShare: 0.5, minCount: 20, refineHidden: true, aloneToo: true, refineLimit: 150, arc: false,
+    hint: N('Put the phone on a tripod in front of the garland so that all of it is in view.') },
+  tree: { label: N('Tree, one side (profile): the LEDs on the far side are estimated'), ...TREE,
+    hint: N('Put the phone on a tripod straight in front of the tree, the whole tree in view (top and bottom too), as dark as you can. The LEDs on the far side and behind the branches cannot be seen: they are estimated along the string.') },
+  'tree-fb': { label: N('Tree, front and back (3D): two views are joined'), ...TREE, views: 2,
+    nextHint: N('Front view done. Now move the phone to the OPPOSITE side of the tree (or turn the tree by 180 degrees): same distance, same height, the whole tree in view, the top up. Press "Next view" when it stands still.'),
+    hint: N('Two views of the whole tree, front and back, each as for "Tree, one side". The scan asks you to move the phone to the opposite side after the first view. The views are joined by the LEDs that both can see (at the edges of the tree), so both must show the whole tree from the bottom to the top.') },
+  'tree-round': { label: N('Tree, all sides (planned, not available yet)'), disabled: true },
 };
 
 // ---- UI ------------------------------------------------------------------------------------
@@ -725,7 +725,7 @@ function scanStopCamera() {
 
 async function scanOpenCamera() {
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-    throw new Error(`The camera needs a secure (https) address, but this page is on ${location.protocol}//${location.host}. Open Home Assistant through its https address.`);
+    throw new Error(T('The camera needs a secure (https) address, but this page is on {page}. Open Home Assistant through its https address.', { page: `${location.protocol}//${location.host}` }));
   SC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
   SC.video.srcObject = SC.stream; await SC.video.play();
 }
@@ -742,14 +742,15 @@ async function cameraControls() {
   const exp = { time: null, iso: null, comp: null }; let mode = null;
   if (has('exposureMode', 'manual') && caps.exposureTime && st.exposureTime) {
     exp.time = st.exposureTime; exp.iso = caps.iso && st.iso ? st.iso : null;
-    if (await apply({ exposureMode: 'manual', exposureTime: exp.time, ...(exp.iso ? { iso: exp.iso } : {}) })) { done.push('exposure'); mode = 'manual'; } else missing.push('exposure');
-  } else if (caps.exposureCompensation && st.exposureCompensation !== undefined) { exp.comp = st.exposureCompensation; mode = 'compensation'; done.push('exposure compensation'); }
-  else missing.push('exposure');
-  if (has('whiteBalanceMode', 'manual') && await apply({ whiteBalanceMode: 'manual', ...(st.colorTemperature ? { colorTemperature: st.colorTemperature } : {}) })) done.push('white balance'); else missing.push('white balance');
-  if (st.focusDistance && has('focusMode', 'manual') && await apply({ focusMode: 'manual', focusDistance: st.focusDistance })) done.push('focus'); else if (st.focusDistance) missing.push('focus');
+    if (await apply({ exposureMode: 'manual', exposureTime: exp.time, ...(exp.iso ? { iso: exp.iso } : {}) })) { done.push(N('exposure')); mode = 'manual'; } else missing.push(N('exposure'));
+  } else if (caps.exposureCompensation && st.exposureCompensation !== undefined) { exp.comp = st.exposureCompensation; mode = 'compensation'; done.push(N('exposure compensation')); }
+  else missing.push(N('exposure'));
+  if (has('whiteBalanceMode', 'manual') && await apply({ whiteBalanceMode: 'manual', ...(st.colorTemperature ? { colorTemperature: st.colorTemperature } : {}) })) done.push(N('white balance')); else missing.push(N('white balance'));
+  if (st.focusDistance && has('focusMode', 'manual') && await apply({ focusMode: 'manual', focusDistance: st.focusDistance })) done.push(N('focus')); else if (st.focusDistance) missing.push(N('focus'));
   return {
     done, missing, locked: mode === 'manual',
-    info: () => mode === 'manual' ? `exposure ${exp.time}${exp.iso ? ', ISO ' + exp.iso : ''}` : mode === 'compensation' ? `exposure compensation ${exp.comp}` : 'exposure automatic',
+    // tr: T for the page, `fill` for the log of the add-on (always English)
+    info: (tr = T) => mode === 'manual' ? tr(N('exposure {time}'), { time: exp.time }) + (exp.iso ? ', ISO ' + exp.iso : '') : mode === 'compensation' ? tr(N('exposure compensation {comp}'), { comp: exp.comp }) : tr(N('exposure automatic')),
     async scale(f) {
       if (mode === 'manual') {
         const t0 = exp.time, i0 = exp.iso, time = snap(clamp(t0 * f, caps.exposureTime), caps.exposureTime);
@@ -792,8 +793,8 @@ async function tuneCamera({ cam, status, check, every, style = 'hue', frac = 0.0
     const sep = ScanLib.separation(dark.rgb, red.rgb, blue.rgb);
     const m = { sep: sep.lit ? sep.sep : 0, lit: sep.lit, peak: Math.max(peakOf(red, dark, true), peakOf(blue, dark, true)), use: usableOf(red, dark) + usableOf(blue, dark), count: ScanLib.readableBlobs(dark.rgb, red.rgb, blue.rgb, red.w, red.h) };
     m.eff = m.sep >= 0.3 ? m.count : 0;  // washed-out colours (red and blue alike) count for nothing: the rings left at the edges of the halos would be counted
-    status(`Setting the exposure: LED level ${level}, ${cam.info()}: ${m.count} LEDs readable, colour distinctness ${m.sep.toFixed(2)}, brightest channel ${m.peak} of 255...`, frac);
-    note(`tune: level ${level}, ${cam.info()}, readable LEDs ${m.count}, distinctness ${m.sep.toFixed(2)}, lit ${m.lit}, clipped ${Math.round(100 * sep.satShare)}%, peak ${m.peak}, usable ${m.use}; brightest 0.5% of the red photo RGB ${topMean(red, dark)}, of the blue photo ${topMean(blue, dark)}; last wait ${SC.lastSettle ? SC.lastSettle.ms + ' ms' + (SC.lastSettle.gaveUp ? ' (gave up, picture still changing: ' + SC.lastSettle.changed + ' px)' : '') : '-'}`);
+    status(T('Setting the exposure: LED level {level}, {camera}: {count} LEDs readable, colour distinctness {sep}, brightest channel {peak} of 255...', { level, camera: cam.info(), count: m.count, sep: m.sep.toFixed(2), peak: m.peak }), frac);
+    note(`tune: level ${level}, ${cam.info(fill)}, readable LEDs ${m.count}, distinctness ${m.sep.toFixed(2)}, lit ${m.lit}, clipped ${Math.round(100 * sep.satShare)}%, peak ${m.peak}, usable ${m.use}; brightest 0.5% of the red photo RGB ${topMean(red, dark)}, of the blue photo ${topMean(blue, dark)}; last wait ${SC.lastSettle ? SC.lastSettle.ms + ' ms' + (SC.lastSettle.gaveUp ? ' (gave up, picture still changing: ' + SC.lastSettle.changed + ' px)' : '') : '-'}`);
     return m;
   };
   // one step brighter / darker: the camera if it can, else the LEDs; returns how to undo it, or null when there is no room left
@@ -809,7 +810,7 @@ async function tuneCamera({ cam, status, check, every, style = 'hue', frac = 0.0
     let peak = 0;
     for (let t = 0; t < 10; t++) {
       check(); await pat({ kind: 'all', level }); await settle(); const a = await shot(); peak = peakOf(a, dark, true);
-      status(`Setting the exposure: LED level ${level}, ${cam.info()}, brightest channel ${peak} of 255 (aim 150-230)...`, frac);
+      status(T('Setting the exposure: LED level {level}, {camera}, brightest channel {peak} of 255 (aim 150-230)...', { level, camera: cam.info(), peak }), frac);
       if (peak >= 235) { if (!(await adjust(Math.max(0.1, 190 / peak)))) break; }
       else if (peak < 120) { if (!(await adjust(Math.min(4, 170 / Math.max(peak, 4))))) break; }
       else break;
@@ -843,12 +844,12 @@ async function tuneCamera({ cam, status, check, every, style = 'hue', frac = 0.0
 }
 
 // What the colour photos of a scan say about the setup, for the user.
-function colourVerdict(sep, peak, count) {
-  if (!sep || !sep.lit) return { ok: false, text: 'No LEDs were seen in the red and blue photos: is the garland in view?' };
-  const s = sep.sep.toFixed(2), us = count !== undefined ? `, ${count} LEDs readable` : '';
-  if (sep.sep < 0.3) return { ok: false, text: `Red and blue are hard to tell apart for the camera (distinctness ${s}, 1 = perfect, the decoder gives up below 0.22${us}): the LEDs are too bright for the camera or the camera mixes the colours. Move the phone farther away or darken further; the scan will try white patterns if it cannot read the colours.` };
-  if (peak < 90) return { ok: false, text: `The LEDs are dim for the camera (brightest channel ${peak} of 255, distinctness ${s}${us}): move the phone closer.` };
-  return { ok: true, text: `Colours are distinct (distinctness ${s}${us}, brightest channel ${peak} of 255).` };
+function colourVerdict(sep, peak, count, tr = T) {
+  if (!sep || !sep.lit) return { ok: false, text: tr(N('No LEDs were seen in the red and blue photos: is the garland in view?')) };
+  const s = sep.sep.toFixed(2), us = count !== undefined ? ', ' + tr(N('{n} LEDs readable'), { n: count }) : '';
+  if (sep.sep < 0.3) return { ok: false, text: tr(N('Red and blue are hard to tell apart for the camera (distinctness {s}, 1 = perfect, the decoder gives up below 0.22{us}): the LEDs are too bright for the camera or the camera mixes the colours. Move the phone farther away or darken further; the scan will try white patterns if it cannot read the colours.'), { s, us }) };
+  if (peak < 90) return { ok: false, text: tr(N('The LEDs are dim for the camera (brightest channel {peak} of 255, distinctness {s}{us}): move the phone closer.'), { peak, s, us }) };
+  return { ok: true, text: tr(N('Colours are distinct (distinctness {s}{us}, brightest channel {peak} of 255).'), { s, us, peak }) };
 }
 
 // Quick check of the camera set-up without a scan: exposure, red against blue.
@@ -860,17 +861,17 @@ async function cameraCheck() {
   try {
     scanStatus('Switching the garland to scan mode...', 0.02);
     const info = await send('api/scan/start', { device: dev }); started = true;
-    if (info.profile && info.profile !== 'RGB') throw new Error(`this garland has the LED profile ${info.profile}: it is scanned with white patterns, the red / blue check does not apply`);
+    if (info.profile && info.profile !== 'RGB') throw new Error(T('this garland has the LED profile {profile}: it is scanned with white patterns, the red / blue check does not apply', { profile: info.profile }));
     const every = Array.from({ length: info.leds }, (_, i) => i);
     cam = await cameraControls(); SC.lockInfo = { done: cam.done, missing: cam.missing };
     const { level, peak, usable } = await tuneCamera({ cam, status: scanStatus, check, every });
     await pat({ kind: 'dark' }); await settle(); const dark = await shot();
     await pat({ kind: 'rgb', channels: [every, [], []], level }); await settle(); const red = await shot();
     await pat({ kind: 'rgb', channels: [[], [], every], level }); await settle(); const blue = await shot();
-    const v = colourVerdict(ScanLib.separation(dark.rgb, red.rgb, blue.rgb), peak, usable);
-    note(`check: ${v.text} (${cam.info()}, LED level ${level}); brightest 0.5% of the red photo RGB ${topMean(red, dark)}, of the blue photo ${topMean(blue, dark)}`);
+    const sep = ScanLib.separation(dark.rgb, red.rgb, blue.rgb), v = colourVerdict(sep, peak, usable);
+    note(`check: ${colourVerdict(sep, peak, usable, fill).text} (${cam.info(fill)}, LED level ${level}); brightest 0.5% of the red photo RGB ${topMean(red, dark)}, of the blue photo ${topMean(blue, dark)}`);
     SC.dump = { id: new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + 'c', w: red.w, h: red.h, n: info.leds, mode: 'check', style: 'check', level, device: dev, photos: [['dark', dark.rgb], ['calr', red.rgb], ['calb', blue.rgb]] };
-    SC.checkText = `${v.ok ? 'Camera OK. ' : 'Check: '}${v.text} (${cam.info()}, LED level ${level}.)`;
+    SC.checkText = `${v.ok ? T('Camera OK.') : T('Check:')} ${v.text} (${cam.info()}, ${T('LED level {level}.', { level })})`;
     scanStatus(SC.checkText, 1);
   } catch (e) { scanStatus(e.message === 'cancelled' ? 'Cancelled.' : 'Camera check failed: ' + e.message, undefined); }
   finally { if (cam) await unlockExposure(); if (started) { try { await send('api/scan/stop', {}); } catch { /* ignore */ } } SC.running = false; renderScan(); }
@@ -963,8 +964,8 @@ async function scanSendPhotos() {
     }
     const meta = { device: d.device, mode: d.mode, style: d.style, lock: SC.lockInfo, n: d.n, w: d.w, h: d.h, level: d.level, pts: d.pts || null, stats: SC.result ? SC.result.stats : null, agent: navigator.userAgent };
     await put('meta.json', JSON.stringify(meta), 'application/json');
-    d.sent = true; scanStatus(`Photos sent (${d.id}).`, 1); toast(`Photos sent: ${d.id}`); renderScan();
-  } catch (e) { scanStatus('Sending failed: ' + e.message, undefined); toast('Sending failed: ' + e.message, true, 8000); }
+    d.sent = true; scanStatus(T('Photos sent ({id}).', { id: d.id }), 1); toast(T('Photos sent: {id}', { id: d.id })); renderScan();
+  } catch (e) { const msg = T('Sending failed: {error}', { error: TS(e.message) }); scanStatus(msg, undefined); toast(msg, true, 8000); }
 }
 
 function scanStatus(msg, frac) {
@@ -1088,7 +1089,7 @@ async function recordSequence({ steps, slotMs = VIDEO.slotMs, status, check, fra
     const rel = f.t - learned.G0, j = Math.floor(rel / slotMs), q = rel - j * slotMs, jj = j - PRE;
     if (jj >= steps.length) break;
     if (jj >= 0 && q >= learned.lo && q <= learned.hi) {
-      if (cur !== jj) { closeCur(); cur = jj; status(`Recording the sequence: pattern ${jj + 1} of ${steps.length}...`, frac0 + (frac1 - frac0) * (jj + 1) / steps.length); }
+      if (cur !== jj) { closeCur(); cur = jj; status(T('Recording the sequence: pattern {i} of {n}...', { i: jj + 1, n: steps.length }), frac0 + (frac1 - frac0) * (jj + 1) / steps.length); }
       add(f);
     }
     f = await nextVideoFrame(); nFrames++;
@@ -1133,7 +1134,7 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
   dump.n = n;
   // colour patterns need red and blue LEDs: a garland with another LED profile (white / amber, red-blue-white) is scanned with white patterns
   const style = info.profile && info.profile !== 'RGB' ? 'mono' : wanted;
-  if (style !== wanted) status(`This garland has the LED profile ${info.profile}: colour patterns need RGB, so white patterns are used.`, 0.03);
+  if (style !== wanted) status(T('This garland has the LED profile {profile}: colour patterns need RGB, so white patterns are used.', { profile: info.profile }), 0.03);
   let locked = false, colourShots = style !== 'mono';
   try {
     const take = async (name, body) => {  // light a pattern, wait until the camera shows it, photograph, keep for the dump
@@ -1144,9 +1145,9 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
     const everyLed = Array.from({ length: n }, (_, i) => i);
     await pat({ kind: 'dark' }); await settle();
     const cam = await cameraControls(); SC.lockInfo = { done: cam.done, missing: cam.missing }; locked = true;
-    status('Setting the exposure...', 0.06);
+    status(T('Setting the exposure...'), 0.06);
     const { level, peak: camPeak, usable: camUsable } = await tuneCamera({ cam, status, check, every: everyLed, style });
-    if (style === 'hue' && !camUsable) throw new Error('The camera does not see any LED of the garland (the picture is black or the garland is not in view). Check the camera view and press Start scan again.');
+    if (style === 'hue' && !camUsable) throw new Error(T('The camera does not see any LED of the garland (the picture is black or the garland is not in view). Check the camera view and press Start scan again.'));
     dump.level = level; SC.lockInfo.exposure = cam.info();
     let dark;
     // The photos of the code: what has to be lit, and how the photos become what the decoder wants.
@@ -1175,7 +1176,7 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
     };
     const capture = async st => {  // one photo per pattern
       const list = stepsOf(st), shots = [];
-      for (let i = 0; i < list.length; i++) { status(`Photo: ${list[i].name} (${i + 1} of ${list.length})...`, 0.18 + 0.4 * (i + 1) / list.length); shots.push(await take(list[i].name, list[i].body)); }
+      for (let i = 0; i < list.length; i++) { status(T('Photo: {name} ({i} of {n})...', { name: list[i].name, i: i + 1, n: list.length }), 0.18 + 0.4 * (i + 1) / list.length); shots.push(await take(list[i].name, list[i].body)); }
       return assemble(st, shots);
     };
     const keep = (name, x) => { dump.w = x.w; dump.h = x.h; dump.photos.push([tag + name, colourShots ? x.rgb : [x.data]]); };
@@ -1206,15 +1207,15 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
       if (rec) {
         for (let i = 0; i < rec.shots.length; i++) {
           if (rec.shots[i]) keep(names[i], rec.shots[i]);
-          else { status(`Pattern ${names[i]} was not usable in the video, one photo of it...`, 0.58); rec.shots[i] = await take(names[i], steps[i]); }
+          else { status(T('Pattern {name} was not usable in the video, one photo of it...', { name: names[i] }), 0.58); rec.shots[i] = await take(names[i], steps[i]); }
         }
         dark = rec.dark; keep('dark', dark);
         all1 = rec.shots[0]; cap = assemble(st, rec.shots.slice(1, 1 + list.length)); dark2 = rec.shots[rec.shots.length - 2]; all2 = rec.shots[rec.shots.length - 1];
-      } else status('The video did not work out, the photos are taken one by one...', 0.15);
+      } else status(T('The video did not work out, the photos are taken one by one...'), 0.15);
     }
     if (!rec) {
-      status('Photo: everything off...', 0.1); dark = await take('dark', { kind: 'dark' });
-      status('Photo: everything on...', 0.14); all1 = await take('all', { kind: 'all', level });
+      status(T('Photo: everything off...'), 0.1); dark = await take('dark', { kind: 'dark' });
+      status(T('Photo: everything on...'), 0.14); all1 = await take('all', { kind: 'all', level });
       cap = await capture(st);
     }
     if (st === 'hue') {
@@ -1222,20 +1223,20 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
       const v = colourVerdict(sep, camPeak, camUsable); if (!v.ok) status(v.text, 0.58);
     }
     if (!rec) {  // second pair of photos at the end: only what is the same in both counts (drops flickering lights, passing cars)
-      status('Photo: everything off, again...', 0.58); dark2 = await take('dark2', { kind: 'dark' });
-      status('Photo: everything on, again...', 0.6); all2 = await take('all2', { kind: 'all', level });
+      status(T('Photo: everything off, again...'), 0.58); dark2 = await take('dark2', { kind: 'dark' });
+      status(T('Photo: everything on, again...'), 0.6); all2 = await take('all2', { kind: 'all', level });
     }
-    status('Recognising the LEDs...', 0.62); await sleep(30);
+    status(T('Recognising the LEDs...'), 0.62); await sleep(30);
     const w = all1.w, h = all1.h;
     let mv, allL, lastShift = { dx: 0, dy: 0 };
     if (SC.stabilise) {
-      status('Aligning the photos...', 0.61);
+      status(T('Aligning the photos...'), 0.61);
       const sh = stabilise({ ref: all1, dark, cap, all2, w, h });
       mv = { shift: sh.max }; allL = ScanLib.minArr(all1.data, sh.all2L); lastShift = sh.last;
-      if (sh.max > 15) throw new Error(`The phone moved by up to ${sh.max.toFixed(0)} px during the scan, too much to put the photos back together. Put it on a tripod or a stable surface and try again.`);
+      if (sh.max > 15) throw new Error(T('The phone moved by up to {px} px during the scan, too much to put the photos back together. Put it on a tripod or a stable surface and try again.', { px: sh.max.toFixed(0) }));
     } else {
       mv = ScanLib.motion(w, h, dark.data, all1.data, dark2.data, all2.data);
-      if (mv && mv.shift > 2) throw new Error(`The phone moved by about ${mv.shift.toFixed(1)} px during the scan. Put it on a tripod or a stable surface and try again.`);
+      if (mv && mv.shift > 2) throw new Error(T('The phone moved by about {px} px during the scan. Put it on a tripod or a stable surface and try again.', { px: mv.shift.toFixed(1) }));
       allL = ScanLib.minArr(all1.data, all2.data);
     }
     const darkL = ScanLib.maxArr(dark.data, dark2.data);
@@ -1248,12 +1249,12 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
     let pts = det.pts, decoded = pts.filter(Boolean).length;
     const enough = () => decoded >= Math.max(M.minCount, n * M.minShare);
     if (st !== 'mono' && !enough()) {  // the colours were not read (a camera that mixes them, a very bright room): the same with white patterns
-      status('The colour patterns were not recognised, repeating with white ones...', 0.62);
+      status(T('The colour patterns were not recognised, repeating with white ones...'), 0.62);
       st = 'mono'; colourShots = false; cap = await capture('mono'); if (SC.stabilise) stabilise({ ref: all1, dark, cap, all2: null, w, h }); det = decode('mono', cap); pts = det.pts; decoded = pts.filter(Boolean).length; fellBack = true;
     }
     if (!enough()) throw new Error(scanMode.startsWith('tree')
-      ? `Only ${decoded} of ${n} LEDs could be recognised (${Math.round(100 * decoded / n)}%), too few even for a view from one side. Move the phone closer so that the tree fills the picture, darken the room, and check that the whole tree is in view.`
-      : `Only ${decoded} of ${n} LEDs could be recognised. The phone probably moved (use a tripod), the garland is not fully in view, or the room is too bright. For a tree seen from one side choose the scan type "Tree, one side".`);
+      ? T('Only {decoded} of {n} LEDs could be recognised ({pct}%), too few even for a view from one side. Move the phone closer so that the tree fills the picture, darken the room, and check that the whole tree is in view.', { decoded, n, pct: Math.round(100 * decoded / n) })
+      : T('Only {decoded} of {n} LEDs could be recognised. The phone probably moved (use a tripod), the garland is not fully in view, or the room is too bright. For a tree seen from one side choose the scan type "Tree, one side".', { decoded, n }));
     const f1 = ScanLib.filterOutliers(pts); pts = f1.pts; let dropped = f1.removed.length;  // wrongly decoded LEDs do not stay on the string
     // refine: missing and suspicious LEDs one at a time
     const todo = [...new Set([...(M.refineHidden ? pts.map((p, i) => p ? -1 : i).filter(i => i >= 0) : []), ...ScanLib.suspicious(pts, M.aloneToo)])];
@@ -1261,7 +1262,7 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
     const roi = ScanLib.roiOf(pts, w, h);
     const lv = Math.max(level, 200);
     for (let q = 0; q < limit; q++) {
-      check(); const i = todo[q]; status(`Checking LED ${i} separately (${q + 1} of ${limit}), brightness ${lv}...`, 0.62 + 0.36 * q / Math.max(1, limit));
+      check(); const i = todo[q]; status(T('Checking LED {i} separately ({q} of {limit}), brightness {lv}...', { i, q: q + 1, limit, lv }), 0.62 + 0.36 * q / Math.max(1, limit));
       await pat({ kind: 'leds', leds: [i], level: lv }); await settle(120);
       const s = await shot(), b = ScanLib.singleBlob({ w, h, dark: darkL, frame: s.data, minPeak: Math.max(10, det.peak * 0.3), roi, exclude: unstable });
       pts[i] = b ? { ...b, u: b.u - lastShift.dx, v: b.v - lastShift.dy, src: 'single' } : null; if (b) refined++;  // a LED that does not show up alone was a false detection
@@ -1272,7 +1273,7 @@ async function scanView({ dev, M, scanMode, style: wanted, check, status, v, dum
         await pat({ kind: 'leds', leds: [i], level: lv }); await settle(120); const s1 = await shot();
         const b1 = ScanLib.singleBlob({ w, h, dark: darkL, frame: s1.data, minPeak, roi: roi2, exclude: unstable });
         return b1 && { ...b1, u: b1.u - lastShift.dx, v: b1.v - lastShift.dy };
-      }, { limit: M.searchLimit, check, progress: (u, l, i) => status(`Looking for LED ${i} on its own (${u} of at most ${l}), brightness ${lv}...`, 0.62 + 0.36 * u / l) });
+      }, { limit: M.searchLimit, check, progress: (u, l, i) => status(T('Looking for LED {i} on its own ({u} of at most {l}), brightness {lv}...', { i, u, l, lv }), 0.62 + 0.36 * u / l) });
       refined += stat.found;
     }
     const f2 = ScanLib.filterOutliers(pts); pts = f2.pts; dropped += f2.removed.length;
@@ -1319,7 +1320,7 @@ async function runScan() {
     if (nViews === 1) {
       const hidden = r0.pts.filter(p => !p).length;
       const pts = ScanLib.interpolate(r0.pts, { arc: M.arc });
-      if (pts.some(p => !p)) throw new Error('No LED was found. Make sure the garland is in view and the room is dark.');
+      if (pts.some(p => !p)) throw new Error(T('No LED was found. Make sure the garland is in view and the room is dark.'));
       dump.pts = pts.map(p => ({ u: +p.u.toFixed(2), v: +p.v.toFixed(2), src: p.src }));
       views[0].pts = pts;
       SC.result = { pts, w, h, n, is3d: false, views, stats: { ...base, hidden } };
@@ -1332,10 +1333,11 @@ async function runScan() {
     }
     SC.snap = { w, h, data: r0.snap };
     SC.oldLayout = await api(`api/devices/${encodeURIComponent(dev)}/layout`);
-    scanStatus('Done. Check the result below, then apply it.', 1);
+    scanStatus(T('Done. Check the result below, then apply it.'), 1);
   } catch (e) {
-    scanStatus(e.message === 'cancelled' ? 'Cancelled.' : 'Scan failed: ' + e.message, undefined);
-    if (e.message !== 'cancelled') toast('Scan failed: ' + e.message, true, 8000);
+    const msg = e.message === 'cancelled' ? T('Cancelled.') : T('Scan failed: {error}', { error: TS(e.message) });
+    scanStatus(msg, undefined);
+    if (e.message !== 'cancelled') toast(msg, true, 8000);
   } finally {
     SC.running = false; SC.waiting = false; SC.resume = null; renderScan();
   }
@@ -1362,21 +1364,21 @@ async function lightTest() {
   SC.running = true; SC.cancel = false; renderScan();
   const hold = async (ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (SC.cancel) throw new Error('cancelled'); await sleep(100); } };
   try {
-    scanStatus('Switching the garland to scan mode...', 0.02);
+    scanStatus(T('Switching the garland to scan mode...'), 0.02);
     const info = await send('api/scan/start', { device: dev }), every = Array.from({ length: info.leds }, (_, i) => i);
-    scanStatus('Look at the garland: everything on (3 s)...', 0.1); await pat({ kind: 'all', level: 200 }); await hold(3000);
+    scanStatus(T('Look at the garland: everything on (3 s)...'), 0.1); await pat({ kind: 'all', level: 200 }); await hold(3000);
     for (let j = 0; j < 3; j++) {
-      scanStatus(`Everything ${['red', 'green', 'blue'][j]} (2 s): the colour patterns of the scan use these three colours separately...`, 0.15 + 0.05 * j);
+      scanStatus(T('Everything {colour} (2 s): the colour patterns of the scan use these three colours separately...', { colour: T([N('red'), N('green'), N('blue')][j]) }), 0.15 + 0.05 * j);
       await pat({ kind: 'rgb', channels: [0, 1, 2].map(c => c === j ? every : []), level: 200 }); await hold(2000);
     }
-    scanStatus('Pattern 1 of the code: every second LED (3 s)...', 0.3); await pat({ kind: 'bit', bit: 0, level: 200 }); await hold(3000);
+    scanStatus(T('Pattern 1 of the code: every second LED (3 s)...'), 0.3); await pat({ kind: 'bit', bit: 0, level: 200 }); await hold(3000);
     const picks = [0, Math.floor(info.leds / 4), Math.floor(info.leds / 2), Math.floor(info.leds * 3 / 4), info.leds - 1];
     for (let k = 0; k < picks.length; k++) {
-      scanStatus(`One LED only: number ${picks[k]} (2 s)... you should see a single point`, 0.5 + 0.1 * k);
+      scanStatus(T('One LED only: number {led} (2 s)... you should see a single point', { led: picks[k] }), 0.5 + 0.1 * k);
       await pat({ kind: 'leds', leds: [picks[k]], level: 255 }); await hold(2000);
     }
-    scanStatus('Test finished. If you saw the garland follow these steps, scanning will work.', 1);
-  } catch (e) { scanStatus(e.message === 'cancelled' ? 'Cancelled.' : 'Test failed: ' + e.message, undefined); }
+    scanStatus(T('Test finished. If you saw the garland follow these steps, scanning will work.'), 1);
+  } catch (e) { scanStatus(e.message === 'cancelled' ? T('Cancelled.') : T('Test failed: {error}', { error: TS(e.message) }), undefined); }
   finally { try { await send('api/scan/stop', {}); } catch { /* ignore */ } SC.running = false; renderScan(); }
 }
 
@@ -1422,41 +1424,39 @@ function drawResults() {
 async function applyScan() {
   const r = SC.result; if (!r) return;
   const n = r.layout.length, est = r.layout.filter(p => p.src === 'interp').length, pct = Math.round(100 * est / n);
-  const warn = pct >= 30 ? `
-
-CAREFUL: ${est} of ${n} LEDs (${pct}%) were not seen by the camera and are only guessed along the string. A layout that is half guessed can look wrong on the garland. Check the picture first (the grey line should run smoothly).` : '';
-  if (!confirm(`Write the scanned layout to ${SC.device}? The current layout is saved as a backup first and can be restored below.${warn}`)) return;
+  const warn = pct >= 30 ? '\n\n' + T('CAREFUL: {est} of {n} LEDs ({pct}%) were not seen by the camera and are only guessed along the string. A layout that is half guessed can look wrong on the garland. Check the picture first (the grey line should run smoothly).', { est, n, pct }) : '';
+  if (!confirm(T('Write the scanned layout to {device}? The current layout is saved as a backup first and can be restored below.', { device: SC.device }) + warn)) return;
   try {
     const res = await send('api/scan/apply', { device: SC.device, scan_type: r.stats.mode, hidden: r.layout.map((p, i) => p.src === 'interp' ? i : -1).filter(i => i >= 0), coordinates: r.layout.map(p => r.is3d ? { x: p.x, y: p.y, z: p.z } : { x: p.x, y: p.y }) });
-    toast(`Layout written (${res.leds} LEDs). Backup: ${res.backup}`, false, 8000); scanLoadBackups();
+    toast(T('Layout written (LEDs: {n}). Backup: {backup}', { n: res.leds, backup: res.backup }), false, 8000); scanLoadBackups();
     SC.oldLayout = await api(`api/devices/${encodeURIComponent(SC.device)}/layout`); drawResults(); layoutChanged();
-  } catch (e) { toast('Not applied: ' + e.message, true, 8000); }
+  } catch (e) { toast(T('Not applied: {error}', { error: TS(e.message) }), true, 8000); }
 }
 
 // Saved layouts of the selected garland (every write saves the layout it replaces): restore one if a scan wrote something wrong.
 async function scanLoadBackups() {
   const el = document.getElementById('scan-backups'), dev = SC.device; if (!el || !dev) return;
   let list = [];
-  try { list = await api(`api/devices/${encodeURIComponent(dev)}/layout/backups`); } catch (e) { el.textContent = 'Could not read the backups: ' + e.message; return; }
-  if (!list.length) { el.textContent = 'No saved layouts yet: the first write of a scan saves the layout that was on the garland.'; return; }
-  const sel = h('select', { id: 'scan-backup-sel' }, list.map((b, i) => h('option', { value: b.name }, `${b.time} (${b.leds} LEDs)${i === list.length - 1 ? ' - the oldest: before your first scan' : ''}`)));
+  try { list = await api(`api/devices/${encodeURIComponent(dev)}/layout/backups`); } catch (e) { el.textContent = T('Could not read the backups: {error}', { error: TS(e.message) }); return; }
+  if (!list.length) { el.textContent = T('No saved layouts yet: the first write of a scan saves the layout that was on the garland.'); return; }
+  const sel = h('select', { id: 'scan-backup-sel' }, list.map((b, i) => h('option', { value: b.name }, `${b.time} (${T('LEDs: {n}', { n: b.leds })})${i === list.length - 1 ? ' - ' + T('the oldest: before your first scan') : ''}`)));
   el.replaceChildren(h('div', { class: 'row' }, sel, h('button', { onclick: async () => {
-    const name = sel.value; if (!confirm(`Write the layout saved at ${name.split('backup-')[1]} back to ${dev}? The layout that is on the garland now is saved first.`)) return;
+    const name = sel.value; if (!confirm(T('Write the layout saved at {time} back to {dev}? The layout that is on the garland now is saved first.', { time: name.split('backup-')[1], dev }))) return;
     try {
       const res = await send('api/scan/restore', { device: dev, backup: name });
-      toast(`Layout restored (${res.leds} LEDs).`, false, 8000);
+      toast(T('Layout restored (LEDs: {n}).', { n: res.leds }), false, 8000);
       SC.oldLayout = await api(`api/devices/${encodeURIComponent(dev)}/layout`); drawResults(); layoutChanged(); scanLoadBackups();
-    } catch (e) { toast('Not restored: ' + e.message, true, 8000); }
-  } }, 'Restore this layout')));
+    } catch (e) { toast(T('Not restored: {error}', { error: TS(e.message) }), true, 8000); }
+  } }, T('Restore this layout'))));
 }
 
 // Photos of the last scans that were sent for analysis, as zip files to save (a normal browser saves them; the Home Assistant app may not).
 async function scanLoadDumps() {
   const el = document.getElementById('scan-dumps'); if (!el) return;
   let list = [];
-  try { list = await api('api/scan/dump'); } catch (e) { el.textContent = 'Could not read the list: ' + e.message; return; }
-  if (!list.length) { el.textContent = 'No photos were sent yet: press "Send the photos of the last scan for analysis" after a scan.'; return; }
-  el.replaceChildren(...list.map(d => h('div', {}, h('a', { href: `api/scan/dump/${d.id}.zip`, download: `${d.id}.zip`, target: '_blank' }, `${d.time} - ${d.id}.zip`), h('span', { class: 'muted' }, `  ${d.files.length} files, ${(d.bytes / 1e6).toFixed(1)} MB`))));
+  try { list = await api('api/scan/dump'); } catch (e) { el.textContent = T('Could not read the list: {error}', { error: TS(e.message) }); return; }
+  if (!list.length) { el.textContent = T('No photos were sent yet: press "Send the photos of the last scan for analysis" after a scan.'); return; }
+  el.replaceChildren(...list.map(d => h('div', {}, h('a', { href: `api/scan/dump/${d.id}.zip`, download: `${d.id}.zip`, target: '_blank' }, `${d.time} - ${d.id}.zip`), h('span', { class: 'muted' }, '  ' + T('files: {n}, {mb} MB', { n: d.files.length, mb: (d.bytes / 1e6).toFixed(1) })))));
 }
 
 function renderScan() {
@@ -1466,64 +1466,62 @@ function renderScan() {
   const video = h('video', { playsinline: '', muted: '', autoplay: '', style: 'width:100%;max-width:480px;border-radius:8px;background:#000' }); video.muted = true;
   SC.video = video; if (SC.stream) { video.srcObject = SC.stream; video.play().catch(() => {}); }
   const st = SC.result && SC.result.stats, r = SC.result, canvasStyle = 'max-width:100%;background:#000;border-radius:6px';
-  const STYLE_NAME = { hue: 'hue-coded patterns (LEDs always lit)', rgb: 'colour-bit patterns', mono: 'white patterns' };
-  const how = st && st.styles.map(x => STYLE_NAME[x]).join(' + ') + (st.video ? ', filmed as a video' : ', photo by photo') + (st.fellBack ? ' (the chosen style was not read)' : ''), unit = st && st.styles.includes('hue') ? ' px' : '';
+  const STYLE_NAME = { hue: N('hue-coded patterns (LEDs always lit)'), rgb: N('colour-bit patterns'), mono: N('white patterns') };
+  const how = st && st.styles.map(x => T(STYLE_NAME[x])).join(' + ') + ', ' + (st.video ? T('filmed as a video') : T('photo by photo')) + (st.fellBack ? ' ' + T('(the chosen style was not read)') : ''), unit = st && st.styles.includes('hue') ? ' px' : '';
   root.append(
     h('div', { class: 'card', style: 'margin-bottom:12px' },
-      h('h2', {}, 'Scan LED positions with the phone camera'),
+      h('h2', {}, T('Scan LED positions with the phone camera')),
       h('ol', { class: 'muted', style: 'margin:0 0 8px;padding-left:18px' },
-        h('li', {}, 'Open this page on the phone through the https address of Home Assistant.'),
-        h('li', {}, 'Darken the room. Put the phone on something steady so the whole garland is in view.'),
-        h('li', {}, 'Press "Open camera", then "Start scan". The garland flashes patterns for about a minute; do not move the phone.'),
-        h('li', {}, 'Check the result and press "Apply to the garland". The old layout is saved as a backup.')),
-      h('div', { class: 'muted', style: 'margin-bottom:8px' }, (SCAN_MODES[SC.scanMode] || SCAN_MODES.flat).hint),
-      !window.isSecureContext ? h('div', { class: 'bad' }, `This page is not on https (${location.protocol}//${location.host}), so the browser will not give it the camera.`) : null,
+        h('li', {}, T('Open this page on the phone through the https address of Home Assistant.')),
+        h('li', {}, T('Darken the room. Put the phone on something steady so the whole garland is in view.')),
+        h('li', {}, T('Press "Open camera", then "Start scan". The garland flashes patterns for about a minute; do not move the phone.')),
+        h('li', {}, T('Check the result and press "Apply to the garland". The old layout is saved as a backup.'))),
+      h('div', { class: 'muted', style: 'margin-bottom:8px' }, T((SCAN_MODES[SC.scanMode] || SCAN_MODES.flat).hint)),
+      !window.isSecureContext ? h('div', { class: 'bad' }, T('This page is not on https ({page}), so the browser will not give it the camera.', { page: `${location.protocol}//${location.host}` })) : null,
       h('div', { class: 'row' },
-        h('label', {}, 'Garland ', h('select', { id: 'scan-dev', disabled: SC.running, onchange: e => { setPreviewDevice(e.target.value); scanLoadMode(e.target.value); renderScan(); } }, devs.map(d => h('option', { value: d, selected: d === SC.device }, d)))),
-        h('label', {}, 'Scan type ', h('select', { id: 'scan-mode', disabled: SC.running, onchange: e => { SC.scanMode = e.target.value; scanSaveMode(); renderScan(); } },
-          Object.entries(SCAN_MODES).map(([k, m]) => h('option', { value: k, disabled: !!m.disabled, selected: k === SC.scanMode }, m.label)))),
-        h('label', { title: 'How the garland codes the LEDs. Hue: every LED is lit in every photo, red = 0, blue = 1, read pixel by pixel (most robust, dense strings). Colour bits: red, green and blue switched on / off, three bits per photo (fewest photos). White: on / off, one bit per photo. If the chosen style is not read the scan repeats itself with white.' },
-          'Patterns ', h('select', { id: 'scan-style', disabled: SC.running, onchange: e => { SC.style = e.target.value; scanSaveMode(); } },
-            [['hue', 'Hue, LEDs always lit (robust)'], ['rgb', 'Colour bits (fewest photos)'], ['mono', 'White on / off']].map(([k, t]) => h('option', { value: k, selected: k === SC.style }, t)))),
-        h('label', { title: 'The add-on plays the patterns by itself and the page films them: the photos of the code take seconds instead of about a minute. Needs a locked exposure (Chrome on Android with a manual exposure). If it does not work out the photos are taken one by one by themselves.' },
-          h('input', { type: 'checkbox', checked: SC.videoScan, disabled: SC.running, onchange: e => { SC.videoScan = e.target.checked; scanSaveMode(); } }), 'Fast scan (video)'),
-        h('button', { disabled: SC.running, onclick: async () => { try { await scanOpenCamera(); toast('Camera ready.'); renderScan(); } catch (e) { toast(e.message, true, 9000); } } }, 'Open camera'),
-        h('button', { class: 'primary', disabled: SC.running || !SC.stream, onclick: runScan }, 'Start scan'),
-        SC.waiting ? h('button', { class: 'primary', onclick: () => SC.resume && SC.resume() }, 'Next view') : null,
-        h('button', { disabled: SC.running || !SC.stream, title: 'Sets the camera exposure and checks that red and blue LEDs look different to it, without a scan. Do this first, in the dark, with the garland in view.', onclick: cameraCheck }, 'Camera check'),
-        h('button', { disabled: SC.running, title: 'Lights the garland step by step so you can check it by eye. No camera needed.', onclick: lightTest }, 'Light test'),
-        h('button', { disabled: !SC.running, onclick: () => { SC.cancel = true; if (SC.resume) SC.resume(); } }, 'Cancel')),
+        h('label', {}, T('Garland') + ' ', h('select', { id: 'scan-dev', disabled: SC.running, onchange: e => { setPreviewDevice(e.target.value); scanLoadMode(e.target.value); renderScan(); } }, devs.map(d => h('option', { value: d, selected: d === SC.device }, d)))),
+        h('span', {}, T('Scan type') + ' ', helpBtn('scan_type', N('Scan type')), ' ', h('select', { id: 'scan-mode', disabled: SC.running, onchange: e => { SC.scanMode = e.target.value; scanSaveMode(); renderScan(); } },
+          Object.entries(SCAN_MODES).map(([k, m]) => h('option', { value: k, disabled: !!m.disabled, selected: k === SC.scanMode }, T(m.label))))),
+        h('span', {}, T('Patterns') + ' ', helpBtn('scan_style', N('Patterns')), ' ', h('select', { id: 'scan-style', disabled: SC.running, onchange: e => { SC.style = e.target.value; scanSaveMode(); } },
+            [['hue', N('Hue, LEDs always lit (robust)')], ['rgb', N('Colour bits (fewest photos)')], ['mono', N('White on / off')]].map(([k, t]) => h('option', { value: k, selected: k === SC.style }, T(t))))),
+        h('label', {}, h('input', { type: 'checkbox', checked: SC.videoScan, disabled: SC.running, onchange: e => { SC.videoScan = e.target.checked; scanSaveMode(); } }), T('Fast scan (video)') + ' ', helpBtn('scan_video', N('Fast scan (video)'))),
+        h('button', { disabled: SC.running, onclick: async () => { try { await scanOpenCamera(); toast(T('Camera ready.')); renderScan(); } catch (e) { toast(e.message, true, 9000); } } }, T('Open camera')),
+        h('button', { class: 'primary', disabled: SC.running || !SC.stream, onclick: runScan }, T('Start scan')),
+        SC.waiting ? h('button', { class: 'primary', onclick: () => SC.resume && SC.resume() }, T('Next view')) : null,
+        h('button', { disabled: SC.running || !SC.stream, title: T('Sets the camera exposure and checks that red and blue LEDs look different to it, without a scan. Do this first, in the dark, with the garland in view.'), onclick: cameraCheck }, T('Camera check')),
+        h('button', { disabled: SC.running, title: T('Lights the garland step by step so you can check it by eye. No camera needed.'), onclick: lightTest }, T('Light test')),
+        h('button', { disabled: !SC.running, onclick: () => { SC.cancel = true; if (SC.resume) SC.resume(); } }, T('Cancel'))),
       h('div', { class: 'bar', id: 'scan-bar', style: 'margin-top:8px' }, h('div', { style: 'width:0%' })),
-      h('div', { id: 'scan-status', class: 'muted' }, SC.status || 'Idle.'),
-      SC.checkText ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'Last camera check: ' + SC.checkText) : null),
-    h('div', { class: 'card', style: 'margin-bottom:12px' }, h('h3', {}, 'Camera'), video,
-      SC.dump && SC.dump.photos.length ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { disabled: SC.running, onclick: scanSendPhotos, title: 'Uploads the photos of the last scan to the add-on, to find out why a scan went wrong' }, `Send the photos of the last scan for analysis (${SC.dump.photos.length})`),
-        SC.dump.sent ? h('a', { href: `api/scan/dump/${SC.dump.id}.zip`, download: `${SC.dump.id}.zip`, style: 'align-self:center' }, 'Download the sent photos (.zip)') : null) : ''),
+      h('div', { id: 'scan-status', class: 'muted' }, SC.status || T('Idle.')),
+      SC.checkText ? h('div', { class: 'muted', style: 'margin-top:4px' }, T('Last camera check:') + ' ' + SC.checkText) : null),
+    h('div', { class: 'card', style: 'margin-bottom:12px' }, h('h3', {}, T('Camera')), video,
+      SC.dump && SC.dump.photos.length ? h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { disabled: SC.running, onclick: scanSendPhotos, title: T('Uploads the photos of the last scan to the add-on, to find out why a scan went wrong') }, T('Send the photos of the last scan for analysis ({n})', { n: SC.dump.photos.length })),
+        SC.dump.sent ? h('a', { href: `api/scan/dump/${SC.dump.id}.zip`, download: `${SC.dump.id}.zip`, style: 'align-self:center' }, T('Download the sent photos (.zip)')) : null) : ''),
     r ? h('div', { class: 'card' },
-      h('h2', {}, 'Result'),
-      h('div', {}, `${st.n} LEDs: ${st.decoded} recognised by code, ${st.refined} found one by one, ${st.dropped} dropped as outliers, `, h('b', { class: st.hidden && !st.mode.startsWith('tree') ? 'warn' : 'ok' }, `${st.hidden} not visible (estimated from their neighbours${st.mode.startsWith('tree') ? ', as expected for the far side of a tree' : ''})`),
-        h('span', { class: 'muted' }, `  ·  ${how}: ${st.styles.includes('hue') ? 'LEDs with pixels' : 'blobs'} ${st.blobs}, merged ${st.merged}, invalid ${st.invalid}${unit}, ambiguous ${st.conflicts}, doubtful ${st.uncertain}${unit}, corrected ${st.corrected}${unit}, rejected by the check ${st.rejected}${unit}, brightness ${st.level}`)),
+      h('h2', {}, T('Result')),
+      h('div', {}, T('LEDs: {n}. Recognised by code: {decoded}, found one by one: {refined}, dropped as outliers: {dropped},', { n: st.n, decoded: st.decoded, refined: st.refined, dropped: st.dropped }) + ' ', h('b', { class: st.hidden && !st.mode.startsWith('tree') ? 'warn' : 'ok' }, T('not visible (estimated from their neighbours): {n}', { n: st.hidden }) + (st.mode.startsWith('tree') ? ' ' + T('(as expected for the far side of a tree)') : '')),
+        h('span', { class: 'muted' }, `  ·  ${how}: ` + T('{kind} {blobs}, merged {merged}, invalid {invalid}, ambiguous {conflicts}, doubtful {uncertain}, corrected {corrected}, rejected by the check {rejected}, brightness {level}', { kind: st.styles.includes('hue') ? T('LEDs with pixels') : T('blobs'), blobs: st.blobs, merged: st.merged, invalid: st.invalid + unit, conflicts: st.conflicts, uncertain: st.uncertain + unit, corrected: st.corrected + unit, rejected: st.rejected + unit, level: st.level }))),
       r.is3d && r.merge ? h('div', { class: r.merge.align === 'common' ? 'muted' : 'warn' },
-        r.merge.align === 'common' ? `The two views were joined by ${r.merge.used} LEDs that both saw (of ${r.merge.common}), mean mismatch ${r.merge.rms} px.`
-          : `Fewer than 6 LEDs were seen in both views (${r.merge.common}), so the views were joined by their outlines only: the result is less exact. Frame the whole tree the same way in both views.`) : null,
-      st.sep !== null && st.sep !== undefined ? h('div', { class: st.sep < 0.3 ? 'warn' : 'muted' }, `Red against blue: distinctness ${st.sep} (1 = perfect, the decoder gives up below 0.22; the bright cores of the LEDs are clipped, ${st.clipped}% of the lit pixels, which does not matter: the colour is in the halo). ${SC.lockInfo && SC.lockInfo.exposure ? 'Camera set to ' + SC.lockInfo.exposure + '.' : ''}`) : null,
-      r.spikes && r.spikes.length ? h('div', { class: 'warn' }, `${r.spikes.length} LED${r.spikes.length > 1 ? 's' : ''} (${r.spikes.slice(0, 8).join(', ')}${r.spikes.length > 8 ? ', ...' : ''}) stood far away from both neighbours on the string and were put between them: a stray detection, most likely.`) : null,
-      SC.lockInfo ? h('div', { class: SC.lockInfo.missing.length ? 'warn' : 'muted' }, `Camera: ${SC.lockInfo.done.length ? 'locked ' + SC.lockInfo.done.join(', ') : 'nothing could be locked'}${SC.lockInfo.missing.length ? '; not lockable here: ' + SC.lockInfo.missing.join(', ') + ' (the phone may change them during the scan; Chrome on Android locks the most)' : ''}.`) : null,
-      st.shift > 1.2 ? h('div', { class: st.shift > 6 ? 'warn' : 'muted' }, `The phone moved by up to ${st.shift} px during the scan; every photo was moved back into place, but a tripod is still more exact.`) : null,
-      h('div', { class: 'muted' }, 'Green = recognised, blue = found separately, orange = estimated. The grey line is the string in LED order and should run smoothly.'),
+        r.merge.align === 'common' ? T('The two views were joined by LEDs that both saw: {used} (of {common}), mean mismatch {rms} px.', { used: r.merge.used, common: r.merge.common, rms: r.merge.rms })
+          : T('Fewer than 6 LEDs were seen in both views ({common}), so the views were joined by their outlines only: the result is less exact. Frame the whole tree the same way in both views.', { common: r.merge.common })) : null,
+      st.sep !== null && st.sep !== undefined ? h('div', { class: st.sep < 0.3 ? 'warn' : 'muted' }, T('Red against blue: distinctness {sep} (1 = perfect, the decoder gives up below 0.22; the bright cores of the LEDs are clipped, {clipped}% of the lit pixels, which does not matter: the colour is in the halo).', { sep: st.sep, clipped: st.clipped }) + (SC.lockInfo && SC.lockInfo.exposure ? ' ' + T('Camera set to {exposure}.', { exposure: SC.lockInfo.exposure }) : '')) : null,
+      r.spikes && r.spikes.length ? h('div', { class: 'warn' }, T('LEDs that stood far away from both neighbours on the string and were put between them (most likely a stray detection): {n} ({list}).', { n: r.spikes.length, list: r.spikes.slice(0, 8).join(', ') + (r.spikes.length > 8 ? ', ...' : '') })) : null,
+      SC.lockInfo ? h('div', { class: SC.lockInfo.missing.length ? 'warn' : 'muted' }, T('Camera:') + ' ' + (SC.lockInfo.done.length ? T('locked: {list}', { list: SC.lockInfo.done.map(x => T(x)).join(', ') }) : T('nothing could be locked')) + (SC.lockInfo.missing.length ? '; ' + T('not lockable here: {list} (the phone may change them during the scan; Chrome on Android locks the most)', { list: SC.lockInfo.missing.map(x => T(x)).join(', ') }) : '') + '.') : null,
+      st.shift > 1.2 ? h('div', { class: st.shift > 6 ? 'warn' : 'muted' }, T('The phone moved by up to {px} px during the scan; every photo was moved back into place, but a tripod is still more exact.', { px: st.shift })) : null,
+      h('div', { class: 'muted' }, T('Green = recognised, blue = found separately, orange = estimated. The grey line is the string in LED order and should run smoothly.')),
       h('div', { class: 'row', style: 'margin:8px 0' },
-        h('label', {}, 'Rotate ', h('select', { onchange: e => { SC.opts.rot = Number(e.target.value); drawResults(); } }, [0, 1, 2, 3].map(q => h('option', { value: q, selected: q === SC.opts.rot }, `${q * 90}°`)))),
-        h('label', {}, h('input', { type: 'checkbox', checked: SC.opts.flip, onchange: e => { SC.opts.flip = e.target.checked; drawResults(); } }), 'Mirror'),
-        h('label', {}, 'Scale ', h('select', { onchange: e => { SC.opts.mode = e.target.value; drawResults(); } }, [['fit', 'keep proportions'], ['stretch', 'fill the unit box']].map(([v, t]) => h('option', { value: v, selected: v === SC.opts.mode }, t))))),
+        h('label', {}, T('Rotate') + ' ', h('select', { onchange: e => { SC.opts.rot = Number(e.target.value); drawResults(); } }, [0, 1, 2, 3].map(q => h('option', { value: q, selected: q === SC.opts.rot }, `${q * 90}°`)))),
+        h('label', {}, h('input', { type: 'checkbox', checked: SC.opts.flip, onchange: e => { SC.opts.flip = e.target.checked; drawResults(); } }), T('Mirror')),
+        h('label', {}, T('Scale') + ' ', h('select', { onchange: e => { SC.opts.mode = e.target.value; drawResults(); } }, [['fit', N('keep proportions')], ['stretch', N('fill the unit box')]].map(([v, t]) => h('option', { value: v, selected: v === SC.opts.mode }, T(t))))), helpBtn('scan_fix', N('Rotate, mirror, scale'))),
       h('div', { class: 'row', style: 'align-items:flex-start' },
-        ...r.views.map((_, k) => h('div', {}, h('div', { class: 'muted' }, r.is3d ? (k ? 'Camera view: back' : 'Camera view: front') : 'Camera view'), h('canvas', { id: 'scan-cam' + k, style: canvasStyle }))),
-        h('div', {}, h('div', { class: 'muted' }, 'Scanned layout (x: -1..1, y: 0..1)'), h('canvas', { id: 'scan-new', width: 360, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' })),
-        r.is3d ? h('div', {}, h('div', { class: 'muted' }, 'Seen from above (x, z)'), h('canvas', { id: 'scan-top', width: 300, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' })) : null,
-        h('div', {}, h('div', { class: 'muted' }, 'Layout now on the device'), h('canvas', { id: 'scan-old', width: 360, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' }))),
-      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: applyScan }, 'Apply to the garland'))) : '');
-  root.append(h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, 'Saved layouts (restore)'), h('div', { id: 'scan-backups', class: 'muted' }, 'Loading...')),
-    h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, 'Photos of the last scans (download)'), h('div', { id: 'scan-dumps', class: 'muted' }, 'Loading...')));
-  if (!SC.running) { const el = document.getElementById('scan-status'); if (el) el.textContent = SC.status || 'Idle.'; }
+        ...r.views.map((_, k) => h('div', {}, h('div', { class: 'muted' }, r.is3d ? (k ? T('Camera view: back') : T('Camera view: front')) : T('Camera view')), h('canvas', { id: 'scan-cam' + k, style: canvasStyle }))),
+        h('div', {}, h('div', { class: 'muted' }, T('Scanned layout (x: -1..1, y: 0..1)')), h('canvas', { id: 'scan-new', width: 360, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' })),
+        r.is3d ? h('div', {}, h('div', { class: 'muted' }, T('Seen from above (x, z)')), h('canvas', { id: 'scan-top', width: 300, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' })) : null,
+        h('div', {}, h('div', { class: 'muted' }, T('Layout now on the device')), h('canvas', { id: 'scan-old', width: 360, height: 300, style: 'max-width:100%;background:#0b0b0d;border-radius:6px' }))),
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: applyScan }, T('Apply to the garland')))) : '');
+  root.append(h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, T('Saved layouts (restore)')), h('div', { id: 'scan-backups', class: 'muted' }, T('Loading...'))),
+    h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, T('Photos of the last scans (download)')), h('div', { id: 'scan-dumps', class: 'muted' }, T('Loading...'))));
+  if (!SC.running) { const el = document.getElementById('scan-status'); if (el) el.textContent = SC.status || T('Idle.'); }
   drawResults(); scanLoadBackups(); scanLoadDumps();
 }
 

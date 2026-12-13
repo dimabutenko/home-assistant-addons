@@ -11,6 +11,11 @@
 
 Port `3000` serves only KOReader: the plugin and progress sync. It has no web interface.
 
+## Book notes
+
+The **Notes** tab of a book keeps your own notes about it. They stay in KoInsight: they are not sent
+to the reader, and synchronization does not change them. Deleting a book deletes its notes.
+
 ## Password
 
 The password protects the KOReader plugin and the registration of sync accounts on port `3000`.

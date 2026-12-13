@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- **Back up the add-on before updating:** the database gets a new table, and going back to 0.4.0
+  needs that backup.
+- New **Notes** tab on the book page: write, edit and delete your own notes about a book.
+  Synchronization with KOReader does not change them; deleting a book deletes its notes.
+- The KOReader plugin does not need to be reinstalled.
+
 ## 0.4.0
 
 - **Back up the add-on before updating:** the database gets a new column, and going back to 0.3.1

@@ -1,7 +1,14 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 05 DONE: pushed to the fork (`caab3cd`); CI and a manual run of `release.yaml` (run 49115828335: arm64 Docker build and both smoke tests) passed, nothing published. Tasks 03–05 are not released; the add-on still uses `v0.2.3`. Next: task 06 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
+Task 06 IN_PROGRESS. Written, not committed and not released: manifest 0.3.0, translations, DOCS, README, CHANGELOG, spec. YAML parses, options match the schema, version matches the CHANGELOG. Nothing changed on Home Assistant.
+
+Remaining, in order (needs the user's approval):
+1. Tag `0.3.0` on the fork `master` (`caab3cd`), push the tag, check the workflow and that the image is publicly pullable.
+2. Commit the files of this folder, push `main` of the add-on repository (stage only `koinsight/`: `twinkly_garland` has unrelated uncommitted work).
+3. Home Assistant: partial backup of the add-on, reload the store, update, run the checks of the spec.
+
+Record counts of the running `v0.2.3` were read before the update (books, devices, sync progress) and are kept out of the repository; if the chat is gone, read them again before updating. The installation maps container port 3000 to a non-default host port (from the add-on info).
 
 ## Verification (task 05, Windows, Node 26)
 - `npm ci`, build and server tests pass (204 passed, 1 skipped). `stats-service.test.ts` "most pages in a day" fails now and then: random page numbers in the factory collide; not fixed.

@@ -1,2 +1,8 @@
+configuration:
+  password:
+    name: Password
+    description: >-
+      Protects the KOReader plugin and the registration of sync accounts on port 3000. Empty leaves
+      them open.
 network:
-  3000/tcp: Web interface and KOReader sync
+  3000/tcp: KOReader plugin and progress sync

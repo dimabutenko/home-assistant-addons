@@ -1,17 +1,23 @@
 name: KoInsight
-url: "https://github.com/Ko-Insight/KoInsight"
-image: "ghcr.io/ko-insight/koinsight"
-version: v0.2.3
+url: "https://github.com/dimabutenko/KoInsight"
+image: "ghcr.io/dimabutenko/ha-addon-koinsight"
+version: "0.3.0"
 slug: koinsight
 init: false
 description: "Dashboard for KOReader reading statistics with a progress sync server"
 arch: ["aarch64"]
 startup: application
 boot: auto
-stage: deprecated
-webui: "http://[HOST]:[PORT:3000]"
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:book-open-variant
 ports:
   "3000/tcp": 3000
-map: ["data:rw"]
 environment:
   DATA_PATH: /data/koinsight_data
+  INGRESS_PORT: "8099"
+options:
+  password: ""
+schema:
+  password: "password?"

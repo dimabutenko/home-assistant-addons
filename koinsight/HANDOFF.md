@@ -7,7 +7,7 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
-Tasks 14-21 released as **0.7.0** (tag on fork `9893a1e`, workflow run 49147575412 passed, image pushed). The add-on manifest says 0.7.0 and is pushed. Partial backup of the add-on only, taken before the update: "KoInsight 0.6.1 before 0.7.0" (contents listed: database, 17 covers, options). Going back to 0.6.1 needs it. **Not done yet:** the update (the user does it), the plugin reinstall (task 21), any check of 0.7.0 on Home Assistant.
+Tasks 14-21 released as **0.7.0** (tag on fork `9893a1e`, workflow run 49147575412 passed, image pushed). The add-on manifest says 0.7.0 and is pushed. Partial backup of the add-on only, taken before the update: "KoInsight 0.6.1 before 0.7.0" (contents listed: database, 17 covers, options). Going back to 0.6.1 needs it. Updated by the user and checked on Home Assistant (read-only, log and ingress API): 0.7.0 started, migrations passed, no error or 5xx lines, 22 books with their pages, notes and export answer 200, the goal, random highlight, Markdown export and sync list (with ids) answer; 404 only for 5 books without a cover. **Not checked:** a plugin request after the update (none in the log yet), whether the plugin was reinstalled, clicks in the UI, a real phone.
 
 ## Verification (tasks 20 and 21, Windows, Node 26)
 - `npm run build`, server tests from `E:\`: 287 passed, 1 skipped (4 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors, server clean.
@@ -148,7 +148,4 @@ None. Pushing either repository needs the user's approval.
 From the upstream issues: tasks 14-21, released as 0.7.0. Not chosen: Home Assistant sensors. Everything else is declined.
 
 ## Next session prompt
-No further task is planned. To check the release after the update, in a new chat:
-```
-KoInsight add-on: check 0.7.0 after the update (read-only). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, HANDOFF.md, CHANGELOG.md. Chat in Russian. Do not touch other add-ons.
-```
+No further task is planned and the release is checked: no next-session prompt.

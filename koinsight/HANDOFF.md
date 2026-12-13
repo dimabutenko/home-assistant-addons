@@ -5,7 +5,11 @@ Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879
 Task 10 (F25) released as **0.5.0** (tag on fork `0dab69a`, workflow run 49132570025 passed, image pushed). The add-on manifest says 0.5.0. Updated by the user and checked on Home Assistant (read-only, log and ingress API): 0.5.0 started, migration passed, no error lines (only 404 for books without a cover), the notes endpoint answers for every book and returns a stored note. Not checked: clicks in the UI on the instance, a plugin sync after the update. No Supervisor backup taken before 0.4.0 or 0.5.0 was found (the latest KoInsight one is from before 0.3.0).
 Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 49135546543: build, smoke tests and push passed). The add-on manifest says 0.6.0. **Not checked:** the update on Home Assistant, a real phone. All chosen features (tasks 07-11) are implemented; no further task is planned.
 
-Task 12 done in the fork `master` (1 commit), **not pushed, not released**. Upstream issues were checked: `docs/upstream-issues.md`. Open there: #13, #102, #116, cover loss on a failed download; the user decides what to fix.
+Tasks 12 and 13 done in the fork `master` (2 commits), **not pushed, not released**; they go out together as 0.6.1 once the user approves. Upstream issues: `docs/upstream-issues.md`.
+
+## Verification (task 13, Windows, Node 26)
+- `npm run build`, server tests: 244 passed, 1 skipped (4 new); type check: same older errors.
+- Built server, headless Edge: cover upload stores the file, the page stays. **Not run:** a download from the real Open Library, Home Assistant.
 
 ## Verification (task 12, Windows, Node 26)
 - `npm run build`, server tests: 240 passed, 1 skipped; type check: same older errors.
@@ -106,7 +110,7 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
-The same chat is fine for a release. In a new one:
+The same chat is fine for the release. In a new one:
 ```
-KoInsight add-on: read E:\src\home-assistant-addons\CLAUDE.md and in koinsight: HANDOFF.md, docs/upstream-issues.md. Task 12 is committed in E:\src\KoInsight, not pushed. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on: release 0.6.1. Read E:\src\home-assistant-addons\CLAUDE.md and koinsight/HANDOFF.md. Fork E:\src\KoInsight master is committed, not pushed. Chat in Russian. Do not touch other add-ons.
 ```

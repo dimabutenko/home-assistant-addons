@@ -1,14 +1,14 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 05 DONE locally: committed in the fork (`caab3cd`), **not pushed**, so the Docker image has **not been built**. Tasks 03–05 are not released; the add-on still uses `v0.2.3`. Next: push (needs approval), run the release workflow by hand (`gh workflow run release.yaml`, publishes nothing), then task 06 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
+Task 05 DONE: pushed to the fork (`caab3cd`); CI and a manual run of `release.yaml` (run 49115828335: arm64 Docker build and both smoke tests) passed, nothing published. Tasks 03–05 are not released; the add-on still uses `v0.2.3`. Next: task 06 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
 
 ## Verification (task 05, Windows, Node 26)
 - `npm ci`, build and server tests pass (204 passed, 1 skipped). `stats-service.test.ts` "most pages in a day" fails now and then: random page numbers in the factory collide; not fixed.
 - Production-only install outside the repository: upload, kosync, books, stats, genres, plugin zip; the database was created by the old dependencies and then read and written by the new ones.
 - Headless Edge: `/`, `/books/1`, `/stats`, `/syncs` render. No clicking through the UI.
 - Grype: installed production packages 2 medium (`minimatch` 10 inside `archiver`, patterns are not user input), the old set had 65; `alpine:3.25` 9 high (busybox, no fix published). Not a scan of the built image.
-- Not run: Docker build, the changed smoke test, anything on arm64/musl or Home Assistant.
+- In GitHub Actions: arm64 Docker build, smoke tests (start, SQLite write, no build tools, ingress port). Not run: a Grype scan of the built image, anything on Home Assistant.
 - Task 04: upload through the path prefix not run. Task 03: the plugin is **not verified on a reader**.
 
 ## Decisions (task 05)
@@ -42,5 +42,5 @@ None. Pushing either repository needs the user's approval.
 ## Next session prompt
 A new chat is cheaper: this one is full of package and scan output.
 ```
-Task 06 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. First check that the fork is pushed and that a manual run of release.yaml passed (ask before pushing). Then write the spec docs/tasks/06-switch-image.md (switch the add-on to our image, ingress, password option, docs, release, verify on Home Assistant with a backup) and do it. Chat in Russian. Do not touch other add-ons.
+Task 06 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Write the spec docs/tasks/06-switch-image.md (switch the add-on to our image, ingress, password option, docs, release, verify on Home Assistant with a backup) and do it. Chat in Russian. Do not touch other add-ons.
 ```

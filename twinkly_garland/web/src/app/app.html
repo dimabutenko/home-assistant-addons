@@ -32,10 +32,28 @@
       <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
     }
   }
+  <button mat-menu-item type="button" [matMenuTriggerFor]="palettes"><mat-icon>palette</mat-icon> {{ t('Theme') }}</button>
+  <button mat-menu-item type="button" [matMenuTriggerFor]="densities"><mat-icon>density_medium</mat-icon> {{ t('Density') }}</button>
   <button mat-menu-item type="button" (click)="setLang(lang() === 'ru' ? 'en' : 'ru')">
     <mat-icon>translate</mat-icon> {{ lang() === 'ru' ? 'English' : 'Русский' }}
   </button>
   <a mat-menu-item href="../"><mat-icon>history</mat-icon> {{ t('Old page') }}</a>
+</mat-menu>
+
+<mat-menu #palettes="matMenu">
+  @for (p of themes.PALETTES; track p) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.palette() === p" (click)="themes.setPalette(p)">
+      <mat-icon>{{ themes.palette() === p ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('color ' + p) }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #densities="matMenu">
+  @for (d of themes.DENSITIES; track d) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.density() === d" (click)="themes.setDensity(d)">
+      <mat-icon>{{ themes.density() === d ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('density ' + d) }}
+    </button>
+  }
 </mat-menu>
 
 <div class="page">

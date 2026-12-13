@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { Layer } from './api';
+import { Fine, shortValue } from './fine';
 import { Help } from './help';
 import { t } from './i18n';
 import { Setting } from './setting';
@@ -18,7 +19,7 @@ const MASKS = [['none', 'everywhere'], ['x', 'left to right'], ['y', 'bottom to 
 
 @Component({
   selector: 'app-tune',
-  imports: [MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatSliderModule,
+  imports: [MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatSliderModule, Fine,
     Help, Setting],
   templateUrl: './tune.html',
   styles: `
@@ -29,6 +30,7 @@ const MASKS = [['none', 'everywhere'], ['x', 'left to right'], ['y', 'bottom to 
 export class Tune {
   protected store = inject(Store);
   protected readonly t = t;
+  protected readonly short = shortValue;
   protected readonly mappings = MAPPINGS;
   protected readonly blends = BLENDS;
   protected readonly masks = MASKS;

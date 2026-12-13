@@ -3,10 +3,21 @@
 html {
   color-scheme: light dark;
   @include mat.theme((
-    color: mat.$orange-palette,
+    color: mat.$azure-palette,
     typography: Roboto,
     density: 0,
   ));
+}
+
+// chosen in the menu (app/theme.ts)
+$palettes: ('blue': mat.$blue-palette, 'violet': mat.$violet-palette, 'magenta': mat.$magenta-palette, 'rose': mat.$rose-palette,
+  'red': mat.$red-palette, 'orange': mat.$orange-palette, 'yellow': mat.$yellow-palette, 'chartreuse': mat.$chartreuse-palette,
+  'green': mat.$green-palette, 'cyan': mat.$cyan-palette);
+@each $name, $palette in $palettes {
+  html.theme-#{$name} { @include mat.theme((color: $palette)); }
+}
+@for $d from 1 through 3 {
+  html.density-#{$d} { @include mat.theme((density: -$d)); }
 }
 
 body {

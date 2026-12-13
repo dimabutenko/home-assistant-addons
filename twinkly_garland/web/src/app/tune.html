@@ -77,12 +77,12 @@
       </div>
       @if (ly.mask.type !== 'none') {
         <div class="row">{{ t('fades in from') }} <app-help keys="mask_from" title="Fades in from" /></div>
-        <mat-slider class="full" min="0" max="1" step="0.05" discrete>
-          <input matSliderThumb [value]="ly.mask.from" (valueChange)="edit(setMask('from', $event))" [attr.aria-label]="t('fades in from')">
+        <mat-slider class="full" min="0" max="1" step="0.05" discrete [displayWith]="short">
+          <input matSliderThumb appFine [value]="ly.mask.from" (valueChange)="edit(setMask('from', $event))" [attr.aria-label]="t('fades in from')">
         </mat-slider>
         <div class="row">{{ t('to') }} <app-help keys="mask_to" title="Fades in to" /></div>
-        <mat-slider class="full" min="0" max="1" step="0.05" discrete>
-          <input matSliderThumb [value]="ly.mask.to" (valueChange)="edit(setMask('to', $event))" [attr.aria-label]="t('to')">
+        <mat-slider class="full" min="0" max="1" step="0.05" discrete [displayWith]="short">
+          <input matSliderThumb appFine [value]="ly.mask.to" (valueChange)="edit(setMask('to', $event))" [attr.aria-label]="t('to')">
         </mat-slider>
         <div class="row nowrap">
           <mat-checkbox [checked]="ly.mask.invert" (change)="edit(setMask('invert', $event.checked))">{{ t('the other way round') }}</mat-checkbox>

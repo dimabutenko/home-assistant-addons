@@ -98,8 +98,8 @@
   </mat-button-toggle-group>
   <div class="row">
     <span>{{ t('jump sensitivity') }}</span> <app-help keys="sensitivity" title="Jump sensitivity" />
-    <mat-slider class="grow" min="1" max="10" step="1" discrete>
-      <input matSliderThumb #sn [value]="sense()" (change)="setSense(+sn.value)" [attr.aria-label]="t('jump sensitivity')">
+    <mat-slider class="grow" min="1" max="10" step="1" discrete [displayWith]="short">
+      <input matSliderThumb appFine #sn [value]="sense()" (change)="setSense(+sn.value)" [attr.aria-label]="t('jump sensitivity')">
     </mat-slider>
   </div>
 </mat-card-content>
@@ -148,8 +148,8 @@
 <mat-card appearance="outlined" class="group">
 <mat-card-content>
   <div class="group-title">{{ t('Test') }} <app-help keys="manual" title="Try by hand" /></div>
-  <mat-slider class="full" min="0" max="1" step="0.01">
-    <input matSliderThumb value="0.5" (valueChange)="store.manual({ value: $event })" [attr.aria-label]="t('try by hand')">
+  <mat-slider class="full" min="0" max="1" step="0.01" discrete [displayWith]="short">
+    <input matSliderThumb appFine value="0.5" (valueChange)="store.manual({ value: $event })" [attr.aria-label]="t('try by hand')">
   </mat-slider>
   <div class="row">
     <button matButton="outlined" type="button" (click)="store.manual({ value: null })">{{ t('back to the sensor') }}</button>

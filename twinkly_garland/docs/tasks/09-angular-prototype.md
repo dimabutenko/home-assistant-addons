@@ -39,6 +39,14 @@ The user accepts the desktop layout, with these changes (they replace the lines 
 - Phone: the layer tabs did not fit at 390 px. Chosen: tabs "1 2 3" and "Whole effect", the name of the chosen layer
   above its settings. Two columns keep the names in the tabs.
 
+## Fifth round (user, 2026-12-13)
+- Fields and selects: outline appearance.
+- Sliders: a value bubble; on a computer the exact value with the mouse wheel and the arrow keys (the wheel only on the
+  focused slider, so scrolling the page changes nothing).
+- Phone: the sensor is a bottom sheet under the preview, not a screen of its own (replaces "Layout", "The sensor").
+- Theme palette and density are chosen in the menu. The user dislikes orange; the default is azure.
+- Preview: a switch between a dark and a light background; the card is as wide as the garland and centred.
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

@@ -10,6 +10,24 @@ declare const HELP_RU: Record<string, string> | undefined;
 
 const OWN_RU: Record<string, string> = {
   'Effect': 'Эффект',
+  'Theme': 'Тема',
+  'Density': 'Плотность',
+  'Light background': 'Светлый фон',
+  'color azure': 'Лазурная',
+  'color blue': 'Синяя',
+  'color violet': 'Фиолетовая',
+  'color magenta': 'Пурпурная',
+  'color rose': 'Розовая',
+  'color red': 'Красная',
+  'color orange': 'Оранжевая',
+  'color yellow': 'Жёлтая',
+  'color chartreuse': 'Салатовая',
+  'color green': 'Зелёная',
+  'color cyan': 'Бирюзовая',
+  'density 0': 'Обычная',
+  'density -1': 'Плотнее',
+  'density -2': 'Плотная',
+  'density -3': 'Самая плотная',
   'Old page': 'Старая страница',
   'Name': 'Название',
   'Menu': 'Меню',
@@ -37,6 +55,12 @@ const OWN_RU: Record<string, string> = {
   'No effects yet: make one on the old page.': 'Эффектов пока нет: создайте на старой странице.',
 };
 
+// keys that are not English text themselves
+const OWN_EN: Record<string, string> = {
+  'color azure': 'Azure', 'color blue': 'Blue', 'color violet': 'Violet', 'color magenta': 'Magenta', 'color rose': 'Rose', 'color red': 'Red', 'color orange': 'Orange', 'color yellow': 'Yellow', 'color chartreuse': 'Chartreuse', 'color green': 'Green', 'color cyan': 'Cyan', 
+  'density 0': 'Normal', 'density -1': 'Denser', 'density -2': 'Dense', 'density -3': 'Densest',
+};
+
 const stored = () => { try { return localStorage.getItem('lang'); } catch { return null; } };
 export const lang = signal<'en' | 'ru'>(stored() === 'ru' ? 'ru' : 'en');
 
@@ -50,7 +74,7 @@ const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 const fill = (s: string, vars?: Record<string, unknown>) => vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 
 export function t(s: string, vars?: Record<string, unknown>): string {
-  if (lang() !== 'ru') return fill(s, vars);
+  if (lang() !== 'ru') return fill(has(OWN_EN, s) ? OWN_EN[s] : s, vars);
   const ru = has(OWN_RU, s) ? OWN_RU[s] : typeof RU !== 'undefined' && has(RU, s) ? RU[s] : s;
   return fill(ru, vars);
 }

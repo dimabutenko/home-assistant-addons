@@ -11,6 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { Bind, Entity, Sensor, SensorInfo, api } from './api';
+import { Fine, shortValue } from './fine';
 import { Help } from './help';
 import { t, tServer } from './i18n';
 import { Store, round3 } from './store';
@@ -21,7 +22,7 @@ const ACTIONS: [string, string][] = [['', 'nothing of its own'], ['ring', 'ring 
 @Component({
   selector: 'app-sensor',
   imports: [MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule,
-    MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSliderModule, Help],
+    MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSliderModule, Fine, Help],
   templateUrl: './sensor.html',
   styles: `
     :host { display: block; }
@@ -42,6 +43,7 @@ export class SensorPanel {
   protected store = inject(Store);
   readonly slot = input.required<string>();
   protected readonly t = t;
+  protected readonly short = shortValue;
   protected readonly tServer = tServer;
   protected readonly round = round3;
 

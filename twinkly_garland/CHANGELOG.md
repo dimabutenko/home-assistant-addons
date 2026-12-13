@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.0
+
+**New editor (prototype).**
+- Fields and selects have an outline with the name in its break instead of a filled background.
+- A slider shows its value in a bubble. Click a slider, then the mouse wheel or the arrow keys move it step by step.
+- On a phone the sensor of a setting opens as a sheet from the bottom, under the preview.
+- The menu has the colour theme (azure by default) and the density.
+- The preview can have a light background; its card is as wide as the garland and stands in the middle.
+
 ## 0.55.1
 
 **New editor (prototype).** On a phone the tabs of an effect with several layers are numbers, so all of them fit; the

@@ -1,3 +1,25 @@
+# Handoff 2026-12-13: task 09, 0.56.0 pushed; the tree check of 06 is open
+
+## Task 09, sixth round
+- The user's asks: spec, "Fifth round". Done: outline fields (`main.ts`), slider bubble and wheel (`fine.ts`), sensor as a
+  bottom sheet on a phone (`sensor-screen.ts`, `app.ts` `openSheet`), palette / density / light preview background
+  (`theme.ts`, `styles.scss`), preview card as wide as the garland (`leds.ts`). Default palette azure.
+- Run: `ng build`; `test_ui_texts.py`; local add-on in Edge, 1280 and 390, ru, dark system theme: wheel with and without
+  focus, arrow key, green palette, density -2, light preview, sheet open / close. Not run: light system theme, English,
+  wall layout, other palettes by eye, Docker, ingress, a real phone, a garland.
+- Committed and pushed with the user's ok.
+- Seen: on a light background dim and unlit LEDs look black. Offered: show dim LEDs brighter (gamma), bigger dots.
+- Still waiting: the tree (task 06, `renders/ready/CHECK.ru.md`); too early for the user.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: 0.56.0 is written. Check `git status`, ask me what I think of it and what I saw on the tree (task 06,
+renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09, 0.55.1 pushed; the user's look at it and the tree check of 06 are open
 
 ## Task 09, fifth round

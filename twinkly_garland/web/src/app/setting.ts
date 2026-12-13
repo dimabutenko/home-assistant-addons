@@ -3,13 +3,14 @@ import { Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
+import { Fine, shortValue } from './fine';
 import { Help } from './help';
 import { t } from './i18n';
 import { Store } from './store';
 
 @Component({
   selector: 'app-setting',
-  imports: [MatButtonModule, MatIconModule, MatSliderModule, Help],
+  imports: [MatButtonModule, MatIconModule, MatSliderModule, Fine, Help],
   template: `
     <div class="row nowrap">
       <span class="label">{{ label() }}</span> <app-help [keys]="help()" [title]="label()" />
@@ -21,8 +22,8 @@ import { Store } from './store';
     @if (bind(); as b) {
       <button matButton="tonal" type="button" class="bound" (click)="open()">{{ sensorName() }}: {{ b.from }} → {{ b.to }}</button>
     } @else if (spec(); as s) {
-      <mat-slider class="full" [min]="s.lo" [max]="s.hi" [step]="s.step">
-        <input matSliderThumb [value]="s.value" (valueChange)="set($event)" [attr.aria-label]="label()">
+      <mat-slider class="full" [min]="s.lo" [max]="s.hi" [step]="s.step" discrete [displayWith]="short">
+        <input matSliderThumb appFine [value]="s.value" (valueChange)="set($event)" [attr.aria-label]="label()">
       </mat-slider>
     }
     @if (pushed(); as p) { <div class="muted">{{ p }}</div> }`,
@@ -41,6 +42,7 @@ export class Setting {
   readonly label = input.required<string>();
   readonly help = input.required<string | string[]>();
   protected readonly t = t;
+  protected readonly short = shortValue;
 
   readonly spec = computed(() => this.store.slider(this.slot()));
   readonly shown = computed(() => String(+Number(this.spec()?.value ?? 0).toFixed(3)));

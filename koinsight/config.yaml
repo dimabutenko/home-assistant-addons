@@ -4,7 +4,7 @@ image: "ghcr.io/ko-insight/koinsight"
 version: v0.2.3
 slug: koinsight
 init: false
-description: "Home Assistant Addon for GeorgeSG/KoInsight"
+description: "Dashboard for KOReader reading statistics with a progress sync server"
 arch: ["aarch64"]
 startup: application
 boot: auto

@@ -1,0 +1,10 @@
+# DzenAnalytics
+
+[DzenAnalytics](https://dzenanalytics.ru/) is a web dashboard for personal finance data from
+[Zenmoney](https://zenmoney.ru/): transactions, budgets, auto-categorization rules, goals and charts.
+This add-on runs the upstream image `ghcr.io/deadover/dzenanalytics` on your Home Assistant host.
+
+The data is loaded from the Zenmoney API or from a Zenmoney CSV export and is kept in your browser.
+
+The project is independent and not affiliated with Zenmoney. License: MIT
+([source](https://github.com/DEADover/DzenAnalytics)).

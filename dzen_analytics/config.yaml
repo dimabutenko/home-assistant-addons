@@ -4,7 +4,7 @@ image: "ghcr.io/deadover/dzenanalytics"
 version: 1.35.0
 slug: dzen_analytics
 init: false
-description: "DzenAnalytics"
+description: "Dashboard for Zenmoney personal finance data: transactions, budgets, goals and charts"
 arch: ["aarch64"]
 startup: application
 boot: auto

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.58.0
+
+**New editor (prototype).**
+- The menu has "Light or dark": as the system (default), light or dark.
+- The mouse wheel over a slider moves it, without a click first.
+- "Test" of a sensor: going back to the real sensor is a reset button to the right of the slider.
+
+**Effects.**
+- Every layer (but "Readings", "Twinkle", "Noise", "Slow stars" and "Glitter", where moving means nothing) has "Centre, across" and "Centre height". A pattern is drawn around the new centre; the
+  picture of balls, sparks and the other simulations is moved, what leaves one edge coming back at the other. At 0.5
+  nothing changes, and a sensor can drive either slider.
+- The default centre height of "Ripples", "Pinwheel" and "Radar sweep" is 0.5, the middle (it was 0.4). Saved effects
+  with 0.4 get 0.5 once; the file from before is kept as `wizard.json.before-0.58`.
+
 ## 0.57.0
 
 **New editor (prototype).**

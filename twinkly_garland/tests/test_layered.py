@@ -514,6 +514,15 @@ def test_mapping_migration():
     assert json.loads(backup.read_text())["items"][0]["mapping"] == "wrap"
     before = layered._path().read_bytes()
     assert layered.migrate_mapping() == [] and layered._path().read_bytes() == before  # safe to repeat
+
+    ripple, own = layered.default_item("ripple", "Round"), layered.default_item("radar", "Own")
+    ripple["layers"][0]["params"]["cy"], own["layers"][0]["params"]["cy"] = 0.4, 0.25
+    layered._write([ripple, own], [])
+    assert layered.migrate_centre() == ["Round"]
+    assert [i["layers"][0]["params"]["cy"] for i in layered.stored()] == [0.5, 0.25]
+    assert layered._path().with_name("wizard.json.before-0.58").exists()
+    layered.save({**ripple, "name": "Round"}, "Round")  # 0.4 set afterwards is the user's choice
+    assert layered.migrate_centre() == [] and layered.stored()[0]["layers"][0]["params"]["cy"] == 0.4
     layered._write([], [])
 
 

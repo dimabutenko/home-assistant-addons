@@ -153,14 +153,15 @@
 <mat-card appearance="outlined" class="group">
 <mat-card-content>
   <div class="group-title">{{ t('Test') }} <app-help keys="manual" title="Try by hand" /></div>
-  <mat-slider class="full" min="0" max="1" step="0.01" discrete [displayWith]="short">
-    <input matSliderThumb appFine #test [value]="testValue()" (input)="store.manual(slot(), { value: +test.value })" [attr.aria-label]="t('try by hand')">
-  </mat-slider>
+  <div class="row nowrap">
+    <mat-slider class="grow" min="0" max="1" step="0.01" discrete [displayWith]="short">
+      <input matSliderThumb appFine #test [value]="testValue()" (input)="store.manual(slot(), { value: +test.value })" [attr.aria-label]="t('try by hand')">
+    </mat-slider>
+    <button matIconButton type="button" [disabled]="!byHand()" (click)="store.manual(slot(), { value: null })"
+            [attr.aria-label]="t('use the real sensor again')" [title]="t('use the real sensor again')"><mat-icon>restart_alt</mat-icon></button>
+  </div>
   @if (byHand()) {
     <div class="muted">{{ byHand() }}</div>
-    <div class="row">
-      <button matButton="outlined" type="button" (click)="store.manual(slot(), { value: null })">{{ t('use the real sensor again') }}</button>
-    </div>
   } @else {
     <div class="muted">{{ t('the slider shows the real sensor: move it to try the effect') }}</div>
   }

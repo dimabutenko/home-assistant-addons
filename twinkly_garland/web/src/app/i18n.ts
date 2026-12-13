@@ -11,6 +11,8 @@ declare const HELP_RU: Record<string, string> | undefined;
 const OWN_RU: Record<string, string> = {
   'Effect': 'Эффект',
   'Theme': 'Тема',
+  'Light or dark': 'Светлая или тёмная',
+  'mode system': 'Как в системе', 'mode light': 'Светлая', 'mode dark': 'Тёмная',
   'Density': 'Плотность',
   'Background colour of the preview': 'Цвет фона превью',
   'color azure': 'Лазурная',
@@ -66,6 +68,7 @@ const OWN_RU: Record<string, string> = {
 
 // keys that are not English text themselves
 const OWN_EN: Record<string, string> = {
+  'mode system': 'As the system', 'mode light': 'Light', 'mode dark': 'Dark',
   'color azure': 'Azure', 'color blue': 'Blue', 'color violet': 'Violet', 'color magenta': 'Magenta', 'color rose': 'Rose', 'color red': 'Red', 'color orange': 'Orange', 'color yellow': 'Yellow', 'color chartreuse': 'Chartreuse', 'color green': 'Green', 'color cyan': 'Cyan', 
   'density 0': 'Normal', 'density -1': 'Denser', 'density -2': 'Dense', 'density -3': 'Densest',
 };

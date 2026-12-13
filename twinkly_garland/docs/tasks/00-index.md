@@ -7,7 +7,6 @@
 | 03 | [Sparks: moving and reacting](03-sparks-motion.md) | motion on the tree | DONE |
 | 04 | [Sparks: natural phenomena](04-sparks-nature.md) | natural scenes on the tree | DONE |
 | 05 | [Tree mapping per layer](05-mapping-per-layer.md) | mixes of mappings | DONE |
-| 06 | [Ready two-layer effects](06-ready-effects.md) | the Library | IN_PROGRESS |
 | 07 | [Pattern step: fold the list after a choice](07-collapse-pattern-picker.md) | the editor on the phone | DONE |
 | 08 | [Harmonious UI: grouping and "?" buttons](08-ui-harmony.md) | the look of every screen | BLOCKED (replaced by 09-14) |
 | 09 | [Angular Material: prototype of the editor](09-angular-prototype.md) | the look, before the rest | IN_PROGRESS |
@@ -18,8 +17,10 @@
 | 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | TODO |
 | 15 | [Page "Sensors": which entities the add-on uses](15-sensor-selection.md) (after 10) | the picking, on a phone too | TODO |
 | 16 | [Templates apart from effects](16-templates.md) (after 10) | the three groups, an effect from a template | TODO |
+| 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | IN_PROGRESS |
+| 06 | [Ready two-layer effects](06-ready-effects.md) | the Library | IN_PROGRESS |
 
-One task per session, in this order; each ends with a release (version, CHANGELOG) after the user's ok to push.
+One task per session, in this order (06 is last for now, the user's choice of 2026-12-13); each ends with a release (version, CHANGELOG) after the user's ok to push.
 
 ## What was agreed (2026-12-13)
 - **Base** = every LED lit, calm, slow, even, dimmer than the top (about 25..40 % of the *seen* brightness, linear =

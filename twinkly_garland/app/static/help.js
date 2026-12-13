@@ -58,8 +58,8 @@ const HELP_EN = {
 "param.speed": "How fast the pattern moves. 0 = stands still; with a minus it runs the other way (where the slider allows).",
 "param.width": "Share of each period that is lit: small = thin lines with wide dark gaps, 1 = almost no gaps.",
 "param.angle": "Direction, in turns of a full circle. 0 = upright stripes moving to the side, 0.25 = level stripes moving down, 0.125 = diagonal.",
-"param.cx": "Where the centre is across: 0 = left edge, 0.5 = middle, 1 = right edge.",
-"param.cy": "Where the centre is in height: 0 = bottom, 0.5 = middle, 1 = top.",
+"param.cx": "Where the centre is across: 0 = left edge, 0.5 = middle, 1 = right edge. In balls, sparks and other simulations the whole picture moves: what leaves one side comes back at the other.",
+"param.cy": "Where the centre is in height: 0 = bottom, 0.5 = middle, 1 = top. In balls, sparks and other simulations the whole picture moves: what leaves one side comes back at the other.",
 "param.trail": "How long the picture of the last moments stays. 0 = no trail, high = long smeared tails.",
 "param.around": "Only with the tree mapping \"wrapped\": how many times each colour goes round the tree, without a seam. 0 = use the Direction slider instead. At 2, the set of colours repeats twice round the trunk.",
 

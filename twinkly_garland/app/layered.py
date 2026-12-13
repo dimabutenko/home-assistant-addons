@@ -18,6 +18,7 @@ A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading 
 DATA_DIR/wizard.json keeps every binding with its own sensor settings (app/sensors.py).
 """
 import colorsys
+import copy
 import hashlib
 import json
 import logging
@@ -44,6 +45,7 @@ ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
+CENTRE_DONE = "default:centre"  # in `seeded` of wizard.json once migrate_centre has run
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a `random` round may give the effect to
 def _p(key, label, lo, hi, step, default):
@@ -162,7 +164,7 @@ water = palette("theme", 0.15 + 0.7 * deep) * (0.4 + 0.6 * deep)
 mix(water, palette("theme", 1), step(d, 0.05)) * step(0, d)"""},
     "ripple": {"title": "Ripples", "palette": "neon", "params": [
         _p("rings", "Rings", 1, 8, 0.5, 3), _p("speed", "Speed (minus: inwards)", -1, 1, 0.01, 0.1),
-        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4),
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.5),
         _extra("sources", "Wave sources", 1, 2, 1, 1)],
         "code": _HEAD + """s = 0.5 + 0.5 * sin(tau * (dist(px, py, (cx - 0.5) * w / h, cy - 0.5) * rings - move))
 other = 0.5 + 0.5 * sin(tau * (dist(px, py, (0.5 - cx) * w / h, 0.5 - cy) * rings - move))
@@ -187,7 +189,7 @@ after = c1 if k < 0.5 else (c2 if k < 1.5 else c0)
 mix(here, after, smoothstep(0.84, 1, fract(c * 2))) if three > 0.5 else mix(c0, c2, band)"""},
     "pinwheel": {"title": "Pinwheel", "palette": "rainbow", "params": [
         _p("arms", "Arms", 1, 8, 1, 3), _p("speed", "Speed", -1, 1, 0.01, 0.1),
-        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.5)],
         "code": _HEAD + """qx = (cx - 0.5) * w / h
 qy = cy - 0.5
 turn = floor(arms + 0.5) * atan2(py - qy, px - qx) / tau + move
@@ -272,7 +274,7 @@ q = 0.5 + 0.5 * sin(tau * (move + fract(cells * 0.5)))
 palette("theme", q)"""},
     "radar": {"title": "Radar sweep", "palette": "forest", "params": [
         _p("speed", "Turns a second", 0.02, 1, 0.01, 0.1), _p("tail", "Trail length", 0.1, 1, 0.05, 0.6),
-        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.5)],
         "code": _HEAD + """f = fract(atan2(py - (cy - 0.5), px - (cx - 0.5) * w / h) / tau - move)
 s = max(1 - f / tail, 0)
 palette("theme", 0.25 + 0.75 * s * s) * (s * s)"""},
@@ -320,6 +322,39 @@ cpalette("theme", floor(q) * 0.382) * s * sat(d * 5)"""},
 }
 
 
+# Every layer can be moved from the middle of the garland: a pattern is computed around the new centre, the picture of
+# any other kind is moved with what leaves one edge coming back at the other. Variations leave it alone.
+CENTRE = [_extra("cx", "Centre, across", 0, 1, 0.05, 0.5), _extra("cy", "Centre height", 0, 1, 0.05, 0.5)]
+NO_CENTRE = ("readings", "twinkle", "noise", "stars", "glitter")  # places of its own / every LED on its own
+OWN_CENTRE = {"ripple": ("cx", "cy"), "pinwheel": ("cx", "cy"), "radar": ("cx", "cy"), "rings": ("cy",)}  # in their code
+
+
+def _offset(kind: str, values: dict) -> tuple:
+    """How far (across, up; in widths and heights of the garland) the layer is moved by CENTRE."""
+    own = OWN_CENTRE.get(kind, ())
+    return tuple(0.0 if key in own else values.get(key, 0.5) - 0.5 for key in ("cx", "cy"))
+
+
+def _recentred(prep, du: float, dv: float):
+    """`prep` seen from a centre moved by (du, dv): u v r a change, x y stay (prev() looks up LEDs by them)."""
+    if not du and not dv:
+        return prep
+    x, y, u, v, _r, _a, i = prep.arrays
+    px, py = (u - 0.5 - du) * prep.w, (v - 0.5 - dv) * prep.h
+    out = copy.copy(prep)
+    out.arrays = (x, y, u - du, v - dv, np.hypot(px, py), np.arctan2(py, px) / formula.TAU, i)
+    return out
+
+
+def _moved_leds(prep, du: float, dv: float) -> np.ndarray:
+    """For every LED the LED that shows its picture when the picture is moved by (du, dv), wrapping at the edges."""
+    u, v = prep.arrays[2], prep.arrays[3]
+    gu = (u[:, None] - du) % 1.0 - u[None, :]
+    gv = (v[:, None] - dv) % 1.0 - v[None, :]
+    gu, gv = gu - np.round(gu), gv - np.round(gv)  # the shorter way round
+    return np.argmin((gu * prep.w) ** 2 + (gv * prep.h) ** 2, axis=1)
+
+
 def _ball_params() -> list:
     return [_p(k, label, lo, hi, step, particles.DEFAULTS[k]) for k, label, lo, hi, step, _b in particles.SCHEMA]
 
@@ -337,6 +372,12 @@ TYPES = {
                  "choices": {"look": {"label": "Shown as", "options": readings.LOOKS, "default": readings.LOOKS[0]}},
                  "readings": readings.DEFAULTS, "max_readings": readings.MAX_READINGS},
 }
+
+
+for _kind, _t in TYPES.items():
+    if _kind not in NO_CENTRE:
+        _have = {p["key"] for p in _t["params"]} | ({"cy"} if "cy" in OWN_CENTRE.get(_kind, ()) else set())
+        _t["params"] = _t["params"] + [p for p in CENTRE if p["key"] not in _have]
 
 
 # ---- validation ---------------------------------------------------------------------------------------------
@@ -598,12 +639,32 @@ def migrate_mapping() -> list:
     return changed
 
 
+def migrate_centre() -> list:
+    """Up to 0.57 the centre height of ripples, pinwheel and radar was 0.4 by default; saved effects that still have it get
+    0.5, keeping a copy of the file. Done once (marked in `seeded`): 0.4 set later stays. Returns the changed effects."""
+    data = _read()
+    done = data.get("seeded", [])
+    if CENTRE_DONE in done:
+        return []
+    items, changed = data.get("items", []), []
+    for it in items:
+        for ly in it["layers"]:
+            if ly.get("type") in ("ripple", "pinwheel", "radar") and ly.get("params", {}).get("cy") == 0.4:
+                ly["params"]["cy"] = 0.5
+                changed.append(it["name"])
+    if changed:
+        shutil.copy2(_path(), _path().with_name("wizard.json.before-0.58"))
+    _write(items, done + [CENTRE_DONE])
+    return list(dict.fromkeys(changed))
+
+
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up, and the
     two-layer effects of ready.py. Each is offered once: a deleted one does not come back. A name that is in use is left
     alone. Returns the added names."""
     drop_removed()
     migrate_mapping()
+    migrate_centre()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
@@ -692,6 +753,7 @@ class _Pattern:
         self.prevfn, self.fb = formula.make_prev(prep, 1.0) if self.fn.uses_prev else (None, {})
         self.move = self.move2 = 0.0
         self.prev = None
+        self.offset = (0.0, 0.0)  # of the centre, set by the scene before every frame
 
     def render(self, values: dict, choices: dict, pal, el: float, dt: float, thrown: bool):
         self.move += values["speed"] * dt
@@ -699,7 +761,8 @@ class _Pattern:
         if self.second:
             self.move2 += values["inner"] * dt
             args.append(self.move2)
-        out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, args,
+        prep = _recentred(self.prep, *self.offset)
+        out = formula.eval_frame(self.fn, prep, (el / 10.0) % 1.0, el, 1.0, args,
                                  1.0, self.prevfn, pal)
         a = np.frombuffer(out, dtype=np.uint8).astype(np.float64)
         if self.prev is not None:  # no strobing
@@ -752,6 +815,7 @@ class LayeredScene:
         self.t0 = time.time()
         self.last = None
         self.trk: dict = {}
+        self._moves: dict = {}  # layer id -> (offset, _moved_leds)
         self.states: dict = {}  # layer id -> (type, the object that renders the layer, or None, mapping)
         self.col_fade = None    # [progress, step, palette shown] of the colour steps
         self._col_cache: dict = {}
@@ -922,7 +986,16 @@ class LayeredScene:
                 values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
             if kind == "sparks":
                 state.below = under
-            src = under = state.render(values, ly["params"], pal, el, dt, thrown)
+            offset = _offset(kind, values)
+            if isinstance(state, _Pattern):
+                state.offset = offset
+            src = state.render(values, ly["params"], pal, el, dt, thrown)
+            if not isinstance(state, _Pattern) and any(offset):
+                old = self._moves.get(lid)
+                if old is None or old[0] != (offset, ly["mapping"]):
+                    old = self._moves[lid] = ((offset, ly["mapping"]), _moved_leds(self._on(ly["mapping"])[1], *offset))
+                src = src[old[1]]
+            under = src
             level = self._value(f"{lid}.base", ly["base"])
             if level > 0:  # an even base under the layers above
                 src = compose.even(src, level, pal.at(0.5))

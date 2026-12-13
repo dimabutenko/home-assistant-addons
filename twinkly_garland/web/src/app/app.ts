@@ -17,7 +17,7 @@ import { Preview } from './preview';
 import { SensorPanel } from './sensor';
 import { SensorScreen } from './sensor-screen';
 import { Store } from './store';
-import { DENSITIES, PALETTES, density, palette, setDensity, setPalette } from './theme';
+import { DENSITIES, MODES, PALETTES, density, mode, palette, setDensity, setMode, setPalette } from './theme';
 import { Tune } from './tune';
 import { Variations } from './variations';
 
@@ -42,7 +42,7 @@ export class App {
   private side = viewChild<ElementRef<HTMLElement>>('side');
   private sensor?: MatBottomSheetRef<SensorScreen>;
   private sheet = inject(MatBottomSheet);
-  protected readonly themes = { PALETTES, DENSITIES, palette, density, setPalette, setDensity };
+  protected readonly themes = { MODES, PALETTES, DENSITIES, mode, palette, density, setMode, setPalette, setDensity };
   protected readonly variations = viewChild(Variations);
 
   constructor() {

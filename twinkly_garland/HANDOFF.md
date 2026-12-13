@@ -1,4 +1,31 @@
-# Handoff 2026-12-13: task 09, 0.57.0 pushed; the tree check of 06 is open
+# Handoff 2026-12-13: 0.58.0 written (centre height of round effects), not committed; the user's questions are open
+
+## Centre of every layer (task 17; user: on the balcony the centre is not in the middle vertically)
+- Seen on the real layout (read-only): a few LEDs hang below the rest, and ripple / pinwheel / radar defaulted to 0.4.
+  A per-garland setting was tried and dropped; the user then asked for both sliders on every effect.
+- Done: "Centre, across" and "Centre height" on every layer with something to move; default 0.5;
+  `layered.migrate_centre` turns saved 0.4 into 0.5 once (backup `wizard.json.before-0.58`).
+- Run: all `tests/test_*.py` and `edge_cases.py` (golden unchanged), a synthetic check that every such layer changes when
+  moved. Not run: the UI, a sensor on the sliders, Docker, a garland, the migration on the user's real file.
+- HA ran 0.56.0 on 2026-12-13.
+
+## Task 09, eighth round (part of 0.58.0)
+- User's asks: reset icon right of the "Test" slider, wheel over a slider without a click, a light theme (menu "Light or
+  dark", default: as the system). The user said this is all for task 09; waiting for their look, then 09 is DONE.
+- Run: `ng build`; `test_ui_texts.py`; local add-on in headless Edge 1280, ru, made-up garland, no HA: wheel, reset
+  button, light theme kept after reload. Not run: phone width, ingress, Docker, a garland.
+- Task 06 moved to the end of the order; do not ask about it until the user does.
+- Parallel work (user asked): 10 first, then up to two of 11-13 in git worktrees; version, CHANGELOG, HANDOFF and the
+  index are written at merge time.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and docs/tasks/10-angular-library.md.
+Check `git status`. If I accept task 09 (0.58.0), mark it DONE and do task 10. No commit or push without my explicit ok.
+```
+
+# Handoff (earlier) 2026-12-13: task 09, 0.57.0 pushed; the tree check of 06 is open
 
 ## Task 09, seventh round
 - The user's asks: spec, "Sixth round". Done: the button of a bound setting is full width (name, value now, range, jump;

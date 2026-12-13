@@ -1,4 +1,4 @@
-// The mouse wheel moves the slider that has the focus by one step (the arrow keys do it natively).
+// The mouse wheel over a slider moves it by one step; elsewhere it scrolls the page.
 import { Directive, ElementRef, afterNextRender, inject } from '@angular/core';
 
 export const shortValue = (v: number) => String(+v.toFixed(3));
@@ -10,7 +10,7 @@ export class Fine {
     // the input is put into its slider after this directive is made
     afterNextRender(() => input.closest('mat-slider')!.addEventListener('wheel', e => {
       const { deltaY } = e as WheelEvent;
-      if (document.activeElement !== input || !deltaY) return;
+      if (input.disabled || !deltaY) return;
       e.preventDefault();
       const old = input.value;
       if (deltaY < 0) input.stepUp(); else input.stepDown();

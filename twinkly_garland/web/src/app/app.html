@@ -32,12 +32,21 @@
       <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
     }
   }
+  <button mat-menu-item type="button" [matMenuTriggerFor]="modes"><mat-icon>contrast</mat-icon> {{ t('Light or dark') }}</button>
   <button mat-menu-item type="button" [matMenuTriggerFor]="palettes"><mat-icon>palette</mat-icon> {{ t('Theme') }}</button>
   <button mat-menu-item type="button" [matMenuTriggerFor]="densities"><mat-icon>density_medium</mat-icon> {{ t('Density') }}</button>
   <button mat-menu-item type="button" (click)="setLang(lang() === 'ru' ? 'en' : 'ru')">
     <mat-icon>translate</mat-icon> {{ lang() === 'ru' ? 'English' : 'Русский' }}
   </button>
   <a mat-menu-item href="../"><mat-icon>history</mat-icon> {{ t('Old page') }}</a>
+</mat-menu>
+
+<mat-menu #modes="matMenu">
+  @for (m of themes.MODES; track m) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.mode() === m" (click)="themes.setMode(m)">
+      <mat-icon>{{ themes.mode() === m ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('mode ' + m) }}
+    </button>
+  }
 </mat-menu>
 
 <mat-menu #palettes="matMenu">

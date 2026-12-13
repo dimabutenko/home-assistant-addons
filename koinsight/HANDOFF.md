@@ -1,31 +1,38 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 02 DONE: `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0-baseline` (fork commit `a30ac24`, arm64) is published and publicly readable. The add-on still uses `v0.2.3`. Next: task 03 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
+Task 03 DONE: password for the KOReader endpoints and CORS removal are committed in the fork, **not pushed, not released**. The add-on still uses `v0.2.3`. Next: task 04 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
 
-## Verification
-- Release run 49103916147 passed: Docker build and start-up smoke test on an arm64 runner; the manifest is readable anonymously.
-- Local, Node 22: without the fix the server fails with `Cannot find module '@koinsight/common/utils/ranges'`; tests 163 passed, 1 skipped.
-- Not run: `ci.yaml` (master was pushed before workflows were enabled; it runs on the next push); the image on Home Assistant (task 06).
+## Verification (task 03)
+- Local, Node 22: server build passes; tests 160 passed, 1 skipped. Two upstream test files contain no tests and make `npm test` exit 1 (before and after). One `stats-service` test failed once before the change on colliding random factory data.
+- Built server over HTTP: 401 without the password, 200 with it (header or URL credentials), registration 402/201, no CORS header.
+- Plugin: LuaJIT syntax check and the header function with stubbed KOReader modules. **Not verified on a reader**, including the password field of the settings dialog.
+- Not run: Docker build, `ci.yaml`, anything on Home Assistant.
 
 ## Artifacts
-- Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream` added): `Dockerfile`, `.github/workflows/release.yaml`.
-- `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/`.
-- The fork has no `CLAUDE.md`: add a short one (build/test commands, git rules, pointer to these specs; public repo, nothing about the installation) before the code tasks.
+- Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream`), `CLAUDE.md` with the commands.
+- Here: `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/`.
+
+## Notes for task 06
+- Add the `password` option (schema, translations, DOCS). The image already reads it from `/data/options.json`.
+- Reinstall the plugin on the reader to get the password field (an old plugin works with `http://user:password@host`, password without `@ : / ? #` or `%`).
+- Existing sync accounts keep working; new ones must use the add-on password.
 
 ## Facts not to re-check
 - Upstream requires plugin version exactly `0.3.0`.
 - Frozen image `v0.2.3` (Grype, arm64): 271 matches, 12 critical, 145 high; many are build tools/npm. Reachability not analysed. Grype is installed (winget `Anchore.Grype`).
 - Workflows are enabled on the fork.
 - The fork's `tag-release.sh` still names the upstream image and adds `v` tags (which no longer trigger a release): do not use it.
-- `better-sqlite3` 12.6.0 has no prebuild for the PC's Node 26; to run the server locally use `npx -y node@22`.
+- To run the built server locally, `@koinsight/common` must first be compiled to CommonJS as the `Dockerfile` does.
+- `apps/server/package-lock.json` in the fork is a stale upstream leftover (the root lockfile is the one used); task 05.
+- `lupa` (pip) is installed for Lua checks.
 - The installed add-on is running; take a backup before switching its image.
 
 ## Blockers
 None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
-A new chat is cheaper: task 03 is application code.
+A new chat is cheaper: task 04 is a different part of the code (web app and listeners).
 ```
-Task 03 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Code lives in the fork E:\src\KoInsight: if it has no CLAUDE.md, add a short one first (see HANDOFF). Write the spec docs/tasks/03-koreader-password.md (password for the KOReader endpoints, CORS removed), then do task 03. Chat in Russian. Do not touch other add-ons.
+Task 04 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Write the spec docs/tasks/04-ingress.md (two listeners, path prefix), then do task 04. Chat in Russian. Do not touch other add-ons.
 ```

@@ -13,5 +13,6 @@
 | 09 | [F3: several devices, same progress everywhere, reading/read status](09-progress-and-status.md) | DONE |
 | 10 | [F25: book notes written in the web UI](10-book-notes.md) | DONE |
 | 11 | [F15: phone layout](11-phone-layout.md) | DONE |
+| 12 | [Three small web fixes](12-small-web-fixes.md) | DONE |
 
 Each spec is written before its task is started.

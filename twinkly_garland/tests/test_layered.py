@@ -8,7 +8,7 @@ import numpy as np
 from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import compose, device, formula, layered, readings, rounds, sims
+from app import compose, device, formula, layered, rounds, sims
 from app import ready
 
 LAYOUT = harness.layouts()["wall"]
@@ -63,29 +63,6 @@ def test_every_type_gives_a_moving_picture():
             frames = run(layered.LayeredScene(layered.default_item(kind), lay, **NO_HA), 20)
             assert len(frames[0]) == 3 * len(lay) and max(max(f) for f in frames) > 100, kind  # a beat is dim between beats
             assert frames[5] != frames[-1], kind
-
-
-def test_readings():
-    lay = harness.layouts()["wall"]
-    for look in readings.LOOKS:
-        item = layered.default_item("readings")
-        item["layers"][0]["params"]["look"] = look
-        item["bind"] = {"l1.r1": {"sensor": sensor(), "from": 0, "to": 1}}
-        value = [0.0]
-        out = []
-        for value[0] in (0.0, 100.0):
-            scene = layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3)
-            out.append(sum(pixels(f) for f in run(scene, 30)) / 30)
-        assert out[1].sum() > out[0].sum(), look
-    item["layers"][0]["readings"] = item["layers"][0]["readings"][1:]
-    assert "l1.r1" not in layered.clean(item)["bind"]  # a removed reading takes its sensor along
-    for bad in ([{"id": "size"}], [{"id": "r1"}, {"id": "r1"}], [{"id": f"r{k}"} for k in range(9)]):
-        item["layers"][0]["readings"] = bad
-        try:
-            layered.clean(item)
-        except ValueError:
-            continue
-        raise AssertionError(bad)
 
 
 def test_layers_opacity_and_mask():
@@ -153,12 +130,14 @@ def test_jump_event():
 
 
 def test_own_jump_actions():
-    item = layered.default_item("readings")
-    item["bind"] = {f"l1.r{k}": {"sensor": sensor(entity=f"sensor.{k}"), "from": 0, "to": 1} for k in (1, 2)}
+    item = layered.default_item("wave")
+    slot1, slot2 = "l1.opacity", "l1.base"
+    item["bind"] = {slot1: {"sensor": sensor(entity="sensor.1"), "from": 1, "to": 1},
+                    slot2: {"sensor": sensor(entity="sensor.2"), "from": 0, "to": 0}}
     frames = {}
     for action in (None, "ring", "flash"):
         if action:
-            item["bind"]["l1.r1"]["jump"] = action
+            item["bind"][slot1]["jump"] = action
         value = {"sensor.1": 0.0, "sensor.2": 0.0}
         scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[i["entity"]], None), history=lambda i: [], seed=3)
         for k in range(100):
@@ -169,26 +148,27 @@ def test_own_jump_actions():
     assert frames[None] != frames["ring"] != frames["flash"] != frames[None]
     assert frames["ring"][-1] == frames[None][-1]  # afterwards the picture is the same again
 
-    colors = scene._colors(0.1)  # the colour of a reading is the one it has in the picture, an own colour wins
-    lut = np.array(colors.lut)
-    assert np.array_equal(scene._jump_color("l1.r1", colors), lut[int(0.35 * 255 + 0.5)])
-    item["bind"]["l1.r1"].update(color="#FF8000")
-    item["bind"]["l1.r2"].update(jump="nonsense", color="red")
+    colors = scene._colors(0.1)  # a sensor has a colour of the palette, its own colour wins
+    given = scene._jump_color(slot1, colors)
+    scene.item["bind"][slot1]["color"] = "#010203"
+    assert np.array_equal(scene._jump_color(slot1, colors), [1, 2, 3]) and not np.array_equal(given, [1, 2, 3])
+    item["bind"][slot1].update(color="#FF8000")
+    item["bind"][slot2].update(jump="nonsense", color="red")
     item.update(event="ring")
     item["bind"]["event"] = {"sensor": sensor(entity="sensor.3"), "jump": "flash"}
     out = layered.clean(item)["bind"]
-    assert out["l1.r1"]["color"] == "#ff8000" and "jump" not in out["l1.r2"] and "color" not in out["l1.r2"] and "jump" not in out["event"]
+    assert out[slot1]["color"] == "#ff8000" and "jump" not in out[slot2] and "color" not in out[slot2] and "jump" not in out["event"]
 
     value = {"sensor.1": 0.0, "sensor.2": 0.0, "sensor.3": 0.0}
     scene = layered.LayeredScene(item, LAYOUT, source=lambda i: (value[i["entity"]], None), history=lambda i: [], seed=3)
     run(scene, 100)
-    scene.fire("l1.r1")  # "test a jump"
+    scene.fire(slot1)  # "test a jump"
     value["sensor.3"] = 100.0
     scene.frame(scene.t0 + 10.1)
-    assert len(scene.jumps.rings) == 1  # the ring of the event sensor; r1 only flashes
+    assert len(scene.jumps.rings) == 1  # the ring of the event sensor; the first one only flashes
 
     item["name"] = "Jumpy"
-    saved = layered.save(item, None)["bind"]["l1.r1"]
+    saved = layered.save(item, None)["bind"][slot1]
     assert (saved["jump"], saved["color"]) == ("flash", "#ff8000")
     layered.delete("Jumpy")
 
@@ -228,7 +208,7 @@ def test_ready_effects():
     path.unlink(missing_ok=True)
     layered._write([layered.default_item("rings", "Rain")], [])
     added = layered.seed_ready()
-    assert len(added) == len(layered.TYPES) - 2 + len(ready.EFFECTS) and "Rain" not in added and "Readings" not in added
+    assert len(added) == len(layered.TYPES) - 1 + len(ready.EFFECTS) and "Rain" not in added
     assert layered.get("Kaleidoscope")["shape"] == "any" and "Neon snow" in added
     layered.delete("Tunnel")
     assert layered.seed_ready() == [] and "Tunnel" not in layered.names()  # offered once
@@ -465,24 +445,6 @@ def test_burst_and_comet():
         assert layered.clean(item)["event"] == action
 
 
-def test_readings_extras():
-    lay = harness.layouts()["wall"]
-
-    def scene(look, level=0.2, **extra):
-        item = layered.default_item("readings")
-        item["layers"][0]["params"].update(look=look, **extra)
-        item["layers"][0]["readings"] = [{"id": "r1", "level": level, "x": 0.5, "y": 0.5}]
-        item["bind"] = {"l1.r1": {"sensor": sensor(), "from": 0, "to": 1}}
-        value = [100 * level]
-        return layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3), value
-
-    for look, key in (("stars", "value_colour"), ("waves", "value_colour"), ("stars", "flicker"), ("stars", "sharp")):
-        assert run(scene(look)[0], 30)[-1] != run(scene(look, **{key: 1})[0], 30)[-1], (look, key)
-    item = layered.default_item("readings")
-    item["layers"][0]["params"]["look"] = "towers"  # a saved effect of an older version
-    assert layered.clean(item)["layers"][0]["params"]["look"] == "stars"
-
-
 def test_removed_kinds():
     keep = layered.default_item("wave", "Keep")
     old = {**layered.default_item("wave", "Old"), "layers": [{"id": "l1", "type": "bars"}]}
@@ -493,6 +455,27 @@ def test_removed_kinds():
     assert [(i["name"], len(i["layers"])) for i in layered.load()] == [("Keep", 1), ("Mixed", 1)]
     assert layered._path().with_name("wizard.json.before-0.42").exists()
     assert layered.drop_removed() == []
+    layered._write([], [])
+
+
+def test_removed_readings():
+    keep = layered.default_item("wave", "Keep")
+    only = {**layered.default_item("wave", "Only"), "layers": [{"id": "l1", "type": "readings"}]}
+    mixed = layered.default_item("wave", "Mixed")
+    mixed["layers"].append({"id": "l2", "type": "readings", "readings": [{"id": "r1"}]})
+    mixed["bind"] = {"l1.speed": {"sensor": sensor(), "from": 1, "to": 2},
+                     "l2.r1": {"sensor": sensor(), "from": 0, "to": 1},
+                     "jump1": {"sensor": sensor(), "jump": "push", "push": "l2.r1", "push_to": 1}}
+    layered._write([keep, only, mixed], ["readings"])
+    before = layered._path().read_bytes()
+    assert layered.drop_removed() == ["Only", "Mixed"]
+    items = layered.stored()
+    assert items[0] == keep and [i["name"] for i in items] == ["Keep", "Mixed"] and layered._read()["seeded"] == ["readings"]
+    assert [ly["id"] for ly in items[1]["layers"]] == ["l1"] and set(items[1]["bind"]) == {"l1.speed", "jump1"}
+    assert items[1]["bind"]["jump1"]["push"] == "" and len(layered.load()) == 2
+    assert layered._path().with_name("wizard.json.before-0.63").read_bytes() == before
+    after = layered._path().read_bytes()
+    assert layered.drop_removed() == [] and layered._path().read_bytes() == after  # safe to repeat
     layered._write([], [])
 
 

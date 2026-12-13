@@ -90,9 +90,7 @@ export class Setting {
       const [id, key] = this.slot().split('.');
       if (!key) { item.brightness = v; return; }
       const ly = item.layers.find(l => l.id === id)!;
-      const reading = ly.readings?.find(r => r.id === key);
-      if (reading) reading.level = v;
-      else if (key === 'opacity' || key === 'base') ly[key] = v;
+      if (key === 'opacity' || key === 'base') ly[key] = v;
       else ly.params[key] = v;
     });
   }

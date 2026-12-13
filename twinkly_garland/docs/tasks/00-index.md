@@ -11,7 +11,8 @@
 | 08 | [Harmonious UI: grouping and "?" buttons](08-ui-harmony.md) | the look of every screen | BLOCKED (replaced by 09-14) |
 | 09 | [Angular Material: prototype of the editor](09-angular-prototype.md) | the look, before the rest | DONE |
 | 10 | [Angular: page shell and Library](10-angular-library.md) | the Library | DONE |
-| 11 | [Angular: the whole editor](11-angular-editor.md) | making an effect | IN_PROGRESS |
+| 11 | [Angular: the whole editor](11-angular-editor.md) | making an effect | DONE |
+| 18 | [Remove the "Readings" pattern](18-remove-readings.md) (before 12) | the Library and the list of patterns | DONE |
 | 12 | [Angular: Garlands and Palettes](12-angular-garlands-palettes.md) | both screens | TODO |
 | 13 | [Angular: Scan](13-angular-scan.md) | a real scan | TODO |
 | 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | TODO |

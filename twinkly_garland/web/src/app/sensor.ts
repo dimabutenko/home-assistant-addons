@@ -177,9 +177,9 @@ export class SensorPanel {
       const bind: Bind = { sensor: s };
       if (old) for (const k of ['jump', 'color', 'push', 'push_to'] as const) if (old[k] !== undefined) (bind as any)[k] = old[k];
       if (isJumpSlot(slot) && !bind.jump) bind.jump = 'ring';
-      if (spec) {  // colours and jumps have no slider behind them; a reading is shown over its whole range
-        bind.from = old ? old.from : spec.reading ? 0 : spec.value;
-        bind.to = old ? old.to : spec.reading ? 1 : +(Math.round((spec.value + (spec.hi - spec.value) * 0.6) / spec.step) * spec.step).toFixed(3);
+      if (spec) {  // colours and jumps have no slider behind them
+        bind.from = old ? old.from : spec.value;
+        bind.to = old ? old.to : +(Math.round((spec.value + (spec.hi - spec.value) * 0.6) / spec.step) * spec.step).toFixed(3);
       }
       item.bind[slot] = bind;
     });

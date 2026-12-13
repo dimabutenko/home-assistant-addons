@@ -2,18 +2,17 @@
 masks of compose.py, with sensors on any slider, on the colours and on events.
 
 A pattern is a ready formula of the formula engine (formula.py). Balls are the particle engine of particles.py; the other particles and
-the simulations are in sims.py, the sparks in sparks.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
+the simulations are in sims.py, the sparks in sparks.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
     {name, brightness, event: none|flash|ring|throw,
      colors: {mode: fixed|blend|steps, palettes: [name or ["#rrggbb", ...]], at: [0..1, ...]},
      layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, base, mask{},
-              mapping: plane|apex|cone|wrap (how this layer lies on a tree, device.MAPPINGS),
-              readings: [{id, level, x, y}] (a "readings" layer only)}],
+              mapping: plane|apex|cone|wrap (how this layer lies on a tree, device.MAPPINGS)}],
      bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, from, to,
                    jump: ring|flash|brighten|push (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it,
                    push: slot of the slider it pushes, push_to: the value the slider jumps to before it glides back}}}
-A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors", "event" or
+A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "colors", "event" or
 "jump1".."jump8" (a sensor only for a jump: it drives nothing). A slider takes one sensor: its own or one that pushes it.
 DATA_DIR/wizard.json keeps every binding with its own sensor settings (app/sensors.py).
 """
@@ -33,7 +32,7 @@ from collections import OrderedDict
 
 import numpy as np
 
-from . import compose, device, formula, hadata, jumps, palettes, particles, readings, ready, sensors, sims, sparks
+from . import compose, device, formula, hadata, jumps, palettes, particles, ready, sensors, sims, sparks
 from .live import MAX_SLEW, InputTracker
 from .sims import _extra
 
@@ -325,7 +324,7 @@ cpalette("theme", floor(q) * 0.382) * s * sat(d * 5)"""},
 # Every layer can be moved from the middle of the garland: a pattern is computed around the new centre, the picture of
 # any other kind is moved with what leaves one edge coming back at the other. Variations leave it alone.
 CENTRE = [_extra("cx", "Centre, across", 0, 1, 0.05, 0.5), _extra("cy", "Centre height", 0, 1, 0.05, 0.5)]
-NO_CENTRE = ("readings", "twinkle", "noise", "stars", "glitter")  # places of its own / every LED on its own
+NO_CENTRE = ("twinkle", "noise", "stars", "glitter")  # every LED on its own
 OWN_CENTRE = {"ripple": ("cx", "cy"), "pinwheel": ("cx", "cy"), "radar": ("cx", "cy"), "rings": ("cy",)}  # in their code
 
 
@@ -368,9 +367,6 @@ TYPES = {
     # mixed "on top" from the start: it is made to sit over a calm layer
     "sparks": {"title": "Sparks", "kind": "particles", "palette": "starlight", "params": sparks.PARAMS, "choices": sparks.CHOICES,
                "jump": "a burst of sparks", "warmup": 1.0, "blend": "over"},
-    "readings": {"title": "Readings", "kind": "readings", "palette": "rainbow", "params": readings.PARAMS, "jump": None, "warmup": 1.0,
-                 "choices": {"look": {"label": "Shown as", "options": readings.LOOKS, "default": readings.LOOKS[0]}},
-                 "readings": readings.DEFAULTS, "max_readings": readings.MAX_READINGS},
 }
 
 
@@ -412,11 +408,8 @@ def default_layer(kind: str, lid: str) -> dict:
     t = TYPES[kind]
     params = {p["key"]: p["default"] for p in t["params"]}
     params.update({k: c["default"] for k, c in t["choices"].items()})
-    layer = {"id": lid, "type": kind, "mapping": "plane", "params": params, "palette": None, "blend": t.get("blend", "screen"), "opacity": 1.0, "base": 0.0,
+    return {"id": lid, "type": kind, "mapping": "plane", "params": params, "palette": None, "blend": t.get("blend", "screen"), "opacity": 1.0, "base": 0.0,
              "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
-    if "readings" in t:
-        layer["readings"] = [dict(r) for r in t["readings"]]
-    return layer
 
 
 def default_item(kind: str, name: str = "") -> dict:
@@ -435,23 +428,6 @@ def slots(layers: list, mode: str) -> dict:
         out[f"{ly['id']}.base"] = (0.0, 1.0)
         for p in TYPES[ly["type"]]["params"]:
             out[f"{ly['id']}.{p['key']}"] = (p["min"], p["max"])
-        for r in ly.get("readings", ()):
-            out[f"{ly['id']}.{r['id']}"] = (0.0, 1.0)
-    return out
-
-
-def _readings(given) -> list:
-    """The readings of a layer: 1 to MAX_READINGS, each with an id r1.., a level for when no sensor drives it and a place."""
-    given = list(given or readings.DEFAULTS)
-    if not 1 <= len(given) <= readings.MAX_READINGS:
-        raise ValueError(f"a readings layer needs 1 to {readings.MAX_READINGS} readings")
-    out, ids = [], set()
-    for r in given:
-        rid = str(r.get("id", ""))
-        if not re.fullmatch(readings.ID_PREFIX + r"[0-9]{1,2}", rid) or rid in ids:
-            raise ValueError("bad reading id")
-        ids.add(rid)
-        out.append({"id": rid, **{k: _clamp(r.get(k), 0.0, 1.0, 0.5) for k in ("level", "x", "y")}})
     return out
 
 
@@ -487,8 +463,6 @@ def clean(item: dict) -> dict:
         base["mask"] = {"type": m.get("type") if m.get("type") in compose.MASKS else "none",
                         "from": _clamp(m.get("from"), 0.0, 1.0, 0.0), "to": _clamp(m.get("to"), 0.0, 1.0, 1.0),
                         "invert": bool(m.get("invert"))}
-        if "readings" in base:
-            base["readings"] = _readings(ly.get("readings"))
         layers.append(base)
 
     col = item.get("colors") or {}
@@ -601,22 +575,31 @@ def save(item: dict, orig: str | None) -> dict:
 
 # ---- ready effects ------------------------------------------------------------------------------------------
 
-REMOVED_KINDS = ("bars",)  # kinds of layers of older versions
+REMOVED_KINDS = {"bars": "0.42", "readings": "0.63"}  # kinds of layers of older versions -> the version that removed them
 
 
 def drop_removed() -> list:
-    """Takes the layers of removed kinds out of the saved effects (an effect with none left goes too), keeping a copy of
-    the file. Without this one such layer would fail the whole Library. Returns the names of the changed effects."""
+    """Takes the layers of removed kinds out of the saved effects, with their sensors and the pushes aimed at them (an
+    effect with no layer left goes too), keeping a copy of the file. Without this one such layer would fail the whole
+    Library. Returns the names of the changed effects."""
     data = _read()
-    items, changed = [], []
+    items, changed, found = [], [], set()
     for it in data.get("items", []):
+        gone = {ly.get("id"): ly["type"] for ly in it["layers"] if ly.get("type") in REMOVED_KINDS}
+        if not gone:
+            items.append(it)
+            continue
+        changed.append(it["name"])
+        found.update(gone.values())
         layers = [ly for ly in it["layers"] if ly.get("type") not in REMOVED_KINDS]
-        if len(layers) != len(it["layers"]):
-            changed.append(it["name"])
-        if layers:
-            items.append({**it, "layers": layers})
+        if not layers:
+            continue
+        bind = {s: b for s, b in it.get("bind", {}).items() if s.partition(".")[0] not in gone}
+        bind = {s: {**b, "push": ""} if b.get("push", "").partition(".")[0] in gone else b for s, b in bind.items()}
+        items.append({**it, "layers": layers, "bind": bind})
     if changed:
-        shutil.copy2(_path(), _path().with_name("wizard.json.before-0.42"))
+        version = max(REMOVED_KINDS[k] for k in found)
+        shutil.copy2(_path(), _path().with_name(f"wizard.json.before-{version}"))
         _write(items, data.get("seeded", []))
     return changed
 
@@ -667,7 +650,7 @@ def seed_ready() -> list:
     migrate_centre()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
-    new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
+    new = [k for k in TYPES if k not in done]
     offer = [(k, default_item(k, TYPES[k]["title"])) for k in new]
     offer += [("ready:" + e["key"], e["item"]) for e in ready.EFFECTS if "ready:" + e["key"] not in done]
     if not offer:
@@ -913,21 +896,15 @@ class LayeredScene:
         return _mix(self.col_fade[2], pals[step], self.col_fade[0])
 
     def _jump_color(self, slot: str, colors: palettes.Palette) -> np.ndarray:
-        """The colour of a sensor: its own, else that of its reading, else one of the colours of its layer or the effect."""
+        """The colour of a sensor: its own, else one of the colours of its layer or the effect."""
         own = self.item["bind"][slot].get("color")
         if own:
             return np.array([int(own[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float64)
         lid, _, key = slot.partition(".")
         ly = next((ly for ly in self.item["layers"] if ly["id"] == lid), None)
         pal = colors if ly is None or ly["palette"] is None else self._pal(ly["palette"])
-        ids = [r["id"] for r in ly.get("readings", ())] if ly else []
-        if key in ids:  # the colour the reading has in the picture (readings.py)
-            i = ids.index(key)
-            level = self._value(slot, ly["readings"][i]["level"])
-            v = readings.colour_place(i, len(ids), level, self._value(f"{lid}.value_colour", ly["params"]["value_colour"]))
-        else:
-            order = [s for s, b in self.item["bind"].items() if b.get("jump") in jumps.COLOURED or s == "event"]
-            v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)
+        order = [s for s, b in self.item["bind"].items() if b.get("jump") in jumps.COLOURED or s == "event"]
+        v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)
         return np.array(pal.lut[int(v * 255 + 0.5)], dtype=np.float64)
 
     def set_manual(self, name: str, value) -> None:
@@ -975,15 +952,11 @@ class LayeredScene:
                     state = _Balls(layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
                 elif kind == "sparks":
                     state = sparks.Sparks(layout, self.seed)
-                elif kind == "readings":
-                    state = readings.Readings(layout, self.seed)
                 elif kind in sims.TYPES:
                     state = sims.TYPES[kind]["cls"](layout, self.seed)
                 else:
                     state = _Pattern(kind, prep)
                 self.states[lid] = (kind, state, ly["mapping"])
-            if kind == "readings":
-                values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
             if kind == "sparks":
                 state.below = under
             offset = _offset(kind, values)

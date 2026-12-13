@@ -21,7 +21,7 @@ The four steps of the editor (Colours, Pattern, Tune, Sensors) work in the new f
 ## Definition of Done
 - An effect can be made, saved and played with the new editor only; index and `HANDOFF.md` updated.
 
-## Done in 0.62.0 (2026-12-13), waiting for the user's look
+## Done in 0.62.0 (2026-12-13), accepted by the user (0.62.1)
 No split into 11a / 11b. The steps of the old wizard became parts of the accepted layout; choices made while building,
 to be confirmed by the user:
 - Pattern: a card at the top of a layer tab; "Change pattern" unfolds the pictures in it; "+" beside the tabs adds a

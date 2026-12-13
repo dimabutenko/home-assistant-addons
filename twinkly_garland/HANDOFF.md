@@ -1,3 +1,26 @@
+# Handoff 2026-12-13: task 18 DONE (0.63.0), not committed; next is task 12
+
+- "Readings" is removed (`app/readings.py` deleted, both pages, texts, `DOCS.md`). `layered.drop_removed()` takes the
+  layers out at start; copy `/data/wizard.json.before-0.63`. On the real add-on (0.62.1) it will delete one effect,
+  "Zigbee mesh"; the user agreed.
+- Run: all `tests/test_*.py` and `edge_cases.py`; `ng build`; local add-on in headless Edge with a made-up garland and a
+  made-up `wizard.json` with readings layers: migration at start, old editor (Colours, Pattern, Tune, Sensors), new
+  Library and editor in ru. The preview had no Home Assistant.
+- Not run: ingress, Docker, a phone, a garland, the migration on the real data. After the update: check that the Library
+  opens and "Zigbee mesh" is gone.
+- To commit together: the task docs of spec 18 / spec 11 and this file. `renders/ready/` is untracked and not part of
+  this task. Commit and push need the user's ok.
+- Task 12 starts in a new chat.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/12-angular-garlands-palettes.md. There is no ARCHITECTURE.md.
+Check `git status` (if task 18 is still uncommitted, ask me about it first) and do task 12.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 11 pushed as 0.62.0 (e4146ee); waiting for the user's look
 
 - 0.62.1: the pictures of the new page no longer wait for `/api/status` (seconds with an offline garland)

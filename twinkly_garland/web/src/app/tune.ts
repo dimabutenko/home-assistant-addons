@@ -30,8 +30,7 @@ const MASKS = [['none', n('everywhere')], ['x', n('left to right')], ['y', n('bo
   styles: `
     :host { display: block; }
     .choice { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
-    .choice mat-form-field { flex: 1; min-width: 0; }
-    .reading + .reading { border-top: 1px solid var(--mat-sys-outline-variant); margin-top: 8px; }`,
+    .choice mat-form-field { flex: 1; min-width: 0; }`,
 })
 export class Tune {
   protected store = inject(Store);
@@ -57,7 +56,6 @@ export class Tune {
   setShape(v: string) { this.store.change(i => { i.shape = v; }, false); }
   palTitle(p: { name: string; builtin?: boolean }) { return p.builtin ? t(p.name) : p.name; }
 
-  setPlace = (id: string, k: 'x' | 'y', v: number) => (l: Layer) => { l.readings!.find(r => r.id === id)![k] = v; };
   setMapping = (v: string) => (l: Layer) => { l.mapping = v; };
   setChoice = (k: string, v: string) => (l: Layer) => { l.params[k] = v; };
   setPalette = (v: string) => (l: Layer) => { if (v !== 'own') l.palette = v || null; };

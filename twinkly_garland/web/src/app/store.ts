@@ -4,7 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Bind, Entity, Item, Layer, Status, Wizard, api, bytes } from './api';
 import { t, tServer } from './i18n';
 
-export interface SliderSpec { value: number; lo: number; hi: number; step: number; reading?: boolean }
+export interface SliderSpec { value: number; lo: number; hi: number; step: number }
 
 export const round3 = (v: number) => +Number(v).toPrecision(3);
 export const isJumpSlot = (s: string) => /^jump[1-8]$/.test(s);
@@ -137,10 +137,8 @@ export class Store {
     const type = this.data()!.types[kind];
     const params: Record<string, any> = Object.fromEntries(type.params.map(p => [p.key, p.default]));
     for (const [k, c] of Object.entries(type.choices)) params[k] = c.default;
-    const layer: Layer = { id, type: kind, mapping: 'plane', params, palette: null, blend: type.blend || 'screen', opacity: 1, base: 0,
+    return { id, type: kind, mapping: 'plane', params, palette: null, blend: type.blend || 'screen', opacity: 1, base: 0,
       mask: { type: 'none', from: 0, to: 1, invert: false } };
-    if (type.readings) layer.readings = structuredClone(type.readings);
-    return layer;
   }
 
   private freeName(base: string): string {
@@ -168,7 +166,7 @@ export class Store {
     this.updateTimer = setTimeout(() => void this.updatePreview(), 250);
   }
 
-  // -- layers, readings and colours ------------------------------------------------------------------------
+  // -- layers and colours ----------------------------------------------------------------------------------
   pickPattern(id: string, on: boolean) {
     this.picking.update(s => { const next = new Set(s); if (on) next.add(id); else next.delete(id); return next; });
   }
@@ -224,27 +222,6 @@ export class Store {
 
   private closeSlots(prefix: string) {
     if (this.open()?.startsWith(prefix)) this.open.set(null);
-  }
-
-  addReading(id: string) {
-    this.change(item => {
-      const list = item.layers.find(l => l.id === id)!.readings!;
-      let k = 1;
-      while (list.some(r => r.id === 'r' + k)) k++;
-      const at = list.length;
-      list.push({ id: 'r' + k, level: 0.5, x: round3(0.1 + (at * 0.618) % 0.8), y: round3(0.15 + (at * 0.414) % 0.7) });
-    });
-  }
-
-  removeReading(id: string, reading: string) {
-    const slot = `${id}.${reading}`;
-    if (this.open() === slot) this.open.set(null);
-    this.change(item => {
-      const ly = item.layers.find(l => l.id === id)!;
-      ly.readings = ly.readings!.filter(r => r.id !== reading);
-      delete item.bind[slot];
-      this.cleanPushes(item);
-    });
   }
 
   /** One set of colours, two blended by a sensor, or steps of it; `edit` changes the palettes first. */
@@ -382,14 +359,12 @@ export class Store {
     const ly = item.layers.find(l => l.id === id);
     if (!ly || !key) return null;
     if (key === 'opacity' || key === 'base') return { value: ly[key], lo: 0, hi: 1, step: 0.05 };
-    const r = ly.readings?.find(x => x.id === key);
-    if (r) return { value: r.level, lo: 0, hi: 1, step: 0.05, reading: true };
     const p = this.type(ly).params.find(x => x.key === key);
     return p ? { value: ly.params[key], lo: p.min, hi: p.max, step: p.step } : null;
   }
 
   sliderSlots(item = this.item()!): string[] {
-    return ['brightness', ...item.layers.flatMap(l => [...this.type(l).params.map(p => p.key), ...(l.readings ?? []).map(r => r.id), 'opacity', 'base'].map(k => `${l.id}.${k}`))];
+    return ['brightness', ...item.layers.flatMap(l => [...this.type(l).params.map(p => p.key), 'opacity', 'base'].map(k => `${l.id}.${k}`))];
   }
 
   /** The slot whose sensor pushes this slider on a jump. */
@@ -407,9 +382,7 @@ export class Store {
     const n = item.layers.findIndex(l => l.id === id);
     if (n < 0) return slot;
     const ly = item.layers[n], type = this.type(ly);
-    const r = ly.readings?.findIndex(x => x.id === key) ?? -1;
-    const label = key === 'opacity' ? t('Opacity') : key === 'base' ? t('Base brightness') : r >= 0 ? t('Reading {n}', { n: r + 1 })
-      : t(type.params.find(p => p.key === key)!.label);
+    const label = key === 'opacity' ? t('Opacity') : key === 'base' ? t('Base brightness') : t(type.params.find(p => p.key === key)!.label);
     const title = t(type.title);
     if (label === title) return t('Layer {n}: {title}', { n: n + 1, title });
     return t('Layer {n} ({title}): {label}', { n: n + 1, title, label });

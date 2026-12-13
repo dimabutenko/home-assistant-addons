@@ -39,7 +39,7 @@ const OWN_RU: Record<string, string> = {
   'Rename': 'Переименовать',
   'Again': 'Ещё раз',
   'Add a layer': 'Добавить слой',
-  'Reading': 'Показание',
+  
   'Move lower': 'Опустить ниже',
   'Remove layer': 'Убрать слой',
   'Add a colour': 'Добавить цвет',

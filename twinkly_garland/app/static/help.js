@@ -34,14 +34,12 @@ const HELP_EN = {
 "reaction": "How fast the effect follows a change of the sensor.\n\"Instant\": at once; a noisy sensor makes the picture jumpy.\n\"Smooth\": most of the way in about 2 s, all of it in about 6 s.\n\"Very smooth\": most of the way in about 15 s, all of it in about 45 s; only slow drifts are seen.\nThis does not delay jumps: they are detected on the raw value.",
 "sensitivity": "How big a sudden change must be to count as a jump, compared with the average of the last few seconds.\nLeft: only a change of about half the scale. Right: a change of 2 % already.\nExample: power scale 0 to 3000 W, in the middle a kettle (+2000 W) is a jump, a lamp (+10 W) is not.\nOnly rises and falls that happen fast count; a slow climb never does. At most one jump in 0.8 s, none in the first 4 s after the start.",
 "jump_action": "What happens at the moment this sensor jumps, on top of what it drives.\n\"Ring\": a ring spreads from a random LED for 2 s.\n\"Flash\": the whole garland is tinted and fades in about 1 s.\n\"Burst of blinks\": random LEDs blink quickly.\n\"Shooting star\": a light with a tail runs along the wire for 3.5 s.\n\"Brighten\": the lit parts flare up towards white, dark stays dark.\n\"Push a slider\": a setting jumps to a value and glides back.\nExample: front door opens -> ring.",
-"jump_color": "\"Its colour\": the colour of the reading this sensor drives, otherwise one of the colours of the palette, another one for every sensor, so you can tell them apart. \"Own colour\": the one you pick.",
+"jump_color": "\"Its colour\": one of the colours of the palette, another one for every sensor, so you can tell them apart. \"Own colour\": the one you pick.",
 "push": "On a jump the chosen setting goes to \"to\" and glides back in about 1 to 2 s. A small jump goes only part of the way.\nExample: a washing machine starts -> the balls' speed jumps to 1.5.\nOnly settings without their own sensor can be pushed (or the one of this sensor).",
 "manual": "Tries the effect without waiting for the sensor: the slider pretends the sensor is between low (left) and high (right), \"test a jump\" fires the jump action. It works on the preview only and is not saved.",
 "event": "What the whole effect does when its jump sensor jumps (\"nothing happens\": no such sensor).\nFlash (white), ring, blinks, shooting star, brighten, or the own reaction of a layer (balls fly up, a gust of snow, a splash...).\nExample: the doorbell -> flash.",
 "jump_only": "A sensor that drives no setting and is only watched for jumps. Up to 8, each with its own action and colour.\nExample: one for the doorbell (flash), one for the washing machine (shooting star).",
 
-"reading": "One value shown in the picture, 0 to 1. Bind a sensor to it; the slider is only used without one.\nExample: the temperatures of three rooms as three stars, scale 15 to 28 degrees.",
-"reading_place": "Where the star or the wave source of this reading is: across 0 = left, 1 = right; height 0 = bottom, 1 = top.\nExample: put each room where it is in your flat.",
 
 "live_fps": "Frames a second of a live effect on this garland (2 to 25). More is smoother, but the garland and the Wi-Fi have to keep up; a running effect takes the new value at once.\nExample: 12 is usually enough, lower it if the picture stutters.",
 "device_shape": "\"Tree (cone)\": effects can be put on it from the tip, around the cone or wrapped, and the back is dimmed. Enter the width of the tree at its base and its height as the real size.",
@@ -274,13 +272,5 @@ const HELP_EN = {
 "param.sparks.breaths": "Breaths of air a second; each fans a small spot of coals.",
 "param.sparks.drops": "Drops a second, each at its own moment and place.",
 "param.sparks.force": "How strong a gust, a breath or a drop is.",
-"param.sparks.fade": "How long the tail of a gust, the heat of a coal or the ring of a drop lasts.",
-
-"param.readings.size": "The size of a star or the wavelength of the sources.",
-"param.readings.speed": "How fast the light flows, pulses or the waves run; stronger readings move faster.",
-"param.readings.glow": "Faint light in the empty part of a column, so its place is seen at a low value.",
-"param.readings.value_colour": "0 = every reading has its own colour (by its order); 1 = the colour shows the value, from the start of the palette (weak) to its end (strong).",
-"param.readings.flicker": "Weak readings flicker like a bad connection, strong ones stay steady. Stars only.\nExample: Wi-Fi or battery levels.",
-"param.readings.sharp": "Stars become small and bright points instead of soft glows. Stars only.",
-"param.readings.look": "\"Stars\": spots at the places you set, bigger and brighter with the value.\n\"Waves\": rings from those places; stronger reaches farther."
+"param.sparks.fade": "How long the tail of a gust, the heat of a coal or the ring of a drop lasts."
 };

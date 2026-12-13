@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.63.0
+
+- **Removed:** the pattern "Readings", from the add-on and from both pages.
+- At the first start, "Readings" layers are taken out of the saved effects, with their sensors and the pushes aimed at
+  them. **An effect with no other layer is deleted.** A copy of the file is kept as `/data/wizard.json.before-0.63`.
+
 ## 0.62.1
 
 **New page (prototype).**

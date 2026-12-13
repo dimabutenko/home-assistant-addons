@@ -5,12 +5,11 @@ export interface Param { key: string; label: string; min: number; max: number; s
 export interface Choice { label: string; options: string[]; default: string; show?: Record<string, string[]>[] }
 export interface LayerType {
   title: string; params: Param[]; choices: Record<string, Choice>; palette: string; blend?: string; jump?: string;
-  readings?: Reading[]; max_readings?: number;
+ 
 }
-export interface Reading { id: string; level: number; x: number; y: number }
 export interface Layer {
   id: string; type: string; mapping: string; params: Record<string, any>; palette: string | string[] | null; blend: string;
-  opacity: number; base: number; mask: { type: string; from: number; to: number; invert: boolean }; readings?: Reading[];
+  opacity: number; base: number; mask: { type: string; from: number; to: number; invert: boolean };
 }
 export interface Sensor { entity: string; attribute: string; min: number; max: number; smooth: number; kick: number; auto: boolean }
 export interface Bind { sensor: Sensor; from?: number; to?: number; jump?: string; color?: string; push?: string; push_to?: number }

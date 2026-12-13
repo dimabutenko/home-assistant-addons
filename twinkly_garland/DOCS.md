@@ -24,18 +24,17 @@ effect from 1 to 4 layers without writing code (`app/layered.py`; every pattern 
 stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
 Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain,
 Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel, Noise, Logistic map; particles: Balls, Snow,
-Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
-**Readings**, up to 8 sensors, each with its own place and colour, as stars or wave sources; `app/readings.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`, `app/nature.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), or scenes after nature (wind in leaves, coals, drops on water, sunflower), born
+Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`, `app/nature.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), or scenes after nature (wind in leaves, coals, drops on water, sunflower), born
 anywhere, never side by side, in flocks, round a moving height or after the pattern of the layer below, each with its own life,
 in new sets or by own clocks; a Sparks layer starts mixed "on top"), **Tune**
 (sliders, opacity, base brightness (the layer as an even base of all LEDs), mixing ("on top": lit LEDs replace the base) and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
 ring at a random place, flash, burst of blinks or shooting star along the wire in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
-be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Readings can take their colour from the value, flicker when weak and show small sharp stars; Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
+be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the settings belong to
 that slider of that effect. For a garland set as a tree (Garlands tab) every layer has its own choice
 in Tune of how it lies on the tree (front view, from the tip, around the cone, wrapped); what a sensor jump adds and the dimmer
 back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under the preview. Saved in
-`/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
+`/data/wizard.json`. Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 
 **Ready two-layer effects** (`app/ready.py`): a calm base that lights every LED and a bright top, each following a sensor:
@@ -76,7 +75,7 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 
 ## Sensors
 
-The sensors are picked in the editor, one per slider, reading or colour choice: an entity (optionally an attribute, e.g.
+The sensors are picked in the editor, one per slider or colour choice: an entity (optionally an attribute, e.g.
 `sun.sun` / `elevation`), the value that maps to 0 and to 1, the reaction (smoothing), the jump sensitivity and "follow
 the last 30 minutes". They are saved inside the effect in `/data/wizard.json`. Non-numeric states count as 1 when they are
 "on", "home", "playing", "cleaning", "heat", "heating", "open", "detected", else 0.

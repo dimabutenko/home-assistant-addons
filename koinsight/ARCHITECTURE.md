@@ -50,5 +50,15 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - On a phone a calendar day is a dot and its details open in a bottom drawer.
 - Ported by hand from mdavilag, without their login work and swipe gesture.
 
+## Markdown export (task 16)
+- `GET /api/books/export` (all visible books that have notes or highlights) and
+  `/api/books/:id/export`, ingress listener only. Bookmarks and deleted annotations are left out.
+
+## Statistics by day (task 17)
+- Streaks, pages per day and pages per month are computed in the browser from the page stats already
+  sent: the browser's time zone decides the day, as in the calendar. The older server figures
+  (longest day, most pages in a day, monthly reading time) still use the server's time zone.
+- The rules are in `packages/common/utils/reading-stats.ts`, tested from the server.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

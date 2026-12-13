@@ -7,7 +7,17 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
-Tasks 14 and 15 are committed on the fork (`49b9363`, `9c3469f`), **not pushed, not released**.
+Tasks 14-17 are committed on the fork (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`), **not pushed, not released**.
+
+## Tasks 16 and 17
+- 16: "Export to Markdown" on the book page, a download icon on the books page. Files of hidden books are only reachable from their own page.
+- 17: two streak cards; a Time/Pages switch on the weekly and monthly charts. dannoh's code was read, not taken (server time zone there); the commit names the two commits whose streak rules it follows.
+
+## Verification (tasks 16 and 17, Windows, Node 26)
+- `npm run build`, server tests: 264 passed, 1 skipped (12 new; `npm ci` not repeated, no dependency change). `stats-service.test.ts` "works with reference pages" failed once (the known random collision), passed on the rerun.
+- Type check of `apps/web`: 14 errors, 12 before; the 2 new ones are the two new cards hitting the old icon type error of `Statistic`.
+- Built server with test data, headless Edge: both downloads at 390 px and 1400 px (Cyrillic file name); statistics page at 390 px, 1400 px and 360 px dark, no page errors, no horizontal overflow. The dark screenshot was not looked at.
+- **Not run:** Docker build, a real phone, downloads through ingress or in the Home Assistant app (only the user can check the app), anything on Home Assistant.
 
 ## Tasks 14 and 15
 - 14: `DELETE /syncs/progress/:id` on the web UI listener (404 on the published port); the list now returns `id`.
@@ -122,11 +132,11 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
-From the upstream issues: tasks 14-17 (specs written; 14 and 15 done), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
+From the upstream issues: tasks 14-17 (specs written; 14-17 done), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
 Also chosen: tasks 18-21 (finish forecast, daily goal, random highlight, late custom cover), after 17. Not chosen: Home Assistant sensors.
 
 ## Next session prompt
-A new chat is cheaper: the next tasks are a different part of the code.
+A new chat is cheaper: this one holds the diffs and screenshots of tasks 16 and 17.
 ```
-KoInsight add-on, tasks 16 and 17. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 16-export-markdown.md, 17-streaks-and-pages.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, tasks 18 and 19. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 18-finish-forecast.md, 19-daily-goal.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

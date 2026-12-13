@@ -17,8 +17,8 @@
 | 13 | [Cover upload and download fixes](13-cover-fixes.md) | DONE |
 | 14 | [Delete progress sync records](14-delete-syncs.md) | DONE |
 | 15 | [Edit title, authors and series](15-edit-book-details.md) | DONE |
-| 16 | [Export highlights and notes to Markdown](16-export-markdown.md) | TODO |
-| 17 | [Reading streaks and pages per period](17-streaks-and-pages.md) | TODO |
+| 16 | [Export highlights and notes to Markdown](16-export-markdown.md) | DONE |
+| 17 | [Reading streaks and pages per period](17-streaks-and-pages.md) | DONE |
 | 18 | [Expected finish date](18-finish-forecast.md) | TODO |
 | 19 | [Daily reading goal](19-daily-goal.md) | TODO |
 | 20 | [Random highlight](20-random-highlight.md) | TODO |

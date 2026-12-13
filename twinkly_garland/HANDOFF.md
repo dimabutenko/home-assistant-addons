@@ -1,4 +1,4 @@
-# Handoff 2026-12-13: task 09, 0.57.0 written, not committed; the tree check of 06 is open
+# Handoff 2026-12-13: task 09, 0.57.0 pushed; the tree check of 06 is open
 
 ## Task 09, seventh round
 - The user's asks: spec, "Sixth round". Done: the button of a bound setting is full width (name, value now, range, jump;
@@ -18,7 +18,7 @@
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
 docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
-Task 09: 0.57.0 is written. Check `git status`, ask me what I think of it and what I saw on the tree (task 06,
+Task 09: 0.57.0 is pushed. Check `git status`, ask me what I think of it and what I saw on the tree (task 06,
 renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
 ```
 

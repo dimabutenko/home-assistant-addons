@@ -2,7 +2,19 @@
 
 ## Status (2026-12-13)
 Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879894: arm64 build and smoke tests passed, image pushed). The add-on manifest says 0.4.0. Updated by the user and checked on Home Assistant (read-only, ingress API and log): 0.4.0 started, migration passed, no error lines (only 404 for books without a cover), progress in the list, on the book page and in the total matches the reading statistics. Not checked: the new controls clicked on the instance, a book read on two devices (there is none yet). Going back to 0.3.1 needs the backup taken before the update.
-Next: task 10 (F25 book notes, spec not written yet).
+Task 10 (F25) is done in the fork (`9da5be9`, `0dab69a`), **not pushed, not released**: the add-on still is 0.4.0.
+Next: release (user approval; 0.5.0, back up the add-on first), then task 11 (F15 phone layout, spec not written yet).
+
+## Task 10 (fork `master`)
+- `9da5be9` BeInLife `a74d362`, author kept, AI trailer removed, no conflicts. `0dab69a` ours: see the spec.
+- Release with it: README/CHANGELOG of the add-on should mention the notes and the new migration.
+
+## Verification (task 10, Windows, Node 26)
+- `npm run build`, server tests: 240 passed, 1 skipped (`npm ci` not repeated, no dependency change).
+- `tsc --noEmit` of `apps/web` has older errors (the build does not type check); none in the notes files.
+- Built server on a database with the 0.4.0 schema: migration applied, book kept. Headless Edge:
+  add (button and Ctrl+Enter), edit, delete with cancel and confirm, reload; no page errors.
+- **Not run:** notes in the dark theme or on a narrow screen; Docker build; anything on Home Assistant.
 
 ## Task 09 (fork `master`)
 - `9427c3e` `dda6cd0` `d3e2db7` `86dc46f`: mdavilag F3, cherry-picked with the author kept (their login and mobile layout code dropped in conflicts).
@@ -84,5 +96,5 @@ None. Pushing either repository needs the user's approval.
 ## Next session prompt
 A new chat is cheaper.
 ```
-KoInsight add-on, task 10 (F25: book notes written in the web UI). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/10-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, task 11 (F15: phone layout). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Check whether task 10 was released. Write docs/tasks/11-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

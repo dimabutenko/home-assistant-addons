@@ -39,5 +39,11 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - kosync progress is not used by the books screens.
 - The migration `20260818120000_add_status_override_to_book` means a return to 0.3.1 needs the add-on backup.
 
+## Book notes (task 10)
+- Table `book_note`, keyed by `book_md5`, separate from the synced `annotation` table: KOReader sync
+  does not write it. Deleting a book deletes its notes; hiding keeps them.
+- `/api/books/:id/notes`, ingress listener only, like the rest of the web API.
+- The migration `20260924000000_create_book_note_table` means a return to 0.4.0 needs the add-on backup.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

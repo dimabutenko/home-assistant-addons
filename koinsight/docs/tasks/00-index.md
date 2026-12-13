@@ -11,7 +11,7 @@
 | 07 | [F6 + F32: reading time over 24 h, sync while Wi-Fi is connecting](07-reading-time-and-wifi-sync.md) | DONE |
 | 08 | [F13: the reader sends the cover from the book file](08-reader-covers.md) | DONE |
 | 09 | [F3: several devices, same progress everywhere, reading/read status](09-progress-and-status.md) | DONE |
-| 10 | F25: book notes | TODO |
+| 10 | [F25: book notes written in the web UI](10-book-notes.md) | DONE |
 | 11 | F15: phone layout | TODO |
 
 Each spec is written before its task is started.

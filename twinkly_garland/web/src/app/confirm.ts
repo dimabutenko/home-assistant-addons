@@ -11,7 +11,7 @@ import { t } from './i18n';
   selector: 'app-confirm',
   imports: [MatDialogModule, MatButtonModule],
   template: `
-    <mat-dialog-content>{{ data.text }}</mat-dialog-content>
+    <mat-dialog-content style="white-space: pre-line">{{ data.text }}</mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton mat-dialog-close>{{ t('Cancel') }}</button>
       <button matButton="filled" [mat-dialog-close]="true">{{ data.ok }}</button>

@@ -1,0 +1,157 @@
+@if (sc(); as s) {
+  <div class="columns">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="group-title">{{ t('Scan LED positions with the phone camera') }}</div>
+        <ol class="muted">
+          <li>{{ t('Open this page on the phone through the https address of Home Assistant.') }}</li>
+          <li>{{ t('Darken the room. Put the phone on something steady so the whole garland is in view.') }}</li>
+          <li>{{ t('Press "Open camera", then "Start scan". The garland flashes patterns for about a minute; do not move the phone.') }}</li>
+          <li>{{ t('Check the result and press "Apply to the garland". The old layout is saved as a backup.') }}</li>
+        </ol>
+        <div class="row nowrap field">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>{{ t('Scan type') }}</mat-label>
+            <mat-select [value]="s.mode" [disabled]="s.running" (selectionChange)="setMode($event.value)">
+              @for (m of modes(); track m.key) { <mat-option [value]="m.key" [disabled]="!!m.disabled">{{ t(m.label) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <app-help keys="scan_type" title="Scan type" />
+        </div>
+        <p class="muted">{{ t(s.hint) }}</p>
+        <div class="row nowrap field">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>{{ t('Patterns') }}</mat-label>
+            <mat-select [value]="s.style" [disabled]="s.running" (selectionChange)="setStyle($event.value)">
+              @for (o of styles; track o[0]) { <mat-option [value]="o[0]">{{ t(o[1]) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <app-help keys="scan_style" title="Patterns" />
+        </div>
+        <div class="row nowrap field">
+          <mat-slide-toggle class="grow" [checked]="s.video" [disabled]="s.running" (change)="setVideo($event.checked)">{{ t('Fast scan (video)') }}</mat-slide-toggle>
+          <app-help keys="scan_video" title="Fast scan (video)" />
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="group-title">{{ t('Camera') }}</div>
+        @if (!secure) { <p class="error">{{ t('This page is not on https ({page}), so the browser will not give it the camera.', { page: address }) }}</p> }
+        <video #video playsinline autoplay [hidden]="!s.camera"></video>
+        <div class="row field">
+          <button [matButton]="s.camera ? 'outlined' : 'filled'" type="button" [disabled]="s.running" (click)="openCamera()"><mat-icon>photo_camera</mat-icon> {{ t('Open camera') }}</button>
+          <button matButton="filled" type="button" [disabled]="s.running || !s.camera" (click)="start()"><mat-icon>play_arrow</mat-icon> {{ t('Start scan') }}</button>
+          @if (s.waiting) { <button matButton="filled" type="button" (click)="next()">{{ t('Next view') }}</button> }
+          @if (s.running) { <button matButton="outlined" type="button" (click)="cancel()">{{ t('Cancel') }}</button> }
+        </div>
+        <div class="row">
+          <button matButton type="button" [disabled]="s.running || !s.camera" (click)="check()"
+                  [matTooltip]="t('Sets the camera exposure and checks that red and blue LEDs look different to it, without a scan. Do this first, in the dark, with the garland in view.')">{{ t('Camera check') }}</button>
+          <button matButton type="button" [disabled]="s.running" (click)="test()"
+                  [matTooltip]="t('Lights the garland step by step so you can check it by eye. No camera needed.')">{{ t('Light test') }}</button>
+        </div>
+        <mat-progress-bar class="field" mode="determinate" [value]="progress()" />
+        <p>{{ status() || t('Idle.') }}</p>
+        @if (s.check) { <p class="muted">{{ t('Last camera check:') }} {{ s.check }}</p> }
+        @if (s.photos) {
+          <div class="row">
+            <button matButton="outlined" type="button" [disabled]="s.running" (click)="send()"
+                    [matTooltip]="t('Uploads the photos of the last scan to the add-on, to find out why a scan went wrong')">{{ t('Send the photos of the last scan for analysis ({n})', { n: s.photos }) }}</button>
+            @if (s.sent) { <a matButton [href]="'../api/scan/dump/' + s.sent + '.zip'" [download]="s.sent + '.zip'">{{ t('Download the sent photos (.zip)') }}</a> }
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  @if (result(); as r) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        @if (r.error) {
+          <p class="error">{{ r.error }}</p>
+        } @else {
+          <div class="group-title">{{ t('Result for {device}', { device: r.device }) }}</div>
+          <p>{{ r.counts }} <b [class.error]="r.hiddenBad">{{ r.hidden }}</b>&ngsp;<span class="muted">· {{ r.details }}</span></p>
+          @for (line of [r.join, r.colours]; track $index) { @if (line) { <p [class]="line.bad ? 'error' : 'muted'">{{ line.text }}</p> } }
+          @if (r.spikes) { <p class="error">{{ r.spikes }}</p> }
+          @for (line of [r.lock, r.shift]; track $index) { @if (line) { <p [class]="line.bad ? 'error' : 'muted'">{{ line.text }}</p> } }
+          <p class="muted">{{ t('Green = recognised, blue = found separately, orange = estimated. The grey line is the string in LED order and should run smoothly.') }}</p>
+          <div class="row field">
+            <mat-form-field class="turn" subscriptSizing="dynamic">
+              <mat-label>{{ t('Rotate') }}</mat-label>
+              <mat-select [value]="s.rot" (selectionChange)="setOption('rot', $event.value)">
+                @for (q of turns; track q) { <mat-option [value]="q">{{ q * 90 }}°</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ t('Scale') }}</mat-label>
+              <mat-select [value]="s.scale" (selectionChange)="setOption('mode', $event.value)">
+                @for (o of scales; track o[0]) { <mat-option [value]="o[0]">{{ t(o[1]) }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-slide-toggle [checked]="s.flip" (change)="setOption('flip', $event.checked)">{{ t('Mirror') }}</mat-slide-toggle>
+            <app-help keys="scan_fix" title="Rotate, mirror, scale" />
+          </div>
+          <div class="pictures field">
+            @for (title of r.views; track $index) {
+              <figure><figcaption class="muted">{{ title }}</figcaption><canvas [id]="'scan-cam' + $index"></canvas></figure>
+            }
+            <figure><figcaption class="muted">{{ t('Scanned layout (x: -1..1, y: 0..1)') }}</figcaption><canvas id="scan-new" width="360" height="300"></canvas></figure>
+            @if (r.is3d) { <figure><figcaption class="muted">{{ t('Seen from above (x, z)') }}</figcaption><canvas id="scan-top" width="300" height="300"></canvas></figure> }
+            <figure><figcaption class="muted">{{ t('Layout now on the device') }}</figcaption><canvas id="scan-old" width="360" height="300"></canvas></figure>
+          </div>
+          <div class="row field">
+            <button matButton="filled" type="button" [disabled]="s.running" (click)="apply()">{{ t('Apply to the garland') }}</button>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <div class="columns">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="group-title">{{ t('Saved layouts (restore)') }}</div>
+        @if (backupError()) {
+          <p class="error">{{ backupError() }}</p>
+        } @else if (backups(); as list) {
+          @if (list.length) {
+            <mat-form-field class="full">
+              <mat-label>{{ t('Saved layout') }}</mat-label>
+              <mat-select [value]="backup()" (selectionChange)="backup.set($event.value)">
+                @for (b of list; track b.name; let last = $last) {
+                  <mat-option [value]="b.name">{{ b.time }} ({{ t('LEDs: {n}', { n: b.leds }) }}){{ last ? ' - ' + t('the oldest: before your first scan') : '' }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button matButton="outlined" type="button" [disabled]="s.running" (click)="restore()">{{ t('Restore this layout') }}</button>
+          } @else {
+            <p class="muted">{{ t('No saved layouts yet: the first write of a scan saves the layout that was on the garland.') }}</p>
+          }
+        } @else {
+          <p class="muted">{{ t('Loading...') }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="group-title">{{ t('Photos of the last scans (download)') }}</div>
+        @if (dumpError()) {
+          <p class="error">{{ dumpError() }}</p>
+        } @else if (dumps(); as list) {
+          @for (d of list; track d.id) {
+            <p><a [href]="'../api/scan/dump/' + d.id + '.zip'" [download]="d.id + '.zip'" target="_blank">{{ d.time }} - {{ d.id }}.zip</a>&ngsp;
+              <span class="muted">{{ t('files: {n}, {mb} MB', { n: d.files.length, mb: mb(d.bytes) }) }}</span></p>
+          } @empty {
+            <p class="muted">{{ t('No photos were sent yet: press "Send the photos of the last scan for analysis" after a scan.') }}</p>
+          }
+        } @else {
+          <p class="muted">{{ t('Loading...') }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

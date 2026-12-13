@@ -14,3 +14,11 @@ The position scan works in the new front end.
 
 ## Definition of Done
 - The user has made a scan with the new screen; index and `HANDOFF.md` updated.
+
+## Done in 0.65.0 (2026-12-13), waiting for the user's real scan
+- The camera and scan logic was inside `scan.js`, not only in `scanlib.js`: it moved to `app/static/scanrun.js`, shared by
+  both pages; `scan.js` keeps the old screen. The new screen is `web/src/app/scan.*`, the scripts load on first visit.
+- Scripts and page talk through globals (`SC`; the page provides `T`, `api`, `send`, `toast`, `scanStatus`, `renderScan`).
+  They go away with task 14 only if the logic is moved into the Angular build.
+- Local run (made-up garland of 60 LEDs, made-up camera, headless Edge): old and new page give the same layout, photo by
+  photo and video; apply, restore, send photos, camera check, light test, cancel, leaving during a scan; en 1280, ru 390.

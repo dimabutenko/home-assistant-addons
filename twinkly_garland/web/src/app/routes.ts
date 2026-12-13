@@ -4,9 +4,9 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { Editor } from './editor';
 import { Garlands } from './garlands';
 import { n } from './i18n';
-import { Later } from './later';
 import { Library } from './library';
 import { Palettes, draft } from './palettes';
+import { Scan, leaveScan } from './scan';
 import { Store } from './store';
 
 /** The pages of the navigation drawer: path, name, icon. */
@@ -28,6 +28,6 @@ export const routes: Routes = [
   { path: 'palettes', component: Palettes },
   // the editor of a palette on a narrow screen: there is nothing to edit after a reload of the page
   { path: 'palettes/edit', component: Palettes, canActivate: [() => draft() !== null || inject(Router).parseUrl('/palettes')] },
-  { path: 'scan', component: Later },
+  { path: 'scan', component: Scan, canDeactivate: [leaveScan] },
   { path: '**', redirectTo: 'library' },
 ];

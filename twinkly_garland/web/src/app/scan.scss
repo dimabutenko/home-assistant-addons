@@ -1,0 +1,15 @@
+:host { display: flex; flex-direction: column; gap: 12px; }
+.columns { display: grid; gap: 12px; align-items: start; }
+@media (min-width: 840px) { .columns { grid-template-columns: 1fr 1fr; } }
+mat-card-content { overflow-wrap: anywhere; }
+ol { margin: 0 0 8px; padding-left: 20px; }
+a { color: var(--mat-sys-primary); }
+video { display: block; width: 100%; max-height: 60vh; margin: 0 auto; background: #000; border-radius: var(--mat-sys-corner-medium); }
+video[hidden] { display: none; }
+.field { margin-top: 12px; }
+.error { color: var(--mat-sys-error); }
+.turn { width: 144px; }
+.pictures { display: flex; flex-wrap: wrap; gap: 12px; }
+figure { flex: 1 1 280px; max-width: 480px; min-width: 0; margin: 0; }
+// the drawings are light on dark in both themes
+canvas { display: block; max-width: 100%; background: #0b0b0d; border-radius: var(--mat-sys-corner-medium); }

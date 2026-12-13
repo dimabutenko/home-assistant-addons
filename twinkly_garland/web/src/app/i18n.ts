@@ -76,7 +76,12 @@ const OWN_RU: Record<string, string> = {
   'on a jump: "{slider}" goes to {value}': 'при скачке: «{slider}» → {value}',
   'New palette': 'Новая палитра',
   '"{name}" does not exist any more.': '«{name}» больше не существует.',
-  'This tab is not moved to the new page yet.': 'Эта вкладка пока не перенесена на новую страницу.',
+  'A scan is running. Stop it and leave the page?': 'Идёт сканирование. Остановить его и уйти со страницы?',
+  'Stop the scan': 'Остановить',
+  'Restore': 'Восстановить',
+  'Write': 'Записать',
+  'Saved layout': 'Сохранённая раскладка',
+  'Result for {device}': 'Результат: {device}',
 };
 
 // keys that are not English text themselves
@@ -96,7 +101,7 @@ export function setLang(l: 'en' | 'ru') {
 }
 
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
-const fill = (s: string, vars?: Record<string, unknown>) => vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+export const fill = (s: string, vars?: Record<string, unknown>) => vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 
 // Every text of the screen starts with a capital letter, in every language; low() is for a text put inside another one.
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

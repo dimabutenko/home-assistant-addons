@@ -1,3 +1,23 @@
+# Handoff 2026-12-13: task 13 written and run locally (0.65.0), pushed; waiting for a real scan
+
+- Spec: "Done in 0.65.0". New: `app/static/scanrun.js`, `web/src/app/scan.ts|html|scss`; `later.ts` removed. No API
+  change, no new dependencies.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on with a made-up garland and camera in headless
+  Edge (details in the spec).
+- Not run: ingress, Docker, a real phone or camera, a garland, "tree" and "front and back" scans (two views, "Next view").
+- To do: the user updates the add-on and scans from the phone through ingress
+  (`next/`, tab Scan). If accepted: mark 13 DONE, do task 14.
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/13-angular-scan.md and docs/tasks/14-angular-switch.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how the real scan with 0.65.0 went; if I accept it, mark task 13 DONE and do task 14.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 12 DONE (accepted, 0.64.1); next is task 13 (Scan)
 
 - The user accepted both screens; built-in palettes stay read-only (asked and declined).

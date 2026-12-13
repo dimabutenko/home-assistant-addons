@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.65.0
+
+- **New page:** "Scan". The same camera work and decoding as on the old page (now `static/scanrun.js`, used by both pages):
+  scan, camera check, light test, result, apply, saved layouts, kept photos.
+- On the new page the result is written to the garland that was scanned, even if "Preview on" was changed afterwards, and
+  leaving the page during a scan asks first and stops it.
+- Both pages: a few messages of the scan that stayed English are translated.
+
 ## 0.64.1
 
 - **New page, "Garlands":** "Edit this effect" and "Stop live effect" are two icon buttons in one row, the text is in the

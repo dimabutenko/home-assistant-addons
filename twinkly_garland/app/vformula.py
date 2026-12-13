@@ -194,7 +194,10 @@ _luts: dict = {}
 
 def _lut(name):
     if isinstance(name, palettes.Palette):  # the theme of a live layer may be colours of its own (app/layered.py)
-        return np.array(name.lut, dtype=np.float64) / 255.0, name.closed
+        arr = getattr(name, "arr", None)  # built once: palette() is called several times in every frame
+        if arr is None:
+            arr = name.arr = np.array(name.lut, dtype=np.float64) / 255.0
+        return arr, name.closed
     key = (name, palettes.VERSION)
     if key not in _luts:
         p = palettes.get(name)
@@ -397,8 +400,11 @@ def frame_bytes(res, n, k) -> bytes:
         if np.asarray(res).dtype == bool:
             raise TypeError("the last line must give a colour")
         chans = (res, res, res)
-    out = np.empty((n, 3), dtype=np.uint8)
+    out = np.empty((n, 3))
     for j, c in enumerate(chans):
-        c = np.broadcast_to(np.nan_to_num(np.asarray(c, dtype=np.float64), nan=0.0, posinf=1e12, neginf=-1e12), (n,))
-        out[:, j] = np.clip(c * 255 * k, 0, 255).astype(np.int64)
-    return out.tobytes()
+        out[:, j] = c
+    out *= 255
+    out *= k
+    np.fmax(out, 0.0, out=out)  # fmax / fmin also turn NaN into 0 and the infinities into the ends
+    np.fmin(out, 255.0, out=out)
+    return out.astype(np.uint8).tobytes()

@@ -17,6 +17,7 @@ A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading 
 DATA_DIR/wizard.json keeps every binding with its own sensor settings (app/sensors.py).
 """
 import colorsys
+import hashlib
 import json
 import logging
 import math
@@ -24,7 +25,9 @@ import os
 import random
 import re
 import shutil
+import threading
 import time
+from collections import OrderedDict
 
 import numpy as np
 
@@ -672,8 +675,10 @@ class LayeredScene:
         self.shade = getattr(layout, "shade", None)
         self.prep = formula.Prepared(layout)
         self.source = source or hadata.read_input
+        self.live = source is None  # reads the subscription of hadata.WATCHER
+        self.prefetch = history is None and hadata.available()
         if history is None:
-            history = (lambda i: hadata.history(i["entity"], InputTracker.WINDOW_S / 60)) if hadata.available() else (lambda i: [])
+            history = (lambda i: hadata.history(i["entity"], InputTracker.WINDOW_S / 60)) if self.prefetch else (lambda i: [])
         self.history = history
         self.seed = seed
         self.t0 = time.time()
@@ -691,6 +696,14 @@ class LayeredScene:
         """New settings while the scene runs: sensors and layers that stay keep their state."""
         item = clean(item)
         masks = {ly["id"]: np.array(compose.mask_values(self.layout, ly["mask"]))[:, None] for ly in item["layers"]}
+        if self.live:
+            hadata.WATCHER.prime({b["sensor"]["entity"] for b in item["bind"].values()})
+        if self.prefetch:  # one request for all the sensors instead of one each
+            try:
+                hadata.prefetch_history({b["sensor"]["entity"] for b in item["bind"].values()
+                                         if b["sensor"]["auto"] and not b["sensor"]["attribute"]}, InputTracker.WINDOW_S / 60)
+            except Exception as exc:
+                log.info("no history: %s", exc)
         trk = {}
         for slot, b in item["bind"].items():
             old = self.trk.get(slot)
@@ -858,11 +871,36 @@ class LayeredScene:
 
 def clip(item: dict, layout: list, seconds: float = 4.0, fps: int = 10, source=None) -> list:
     """A short loop for a thumbnail: frames with the current values of the sensors (no history, a fixed start)."""
-    scene = LayeredScene(item, layout, source=source, history=lambda i: [], seed=1)
+    scene = LayeredScene(item, layout, source=source or hadata.snapshot_source(), history=lambda i: [], seed=1)
     warmup = max(TYPES[ly["type"]]["warmup"] for ly in scene.item["layers"])  # unseen: balls spread, snow and waves get going
     for k in range(int(warmup * fps)):
         scene.frame(scene.t0 + k / fps)
     return [scene.frame(scene.t0 + warmup + k / fps) for k in range(int(seconds * fps))]
+
+
+CLIP_KEEP_S = 600.0  # a thumbnail shows the values of the sensors at the time it was made
+CLIP_MAX = 200       # about 14 MB for 600 LEDs
+_clips: OrderedDict = OrderedDict()  # key -> (time, frames)
+_clips_lock = threading.Lock()
+
+
+def clip_cached(item: dict, layout: list) -> list:
+    """`clip`, remembered for the same effect on the same layout and palettes (a page load asks for every thumbnail)."""
+    shape = [[p["x"], p["y"]] for p in layout]
+    key = hashlib.sha1(json.dumps([item, shape, getattr(layout, "shade", None), getattr(layout, "box", None), palettes.VERSION],
+                                  sort_keys=True).encode()).hexdigest()
+    with _clips_lock:
+        hit = _clips.get(key)
+        if hit and time.time() - hit[0] < CLIP_KEEP_S:
+            _clips.move_to_end(key)
+            return hit[1]
+    frames = clip(item, layout)
+    with _clips_lock:
+        _clips[key] = (time.time(), frames)
+        _clips.move_to_end(key)
+        while len(_clips) > CLIP_MAX:
+            _clips.popitem(last=False)
+    return frames
 
 
 # ---- the chart of the sensor picker --------------------------------------------------------------------------

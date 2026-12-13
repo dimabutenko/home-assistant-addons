@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -398,7 +399,7 @@ def api_wizard_clips(req: WizardClips):
     clips = []
     for item in req.items:
         layout = device.render_layout(dev, str(item.get("mapping", "plane")))
-        clips.append(_b64(_wizard_call(layered.clip, item, layout)))
+        clips.append(_b64(_wizard_call(layered.clip_cached, item, layout)))
     return {"layout": [[p["x"], p["y"]] for p in shown], "fps": 10, "clips": clips}
 
 
@@ -415,6 +416,7 @@ class SensorReq(BaseModel):
 def api_wizard_sensor(req: SensorReq):
     """The sensor picker: the value now, the last 30 minutes and where the effect would see a jump."""
     s = _wizard_call(layered.sensor_clean, req.sensor)
+    hadata.WATCHER.prime([s["entity"]])
     state = hadata.WATCHER.get(s["entity"])
     raw = hadata.raw_value(state, s["attribute"], s["on_states"])
     out = {"value": raw, "unit": (state or {}).get("attributes", {}).get("unit_of_measurement", "") if not s["attribute"] else "",
@@ -490,7 +492,9 @@ def api_status(fresh: bool = False):
     """Per device: online, mode and the running live scene."""
     if not fresh and _status_cache["data"] is not None and time.time() - _status_cache["t"] < STATUS_TTL:
         return _status_cache["data"]
-    out = [probe(d) for d in devices()]
+    devs = devices()
+    with ThreadPoolExecutor(max_workers=max(1, len(devs))) as pool:  # an offline garland takes seconds: ask all at once
+        out = list(pool.map(probe, devs))
     _status_cache.update(t=time.time(), data=out)
     return out
 

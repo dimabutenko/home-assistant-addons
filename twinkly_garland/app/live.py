@@ -30,6 +30,7 @@ class InputTracker:
         self.raw = None
         self.value = float(inp["default"])
         self.base = None
+        self.seen = False      # a real value has arrived (it may come a moment after the start)
         self.kick, self.age, self.count, self.dir, self.delta, self.phase = 0.0, 120.0, 0, 0, 0.0, 0.0
         self.prev_v = None
         self.last_evt = -1e9
@@ -77,6 +78,8 @@ class InputTracker:
             self.value += (float(inp["default"]) - self.value) * a
         else:
             self.raw = raw
+            if not self.seen:  # the first value is where the sensor stands, not a jump from the default
+                self.seen, self.base = True, None
             if self.auto and now - self.last_sample >= 1.0:
                 self.last_sample = now
                 self.win.append((now, raw))
@@ -204,6 +207,7 @@ class LiveStream:
     # -- the frame loop: UDP only -----------------------------------------------------------------------------------
     def _run(self):
         host, errors, t_fps, n_fps = self.dev["host"], 0, time.time(), 0
+        due = time.monotonic()  # when the next frame should go out
         try:
             while not self.stop_evt.is_set():
                 t0 = time.time()
@@ -227,7 +231,9 @@ class LiveStream:
                 n_fps += 1
                 if time.time() - t_fps >= 2.0:
                     self.fps_actual, t_fps, n_fps = n_fps / (time.time() - t_fps), time.time(), 0
-                self.stop_evt.wait(max(0.0, self.interval - (time.time() - t0)))
+                # by a schedule, not by sleeping a fixed time: late wake-ups do not add up; after a long stall start anew
+                due = max(due + self.interval, time.monotonic())
+                self.stop_evt.wait(due - time.monotonic())
         finally:
             self.stop_evt.set()
             if self.ping_thread.is_alive() and self.ping_thread is not threading.current_thread():

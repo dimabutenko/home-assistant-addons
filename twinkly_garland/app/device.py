@@ -1,4 +1,5 @@
 """Device access: login, layout cache, per-device settings and the layouts effects are computed on."""
+import functools
 import json
 import logging
 import math
@@ -8,6 +9,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 from xled import ControlInterface
 from xled.udp_client import UDPClient
 
@@ -172,43 +174,50 @@ class Layout(list):
     shade = None   # one brightness factor (0..1) per LED, applied to every picture drawn on this layout (the far side of a tree is dimmer)
 
 
-def tree_polar(layout: list, back=()) -> list:
+def tree_polar(layout: list, back=()) -> tuple:
     """For every LED of a tree: (s, theta) - s = its distance from the tip along the cone, 0 at the tip and 1 at the base (that is the
     height below the tip), theta = its angle around the trunk in radians, 0 at the front (the side the camera saw), -pi..pi, the back at +-pi.
 
     With a 3D layout (a tree scanned from two sides) the angle comes from x and z across the tree at that height; with a 2D layout (one side)
     from where the LED stands across the tree (the width of the tree at that height is taken from the LEDs around it): a LED seen from the
     front is on the near half, one in `back` (not seen by the scan, so on the far side) on the far half."""
-    n = len(layout)
-    ys = [p["y"] for p in layout]
+    return _tree_polar(tuple((p["x"], p["y"], p.get("z", 0)) for p in layout), frozenset(back))
+
+
+@functools.lru_cache(maxsize=16)  # every thumbnail and every start asks for the same tree again
+def _tree_polar(points: tuple, back: frozenset) -> tuple:
+    n = len(points)
+    x, y, z = (np.array(c, dtype=np.float64) for c in zip(*points))
+    xs, ys = x.tolist(), y.tolist()
     y_top, y_bot = max(ys), min(ys)
     height = (y_top - y_bot) or 1.0
-    has_z = max((abs(p.get("z", 0)) for p in layout), default=0) > 1e-6
-    top = sorted(layout, key=lambda p: -p["y"])[:max(3, n // 20)]
-    xc = sorted(p["x"] for p in top)[len(top) // 2]
-    zc = sorted(p.get("z", 0) for p in top)[len(top) // 2] if has_z else 0.0
-    xs = [p["x"] for p in layout]
-    band = 0.05 * height
-    back = set(back)
+    has_z = max((abs(p[2]) for p in points), default=0) > 1e-6
+    top = sorted(points, key=lambda p: -p[1])[:max(3, n // 20)]
+    xc = sorted(p[0] for p in top)[len(top) // 2]
+    zc = sorted(p[2] for p in top)[len(top) // 2] if has_z else 0.0
+
+    near = np.abs(y[None, :] - y[:, None]) <= 0.05 * height  # (LED, LEDs at about its height)
+    at = (0.9 * (near.sum(axis=1) - 1)).astype(int)
 
     def spread(vals):
-        vals = sorted(vals)
-        return vals[int(0.9 * (len(vals) - 1))] if vals else 0.0
+        """For every LED the 90th percentile of vals over the LEDs near its height."""
+        return np.sort(np.where(near, vals[None, :], np.inf), axis=1)[np.arange(n), at].tolist()
 
+    wide = spread(np.abs(x - xc))
+    deep_all = spread(np.abs(z - zc)) if has_z else None
+    least = 0.05 * (max(xs) - min(xs))
     out = []
-    for i, p in enumerate(layout):
-        near = [q for q in layout if abs(q["y"] - p["y"]) <= band]
-        half = max(spread([abs(q["x"] - xc) for q in near]), 1e-6, 0.05 * (max(xs) - min(xs)))
-        cx = max(-1.0, min(1.0, (p["x"] - xc) / half))
+    for i, (px, py, pz) in enumerate(points):
+        half = max(wide[i], 1e-6, least)
+        cx = max(-1.0, min(1.0, (px - xc) / half))
         if has_z:
-            deep = max(spread([abs(q.get("z", 0) - zc) for q in near]), 1e-6)
-            cz = max(-1.0, min(1.0, (p.get("z", 0) - zc) / deep))
+            cz = max(-1.0, min(1.0, (pz - zc) / max(deep_all[i], 1e-6)))
             theta = math.atan2(cx, cz)
         else:
             theta = math.pi - math.asin(cx) if i in back else math.asin(cx)
         theta = (theta + math.pi) % (2 * math.pi) - math.pi
-        out.append(((y_top - p["y"]) / height, theta))
-    return out
+        out.append(((y_top - py) / height, theta))
+    return tuple(out)
 
 
 def _tree_width(layout: list) -> float:

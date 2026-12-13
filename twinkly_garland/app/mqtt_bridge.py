@@ -51,6 +51,7 @@ class Bridge:
         self.next_poll: dict = {}  # slug -> time of the next device query
         self.cache: dict = {}      # slug -> last state read from the device
         self.avail: dict = {}      # slug -> bool
+        self.avail_sent: dict = {}  # slug -> "online" / "offline" as published (retained: only changes are sent)
         self.discovery_t = 0.0
         self.threads: list = []
 
@@ -103,6 +104,7 @@ class Bridge:
         client.publish(STATUS_TOPIC, "online", retain=True)
         self.discovery_t = 0.0
         self.last.clear()
+        self.avail_sent.clear()
         log.info("MQTT connected")
 
     def _on_disconnect(self, *_a):
@@ -196,14 +198,19 @@ class Bridge:
         if payload is not None and payload.get("_same"):
             payload = self._from_cache(dev)
         if payload is None:
-            self._pub(f"twinkly/{s}/available", "offline")
+            self._pub_available(s, "offline")
             return
-        self._pub(f"twinkly/{s}/available", "online")
+        self._pub_available(s, "online")
         text = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         old = self.last.get(s)
         if old is None or old[0] != text or time.time() - old[1] > HEARTBEAT_S:
             self._pub(f"twinkly/{s}/state", text)
             self.last[s] = (text, time.time())
+
+    def _pub_available(self, s: str, value: str):
+        if self.avail_sent.get(s) != value:
+            self._pub(f"twinkly/{s}/available", value)
+            self.avail_sent[s] = value
 
     def _from_cache(self, dev: dict):
         d = self.cache.get(slug(dev["name"]))

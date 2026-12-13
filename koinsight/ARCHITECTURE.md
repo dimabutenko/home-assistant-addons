@@ -9,11 +9,12 @@
 ## Baseline
 - Upstream `master` at `dda2240`: 8 commits after `v0.2.3`, no new database migrations.
 - `master` imports `@koinsight/common/utils/ranges` at run time, but the runtime stage of its `Dockerfile` does not copy `packages/common`: the server crashes on start (reproduced outside Docker). Copying the package is not enough, its sources are `.ts`: the fork's `Dockerfile` compiles it to CommonJS in place of the workspace link.
-- Node 22, Express, Knex + SQLite, React + Vite (turbo monorepo); KOReader plugin in `plugins/koinsight.koplugin` (Lua).
+- Node 22 upstream (26 in the fork), Express, Knex + SQLite, React + Vite (turbo monorepo); KOReader plugin in `plugins/koinsight.koplugin` (Lua).
 - Upstream problems: no authentication on the web UI and API (including delete and upload), CORS `*`, frontend paths bound to `/`, frozen dependencies and base image.
 
-## Design (published: unchanged baseline `0.3.0-baseline`; password, CORS removal, two listeners and path prefix are committed in the fork, not released; the manifest still has no ingress)
-- **Image:** built by GitHub Actions in the fork, `ghcr.io/dimabutenko/ha-addon-koinsight`, `linux/arm64`. Add-on version from `0.3.0` without a `v` prefix. The workflow (`release.yaml` of the fork) runs on tags that start with a digit and pushes only after a start-up smoke test.
+## Design (published: unchanged baseline `0.3.0-baseline`; password, CORS removal, ingress support and the dependency update are committed in the fork, not released; the manifest still has no ingress)
+- **Image:** built by GitHub Actions in the fork, `ghcr.io/dimabutenko/ha-addon-koinsight`, `linux/arm64`. Add-on version from `0.3.0` without a `v` prefix. The workflow (`release.yaml` of the fork) runs on tags that start with a digit and pushes only after a start-up smoke test; run by hand it builds and tests without publishing.
+- **Runtime** (task 05): Node 26 binary on plain `alpine:3.25`, production dependencies of the server only; no package managers or compiler. `better-sqlite3` 13 (N-API, bundled binary), whose build script `allowScripts` denies.
 - **Two listeners** (when `INGRESS_PORT` is set, which the manifest does; without it one listener serves everything, for development and plain Docker):
   - ingress port: full web UI and API, accepts only the Supervisor (`172.30.32.2`); Home Assistant login is the authentication;
   - port 3000 (published): only what KOReader needs (kosync routes, `/api/plugin`), protected as described under **Password**.

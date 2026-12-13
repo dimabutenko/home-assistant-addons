@@ -7,8 +7,7 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
-Tasks 14-17 (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`) are pushed to the fork, **not released**.
-Tasks 18 and 19 (`4196485`, `0893838`) are pushed to the fork; 20 and 21 (`68e1997`, `9893a1e`) are **not pushed**. None of 18-21 is released. All chosen tasks are done. The add-on `CHANGELOG.md` has an "Unreleased" entry for 18-21 only: at release rename it to the version and add tasks 14-17. The plugin changed (task 21): the user has to reinstall it after the update.
+Tasks 14-21 released as **0.7.0** (tag on fork `9893a1e`, workflow run 49147575412 passed, image pushed). The add-on manifest says 0.7.0 and is pushed. Partial backup of the add-on only, taken before the update: "KoInsight 0.6.1 before 0.7.0" (contents listed: database, 17 covers, options). Going back to 0.6.1 needs it. **Not done yet:** the update (the user does it), the plugin reinstall (task 21), any check of 0.7.0 on Home Assistant.
 
 ## Verification (tasks 20 and 21, Windows, Node 26)
 - `npm run build`, server tests from `E:\`: 287 passed, 1 skipped (4 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors, server clean.
@@ -146,10 +145,10 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
-From the upstream issues: tasks 14-21, all done. Not chosen: Home Assistant sensors. Everything else is declined. Release when the user asks.
+From the upstream issues: tasks 14-21, released as 0.7.0. Not chosen: Home Assistant sensors. Everything else is declined.
 
 ## Next session prompt
-No further task is planned. For the release, in a new chat:
+No further task is planned. To check the release after the update, in a new chat:
 ```
-KoInsight add-on, release of tasks 14-21. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, CHANGELOG.md. The fork is E:\src\KoInsight. Back up the add-on before the update. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on: check 0.7.0 after the update (read-only). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, HANDOFF.md, CHANGELOG.md. Chat in Russian. Do not touch other add-ons.
 ```

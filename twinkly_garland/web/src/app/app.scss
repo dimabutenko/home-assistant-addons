@@ -22,7 +22,7 @@ mat-sidenav-content { min-height: 100dvh; overflow: visible; }
   .mdc-list-item__content { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   mat-divider { margin: 8px 24px; }
 }
-.column > mat-nav-list:last-child { padding-bottom: 8px; }
+.column > mat-action-list:last-child { padding-bottom: 8px; }
 .top { position: sticky; top: 0; z-index: 3; }
 .bar { gap: 4px; box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); }
 // between what acts on the garlands and how the page looks

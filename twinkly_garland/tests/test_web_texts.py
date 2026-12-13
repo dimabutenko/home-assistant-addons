@@ -1,7 +1,7 @@
-"""The texts of the new page (web/): every one has its Russian text, every "?" has its help.
+"""The texts of the page (web/): every one has its Russian text, every "?" has its help.
 
 A text of the page goes through t('...') (or n('...') in a constant, or the title of <app-help>); the Russian one is in
-OWN_RU of web/src/app/i18n.ts, or in app/static/ru.js while both pages share it. The names the add-on sends (patterns,
+OWN_RU of web/src/app/i18n.ts, or in app/static/ru.js. The names the add-on sends (patterns,
 settings, palettes) are in ru.js and are checked by test_ui_texts.py.
 """
 import re

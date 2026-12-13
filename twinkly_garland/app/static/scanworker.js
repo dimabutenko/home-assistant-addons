@@ -1,4 +1,4 @@
-// Runs the slow functions of the detection library off the page's thread (scanWork in scan.js).
+// Runs the slow functions of the detection library off the page's thread (scanWork in scanrun.js).
 'use strict';
 importScripts('scanlib.js');
 

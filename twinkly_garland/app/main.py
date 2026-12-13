@@ -130,12 +130,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="Twinkly Garland", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
-WEB = Path(__file__).parent / "web"  # the new front end (web/), built into the image
-if WEB.is_dir():
-    @app.get("/next")
-    def next_page():
-        return RedirectResponse("next/")  # relative: ingress serves the add-on under a path prefix
-    app.mount("/next", StaticFiles(directory=WEB, html=True), name="web")
+WEB = Path(__file__).parent / "web"  # the web page (web/), built into the image; mounted at the end of this file
 
 
 # ---- API: Home Assistant data and live scenes -------------------------------------------------
@@ -748,6 +743,15 @@ def api_scan_apply(req: ScanApply):
         raise HTTPException(502, f"cannot write the layout: {exc}")
 
 
-@app.get("/")
-def index():
-    return FileResponse(STATIC / "index.html")
+if WEB.is_dir():  # after every route of the API: a mount at "/" takes all that is left
+    @app.get("/")
+    def index():
+        # checked on every load: the files it names change with each version
+        return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/next")
+    @app.get("/next/")
+    def next_page(request: Request):  # where the page was before 1.0.0
+        return RedirectResponse("./" if request.url.path.endswith("/next") else "../")  # relative: ingress adds a path prefix
+
+    app.mount("/", StaticFiles(directory=WEB), name="web")

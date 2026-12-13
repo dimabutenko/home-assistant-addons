@@ -11,6 +11,7 @@ Run from `twinkly_garland/`: every `python tests/test_*.py` (numpy, fastapi deps
 - `test_rounds.py`: the palette of a layer inside a pattern and the choice of the effects of a `random` round.
 - `test_sparks.py`: every variant of the "Sparks" layer (same seed, same frames), the share of lit LEDs, "never side by
   side", no jump from dark to full, following the layer below.
-- `test_ui_texts.py`: every setting has a "?" text (`app/static/help.js`, `ru-help.js`) and every text of the page a
-  Russian one (`ru.js`); a new text of the page is wrapped in `T('...')` or, in a constant, `N('...')`.
+- `test_ui_texts.py`: every setting has a "?" text (`app/static/help.js`, `ru-help.js`), every text of the scan scripts
+  and every name the add-on sends has a Russian one (`ru.js`), and `ru.js` holds nothing unused.
+- `test_web_texts.py`: every text of `web/` has a Russian one (`web/src/app/i18n.ts` or `ru.js`) and every "?" its help.
 - The tests use a temporary `DATA_DIR` and delete it on exit.

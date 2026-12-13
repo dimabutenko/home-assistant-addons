@@ -1,6 +1,7 @@
-"""The texts of the web page: every setting of every layer has a "?" text, and every text has its Russian one.
+"""The texts the page takes from app/static: every setting of every layer has a "?" text, and every text has its Russian one.
 
-A new text of the page goes through T('...') (or N('...') in a constant) in app/static/*.js and gets a line in ru.js; a new
+A text of the scan scripts goes through T('...') (or N('...') in a constant) and gets a line in ru.js, where the texts of
+web/ may stand too (test_web_texts.py); a new
 "?" text goes to help.js and ru-help.js; a new error message of the add-on to RU_SERVER / RU_PATTERNS in ru.js.
 """
 import json
@@ -14,7 +15,8 @@ from app import layered, palettes  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
 APP = STATIC.parent
-CODE = ("app.js", "wizard.js", "scan.js", "scanlib.js", "scanrun.js", "i18n.js")
+CODE = ("scanlib.js", "scanrun.js")
+WEB = APP.parent / "web" / "src" / "app"
 
 
 def read(name: str) -> str:
@@ -47,9 +49,6 @@ def used() -> set:
     for name in CODE:
         src = read(name)
         keys |= {literal(m) for m in re.findall(r"\b[TN]\(\s*" + STR, src)}
-        keys |= {literal(m) for m in re.findall(r"helpBtn\([^()\n]*?,\s*" + STR + r"\)", src)}
-    html = read("index.html")
-    keys |= set(re.findall(r'data-i18n(?:-title)?="([^"]*)"', html))
     for t in layered.TYPES.values():  # what the add-on sends and the page translates
         keys.add(t["title"])
         keys |= {p["label"] for p in t["params"]}
@@ -61,6 +60,17 @@ def used() -> set:
     return keys
 
 
+def used_by_web() -> set:
+    """The texts web/ takes from ru.js; that none is missing is checked by test_web_texts.py."""
+    keys = set()
+    for p in [*WEB.glob("*.ts"), *WEB.glob("*.html")]:
+        if p.name != "i18n.ts":  # holds only texts of its own
+            src = p.read_text(encoding="utf-8")
+            keys |= {literal(m) for m in re.findall(r"\b(?:t|n|plain)\(\s*" + STR, src)}
+            keys |= set(re.findall(r'<app-help[^>]*?\stitle="([^"]*)"', src))
+    return keys
+
+
 def placeholders(s: str) -> set:
     return set(re.findall(r"\{(\w+)\}", s))
 
@@ -68,7 +78,7 @@ def placeholders(s: str) -> set:
 def main() -> None:
     ru = table("ru.js", "RU")
     keys = used()
-    missing, stale = sorted(keys - set(ru)), sorted(set(ru) - keys)
+    missing, stale = sorted(keys - set(ru)), sorted(set(ru) - keys - used_by_web())
     assert not missing, "no Russian text for:\n" + "\n".join(json.dumps(k) for k in missing)
     assert not stale, "not used any more:\n" + "\n".join(json.dumps(k) for k in stale)
     for k, v in ru.items():
@@ -86,10 +96,6 @@ def main() -> None:
     assert not bare, f"settings without a help text: {bare}"
     orphan = sorted(k for k in en if k.startswith("param.") and k not in params and k[6:] not in params.values())
     assert not orphan, f"help texts of settings that do not exist: {orphan}"
-    asked = set()
-    for name in CODE:
-        asked |= set(re.findall(r"helpBtn\(\s*'([a-z_]+)'", read(name))) | set(re.findall(r"help(?:Text)?(?::\s|\()'([a-z_]+)'", read(name)))
-    assert not asked - set(en), f"\"?\" without a text: {sorted(asked - set(en))}"
     print(f"ui texts ok: {len(ru)} texts, {len(server)} messages, {len(en)} help texts")
 
 

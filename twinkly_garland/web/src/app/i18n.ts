@@ -1,5 +1,5 @@
-// The language of the page. The English text is the key. Texts shared with the old page come from ../static/ru.js
-// and help.js (loaded as plain scripts); the new ones of this page are below.
+// The language of the page. The English text is the key. Most texts come from app/static/ru.js
+// and help.js (loaded as plain scripts); the rest are below.
 import { signal } from '@angular/core';
 
 declare const RU: Record<string, string> | undefined;
@@ -29,7 +29,6 @@ const OWN_RU: Record<string, string> = {
   'density -1': 'Плотнее',
   'density -2': 'Плотная',
   'density -3': 'Самая плотная',
-  'Old page': 'Старая страница',
   'Name': 'Название',
   'Actions': 'Действия',
   'Collapse the menu': 'Свернуть меню',

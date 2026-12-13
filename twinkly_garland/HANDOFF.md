@@ -1,3 +1,21 @@
+# Handoff 2026-12-13: task 13 DONE; task 14 written and run locally (1.0.0), not committed
+
+- 13: accepted by the user without a real-device scan.
+- 14: spec "Done in 1.0.0". The old page is gone; no API or `/data` change, no new dependencies.
+- To do: commit and push with the user's ok (CI builds the image), the user updates the add-on and opens every page through
+  ingress on a computer and a phone. If accepted: mark 14 DONE; next is task 15 (`docs/tasks/15-sensor-selection.md`).
+- A broken page after the update has no old page to fall back to: fix forward or go back to 0.65.0.
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/15-sensor-selection.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how 1.0.0 looks after the update; if I accept it, mark task 14 DONE and do task 15.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 13 written and run locally (0.65.0), pushed; waiting for a real scan
 
 - Spec: "Done in 0.65.0". New: `app/static/scanrun.js`, `web/src/app/scan.ts|html|scss`; `later.ts` removed. No API

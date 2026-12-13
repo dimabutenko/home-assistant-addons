@@ -14,8 +14,8 @@
 | 11 | [Angular: the whole editor](11-angular-editor.md) | making an effect | DONE |
 | 18 | [Remove the "Readings" pattern](18-remove-readings.md) (before 12) | the Library and the list of patterns | DONE |
 | 12 | [Angular: Garlands and Palettes](12-angular-garlands-palettes.md) | both screens | DONE |
-| 13 | [Angular: Scan](13-angular-scan.md) | a real scan | IN_PROGRESS |
-| 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | TODO |
+| 13 | [Angular: Scan](13-angular-scan.md) | a real scan | DONE |
+| 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | IN_PROGRESS |
 | 15 | [Page "Sensors": which entities the add-on uses](15-sensor-selection.md) (after 10) | the picking, on a phone too | TODO |
 | 16 | [Templates apart from effects](16-templates.md) (after 10) | the three groups, an effect from a template | TODO |
 | 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | IN_PROGRESS |

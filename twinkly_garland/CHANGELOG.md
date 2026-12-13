@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+- **The new page is the only one.** It opens from the sidebar at the main address (the old `next/` address leads there);
+  the old page is removed.
+- The effects, palettes, sensor settings and layouts in `/data` are not touched.
+
 ## 0.65.0
 
 - **New page:** "Scan". The same camera work and decoding as on the old page (now `static/scanrun.js`, used by both pages):

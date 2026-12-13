@@ -9,31 +9,32 @@ The add-on computes every frame itself and streams it to the garland in real-tim
 - `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password`: MQTT broker used to show the garlands in Home Assistant.
   Empty `mqtt_host` = no Home Assistant entities.
 
-Open the web UI from the "Garland" sidebar entry (ingress).
+Open the web UI from the "Garland" sidebar entry (ingress). The menu has four pages: Library, Garlands, Palettes and Scan;
+the language button (English or Russian) is at the bottom of the menu, the theme and density of the page are in its header.
 
 ## Library
 
-The **?** next to a setting explains it with an example (a click, so also on a phone). The switch in the header changes
-the language of the page (English or Russian); effect names stay as they are.
+The **?** next to a setting explains it with an example (a click, so also on a phone). Effect names are the same in both
+languages.
 
-The start tab (effects sorted as saved, by name or by base pattern) shows the effects as live previews drawn on the LED layout of the garland picked in "Preview on": play, edit,
+The Library (effects sorted as saved, by name or by base pattern) shows the effects as live previews drawn on the LED layout of the garland picked in "Preview on": play, edit,
 delete, and the names of the garlands an effect is playing on. **Create effect** opens the editor **from scratch** or from
 an **existing** effect (an unsaved copy). Every effect is in `random` on the garlands it is meant for. The editor builds an
-effect from 1 to 4 layers without writing code (`app/layered.py`; every pattern is a formula of the small engine in
-`app/formula.py`): **Colours** (a palette or own colours; fixed, blended or
-stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
+effect from 1 to 4 layers, one tab each, without writing code (`app/layered.py`; every pattern is a formula of the small engine in
+`app/formula.py`): **colours** (a palette or own colours; fixed, blended or
+stepped by a sensor), a **pattern** for every layer (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
 Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain,
 Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel, Noise, Logistic map; particles: Balls, Snow,
 Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`, `app/nature.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), or scenes after nature (wind in leaves, coals, drops on water, sunflower), born
 anywhere, never side by side, in flocks, round a moving height or after the pattern of the layer below, each with its own life,
-in new sets or by own clocks; a Sparks layer starts mixed "on top"), **Tune**
-(sliders, opacity, base brightness (the layer as an even base of all LEDs), mixing ("on top": lit LEDs replace the base) and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
+in new sets or by own clocks; a Sparks layer starts mixed "on top"), the
+**settings** of every layer (sliders, opacity, base brightness (the layer as an even base of all LEDs), mixing ("on top": lit LEDs replace the base) and mask) and under **Whole effect** the sensors (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
 ring at a random place, flash, burst of blinks or shooting star along the wire in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
 be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the settings belong to
-that slider of that effect. For a garland set as a tree (Garlands tab) every layer has its own choice
-in Tune of how it lies on the tree (front view, from the tip, around the cone, wrapped); what a sensor jump adds and the dimmer
-back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under the preview. Saved in
+that slider of that effect. For a garland set as a tree (Garlands page) every layer has its own choice
+of how it lies on the tree (front view, from the tip, around the cone, wrapped); what a sensor jump adds and the dimmer
+back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under "Whole effect". Saved in
 `/data/wizard.json`. Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 
@@ -91,7 +92,7 @@ upgrades are deleted. The upgrades from 0.33 and earlier are not done any more.
 
 ## Scanning LED positions
 
-Tab **Scan**: open it on a phone through the https address of Home Assistant (browsers give the camera only to https
+Page **Scan**: open it on a phone through the https address of Home Assistant (browsers give the camera only to https
 pages), darken the room, hold the phone steady with the whole garland in view, press "Open camera", then "Start scan".
 The garland switches to real-time mode and shows patterns while the page takes photos; playback is restored afterwards.
 Press "Light test" first to see by eye that the garland follows the patterns (no camera needed).
@@ -100,7 +101,7 @@ needed and press "Apply to the garland". The previous layout is saved in `/data/
 
 Scan types: *flat wall or window* (every LED visible), *tree, one side* (the far side is estimated along the string) and
 *tree, front and back (3D)*: two views, the scan asks you to move the phone to the opposite side after the first one; the
-result is a 3D layout (a cone) written to the garland as `3d`. Patterns (selector in the tab): *hue* (default: every LED is
+result is a 3D layout (a cone) written to the garland as `3d`. Patterns (selector on the page): *hue* (default: every LED is
 lit in every photo, red = 0 and blue = 1, read pixel by pixel; best for dense strings), *colour bits* (three bits per photo,
 fewest photos) and *white on / off*. A style that is not read makes the scan repeat itself with white by itself. The page
 locks exposure, white balance and focus where the browser allows (Chrome on Android most; iPhone and Firefox hardly) and

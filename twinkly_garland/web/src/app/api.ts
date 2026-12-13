@@ -1,4 +1,4 @@
-// The API of the add-on, as the old page uses it. All URLs are relative (HA ingress); this page lives in next/.
+// The API of the add-on. All URLs are relative (HA ingress).
 import { n, tServer } from './i18n';
 
 export interface Param { key: string; label: string; min: number; max: number; step: number; default: number; show?: Record<string, string[]>[] }
@@ -37,7 +37,7 @@ export const ACTIONS: [string, string][] = [['', n('do nothing')], ['ring', n('r
   ['burst', n('burst of blinks')], ['comet', n('shooting star')], ['brighten', n('brighten')], ['push', n('push a slider')]];
 
 export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
-  const r = await fetch('../api/' + path, body === undefined ? { method: method ?? 'GET' }
+  const r = await fetch('api/' + path, body === undefined ? { method: method ?? 'GET' }
     : { method: method ?? 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const text = await r.text();
   let json: any;

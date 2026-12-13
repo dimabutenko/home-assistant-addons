@@ -22,3 +22,6 @@ The position scan works in the new front end.
   They go away with task 14 only if the logic is moved into the Angular build.
 - Local run (made-up garland of 60 LEDs, made-up camera, headless Edge): old and new page give the same layout, photo by
   photo and video; apply, restore, send photos, camera check, light test, cancel, leaving during a scan; en 1280, ru 390.
+
+## Accepted
+2026-12-13: the user accepted the screen **without** a scan on a real phone and garland (not checked on a real device).

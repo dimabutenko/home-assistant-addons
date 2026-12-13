@@ -1,5 +1,5 @@
-// The position scan: the screen only. The camera, the patterns and the decoding are the scripts of the old page
-// (../static/scanlib.js, scanrun.js, scanworker.js), loaded when this page is first opened; they keep their state in SC.
+// The position scan: the screen only. The camera, the patterns and the decoding are plain scripts of app/static
+// (scanlib.js, scanrun.js, scanworker.js), loaded when this page is first opened; they keep their state in SC.
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -69,9 +69,8 @@ function load(store: Store) {
     },
     renderScan: changed,
   });
-  return loading ??= script('../static/scanlib.js').then(() => script('../static/scanrun.js')).then(() => {
-    SC.base = '../';
-    addEventListener('beforeunload', () => { if (SC.running) navigator.sendBeacon('../api/scan/stop'); });
+  return loading ??= script('static/scanlib.js').then(() => script('static/scanrun.js')).then(() => {
+    addEventListener('beforeunload', () => { if (SC.running) navigator.sendBeacon('api/scan/stop'); });
   }).catch(e => { loading = undefined; throw e; });
 }
 

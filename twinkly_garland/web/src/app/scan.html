@@ -59,7 +59,7 @@
           <div class="row">
             <button matButton="outlined" type="button" [disabled]="s.running" (click)="send()"
                     [matTooltip]="t('Uploads the photos of the last scan to the add-on, to find out why a scan went wrong')">{{ t('Send the photos of the last scan for analysis ({n})', { n: s.photos }) }}</button>
-            @if (s.sent) { <a matButton [href]="'../api/scan/dump/' + s.sent + '.zip'" [download]="s.sent + '.zip'">{{ t('Download the sent photos (.zip)') }}</a> }
+            @if (s.sent) { <a matButton [href]="'api/scan/dump/' + s.sent + '.zip'" [download]="s.sent + '.zip'">{{ t('Download the sent photos (.zip)') }}</a> }
           </div>
         }
       </mat-card-content>
@@ -143,7 +143,7 @@
           <p class="error">{{ dumpError() }}</p>
         } @else if (dumps(); as list) {
           @for (d of list; track d.id) {
-            <p><a [href]="'../api/scan/dump/' + d.id + '.zip'" [download]="d.id + '.zip'" target="_blank">{{ d.time }} - {{ d.id }}.zip</a>&ngsp;
+            <p><a [href]="'api/scan/dump/' + d.id + '.zip'" [download]="d.id + '.zip'" target="_blank">{{ d.time }} - {{ d.id }}.zip</a>&ngsp;
               <span class="muted">{{ t('files: {n}, {mb} MB', { n: d.files.length, mb: mb(d.bytes) }) }}</span></p>
           } @empty {
             <p class="muted">{{ t('No photos were sent yet: press "Send the photos of the last scan for analysis" after a scan.') }}</p>

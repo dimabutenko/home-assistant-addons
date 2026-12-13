@@ -1,5 +1,5 @@
-// LED position scan without the screen: camera, patterns, photos and decoding (the detection library is scanlib.js). Used by the Scan tab of
-// the old page (scan.js) and by the new front end (web/src/app/scan.ts). The page gives: T, TS, N, fill, api, send, toast, scanStatus(msg, frac)
+// LED position scan without the screen: camera, patterns, photos and decoding (the detection library is scanlib.js). Used by the Scan page
+// (web/src/app/scan.ts). The page gives: T, TS, N, fill, api, send, toast, scanStatus(msg, frac)
 // and renderScan() (the state in SC changed), and puts its <video> into SC.video.
 'use strict';
 
@@ -23,7 +23,7 @@ const SCAN_MODES = {
 };
 
 // ---- UI ------------------------------------------------------------------------------------
-const SC = { base: '', stream: null, video: null, running: false, cancel: false, waiting: false, resume: null, result: null, snap: null, opts: { rot: 0, flip: false, mode: 'fit' }, scanMode: 'flat', style: 'hue', stabilise: true, videoScan: true,  // videoScan: the add-on plays the patterns by itself, the page films them (if that does not work: one photo per pattern)
+const SC = { stream: null, video: null, running: false, cancel: false, waiting: false, resume: null, result: null, snap: null, opts: { rot: 0, flip: false, mode: 'fit' }, scanMode: 'flat', style: 'hue', stabilise: true, videoScan: true,  // videoScan: the add-on plays the patterns by itself, the page films them (if that does not work: one photo per pattern)
    checkText: '', lockInfo: null, device: null, oldLayout: null, status: '' };
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -33,7 +33,7 @@ const scanJobs = new Map();
 function scanWork(fn, arg) {
   if (scanWorker === null) {
     try {
-      scanWorker = new Worker(SC.base + 'static/scanworker.js');
+      scanWorker = new Worker('static/scanworker.js');
       scanWorker.onmessage = e => {
         const job = scanJobs.get(e.data.id); scanJobs.delete(e.data.id);
         if (job) { if (e.data.error) job.reject(new Error(e.data.error)); else job.resolve(e.data.out); }
@@ -282,7 +282,7 @@ async function scanSendPhotos() {
   const cv = document.createElement('canvas'); cv.width = d.w; cv.height = d.h; const g = cv.getContext('2d');
   try {
     const put = async (name, body, type) => {
-      const r = await fetch(`${SC.base}api/scan/dump/${d.id}/${name}`, { method: 'PUT', headers: { 'Content-Type': type }, body });
+      const r = await fetch(`api/scan/dump/${d.id}/${name}`, { method: 'PUT', headers: { 'Content-Type': type }, body });
       if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
     };
     for (let k = 0; k < d.photos.length; k++) {

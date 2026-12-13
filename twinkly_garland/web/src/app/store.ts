@@ -211,7 +211,9 @@ export class Store {
     const r = ly.readings?.findIndex(x => x.id === key) ?? -1;
     const label = key === 'opacity' ? t('Opacity') : key === 'base' ? t('Base brightness') : r >= 0 ? t('Reading {n}', { n: r + 1 })
       : t(type.params.find(p => p.key === key)!.label);
-    return t('Layer {n} ({title}): {label}', { n: n + 1, title: t(type.title), label });
+    const title = t(type.title);
+    if (label === title) return t('Layer {n}: {title}', { n: n + 1, title });
+    return t('Layer {n} ({title}): {label}', { n: n + 1, title, label });
   }
 
   bind(slot: string, fn: (b: Bind, item: Item) => void) { this.change(i => { const b = i.bind[slot]; if (b) fn(b, i); }); }

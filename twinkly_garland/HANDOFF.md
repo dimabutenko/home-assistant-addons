@@ -1,3 +1,22 @@
+# Handoff 2026-12-13: task 09, 0.55.1 pushed; the user's look at it and the tree check of 06 are open
+
+## Task 09, fifth round
+- Phone layer tabs: the user chose variant A (spec, "Fourth look"): numbers, the layer name above the settings; one
+  layer or two columns keep names. Sensor title no longer repeats the name. Version and CHANGELOG 0.55.1.
+- Run: `ng build`; `test_ui_texts.py`; local add-on in Edge at 360, 390, 920, 1280 (no tab arrows, the headings).
+  Docker, ingress, a real phone, a garland: not run.
+- Committed and pushed with the user's ok.
+- Still waiting: the tree (task 06, `renders/ready/CHECK.ru.md`); the user said it is too early for it.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: 0.55.1 is written. Check `git status`, ask me what I think of it and what I saw on the tree (task 06,
+renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09, fourth round (0.55.0); the user's look at it and the tree check of 06 are open
 
 ## Task 09, fourth round

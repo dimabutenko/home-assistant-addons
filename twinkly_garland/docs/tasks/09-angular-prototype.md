@@ -35,6 +35,10 @@ The user accepts the desktop layout, with these changes (they replace the lines 
 - Play and stop stand next to the garland selector.
 - One scroll for the page; the sensor panel is a column of it (no `mat-sidenav`, no slide-in), its title is opaque.
 
+## Fourth look (2026-12-13)
+- Phone: the layer tabs did not fit at 390 px. Chosen: tabs "1 2 3" and "Whole effect", the name of the chosen layer
+  above its settings. Two columns keep the names in the tabs.
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

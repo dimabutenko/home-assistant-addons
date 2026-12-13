@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.1
+
+**New editor (prototype).** On a phone the tabs of an effect with several layers are numbers, so all of them fit; the
+name of the chosen layer stands above its settings. The title of the sensor panel no longer repeats the name of a setting that is called like its
+layer.
+
 ## 0.55.0
 
 **New editor (prototype).** Play and stop stand next to the garland in the header. The page has one scroll: the sensor

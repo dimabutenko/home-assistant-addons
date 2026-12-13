@@ -83,6 +83,9 @@ export class App {
     });
   }
 
+  /** One column is too narrow for the names of several layers: the tabs are numbers, the name is above the settings. */
+  protected numbers() { return !this.columns() && this.store.item()!.layers.length > 1; }
+
   title(l: Layer, n: number) {
     const title = t(this.store.data()!.types[l.type].title);
     return this.store.item()!.layers.length > 1 ? `${n + 1}. ${title}` : title;

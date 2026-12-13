@@ -12,7 +12,20 @@ This repository is public: no IP addresses, tokens or personal data in this file
 - 0.40.0 is committed and pushed; whether it is installed and fine on the real add-on was **not checked** in this session.
 - PC copies of the data before 0.39.0: `C:\temp\tw038\` (formulas included; delete when 0.40.0 is checked).
 
-## 0.42.0, 2026-12-13: chart-like effects removed (committed, not pushed, not installed)
+## Performance review, 2026-12-13 (analysis only, no code changed)
+Read-only check: 0.41.0 is installed and running (this replaces "not installed" above), 2 garlands x 600 LEDs at 18 fps,
+frame 2 ms on the Pi, add-on CPU p50 2.4 %, p95 7.9 %. Frame compute is not a bottleneck. Found, none fixed, the user has
+not chosen yet:
+1. `hadata.Watcher.get` fetches synchronously inside the frame loop while an entity was never read (deleted sensor, HA down).
+2. `device.tree_polar` is O(n^2); `render_layout` calls it twice on every thumbnail / start, no cache (22-42 ms on the PC).
+3. Library: every thumbnail canvas animates, also off screen (~1.1 ms a draw with 4x CPU throttling).
+4. Thumbnails are recomputed on every page load and poll all sensors of the library (28) for 2 minutes.
+5. One new HTTP connection per sensor per second; history fetched sensor by sensor at every start.
+6. `_lut` rebuilds the palette array on every call, `frame_bytes` uses `nan_to_num` per channel (patterns ~40 % faster).
+7. MQTT `available` is published every second per garland; uvicorn access log is on; no gzip; frame loop paces by sleep,
+   not by deadline; editor preview does not pause on a hidden tab.
+
+## 0.42.0, 2026-12-13: chart-like effects removed (committed and pushed with the user's ok, not installed)
 - Asked by the user: "Equalizer bars", "Home spectrum" and "Signal towers" deleted on the real add-on through its API
   (50 -> 47 effects; copy before: `C:\temp\twbars\wizard.json`, PC only); the pattern "bars" and the Readings looks
   towers / bars removed from the code, with a migration (`layered.drop_removed`).

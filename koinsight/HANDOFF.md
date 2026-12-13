@@ -7,6 +7,18 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
+Tasks 14 and 15 are committed on the fork (`49b9363`, `9c3469f`), **not pushed, not released**.
+
+## Tasks 14 and 15
+- 14: `DELETE /syncs/progress/:id` on the web UI listener (404 on the published port); the list now returns `id`.
+- 15: `PUT /api/books/:id/details`; empty authors or series are stored as `N/A`, as KOReader statistics do (`statistics.koplugin/main.lua`, KOReader `master`). Authors are edited one per line. No database or plugin change.
+
+## Verification (tasks 14 and 15, Windows, Node 26)
+- `npm run build`, server tests: 252 passed, 1 skipped (8 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same count of older errors (12), server clean.
+- Built server with test data, headless Edge at 390 px and 1400 px: delete (cancel, confirm), edit and reload; no page errors, no horizontal overflow.
+- **Not run:** Docker build, a real phone, anything on Home Assistant, dark theme.
+- Seen, not changed: the book page shows several authors on one line without a separator, and `N/A` for a missing series.
+
 ## Verification (task 13, Windows, Node 26)
 - `npm run build`, server tests: 244 passed, 1 skipped (4 new); type check: same older errors.
 - Built server, headless Edge: cover upload stores the file, the page stays. **Not run:** a download from the real Open Library, Home Assistant.
@@ -110,11 +122,11 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
-From the upstream issues: tasks 14-17 (specs written, not started), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
+From the upstream issues: tasks 14-17 (specs written; 14 and 15 done), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
 Also chosen: tasks 18-21 (finish forecast, daily goal, random highlight, late custom cover), after 17. Not chosen: Home Assistant sensors.
 
 ## Next session prompt
-A new chat is cheaper: this one is long.
+A new chat is cheaper: the next tasks are a different part of the code.
 ```
-KoInsight add-on, tasks 14 and 15. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 14-delete-syncs.md, 15-edit-book-details.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, tasks 16 and 17. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 16-export-markdown.md, 17-streaks-and-pages.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

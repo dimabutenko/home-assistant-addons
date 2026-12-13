@@ -6,6 +6,9 @@
 - Features from other forks: catalogue first, the user picks afterwards. Not part of the first version.
 - BookOrbit was rejected for now: it replaces the user's Calibre-Web Automated, has no ingress, needs PostgreSQL.
 
+## Features chosen from other forks (user, 2026-12-13)
+F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`, tasks 07-11). The books on the reader have covers that KoInsight does not show, hence F13.
+
 ## Baseline
 - Upstream `master` at `dda2240`: 8 commits after `v0.2.3`, no new database migrations.
 - `master` imports `@koinsight/common/utils/ranges` at run time, but the runtime stage of its `Dockerfile` does not copy `packages/common`: the server crashes on start (reproduced outside Docker). Copying the package is not enough, its sources are `.ts`: the fork's `Dockerfile` compiles it to CommonJS in place of the workspace link.

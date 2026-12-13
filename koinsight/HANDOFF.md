@@ -1,10 +1,11 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 04 DONE: two listeners and path prefix are committed in the fork (`3232e26`). Tasks 03 and 04 are **not pushed, not released**; the add-on still uses `v0.2.3`. Next: task 05 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
+Task 04 DONE: two listeners and path prefix are pushed to the fork (`3232e26`). Tasks 03 and 04 are **not released**; the add-on still uses `v0.2.3`. Next: task 05 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
 
 ## Verification (task 04)
-- Local, Node 22: build passes; 187 tests passed, 1 skipped. Two upstream test files contain no tests and make `npm test` exit 1.
+- Local, Node 22: build passes; tests 204 passed, 1 skipped (run from `E:\...`; from a lower-case `e:\...` path two test files report "No test suite found").
+- `ci.yaml` passed on `3232e26` (run 49106101190).
 - Built server behind a local proxy that adds a prefix, headless Edge: `/`, `/books/1`, `/syncs` render, assets and API load from under the prefix, nothing is requested outside it.
 - Not run: clicking through the UI, upload through the prefix, Docker build, the new ingress smoke test in `release.yaml`, anything on Home Assistant.
 - Task 03: the plugin is **not verified on a reader**.

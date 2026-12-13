@@ -43,3 +43,5 @@ Filters for that page are to be thought out later.
 
 ## Definition of Done
 - The user picks entities on the page and sees only these in the editor; CHANGELOG, index and `HANDOFF.md` updated.
+
+Accepted by the user on 2026-12-13.

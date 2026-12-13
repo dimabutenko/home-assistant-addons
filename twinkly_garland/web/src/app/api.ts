@@ -18,9 +18,10 @@ export type PaletteRef = string | string[];
 export interface Colors { mode: string; palettes: PaletteRef[]; at: number[] }
 export interface Item {
   name: string; shape: string; brightness: number; event: string; colors: Colors; layers: Layer[]; bind: Record<string, Bind>;
+  origin?: 'addon' | 'user' | 'template';  // set by the add-on; it ignores what is sent back
 }
 export interface Wizard {
-  items: Item[]; types: Record<string, LayerType>; palettes: Palette[];
+  items: Item[]; templates: Item[]; types: Record<string, LayerType>; palettes: Palette[];
   shapes: Record<string, string>; max_layers: number;
 }
 export interface Palette { name: string; builtin?: boolean; stops: [number, string][] }

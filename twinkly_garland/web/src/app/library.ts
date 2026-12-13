@@ -44,7 +44,7 @@ export async function openEffect(store: Store, dialog: MatDialog, router: Router
   await router.navigate(['/library/edit']);
 }
 
-/** "Create effect": from scratch (null) or a copy of an effect; closed without a choice: nothing or ''. */
+/** "Create effect": from scratch (null), from a template or a copy of an effect; closed without a choice: nothing or ''. */
 @Component({
   selector: 'app-create',
   imports: [Help, MatButtonModule, MatDialogModule, MatIconModule, MatListModule],
@@ -52,6 +52,10 @@ export async function openEffect(store: Store, dialog: MatDialog, router: Router
     <h2 mat-dialog-title>{{ t('Create effect') }} <app-help keys="new_effect" title="Create effect" /></h2>
     <mat-dialog-content>
       <button matButton="filled" type="button" cdkFocusInitial [mat-dialog-close]="null"><mat-icon>add</mat-icon> {{ t('From scratch') }}</button>
+      <p class="muted">{{ t('or from a template:') }}</p>
+      <mat-action-list>
+        @for (i of templates; track i.name) { <button mat-list-item type="button" [mat-dialog-close]="i">{{ i.name }}</button> }
+      </mat-action-list>
       @if (items.length) {
         <p class="muted">{{ t('or from an existing effect:') }}</p>
         <mat-action-list>
@@ -65,6 +69,7 @@ export class Create {
   protected readonly t = t;
   private store = inject(Store);
   readonly items = this.store.sorted(stored() ?? 'saved');
+  readonly templates = this.store.sorted(stored() ?? 'saved', this.store.templates());
 }
 
 @Component({
@@ -86,16 +91,23 @@ export class Library {
   private readonly loaded = signal(0);  // thumbnails arrived
   private run = 0;
 
-  protected readonly cards = computed(() => {
+  /** The groups of the page that have something to show. */
+  protected readonly groups = computed(() => {
     this.loaded();
-    const device = this.store.device(), q = this.filter().toLowerCase();
-    return this.store.sorted(this.sort()).filter(i => i.name.toLowerCase().includes(q)).map(item => ({
+    const device = this.store.device(), q = this.filter().toLowerCase(), items = this.store.data()!.items;
+    const cards = (list: Item[]) => this.store.sorted(this.sort(), list).filter(i => i.name.toLowerCase().includes(q)).map(item => ({
       item,
+      template: item.origin === 'template',
       clip: clips.get(key(device, item)),
       about: [item.layers.map(l => t(this.store.data()!.types[l.type].title)).join(' + '),
         item.shape === 'tree' ? low(t('for a tree')) : item.shape === 'wall' ? low(t('for a wall')) : ''].filter(Boolean).join(' · '),
-      on: this.store.status().filter(d => d.live && d.live.scene === item.name).map(d => d.name).join(', '),
+      on: item.origin === 'template' ? '' : this.store.status().filter(d => d.live && d.live.scene === item.name).map(d => d.name).join(', '),
     }));
+    return [
+      { title: n('My effects'), cards: cards(items.filter(i => i.origin !== 'addon')) },
+      { title: n('Effects of the add-on'), cards: cards(items.filter(i => i.origin === 'addon')) },
+      { title: n('Templates'), cards: cards(this.store.templates()) },
+    ].filter(g => g.cards.length);
   });
 
   constructor() {
@@ -104,10 +116,11 @@ export class Library {
     const timer = setInterval(() => { if (!document.hidden) void this.store.loadStatus(false); }, 45000);
     inject(DestroyRef).onDestroy(() => { clearInterval(timer); this.run++; });
     // the same effects read again must not ask for the pictures that are already on the way
-    const wanted = computed(() => JSON.stringify(this.store.data()!.items.map(i => key(this.store.device(), i))));
+    const all = computed(() => [...this.store.data()!.items, ...this.store.data()!.templates]);
+    const wanted = computed(() => JSON.stringify(all().map(i => key(this.store.device(), i))));
     effect(() => {
       wanted();
-      untracked(() => void this.fetch(this.store.data()!.items, this.store.device()));
+      untracked(() => void this.fetch(all(), this.store.device()));
     });
     afterNextRender(() => scrollTo(0, scrolled['/library'] ?? 0));
   }
@@ -139,7 +152,13 @@ export class Library {
   async create() {
     const source: Item | null | '' | undefined = await firstValueFrom(
       this.dialog.open(Create, { width: '420px', maxWidth: '95vw' }).afterClosed());
-    if (source === undefined || source === '' || !await discard(this.store, this.dialog)) return;
+    if (source === undefined || source === '') return;
+    await this.make(source);
+  }
+
+  /** To the editor with a new effect made from `source`. */
+  async make(source: Item | null) {
+    if (!await discard(this.store, this.dialog)) return;
     this.store.create(source);
     this.resume();
   }

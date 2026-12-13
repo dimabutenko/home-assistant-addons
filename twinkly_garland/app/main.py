@@ -361,7 +361,7 @@ def _wizard_call(fn, *args, **kwargs):
 
 @app.get("/api/wizard")
 def api_wizard():
-    return {"items": _wizard_call(layered.load), "types": layered.TYPES, "palettes": palettes.listing(), "blends": compose.BLENDS,
+    return {"items": _wizard_call(layered.load), "templates": layered.templates(), "types": layered.TYPES, "palettes": palettes.listing(), "blends": compose.BLENDS,
             "masks": compose.MASKS, "max_layers": layered.MAX_LAYERS, "ha": hadata.available(),
             "shapes": {d["name"]: device.device_shape(d["name"]) for d in devices()}}
 

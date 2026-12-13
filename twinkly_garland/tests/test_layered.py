@@ -552,6 +552,27 @@ def test_next_effect():
     assert out["groups"][0]["scene"] == "B"  # everything is shown: still another one than its own
 
 
+def test_origin_of_the_saved_effects():
+    path = device.DATA_DIR / "wizard.json"
+    old = [layered.clean(layered.default_item("flame", n)) for n in ("Flame", "Neon snow", "Mine")]
+    path.write_text(json.dumps({"schema": layered.SCHEMA, "items": old, "seeded": []}))
+    before = path.read_bytes()
+    assert layered.migrate_origin() == ["Flame", "Neon snow", "Mine"]
+    assert (device.DATA_DIR / "wizard.json.before-1.2").read_bytes() == before
+    after = path.read_bytes()
+    assert layered.migrate_origin() == [] and path.read_bytes() == after  # safe to repeat
+    assert [i["origin"] for i in layered.load()] == ["addon", "addon", "user"]
+    # a change keeps the origin; a new name or a new effect is the user's, whatever the page sends
+    assert layered.save({**layered.get("Flame"), "brightness": 0.5}, "Flame")["origin"] == "addon"
+    assert layered.save({**layered.get("Flame"), "name": "Fire"}, "Flame")["origin"] == "user"
+    assert layered.save({**layered.get("Neon snow"), "name": "Snow 2"}, None)["origin"] == "user"
+    names = layered.names()
+    templates = layered.templates()
+    assert [t["name"] for t in templates] == [t["title"] for t in layered.TYPES.values()]
+    assert all(t["origin"] == "template" and not t["bind"] and len(t["layers"]) == 1 for t in templates)
+    assert layered.names() == names  # templates are not stored
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

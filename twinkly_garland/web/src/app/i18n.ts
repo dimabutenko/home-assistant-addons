@@ -9,6 +9,11 @@ declare const HELP_EN: Record<string, string> | undefined;
 declare const HELP_RU: Record<string, string> | undefined;
 
 const OWN_RU: Record<string, string> = {
+  'My effects': 'Мои эффекты',
+  'Effects of the add-on': 'Эффекты дополнения',
+  'Templates': 'Шаблоны',
+  'New effect from this template': 'Новый эффект из этого шаблона',
+  'or from a template:': 'или из шаблона:',
   'Theme': 'Тема',
   'Light or dark': 'Светлая или тёмная',
   'mode system': 'Как в системе', 'mode light': 'Светлая', 'mode dark': 'Тёмная',

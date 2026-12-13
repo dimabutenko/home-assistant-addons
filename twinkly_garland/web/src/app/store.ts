@@ -106,9 +106,11 @@ export class Store {
     }
   }
 
+  /** The starting points of the add-on, named in the language of the page. */
+  readonly templates = computed(() => (this.data()?.templates ?? []).map(i => ({ ...i, name: t(i.name) })));
+
   /** The effects in the saved order, by name, or by the pattern of the base layer and then by name. */
-  sorted(sort: string): Item[] {
-    const items = this.data()!.items;
+  sorted(sort: string, items = this.data()!.items): Item[] {
     if (sort === 'saved') return items;
     const name = (a: Item, b: Item) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
     const base = (i: Item) => t(this.data()!.types[i.layers[0].type].title);
@@ -133,10 +135,10 @@ export class Store {
     void this.startPreview();
   }
 
-  /** A new effect, not saved yet: one layer of stripes (null) or a copy of an effect. */
+  /** A new effect, not saved yet: one layer of stripes (null), from a template or a copy of an effect. */
   create(source: Item | null) {
     this.edit(source ?? this.template('stripes'));
-    this.item.update(i => ({ ...i!, name: this.freeName(source ? `${source.name.slice(0, 24)} copy` : 'My effect') }));
+    this.item.update(i => ({ ...i!, name: this.freeName(!source ? 'My effect' : source.origin === 'template' ? source.name : `${source.name.slice(0, 24)} copy`) }));
     this.orig.set(null);
     this.saved.set(null);
     // only a layer whose pattern nobody has picked opens with the list; a copied effect has its patterns

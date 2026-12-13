@@ -6,6 +6,7 @@
 @media (min-width: 600px) { .fab { right: 24px; bottom: 24px; } }
 // the message at the bottom must not hide under the button
 @media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fab { transform: translateY(-88px); } }
+.group { margin: 20px 0 8px; font: var(--mat-sys-title-large); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
 @media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
 mat-card { overflow: hidden; }

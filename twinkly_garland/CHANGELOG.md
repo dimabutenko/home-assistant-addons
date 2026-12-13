@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- **The Library has three groups:** My effects, Effects of the add-on and Templates.
+- **Templates** are new: one plain starting point for every pattern, without sensors. They are not played on garlands and
+  cannot be changed or deleted; a tap makes a new effect from one. **Create effect** offers them too.
+- Every effect you already have stays. One that still has the name the add-on gave it is in "Effects of the add-on", every
+  other one, and every new, copied or renamed one, in "My effects". A copy of the old file is kept
+  (`wizard.json.before-1.2`).
+
 ## 1.1.0
 
 - **New page "Sensors":** pick which entities of Home Assistant the editor offers. On a computer two panels (all the others

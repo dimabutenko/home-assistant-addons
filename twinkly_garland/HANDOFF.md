@@ -1,3 +1,21 @@
+# Handoff 2026-12-13: task 15 DONE; task 16 written and run locally (1.2.0), pushed; waiting for the user's look
+
+- Spec 16: "Agreed when starting" and "Done in 1.2.0" (what was run and what was not).
+- To do: the user updates (CI builds the image) the add-on and looks at the three
+  groups of the Library and makes an effect from a template. If accepted: mark 16 DONE. Then tasks 17 and 06 are still
+  IN_PROGRESS in the index: ask the user what is left of them.
+- Seen: the list of "Create effect" is long (38 templates, then the effects); shorten it if it bothers.
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/16-templates.md and docs/tasks/00-index.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how the Library with templates (1.2.0) works; if I accept it, mark task 16 DONE and tell me
+what is left in tasks 17 and 06. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 14 DONE; task 15 written and run locally (1.1.0), pushed; waiting for the user's look
 
 - Spec 15: "Agreed" and "Done in 1.1.0" (what was run and what was not), with the sorting and the peak filters asked
@@ -21,7 +39,7 @@ No commit or push without my explicit ok.
 
 - 13: accepted by the user without a real-device scan.
 - 14: spec "Done in 1.0.0". The old page is gone; no API or `/data` change, no new dependencies.
-- To do: commit and push with the user's ok (CI builds the image), the user updates the add-on and opens every page through
+- To do: the user updates (CI builds the image) the add-on and opens every page through
   ingress on a computer and a phone. If accepted: mark 14 DONE; next is task 15 (`docs/tasks/15-sensor-selection.md`).
 - A broken page after the update has no old page to fall back to: fix forward or go back to 0.65.0.
 - `renders/ready/` stays untracked.

@@ -44,6 +44,7 @@ ID_RE = re.compile(r"^[a-z0-9]{1,8}$")
 HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
+ADDON, USER = "addon", "user"  # where a saved effect comes from ("origin" in wizard.json)
 CENTRE_DONE = "default:centre"  # in `seeded` of wizard.json once migrate_centre has run
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a `random` round may give the effect to
@@ -539,13 +540,24 @@ def _write(items: list, seeded: list | None = None) -> None:
     os.replace(tmp, _path())
 
 
+def _shown(record: dict) -> dict:
+    """A stored record as the page gets it: complete, with where the effect comes from."""
+    return {**clean(record), "origin": record.get("origin", USER)}
+
+
 def load() -> list:
-    return [clean(i) for i in stored()]
+    return [_shown(i) for i in stored()]
+
+
+def templates() -> list:
+    """The starting points: one effect of one layer for every kind, without sensors. Made anew on every call and never
+    stored, so they cannot be changed, deleted or played, and an update of the add-on may improve them."""
+    return [{**clean(default_item(k, TYPES[k]["title"])), "origin": "template"} for k in TYPES]
 
 
 def get(name: str) -> dict | None:
     it = next((i for i in stored() if i["name"] == name), None)
-    return None if it is None else clean(it)
+    return None if it is None else _shown(it)
 
 
 def names() -> list:
@@ -565,12 +577,14 @@ def save(item: dict, orig: str | None) -> dict:
         raise ValueError(f"an effect named {record['name']!r} already exists")
     items = stored()
     at = next((i for i, it in enumerate(items) if it["name"] == orig), None)
+    # an effect of the add-on stays one while it keeps its name; a new or renamed one is the user's
+    record["origin"] = items[at].get("origin", USER) if at is not None and orig == record["name"] else USER
     if at is None:
         items.append(record)
     else:
         items[at] = record
     _write(items)
-    return clean(record)
+    return _shown(record)
 
 
 # ---- ready effects ------------------------------------------------------------------------------------------
@@ -641,6 +655,23 @@ def migrate_centre() -> list:
     return list(dict.fromkeys(changed))
 
 
+def migrate_origin() -> list:
+    """Up to 1.1 nothing told where a saved effect came from. One that still has a name the add-on gave (a kind of layer
+    or a ready effect) is the add-on's, every other one the user's; a copy of the file is kept. Returns the names of the
+    changed effects."""
+    data = _read()
+    items = data.get("items", [])
+    old = [it for it in items if "origin" not in it]
+    if not old:
+        return []
+    ours = {t["title"] for t in TYPES.values()} | {e["item"]["name"] for e in ready.EFFECTS}
+    for it in old:
+        it["origin"] = ADDON if it["name"] in ours else USER
+    shutil.copy2(_path(), _path().with_name("wizard.json.before-1.2"))
+    _write(items, data.get("seeded", []))
+    return [it["name"] for it in old]
+
+
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up, and the
     two-layer effects of ready.py. Each is offered once: a deleted one does not come back. A name that is in use is left
@@ -648,6 +679,7 @@ def seed_ready() -> list:
     drop_removed()
     migrate_mapping()
     migrate_centre()
+    migrate_origin()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done]
@@ -659,7 +691,7 @@ def seed_ready() -> list:
     added = []
     for _, item in offer:
         if item["name"] not in used:
-            items.append(clean(item))
+            items.append({**clean(item), "origin": ADDON})
             added.append(item["name"])
     _write(items, done + [k for k, _ in offer])
     return added

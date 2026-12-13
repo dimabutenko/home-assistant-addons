@@ -8,11 +8,15 @@ Task 06: released and installed, waiting for the user's checks. Image `ghcr.io/d
 - Books, devices and sync progress counts equal those before the update.
 - Through ingress: API, plugin zip, `<base href>`; headless Edge renders `/`, `/stats`, `/syncs`. The only failed requests are 404 for books without a chosen cover.
 - Host port: `/`, `/api/books`, `/syncs/progress` answer 404, the plugin download 200.
-- **Not run:** upload of `statistics.sqlite` through ingress; the password (none is set, so no 401 check); the plugin on the reader; clicking through the UI from the Home Assistant frontend.
+- Password set by the user: `POST /api/plugin/device` on the host port answers 401 without it.
+- **Not run:** upload of `statistics.sqlite` through ingress (the user will not do it); the plugin on the reader; clicking through the UI from the Home Assistant frontend.
 
 ## Remaining (user)
-1. Open the web UI from Home Assistant, upload `statistics.sqlite`.
-2. Optionally set the password, restart, reinstall the plugin on the reader, sync. Then check that `/api/plugin/device` answers 401 without it.
+1. Sync from the reader, preferably with the plugin reinstalled from the add-on (it has a password field). The old plugin with `http://user:password@host:port` as the server URL is untested.
+
+## Feature choice (user, 2026-12-13)
+- Wanted: phone layout (F15), book notes (F25). The user sometimes reads on several devices (candidate F3). Covers are not needed (books have them).
+- Proposed, waiting for confirmation: F6, F32, F3 (includes F4), F25, F15, in this order.
 
 ## Verification (task 05, Windows, Node 26)
 - `npm ci`, build and server tests pass (204 passed, 1 skipped). `stats-service.test.ts` "most pages in a day" fails now and then: random page numbers in the factory collide; not fixed.

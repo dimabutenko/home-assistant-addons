@@ -2,7 +2,17 @@
   <mat-sidenav #drawer class="drawer" [class.mini]="collapsed()" [mode]="wide() ? 'side' : 'over'" [opened]="wide()" [fixedInViewport]="true"
                [disableClose]="wide()">
     <div class="column">
-      <div class="brand"><mat-icon>auto_awesome</mat-icon><span>Twinkly</span></div>
+      <div class="brand">
+        @if (wide()) {
+          <button matIconButton type="button" (click)="toggle()" [attr.aria-expanded]="!collapsed()"
+                  [attr.aria-label]="collapsed() ? t('Expand the menu') : t('Collapse the menu')" matTooltipPosition="right"
+                  [matTooltip]="collapsed() ? t('Expand the menu') : t('Collapse the menu')">
+            <mat-icon>{{ collapsed() ? 'menu' : 'menu_open' }}</mat-icon></button>
+        } @else {
+          <button matIconButton type="button" (click)="drawer.close()" [attr.aria-label]="t('Close')"><mat-icon>menu_open</mat-icon></button>
+        }
+        <span>Twinkly</span>
+      </div>
       <mat-nav-list [attr.aria-label]="t('Sections')">
         @for (s of sections; track s[0]) {
           <a mat-list-item [routerLink]="'/' + s[0]" routerLinkActive #link="routerLinkActive" [activated]="link.isActive"
@@ -30,12 +40,7 @@
   <mat-sidenav-content>
     <header class="top">
       <mat-toolbar class="bar">
-        @if (wide()) {
-          <button matIconButton type="button" (click)="toggle()" [attr.aria-expanded]="!collapsed()"
-                  [attr.aria-label]="collapsed() ? t('Expand the menu') : t('Collapse the menu')"
-                  [matTooltip]="collapsed() ? t('Expand the menu') : t('Collapse the menu')">
-            <mat-icon>{{ collapsed() ? 'menu' : 'menu_open' }}</mat-icon></button>
-        } @else {
+        @if (!wide()) {
           <button matIconButton type="button" (click)="drawer.open()" [attr.aria-label]="t('Sections')"
                   [matTooltip]="t('Sections')"><mat-icon>menu</mat-icon></button>
         }
@@ -62,7 +67,10 @@
           <button matIconButton type="button" [disabled]="busy()" (click)="next()" [attr.aria-label]="t('Next effect')"
                   [matTooltip]="t('Every garland that is playing gets another random effect')"><mat-icon>skip_next</mat-icon></button>
         }
-        @if (wide()) { <app-look /> }
+        @if (wide()) {
+          <mat-divider class="groups" vertical />
+          <app-look />
+        }
       </mat-toolbar>
       @if (busy() || !store.data()) { <mat-progress-bar class="progress" mode="indeterminate" /> }
     </header>

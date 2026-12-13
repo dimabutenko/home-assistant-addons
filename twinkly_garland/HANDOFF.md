@@ -1,4 +1,4 @@
-# Handoff 2026-12-13: task 10, 0.61.0 pushed; waiting for the user's look in the add-on
+# Handoff 2026-12-13: task 10, 0.61.1 pushed; waiting for the user's look in the add-on
 
 ## Task 10 (spec: "The user's look at 0.59.0", "Done in 0.60.0")
 - The user: side nav, FAB for the main action, Material as far as it goes. Done in `app.*`, `library.*`; the budget
@@ -18,6 +18,10 @@
   scroll in the two-column editor). Run after that: `ng build`, `test_web_texts.py`, Edge 1280, 1000, 390: sections,
   back, reload in the editor, fold, no sideways scroll.
   The version rule is agreed (`CLAUDE.md` of the add-on).
+- 0.61.1 (committed and pushed with the user's ok): the user's look at 0.61.0: fold button in the drawer header left of the name, one colour and
+  lines like Home Assistant, divider in the header, speed dial of small FABs in the editor (`dial` in `editor.ts`).
+  Run: `ng build`, `test_web_texts.py`, Edge 1280 dark and 390 light: fold, dial open / outside press / Escape,
+  variations, delete asks first.
 - If accepted: mark 10 DONE, do task 11.
 
 ### Prompt for the next session
@@ -25,7 +29,7 @@
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/10-angular-library.md and
 docs/tasks/11-angular-editor.md.
-Check `git status`. Ask me what I think of task 10 (0.61.0); if I accept it, mark it DONE and do task 11.
+Check `git status`. Ask me what I think of task 10 (0.61.1); if I accept it, mark it DONE and do task 11.
 No commit or push without my explicit ok.
 ```
 

@@ -45,22 +45,25 @@
   }
 </div>
 
-<!-- the main action: Save while there is something to save, the other actions always one tap away -->
+<!-- the main action: Save while there is something to save; the other actions unfold above it -->
 @if (store.item()) {
-  <div class="fabs" [class.beside]="wide() && store.open()">
+  <div class="fabs" [class.beside]="wide() && store.open()" (keydown.escape)="dial.set(false)">
+    @if (dial()) {
+      @if (store.orig()) {
+        <button matMiniFab type="button" class="action danger" (click)="dial.set(false); remove()" [attr.aria-label]="t('Delete')"
+                [matTooltip]="t('Delete')" matTooltipPosition="left"><mat-icon>delete</mat-icon></button>
+      }
+      <button matMiniFab type="button" class="action dice" (click)="dial.set(false); variations()?.make()"
+              [attr.aria-label]="t('6 random variations')" [matTooltip]="t('6 random variations')"
+              matTooltipPosition="left"><mat-icon>casino</mat-icon></button>
+    }
     @if (store.dirty()) {
-      <button matMiniFab type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="t('Actions')"
-              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>more_horiz</mat-icon></button>
-      <button matFab extended type="button" (click)="store.save()"><mat-icon>save</mat-icon> {{ t('Save') }}</button>
+      <button matMiniFab type="button" (click)="dial.set(!dial())" [attr.aria-expanded]="dial()" [attr.aria-label]="t('Actions')"
+              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>{{ dial() ? 'close' : 'more_horiz' }}</mat-icon></button>
+      <button matFab extended type="button" (click)="dial.set(false); store.save()"><mat-icon>save</mat-icon> {{ t('Save') }}</button>
     } @else {
-      <button matFab type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="t('Actions')"
-              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>auto_fix_high</mat-icon></button>
+      <button matFab type="button" (click)="dial.set(!dial())" [attr.aria-expanded]="dial()" [attr.aria-label]="t('Actions')"
+              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>{{ dial() ? 'close' : 'auto_fix_high' }}</mat-icon></button>
     }
   </div>
 }
-<mat-menu #actions="matMenu" yPosition="above" xPosition="before">
-  <button mat-menu-item type="button" (click)="variations()?.make()"><mat-icon>casino</mat-icon> {{ t('6 random variations') }}</button>
-  @if (store.orig()) {
-    <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
-  }
-</mat-menu>

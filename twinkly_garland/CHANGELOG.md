@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.1
+
+**New page (prototype).**
+- The button that folds the drawer is in its own header, left of "Twinkly"; the drawer and the header have one colour and
+  are parted by lines.
+- A divider in the header between the garland controls and the look of the page.
+- Editor: the other actions unfold above the floating button as smaller buttons with tooltips ("Delete" is red).
+
 ## 0.61.0
 
 **New page (prototype).**

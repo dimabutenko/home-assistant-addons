@@ -6,7 +6,6 @@ import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-shee
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -23,9 +22,10 @@ import { Variations } from './variations';
 
 @Component({
   selector: 'app-editor',
-  imports: [MatButtonModule, MatIconModule, MatTabsModule, MatToolbarModule, MatMenuModule, MatTooltipModule, NgTemplateOutlet, Preview,
+  imports: [MatButtonModule, MatIconModule, MatTabsModule, MatToolbarModule, MatTooltipModule, NgTemplateOutlet, Preview,
     SensorPanel, Tune, Variations],
   templateUrl: './editor.html',
+  host: { '(document:click)': 'fold($event)', '(document:keydown.escape)': 'dial.set(false)' },
   styleUrl: './editor.scss',
 })
 export class Editor {
@@ -42,6 +42,8 @@ export class Editor {
   private sensor?: MatBottomSheetRef<SensorScreen>;
   private sheet = inject(MatBottomSheet);
   protected readonly variations = viewChild(Variations);
+  /** The other actions are unfolded above the main button. */
+  protected readonly dial = signal(false);
 
   constructor() {
     this.store.showPreview();
@@ -114,6 +116,11 @@ export class Editor {
   async rename() {
     const name = await rename(this.dialog, this.store.item()!.name);
     if (name && name !== this.store.item()!.name) this.store.change(i => { i.name = name; }, false);
+  }
+
+  /** A press outside of the buttons folds them. */
+  protected fold(e: Event) {
+    if (!(e.target as HTMLElement).closest('.fabs')) this.dial.set(false);
   }
 
   async remove() {

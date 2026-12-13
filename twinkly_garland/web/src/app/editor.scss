@@ -23,6 +23,14 @@ mat-tab-nav-panel { display: block; padding-top: 12px; }
 @media (max-height: 500px) and (max-width: 899px) { .stage { position: static; } }
 .fabs { position: fixed; right: 16px; bottom: 16px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
 @media (min-width: 600px) { .fabs { right: 24px; bottom: 24px; } }
+// the small buttons stand over the middle of the big one (56 px against 40 px)
+.fabs > .action, .fabs > button.mat-mdc-mini-fab { margin-right: 8px; }
+// unfolded one after another, from the main button up
+.action { animation: unfold .15s ease-out backwards; }
+.action.danger { animation-delay: .05s; --mat-fab-small-container-color: light-dark(var(--mat-sys-error), var(--mat-sys-error-container));
+  --mat-fab-small-foreground-color: light-dark(var(--mat-sys-on-error), var(--mat-sys-on-error-container)); }
+.action.dice { --mat-fab-small-container-color: var(--mat-sys-tertiary-container); --mat-fab-small-foreground-color: var(--mat-sys-on-tertiary-container); }
+@keyframes unfold { from { opacity: 0; transform: translateY(16px) scale(.6); } }
 // not over the sensor panel
 .fabs.beside { right: 424px; }
 // beside the panel the message in the middle of the window reaches the button

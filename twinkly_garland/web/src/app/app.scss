@@ -2,8 +2,10 @@
 // the window scrolls, not the content of the drawer layout: the header sticks to it and the Library keeps its place
 .shell { min-height: 100dvh; overflow: visible; background: var(--mat-sys-surface); }
 mat-sidenav-content { min-height: 100dvh; overflow: visible; }
-.drawer { width: 256px; }
-.brand { display: flex; align-items: center; gap: 12px; height: var(--bar); padding: 0 24px; font: var(--mat-sys-title-large); }
+// the drawer and the header are one surface, parted from each other and from the page by lines
+.drawer { width: 256px; --mat-sidenav-container-background-color: var(--mat-sys-surface); }
+.brand { display: flex; flex: none; align-items: center; gap: 8px; box-sizing: border-box; height: var(--bar); margin-bottom: 8px;
+  padding: 0 16px; border-bottom: 1px solid var(--mat-sys-outline-variant); font: var(--mat-sys-title-large); }
 .column { display: flex; flex-direction: column; min-height: 100%; }
 .drawer mat-nav-list, .drawer mat-action-list { flex: none; padding: 0 12px; }
 .drawer mat-divider { margin: 8px 28px; }
@@ -11,7 +13,6 @@ mat-sidenav-content { min-height: 100dvh; overflow: visible; }
 // folded to the icons: the names stay for a screen reader and in the tooltips
 .drawer.mini {
   width: 80px;
-  .brand { padding: 0 28px; }
   .brand span { display: none; }
   .mat-mdc-list-item { padding: 0 16px; }
   mat-icon[matListItemIcon] { margin: 0; }
@@ -20,7 +21,9 @@ mat-sidenav-content { min-height: 100dvh; overflow: visible; }
 }
 .column > mat-nav-list:last-child { padding-bottom: 8px; }
 .top { position: sticky; top: 0; z-index: 3; }
-.bar { gap: 4px; padding: 0 8px; background: var(--mat-sys-surface-container); }
+.bar { gap: 4px; box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); }
+// between what acts on the garlands and how the page looks
+.groups { height: 24px; margin: 0 8px; }
 .title { margin: 0; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; font: var(--mat-sys-title-large); }
 .on { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .label { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }

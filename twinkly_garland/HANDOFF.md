@@ -1,15 +1,20 @@
-# Handoff 2026-12-13: 0.37.0 installed, effects saved; next is release 4 (0.38.0, readings)
+# Handoff 2026-12-13: release 4 (0.38.0, readings) committed and pushed, not installed yet
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
 ## Status
-- 0.37.0 (Spiral "per_arm", Heartbeat "beats"): committed and pushed (`109d964`), image built, installed and started
-  (checked 2026-12-13). All `tests/test_*.py` and `edge_cases.py` passed before the commit. Not run: a garland.
-- Spiral and Heartbeat updated in place through `PUT api/wizard`, on existing channels.
-- Flowers, Home twinkle, Home stars, Network glitter saved. With the 12 saved before (Candy ... Rising flames) every
-  formula of releases 1 to 3 now has a Library effect. Compared as rendered pictures on a synthetic wall only.
-- Fixed colours each (a layered effect does not take the random theme of a round).
-- Helper scripts and library backups: `C:\temp\tw036\` (may be cleaned).
+- Release 4 (0.38.0), readings: **written, tested locally, committed and pushed (user's ok 2026-12-13), not installed**. New sliders of
+  the Readings layer, all 0 by default: colour by value, weak ones flicker, falling caps, rings over the tops, small sharp
+  stars. All `tests/test_*.py` and `edge_cases.py` passed; frames of the 54 saved effects and the 4 readings looks are
+  byte-identical to 0.37.0. Not run: a garland, the web UI.
+- Six effects are defined but **not saved**: Home spectrum, Signal towers, Signal stars, Zigbee mesh, Pulse rings,
+  Network comets (last two need no new code). Definitions: `C:\temp\tw038\items.py`; data dumps (formulas, effects,
+  channels) next to it. "Old formula / new effect" renders: `E:\src\twinkly-renders\release4\` (synthetic sensor
+  values). The user then ordered commit and push; no remarks on single effects.
+- Next, in this order: check the image build (GitHub Actions) -> the user updates the add-on in HA -> save the six
+  effects (`PUT api/wizard`; 0.37.0 drops the new sliders) -> then remove the old formulas and the Formulas tab (keep a
+  backup of `formulas.json`; also `examples_live.py`, "Copy to the Formulas tab"). Removing as a separate release 0.39.0
+  is proposed by the agent, not decided. Check before removing that channels, themes and `random` still work without it.
 
 ## Decisions of the user, 2026-12-13
 - The old formulas are deleted together with the Formulas tab (plan step 4). Reading of the agent, not said by the user:
@@ -153,15 +158,10 @@ This repository is public: no IP addresses, tokens or personal data in this file
 - Any commit or push needs a new explicit approval.
 
 ## Prompt for next session
-Start a new chat (release 4 is another subsystem: readings).
-
 ```
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
 
-Release 4 (0.38.0): readings, as in "Release 4: gaps" of the handoff. Show me "old formula / new effect" renders before
-saving the effects. When everything is rebuilt as effects, delete the old formulas together with the Formulas tab (keep
-a backup of formulas.json).
-Extend the existing patterns, no copies; existing effects must look as now when the new settings are not used.
+Continue release 4: see "Status" of the handoff. 0.38.0 is pushed; check that it is installed, then save the six effects.
 No commit or push without my explicit ok.
 ```

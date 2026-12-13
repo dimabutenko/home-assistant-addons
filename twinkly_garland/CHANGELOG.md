@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0
+- **Readings:** new sliders "Colour by value" (the palette is then the scale from weak to strong), "Weak ones flicker",
+  "Falling caps", "Rings over the tops" and "Small sharp stars".
+- Effects without these settings look as before.
+
 ## 0.37.0
 - **Spiral:** new slider "Own colour per arm".
 - **Heartbeat:** new slider "New colour every beat".

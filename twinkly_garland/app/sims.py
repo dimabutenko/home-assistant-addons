@@ -18,6 +18,11 @@ def _p(key, label, lo, hi, step, default):
     return {"key": key, "label": label, "min": lo, "max": hi, "step": step, "default": default}
 
 
+def _extra(key, label, lo, hi, step, default):
+    """A setting that changes what a layer draws; at its default the picture is the plain one. Variations leave it alone."""
+    return {**_p(key, label, lo, hi, step, default), "extra": True}
+
+
 class _Sim:
     def __init__(self, layout: list, seed=None):
         xs = np.array([c["x"] for c in layout], dtype=np.float64)

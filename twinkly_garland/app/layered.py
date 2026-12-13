@@ -30,6 +30,7 @@ import numpy as np
 
 from . import channels, compose, device, formula, hadata, jumps, palettes, particles, readings, sims
 from .live import MAX_SLEW, InputTracker
+from .sims import _extra
 
 log = logging.getLogger("twinkly.layered")
 
@@ -50,11 +51,6 @@ def _p(key, label, lo, hi, step, default):
 
 # every pattern layer can turn the hues of its colours; not a variable of the pattern code (LayeredScene turns the palette)
 SHIFT = _p("shift", "Colour shift, turns", 0, 1, 0.01, 0)
-
-
-def _extra(key, label, lo, hi, step, default):
-    """A setting that changes what the pattern draws; at its default the picture is the plain one. Variations leave it alone."""
-    return {**_p(key, label, lo, hi, step, default), "extra": True}
 
 
 # the sets of colours once round a tree (mapping "wrapped"), without a seam; the direction slider is not used then
@@ -927,7 +923,9 @@ class LayeredScene:
         pal = colors if ly is None or ly["palette"] is None else self._pal(ly["palette"])
         ids = [r["id"] for r in ly.get("readings", ())] if ly else []
         if key in ids:  # the colour the reading has in the picture (readings.py)
-            v = 0.35 + 0.65 * ids.index(key) / max(1, len(ids) - 1)
+            i = ids.index(key)
+            level = self._value(slot, ly["readings"][i]["level"])
+            v = readings.colour_place(i, len(ids), level, self._value(f"{lid}.value_colour", ly["params"]["value_colour"]))
         else:
             order = [s for s, b in self.item["bind"].items() if b.get("jump") in jumps.COLOURED or s == "event"]
             v = 0.35 + 0.65 * ((0.15 + order.index(slot) * 0.618) % 1.0)

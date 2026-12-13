@@ -497,6 +497,30 @@ def test_burst_and_comet():
         assert layered.clean(item)["event"] == action
 
 
+def test_readings_extras():
+    lay = harness.layouts()["wall"]
+
+    def scene(look, level=0.2, **extra):
+        item = layered.default_item("readings")
+        item["layers"][0]["params"].update(look=look, **extra)
+        item["layers"][0]["readings"] = [{"id": "r1", "level": level, "x": 0.5, "y": 0.5}]
+        item["bind"] = {"l1.r1": {"sensor": sensor(), "from": 0, "to": 1}}
+        value = [100 * level]
+        return layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3), value
+
+    for look, key in (("towers", "value_colour"), ("stars", "value_colour"), ("waves", "value_colour"),
+                      ("towers", "flicker"), ("bars", "flicker"), ("stars", "flicker"), ("towers", "caps"),
+                      ("bars", "caps"), ("towers", "tips"), ("stars", "sharp")):
+        assert run(scene(look)[0], 30)[-1] != run(scene(look, **{key: 1})[0], 30)[-1], (look, key)
+    # a cap stays where the peak was and comes down to the column
+    s, value = scene("towers", 1.0, caps=1)
+    run(s, 10)
+    value[0] = 0.0
+    white = [int((pixels(f).min(axis=1) > 60).sum()) for f in run(s, 100)]
+    peak = s.states["l1"][1].peak[0]
+    assert white[10] and abs(peak - 0.06) < 0.01, (white[10], peak)
+
+
 def test_colour_per_arm_and_beat():
     for kind, key in (("spiral", "per_arm"), ("pulse", "beats")):
         a, b = one(kind, LAYOUT), one(kind, LAYOUT, **{key: 1})

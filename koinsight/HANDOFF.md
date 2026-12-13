@@ -8,6 +8,13 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
 Tasks 14-17 are committed on the fork (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`), **not pushed, not released**.
+Tasks 18 and 19 are committed on the fork (`4196485` and the commit after it), **not pushed, not released**. The add-on `CHANGELOG.md` has an "Unreleased" entry for them only: at release rename it to the version and add tasks 14-17.
+
+## Verification (tasks 18 and 19, Windows, Node 26)
+- `npm run build`, server tests: 283 passed, 1 skipped (19 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors.
+- Built server with test data, headless Edge at 390 px, 1400 px and 360 px dark (theme set in the app): forecast shown / not shown (finished, put aside); goal unset, partly done, exceeded, reload, turned off; no page errors, no horizontal overflow.
+- Migration on a database with the 0.6.1 schema: applied, data kept. The previous server does not start on the new database ("migration directory is corrupt").
+- **Not run:** Docker build, a real phone, ingress, anything on Home Assistant.
 
 ## Tasks 16 and 17
 - 16: "Export to Markdown" on the book page, a download icon on the books page. Files of hidden books are only reachable from their own page.
@@ -132,11 +139,10 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
-From the upstream issues: tasks 14-17 (specs written; 14-17 done), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
-Also chosen: tasks 18-21 (finish forecast, daily goal, random highlight, late custom cover), after 17. Not chosen: Home Assistant sensors.
+From the upstream issues: tasks 14-17, done. Also chosen: tasks 18-21; 18 and 19 done, 20 (random highlight) and 21 (late custom cover, plugin) remain. Not chosen: Home Assistant sensors. Everything else is declined. Do at most 1-2 tasks per chat; release when the user asks.
 
 ## Next session prompt
-A new chat is cheaper: this one holds the diffs and screenshots of tasks 16 and 17.
+A new chat is cheaper: this one holds the diffs and screenshots of tasks 18 and 19.
 ```
-KoInsight add-on, tasks 18 and 19. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 18-finish-forecast.md, 19-daily-goal.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, tasks 20 and 21. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 20-random-highlight.md, 21-late-cover.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

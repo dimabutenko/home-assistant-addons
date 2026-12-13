@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Back up the add-on before updating:** the database gets a new table, and going back to 0.6.1
+  needs that backup.
+- Daily reading goal: set it on the books page; a ring shows today's reading time of all devices.
+- The book page of a book being read shows the expected finish date.
+- The KOReader plugin does not need to be reinstalled.
+
 ## 0.6.1
 
 - A cover is no longer lost when a new one fails to upload or download.

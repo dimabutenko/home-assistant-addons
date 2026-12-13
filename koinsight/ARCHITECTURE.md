@@ -60,5 +60,15 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
   (longest day, most pages in a day, monthly reading time) still use the server's time zone.
 - The rules are in `packages/common/utils/reading-stats.ts`, tested from the server.
 
+## Finish forecast (task 18)
+- Computed in the browser (`finishForecast` in `reading-stats.ts`): gain of position over the last
+  14 days; the thresholds are in the spec.
+
+## Daily goal (task 19)
+- One row in `reading_goal` (none: off). `GET /api/goal?since=<ms>` returns the goal and the reading
+  time of visible books since then; the browser sends the start of its day. `PUT /api/goal`.
+  Ingress listener only.
+- The migration `20261213000000_create_reading_goal_table` means a return to 0.6.1 needs the add-on backup.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

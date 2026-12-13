@@ -3,7 +3,10 @@
 .shell { min-height: 100dvh; overflow: visible; background: var(--mat-sys-surface); }
 mat-sidenav-content { min-height: 100dvh; overflow: visible; }
 // the drawer and the header are one surface, parted from each other and from the page by lines
-.drawer { width: 256px; --mat-sidenav-container-background-color: var(--mat-sys-surface); }
+.drawer { width: 256px; --mat-sidenav-container-background-color: var(--mat-sys-surface);
+  --mat-sidenav-container-divider-color: var(--mat-sys-outline-variant); }
+// beside the page it is a part of it: square corners, so that the line runs straight up
+.drawer.mat-drawer-side { border-radius: 0; }
 .brand { display: flex; flex: none; align-items: center; gap: 8px; box-sizing: border-box; height: var(--bar); margin-bottom: 8px;
   padding: 0 16px; border-bottom: 1px solid var(--mat-sys-outline-variant); font: var(--mat-sys-title-large); }
 .column { display: flex; flex-direction: column; min-height: 100%; }

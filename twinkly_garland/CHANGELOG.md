@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.61.2
+
+**New page (prototype).**
+- "Save" and "Create effect" floating buttons are icons with tooltips.
+- The line between the drawer and the page is drawn.
+
 ## 0.61.1
 
 **New page (prototype).**

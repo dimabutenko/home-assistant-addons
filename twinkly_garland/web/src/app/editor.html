@@ -60,7 +60,8 @@
     @if (store.dirty()) {
       <button matMiniFab type="button" (click)="dial.set(!dial())" [attr.aria-expanded]="dial()" [attr.aria-label]="t('Actions')"
               [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>{{ dial() ? 'close' : 'more_horiz' }}</mat-icon></button>
-      <button matFab extended type="button" (click)="dial.set(false); store.save()"><mat-icon>save</mat-icon> {{ t('Save') }}</button>
+      <button matFab type="button" (click)="dial.set(false); store.save()" [attr.aria-label]="t('Save')"
+              [matTooltip]="t('Save')" matTooltipPosition="left"><mat-icon>save</mat-icon></button>
     } @else {
       <button matFab type="button" (click)="dial.set(!dial())" [attr.aria-expanded]="dial()" [attr.aria-label]="t('Actions')"
               [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>{{ dial() ? 'close' : 'auto_fix_high' }}</mat-icon></button>

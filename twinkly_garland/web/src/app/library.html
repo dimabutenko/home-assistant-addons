@@ -53,4 +53,5 @@
   }
 </div>
 
-<button matFab extended class="fab" type="button" (click)="create()"><mat-icon>add</mat-icon> {{ t('Create effect') }}</button>
+<button matFab class="fab" type="button" (click)="create()" [attr.aria-label]="t('Create effect')"
+        [matTooltip]="t('Create effect')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>

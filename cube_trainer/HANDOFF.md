@@ -16,6 +16,11 @@ See `ARCHITECTURE.md`. New dependencies: `gan-web-bluetooth` 3.0.2, `esbuild` 0.
 images `node:24-alpine` and `nginx:1.28-alpine`. No extra add-on privileges.
 
 ## Open questions
+- First PC try: "Unable to determine cube MAC address" (no typed value, automatic detection failed).
+  The user expects no manual entry. Per https://gist.github.com/afedotov/52057533a8b27a0277598160c384ae71
+  Cubeast brute-forces the address for some GAN cubes with a small range. Next: get the address of the
+  user's cube once (commit at most the 3-byte vendor prefix), then try the candidates against a received
+  packet. Not designed or tested yet.
 - Does the cube connect, and is automatic MAC detection available in each browser?
 - Is Web Bluetooth allowed inside the Home Assistant ingress frame?
 - iPhone with Bluefy is untested.

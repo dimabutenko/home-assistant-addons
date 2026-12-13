@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
+import { RouterLink } from '@angular/router';
 import { ACTIONS, Bind, Entity, Sensor, SensorInfo, api } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
@@ -21,7 +22,7 @@ const PAGE = 100;  // options drawn at once, more on scroll: a home has well ove
 @Component({
   selector: 'app-sensor',
   imports: [MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule,
-    MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSliderModule, Fine, Help],
+    MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSliderModule, RouterLink, Fine, Help],
   templateUrl: './sensor.html',
   styles: `
     :host { display: block; }
@@ -43,6 +44,8 @@ const PAGE = 100;  // options drawn at once, more on scroll: a home has well ove
 export class SensorPanel {
   protected store = inject(Store);
   readonly slot = input.required<string>();
+  /** Nothing is picked on the page "Sensors": the field has nothing to offer. */
+  protected readonly none = computed(() => this.store.picked()?.size === 0);
   protected readonly t = t;
   protected readonly low = low;
   protected readonly short = shortValue;
@@ -55,9 +58,10 @@ export class SensorPanel {
   readonly query = signal('');
   private readonly limit = signal(PAGE);
   readonly results = computed(() => {
-    const q = this.query().trim().toLowerCase(), out: Entity[] = [], max = this.limit();
+    const q = this.query().trim().toLowerCase(), out: Entity[] = [], max = this.limit(), picked = this.store.picked();
     for (const e of this.store.entities().values()) {
       if (out.length >= max) break;
+      if (!picked?.has(e.entity_id)) continue;
       if (!q || e.entity_id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)) out.push(e);
     }
     return out;

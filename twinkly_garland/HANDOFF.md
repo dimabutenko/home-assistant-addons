@@ -1,3 +1,22 @@
+# Handoff 2026-12-13: task 14 DONE; task 15 written and run locally (1.1.0), pushed; waiting for the user's look
+
+- Spec 15: "Agreed" and "Done in 1.1.0" (what was run and what was not), with the sorting and the peak filters asked
+  for during the work.
+- Seen on a 390 px screen: little room is left for the list under the filters; if it bothers, make the filters fold.
+- To do: the user updates the add-on (CI builds the image) and tries the page
+  "Sensors" through ingress on a computer and a phone, and checks that the area filter lists the rooms. If accepted: mark
+  15 DONE; next is task 16 (`docs/tasks/16-templates.md`).
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/15-sensor-selection.md and docs/tasks/16-templates.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how the page "Sensors" (1.1.0) works; if I accept it, mark task 15 DONE and do task 16.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 13 DONE; task 14 written and run locally (1.0.0), not committed
 
 - 13: accepted by the user without a real-device scan.

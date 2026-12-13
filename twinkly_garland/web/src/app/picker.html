@@ -1,0 +1,98 @@
+<div class="head">
+  <p class="muted note">{{ t('The editor offers only the selected ones.') }}</p>
+  <mat-form-field class="order" subscriptSizing="dynamic">
+    <mat-label>{{ t('Sort') }}</mat-label>
+    <mat-select [value]="sort()" (valueChange)="sort.set($event)">
+      @for (s of SORTS; track s[0]) { <mat-option [value]="s[0]">{{ t(s[1]) }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  <button matIconButton type="button" (click)="reversed.set(!reversed())" [attr.aria-pressed]="reversed()"
+          [matTooltip]="t('Reverse the order')" [attr.aria-label]="t('Reverse the order')"><mat-icon>swap_vert</mat-icon></button>
+</div>
+
+@if (!wide()) {
+  <mat-button-toggle-group class="tabs" [value]="tab()" (change)="tab.set($event.value)" [attr.aria-label]="t('Sensors')">
+    <mat-button-toggle value="selected">{{ t('Selected ({n})', { n: selected().length }) }}</mat-button-toggle>
+    <mat-button-toggle value="add">{{ t('Add') }}</mat-button-toggle>
+  </mat-button-toggle-group>
+}
+
+<div class="panels" [class.wide]="wide()">
+  @if (wide() || tab() === 'add') {
+    <mat-card appearance="outlined" class="panel">
+      @if (wide()) { <h2>{{ t('All sensors ({n})', { n: others().length }) }}</h2> }
+      <div class="filters">
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>{{ t('Search') }}</mat-label>
+          <input matInput type="search" #q [value]="query()" (input)="query.set(q.value)">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('Area') }}</mat-label>
+          <mat-select [value]="area()" (valueChange)="area.set($event)">
+            <mat-option [value]="ALL">{{ t('All areas') }}</mat-option>
+            @for (a of areas(); track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+            <mat-option value="">{{ t('No area') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('Type') }}</mat-label>
+          <mat-select [value]="type()" (valueChange)="type.set($event)">
+            <mat-option [value]="ALL">{{ t('All types') }}</mat-option>
+            @for (d of types(); track d) { <mat-option [value]="d">{{ d }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="search" subscriptSizing="dynamic">
+          <mat-label>{{ t('Peaks in 24 hours') }}</mat-label>
+          <mat-select [value]="peaks()" (valueChange)="peaks.set($event)" [disabled]="!stats()">
+            @for (p of PEAKS; track p[0]) { <mat-option [value]="p[0]">{{ t(p[1]) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="list" #left (scroll)="scrolled(left)">
+        @for (r of shown(); track r.entity_id) {
+          <div class="item">
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: r }" />
+            <button matIconButton type="button" (click)="store.changePicked([r.entity_id])" [matTooltip]="t('Add')"
+                    [attr.aria-label]="t('Add {name}', { name: r.entity?.name || r.entity_id })">
+              <mat-icon>{{ wide() ? 'arrow_forward' : 'add' }}</mat-icon></button>
+          </div>
+        } @empty {
+          <p class="muted">{{ ready() ? t('Nothing found.') : t('Loading...') }}</p>
+        }
+      </div>
+    </mat-card>
+  }
+
+  @if (wide() || tab() === 'selected') {
+    <mat-card appearance="outlined" class="panel">
+      @if (wide()) { <h2>{{ t('Selected ({n})', { n: selected().length }) }}</h2> }
+      <div class="list">
+        @for (r of selected(); track r.entity_id) {
+          <div class="item">
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: r }" />
+            <button matIconButton type="button" (click)="store.changePicked([], [r.entity_id])" [matTooltip]="t('Remove {name}', { name: r.entity?.name || r.entity_id })"
+                    [attr.aria-label]="t('Remove {name}', { name: r.entity?.name || r.entity_id })">
+              <mat-icon>close</mat-icon></button>
+          </div>
+        } @empty {
+          <p class="muted">{{ ready() ? t('Nothing selected yet.') : t('Loading...') }}</p>
+        }
+      </div>
+    </mat-card>
+  }
+</div>
+
+<ng-template #text let-r>
+  <div class="text">
+    <div>{{ r.entity?.name || r.entity_id }}</div>
+    <div class="muted small">
+      @if (r.entity; as e) { {{ e.state }} {{ e.unit }} · {{ e.entity_id }}@if (e.area) { · {{ e.area }} } }
+      @else if (ready()) { {{ t('Not in Home Assistant') }} · {{ r.entity_id }} }
+    </div>
+    @if (r.entity) { <div class="small">{{ moved(r) }}</div> }
+    @if (chart(r.entity_id); as points) {
+      <svg viewBox="0 0 95 24" preserveAspectRatio="none" aria-hidden="true"><polygon [attr.points]="points" /></svg>
+    }
+  </div>
+</ng-template>

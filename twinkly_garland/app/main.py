@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, rounds, scan, sensors
+from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -111,6 +111,10 @@ async def lifespan(_app):
         layered.seed_ready()
     except Exception:
         log.exception("the ready effects of the wizard could not be added")
+    try:
+        picked.load()  # 1.1.0: the first list of picked sensors, from the effects
+    except Exception:
+        log.exception("the list of picked sensors could not be made")
     task = asyncio.create_task(asyncio.to_thread(_recover_rt))
     opts = options()
     if opts.get("mqtt_host"):
@@ -141,6 +145,32 @@ def api_ha_entities(q: str = "", limit: int = Query(30, ge=0)):  # 0: all
         return hadata.search(q, limit)
     except hadata.HAError as exc:
         raise HTTPException(502, str(exc))
+
+
+@app.get("/api/sensors/stats")
+def api_sensor_stats():
+    try:
+        return hadata.stats()
+    except hadata.HAError as exc:
+        raise HTTPException(502, str(exc))
+
+
+@app.get("/api/sensors/picked")
+def api_picked():
+    return picked.load()
+
+
+class PickedChange(BaseModel):
+    add: list[str] = []
+    remove: list[str] = []
+
+
+@app.post("/api/sensors/picked")
+def api_picked_change(req: PickedChange):
+    try:
+        return picked.change(req.add, req.remove)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
 
 
 @app.get("/api/health")

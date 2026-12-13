@@ -76,7 +76,15 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 
 ## Sensors
 
-The sensors are picked in the editor, one per slider or colour choice: an entity (optionally an attribute, e.g.
+The page **Sensors** says which entities of Home Assistant the editor offers: on a computer the others are on the left
+and the selected ones on the right, on a phone they are two tabs; search, filters by area and by type. Every entity shows what it did during the last 24 hours (lowest
+and highest number, how often the state changed, a small chart and the number of peaks: a change of more than a quarter
+of the day's range against the level just before, which is what an effect takes for a jump). The list can be filtered by peaks; both lists can be sorted by name, value now, changes, peaks or width of the
+range (entities of different units are comparable only with the type filter and by eye). The first list
+holds the sensors the saved effects already use; it is kept in `/data/picked.json`. An effect keeps its sensor when it is
+not selected.
+
+In the editor the sensors are picked among these, one per slider or colour choice: an entity (optionally an attribute, e.g.
 `sun.sun` / `elevation`), the value that maps to 0 and to 1, the reaction (smoothing), the jump sensitivity and "follow
 the last 30 minutes". They are saved inside the effect in `/data/wizard.json`. Non-numeric states count as 1 when they are
 "on", "home", "playing", "cleaning", "heat", "heating", "open", "detected", else 0.
@@ -110,7 +118,7 @@ says in the result what it could lock.
 ## HTTP API (also usable from HA `rest_command`)
 
 - `POST api/play` with `{"effect": "random" | "live:<name>", "devices": ["<name>", ...]}` (empty list = all devices). Returns 502 if no device could play it, 404 for another effect name.
-- `GET api/ha/entities`, `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/frame`, `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
+- `GET api/ha/entities`, `GET|POST api/sensors/picked`, `GET api/sensors/stats`, `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/frame`, `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
 
 ## Known issues / tech debt
 

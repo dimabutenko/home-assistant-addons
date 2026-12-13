@@ -54,7 +54,23 @@ export class Store {
   say(msg: string, ms = 4000) { this.snack.open(msg, t('Close'), { duration: ms }); }
   fail(e: unknown) { this.say(tServer((e as Error).message), 8000); }
 
+  /** The entities picked on the page "Sensors": the only ones the editor offers; null until they are known. */
+  readonly picked = signal<ReadonlySet<string> | null>(null);
+  private pickedQueue = Promise.resolve();
+
+  async loadPicked() {
+    try { this.picked.set(new Set(await api<string[]>('sensors/picked'))); } catch (e) { this.fail(e); }
+  }
+
+  /** One change after another: the answers come back in the order of the clicks. */
+  changePicked(add: string[], remove: string[] = []) {
+    return this.pickedQueue = this.pickedQueue.then(async () => {
+      try { this.picked.set(new Set(await api<string[]>('sensors/picked', { add, remove }))); } catch (e) { this.fail(e); }
+    });
+  }
+
   async loadEntities() {
+    void this.loadPicked();
     try {
       const list = await api<Entity[]>('ha/entities?limit=0');
       list.sort((a, b) => (a.name || a.entity_id).localeCompare(b.name || b.entity_id));

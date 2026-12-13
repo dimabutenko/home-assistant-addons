@@ -26,6 +26,9 @@
     }
   </mat-autocomplete>
 </mat-form-field>
+@if (none()) {
+  <div class="muted">{{ t('No sensors are picked yet.') }} <a routerLink="/sensors">{{ t('Pick them on the page "Sensors"') }}</a></div>
+}
 
 @if (bind(); as b) {
   @if (attributes().length) {

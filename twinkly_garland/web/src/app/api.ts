@@ -30,7 +30,9 @@ export interface Status {
   live?: { scene: string; fps: number; seconds: number; compute_ms: number; relogins?: number } | null;
 }
 export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }
-export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }
+export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[]; area: string }
+/** How the state of an entity moved during the last 24 hours. */
+export interface Stats { changes: number; values: number; lo: number | null; hi: number | null; peaks: number; chart: [number, number][] }
 export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
 
 export const ACTIONS: [string, string][] = [['', n('do nothing')], ['ring', n('ring at a random place')], ['flash', n('flash')],

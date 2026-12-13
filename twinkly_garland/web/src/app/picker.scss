@@ -1,0 +1,23 @@
+// the panels take the rest of the window and scroll inside; the margin below
+// takes back the room the page keeps for a floating button
+:host { display: flex; flex-direction: column; gap: 8px; height: calc(100dvh - var(--bar) - 32px); min-height: 360px;
+  margin-bottom: -80px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.note { flex: 1 1 240px; margin: 0 8px; }
+.order { flex: 0 1 280px; }
+.tabs { align-self: center; }
+.panels { display: grid; flex: 1; gap: 12px; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.panels.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px 4px 12px; }
+h2 { margin: 0 0 8px; font: var(--mat-sys-title-medium); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 4px 8px 0;
+  mat-form-field { flex: 1 1 130px; }
+  .search { flex-basis: 100%; }
+}
+.list { flex: 1; min-height: 0; overflow: hidden auto; padding-right: 4px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.small { font: var(--mat-sys-body-small); }
+svg { display: block; width: 100%; height: 28px; margin-top: 2px; }
+polygon { fill: var(--mat-sys-primary); stroke: var(--mat-sys-primary); stroke-width: 1.2; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; }

@@ -8,6 +8,7 @@ thumbnails use the REST API.
 """
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -44,11 +45,11 @@ def available() -> bool:
     return bool(token())
 
 
-def _get(path: str):
+def _get(path: str, timeout: float = 6):
     if not available():
         raise HAError("Home Assistant access is not available (needs the add-on permission homeassistant_api)")
     try:
-        r = _http.get(base_url() + "/api" + path, headers={"Authorization": f"Bearer {token()}"}, timeout=6)
+        r = _http.get(base_url() + "/api" + path, headers={"Authorization": f"Bearer {token()}"}, timeout=timeout)
     except requests.RequestException as exc:
         raise HAError(f"cannot reach Home Assistant: {type(exc).__name__}") from None
     if r.status_code == 404:
@@ -354,10 +355,124 @@ def resample(points: list, t0: float, t1: float, n: int) -> list:
     return out
 
 
+# ---- how the values of all entities moved, for the page "Sensors" -------------------------------------------------
+
+STATS_HOURS = 24
+STATS_KEEP_S = 600.0  # reading a day of everything takes seconds and tens of megabytes
+STATS_BATCH = 100     # entities in one request
+_stats: dict = {"t": 0.0, "by_id": {}}
+_stats_lock = threading.Lock()
+
+
+CHART_POINTS = 96     # of the small chart of a day: a quarter of an hour each
+PEAK_PART = 0.25      # a peak: this part of the day's range away from the level just before (the jump of an effect)
+PEAK_TAU = 5.0        # that level follows the value with this time constant, seconds (live.InputTracker.BASE_TAU)
+
+
+def _numbers(states: list, start: float) -> list:
+    """(seconds since `start`, value) of the states that are numbers."""
+    out = []
+    for s in states:
+        try:
+            x = float(s.get("state"))
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(x):
+            continue
+        try:
+            t = datetime.fromisoformat(s.get("last_changed") or s.get("last_updated")).timestamp() - start
+        except (TypeError, ValueError):
+            t = 0.0
+        out.append((max(0.0, t), x))
+    return out
+
+
+def _peaks(points: list, span: float) -> int:
+    """How many times the value left the level just before by more than PEAK_PART of `span`."""
+    if span <= 0:
+        return 0
+    n, (t, value), base = 0, points[0], points[0][1]
+    for now, x in points[1:]:
+        base = value + (base - value) * math.exp(-max(0.0, now - t) / PEAK_TAU)
+        if abs(x - base) > PEAK_PART * span:
+            n, base = n + 1, x
+        t, value = now, x
+    return n
+
+
+def _chart(points: list, length: float) -> list:
+    """[lowest, highest] of every one of CHART_POINTS parts of the period: a short peak stays visible."""
+    out, k, last = [], 0, points[0][1]
+    for i in range(CHART_POINTS):
+        end = length * (i + 1) / CHART_POINTS
+        lo = hi = last
+        while k < len(points) and (points[k][0] <= end or i == CHART_POINTS - 1):
+            last = points[k][1]
+            lo, hi = min(lo, last), max(hi, last)
+            k += 1
+        out.append([float(f"{lo:.4g}"), float(f"{hi:.4g}")])
+    return out
+
+
+def summary(states: list, start: float = 0.0) -> dict:
+    """Of the states of one entity (oldest first, from `start`): how many times the state changed, the lowest and highest
+    number, how many different states there were, the peaks and a small chart of the numbers. Unavailable and unknown
+    count as nothing."""
+    seen = [str(s.get("state")) for s in states if str(s.get("state", "")).lower() not in ("unavailable", "unknown", "none", "")]
+    points = _numbers(states, start)
+    lo, hi = (min(x for _, x in points), max(x for _, x in points)) if points else (None, None)
+    moved = bool(points) and hi > lo
+    return {"changes": sum(a != b for a, b in zip(seen, seen[1:])), "values": len(set(seen)), "lo": lo, "hi": hi,
+            "peaks": _peaks(points, hi - lo) if moved else 0, "chart": _chart(points, STATS_HOURS * 3600) if moved else []}
+
+
+def stats() -> dict:
+    """entity_id -> summary of the last STATS_HOURS, at most STATS_KEEP_S old. An entity without history is left out."""
+    with _stats_lock:
+        if time.time() - _stats["t"] > STATS_KEEP_S:
+            ids = sorted(s["entity_id"] for s in all_states())
+            start = datetime.now(timezone.utc) - timedelta(hours=STATS_HOURS)
+            q = urllib.parse.quote(start.strftime("%Y-%m-%dT%H:%M:%S+00:00"))
+            out = {}
+            for i in range(0, len(ids), STATS_BATCH):
+                batch = ",".join(ids[i:i + STATS_BATCH])
+                for series in _get(f"/history/period/{q}?filter_entity_id={batch}&minimal_response&no_attributes", 30) or []:
+                    if series:
+                        out[series[0].get("entity_id")] = summary(series, start.timestamp())
+            _stats.update(t=time.time(), by_id=out)
+        return _stats["by_id"]
+
+
+# ---- areas ----------------------------------------------------------------------------------------------------
+
+# the REST API has no list of areas; a template has them, with the entities that are in an area through their device
+AREAS_TEMPLATE = ("{% set ns = namespace(out=[]) %}{% for a in areas() %}"
+                  "{% set ns.out = ns.out + [[area_name(a), area_entities(a) | list]] %}{% endfor %}{{ ns.out | to_json }}")
+_areas: dict = {"t": 0.0, "by_id": {}}
+
+
+def areas() -> dict:
+    """entity_id -> name of its area, at most CACHE_S old. Empty when Home Assistant does not tell: the list of entities
+    works without areas."""
+    with _all_lock:
+        if time.time() - _areas["t"] > CACHE_S:
+            try:
+                r = _http.post(base_url() + "/api/template", headers={"Authorization": f"Bearer {token()}"},
+                               json={"template": AREAS_TEMPLATE}, timeout=6)
+                r.raise_for_status()
+                _areas["by_id"] = {e: str(name) for name, entities in json.loads(r.text) for e in entities}
+            except (requests.RequestException, ValueError, TypeError) as exc:
+                log.warning("no areas from Home Assistant: %s", type(exc).__name__)
+                _areas["by_id"] = {}
+            _areas["t"] = time.time()
+        return _areas["by_id"]
+
+
 # ---- entity search for the editor -------------------------------------------------------------------------
 
 def search(q: str, limit: int = 30) -> list:
     items = all_states()
+    area = areas()
     q = q.strip().lower()
     out = []
     for s in items:
@@ -366,7 +481,7 @@ def search(q: str, limit: int = 30) -> list:
         if not q or q in eid.lower() or q in name.lower():
             out.append((0 if eid.lower().startswith(q) else 1, eid, name, s))
     out.sort(key=lambda r: (r[0], r[1]))
-    return [{"entity_id": e, "name": n, "state": str(s.get("state"))[:24],
+    return [{"entity_id": e, "name": n, "state": str(s.get("state"))[:24], "area": area.get(e, ""),
              "unit": s.get("attributes", {}).get("unit_of_measurement", ""),
              "attributes": [a for a, v in s.get("attributes", {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)][:10]}
             for _, e, n, s in out[:limit or None]]

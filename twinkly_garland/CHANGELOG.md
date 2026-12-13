@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+- **New page "Sensors":** pick which entities of Home Assistant the editor offers. On a computer two panels (all the others
+  and the selected ones), on a phone two tabs; search, filters by area and by type.
+- **The sensor field of the editor now lists only the selected entities.** With nothing selected it is empty and links to
+  the page.
+- Every entity shows its last 24 hours (the range of its numbers and how often it changed); both lists can be sorted
+  by name, value now, changes, width of the range or number of peaks.
+- A small chart of the day under every number, and a filter by peaks (a jump of a quarter of the day's range): rare,
+  many or none.
+- The first list is made from the sensors the saved effects already use (new file `/data/picked.json`). Effects keep their
+  sensors, selected or not.
+
 ## 1.0.0
 
 - **The new page is the only one.** It opens from the sidebar at the main address (the old `next/` address leads there);

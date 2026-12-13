@@ -1,0 +1,40 @@
+# twinkly_garland tasks: two-layer "sparks" effects
+
+| # | Task | Release check by the user | Status |
+|---|------|---------------------------|--------|
+| 01 | [Mixing "over" and base brightness](01-over-blend-base-level.md) | contrast of base and top on the tree | TODO |
+| 02 | [Layer "Sparks": standing sparks](02-sparks-layer.md) | the first behaviours live | TODO |
+| 03 | [Sparks: moving and reacting](03-sparks-motion.md) | motion on the tree | TODO |
+| 04 | [Sparks: natural phenomena](04-sparks-nature.md) | natural scenes on the tree | TODO |
+| 05 | [Tree mapping per layer](05-mapping-per-layer.md) | mixes of mappings | TODO |
+| 06 | [Ready two-layer effects](06-ready-effects.md) | the Library | TODO |
+
+One task per session, in this order; each ends with a release (version, CHANGELOG) after the user's ok to push.
+
+## What was agreed (2026-12-13)
+- **Base** = every LED lit, calm, slow, even, dimmer than the top (about 25..40 % of the *seen* brightness, linear =
+  seen ^ 2.2); it does not have to be one colour. **Top** = a part of the LEDs,
+  bright, alive, in other colours. Both are ordinary layers (up to 4 per effect).
+- The top layer is one constructor "Sparks": behaviour and settings, every setting can follow a sensor.
+- Natural look: a light swells and dies away smoothly, the density follows a slow wave; no abrupt whole-tree flashes,
+  no tight clumps spreading to neighbours.
+
+## Liked, to be built
+Preview scripts are in `renders/` (untracked GIFs, never commit them).
+
+| Script | What | Task |
+|---|---|---|
+| `render.py` | the first 12 effects, kept as they are | 06 |
+| `render_layers.py` | 12 two-layer effects (calmer bases in `render_final.py`) | 06 |
+| `render_sparks.py` 1-5 | even, never side by side, flocks, rare bright, bell | 02 |
+| `render_sparks.py` 6-9 | runners in lanes, pushing apart, colliding, chain reaction | 03 |
+| `render_nature.py` 1-4 | one by one (growing), filling, stars at dusk, rain | 02 |
+| `render_nature.py` 5-9 | wind in leaves, coals, drops on water, sunflower, flock | 04 (flock: 03) |
+
+The catalogue shown to the user: `render_final.py` (`renders/final/`).
+
+**Dropped:** `render_chains.py` (clumped) and the finales of `render_spread.py` (abrupt). Do not build them.
+
+The previews are sketches on screen only: nothing was seen on a garland, and their stateful parts assume a 0.07 s
+frame step. In the add-on speeds go by real time (`dt`), randomness comes from the scene seed, and every new setting has
+a "?" text (`help.js`, `ru-help.js`) and a Russian label.

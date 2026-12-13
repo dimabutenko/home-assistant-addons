@@ -1,4 +1,15 @@
-# Handoff 2026-12-13: 0.43.0 (performance) pushed, image built, not installed
+# Handoff 2026-12-13: two-layer "sparks" effects specified (docs/tasks), nothing built
+
+## Active: sparks editor (asked by the user, 2026-12-13)
+- Status: plan agreed in substance, tasks 01-06 in `docs/tasks/00-index.md`, all TODO. No add-on code changed.
+- Done: previews only (`renders/`, `network_glitter.gif`, untracked; never commit the GIFs). The task specs rely on the
+  preview scripts `renders/*.py`, which exist only on this PC until committed.
+- Decisions and the list of liked / dropped previews: top of `docs/tasks/00-index.md`.
+- Blockers: none. On 2026-12-13 the installed add-on reported 0.41.0: 0.42.0 and 0.43.0 are still to be installed,
+  best before the first release of this plan.
+- Next: task 01, in a new chat.
+
+## Before that: 0.43.0 (performance) pushed, image built, not installed
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
@@ -133,8 +144,7 @@ This repository is public: no IP addresses, tokens or personal data in this file
 ## Prompt for next session
 ```
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
-Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
-
-0.43.0 (performance, sensors over websocket) is pushed and built. If it is installed, check it read-only on the
-real add-on (version, api/status with sensor values, api/wizard). No commit or push without my explicit ok.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
+and docs/tasks/01-over-blend-base-level.md. There is no ARCHITECTURE.md.
+Do task 01. No commit or push without my explicit ok.
 ```

@@ -1,29 +1,20 @@
-# Handoff 2026-12-13: 0.41.0 (sorting, "?" texts, Russian) committed and pushed; not installed
+# Handoff 2026-12-13: 0.43.0 (performance) committed, not pushed
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
-## Status
-- 0.41.0 asked by the user (three tasks): sorting of the Library (as saved / name / base pattern), a click "?" next to every
-  setting, a switchable Russian UI. **Committed and pushed with the user's ok, not installed.**
-- Run: all `tests/test_*.py` (new `test_ui_texts.py`) and `edge_cases.py` pass; a local UI run in Edge at phone width with a
-  copy of real effects and real sensors (sorting, "?" on every tab, both languages, no JS errors, no English left in the
-  Russian UI but the language switch's label). Not run: the Docker image, the real add-on, a phone, the Scan tab with a
-  camera (its Russian status texts were not seen on screen); the checkbox-label CSS fix was not looked at again.
-- 0.40.0 is committed and pushed; whether it is installed and fine on the real add-on was **not checked** in this session.
-- PC copies of the data before 0.39.0: `C:\temp\tw038\` (formulas included; delete when 0.40.0 is checked).
-
-## Performance review, 2026-12-13 (analysis only, no code changed)
-Read-only check: 0.41.0 is installed and running (this replaces "not installed" above), 2 garlands x 600 LEDs at 18 fps,
-frame 2 ms on the Pi, add-on CPU p50 2.4 %, p95 7.9 %. Frame compute is not a bottleneck. Found, none fixed, the user has
-not chosen yet:
-1. `hadata.Watcher.get` fetches synchronously inside the frame loop while an entity was never read (deleted sensor, HA down).
-2. `device.tree_polar` is O(n^2); `render_layout` calls it twice on every thumbnail / start, no cache (22-42 ms on the PC).
-3. Library: every thumbnail canvas animates, also off screen (~1.1 ms a draw with 4x CPU throttling).
-4. Thumbnails are recomputed on every page load and poll all sensors of the library (28) for 2 minutes.
-5. One new HTTP connection per sensor per second; history fetched sensor by sensor at every start.
-6. `_lut` rebuilds the palette array on every call, `frame_bytes` uses `nan_to_num` per channel (patterns ~40 % faster).
-7. MQTT `available` is published every second per garland; uvicorn access log is on; no gzip; frame loop paces by sleep,
-   not by deadline; editor preview does not pause on a hidden tab.
+## 0.43.0, 2026-12-13: performance (all findings of the review, asked by the user; websocket for sensors)
+- `hadata.Watcher` = websocket `subscribe_entities` in one thread, `get` never waits, `prime` waits up to 2 s when a scene
+  starts. Thumbnails use a `/states` snapshot (`snapshot_source`) and a 10 min server cache (`layered.clip_cached`).
+  New dependency `websockets==17.4`. In the add-on the URL is `ws://supervisor/core/websocket`.
+- `static/scanlib.js` (was inside `scan.js`) + `static/scanworker.js`: `detect` / `detectHue` run in a worker.
+- Gzip was dropped from the list: HA ingress already compresses (checked on the real add-on).
+- Run: all `tests/test_*.py` (new `test_hadata.py`) and `edge_cases.py`; old and new tree angles and frame bytes identical
+  on random input; the websocket reader against the real Home Assistant (values equal to REST, pushed changes, missing
+  entity, later subscription, history); local UI run in Edge (visible-only thumbnails, editor preview, tabs, the scan
+  worker gives the same result as the page on synthetic photos).
+- **Not run:** the Docker image (no docker on the PC), the add-on on the Pi, so also not the Supervisor websocket URL; a
+  phone; a real camera scan.
+- PC copies of the data before 0.39.0: `C:\temp\tw038\` (delete when the data on the add-on is checked).
 
 ## 0.42.0, 2026-12-13: chart-like effects removed (committed and pushed with the user's ok, not installed)
 - Asked by the user: "Equalizer bars", "Home spectrum" and "Signal towers" deleted on the real add-on through its API
@@ -40,9 +31,10 @@ not chosen yet:
 - Effect and garland names are never translated (user). The add-on log stays English.
 
 ## Next
-1. Check that the image build succeeded.
-2. After the update check read-only: version, `api/status`, `api/wizard` (effects and their sensors present); ask the user to
-   look at a garland and at the Russian UI on the phone.
+1. Push with the user's ok, check that the image build succeeded.
+2. After the update check read-only: version, `api/status` (live fps, sensor `values` with `raw` not null), `api/wizard`.
+   If every `raw` is null, the websocket URL through the Supervisor is the suspect.
+3. The user looks at a garland, the Library on the phone, and the Scan tab at the next real scan.
 
 ## Decisions of the user, 2026-12-13
 - Library clean-up (done on the real add-on through its API, 60 → 50 effects): deleted Candy stripes, Twisted candy,
@@ -143,6 +135,6 @@ not chosen yet:
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
 
-0.41.0 (Library sorting, "?" texts, Russian UI) is pushed. If it is installed, check it read-only
-on the real add-on (version, api/status, api/wizard). No commit or push without my explicit ok.
+0.43.0 (performance, sensors over websocket) is committed. If it is pushed and installed, check it read-only on the
+real add-on (version, api/status with sensor values, api/wizard). No commit or push without my explicit ok.
 ```

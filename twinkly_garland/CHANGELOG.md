@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.43.0
+
+Speed and smoothness; the pictures on the garlands are the same.
+
+- **Sensors** come over the Home Assistant websocket (`subscribe_entities`): a change arrives at once, instead of one
+  request a second for every sensor. A sensor that does not answer (deleted, renamed, Home Assistant restarting) no
+  longer holds up the frames. The first value after a start is not taken for a jump. New dependency: `websockets`.
+- **Start:** the histories of all sensors of an effect are read in one request.
+- **Tree:** the layout of a tree is computed about once, not for every thumbnail and every start.
+- **Library:** only the thumbnails on the screen move; thumbnails are kept for 10 minutes and show the sensor values of
+  that moment; drawing them does not subscribe to the sensors.
+- **Scan:** the photos are decoded in a background worker, the page stays responsive.
+- Patterns take less time to compute; frames are sent by a schedule, without drift.
+- Fewer idle requests: MQTT availability only on a change, no access log, the Garlands tab looks once a second when
+  nothing plays, the editor preview pauses on a hidden tab, offline garlands are asked all at once.
+
 ## 0.42.0
 
 - **Removed:** the pattern "Equalizer bars" and the "towers" and "bars" looks of the "Readings" layer, together with

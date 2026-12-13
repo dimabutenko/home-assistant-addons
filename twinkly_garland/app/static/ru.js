@@ -373,6 +373,8 @@ const RU = {
 "Time to die away, seconds": "Гаснет, секунд",
 "Own timing of each": "У каждой своё время",
 "Changes a second": "Смен в секунду",
+"Faster higher up": "Чем выше, тем чаще",
+"Wave sources": "Источники волн",
 "Flash length, share of the beat": "Длина вспышки, доля такта",
 "A drop spreads to its neighbours": "Капля расходится на соседей",
 "Size of a flock": "Размер стайки",

@@ -61,6 +61,7 @@ PARAMS = [
     _s("uneven", "Own timing of each", 0, 1, 0.05, 0.5, _LIVING),
     _s("rate", "Changes a second", 0.1, 12, 0.1, 1.5, [{"order": ["sparks"], "rhythm": [SETS] + _CLOCKS}]),
     _s("length", "Flash length, share of the beat", 0.05, 1, 0.05, 0.35, [{"order": ["sparks"], "rhythm": _CLOCKS}]),
+    {**_s("climb", "Faster higher up", 0, 1, 0.05, 0, [{"order": ["sparks"], "rhythm": _CLOCKS}]), "extra": True},
     _s("twinkle", "Twinkle", 0, 1, 0.05, 0.2, _LIVING + [{"order": ["fill up", "stars at dusk", nature.COALS]}]),
     _s("spread", "A drop spreads to its neighbours", 0, 1, 0.05, 0.5, [{"order": ["rain drops"]}]),
     _s("flock", "Size of a flock", 0.05, 0.5, 0.01, 0.2, [{"order": _BORN_AT, "born": ["in flocks"]}]),
@@ -116,6 +117,7 @@ class Sparks(_Sim):
         self.closest = self.six[:, :2]
         self.apart = np.array(self._thin(np.argsort(self.own[0]), np.zeros(n, bool), n), dtype=int)
         self.set_at = -1
+        self.climbed = np.zeros(n)  # beats the higher LEDs are ahead by
         self.set_level, self.set_tone = np.zeros(n), np.zeros(n)
         self.set_power = np.zeros(n)
 
@@ -291,7 +293,11 @@ class Sparks(_Sim):
             strength = choices["strength"]
             power = (0.25 + 0.75 * self.own[7] if strength == "spread" else
                      0.12 + 0.88 * np.minimum(1.0, 1.6 * self.own[7] ** 5) if strength == "rare bright" else np.ones(self.n))
-            ph = (self.beat + phase) % 1.0
+            climb = v["climb"]
+            if climb > 0:  # pendulum waves: all start in line across and drift apart, the higher the faster
+                phase = (1 - climb) * phase + climb * 0.6 * self.x
+                self.climbed += v["rate"] * dt * climb * 0.6 * np.round(self.y * 12) / 12  # rows, so they fall in line again
+            ph = (self.beat + phase + self.climbed) % 1.0
             level = part * power * np.sin(math.pi * np.minimum(ph / v["length"], 1.0)) ** 2
 
         lives = self._shape()

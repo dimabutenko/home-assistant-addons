@@ -100,6 +100,7 @@ const HELP_EN = {
 "param.ocean.amp": "Height of the waves: 0.02 = almost flat water, 0.3 = high swell.",
 "param.ocean.speed": "How fast the waves travel. Minus: the other way.",
 
+"param.ripple.sources": "1: rings from one centre. 2: a second centre mirrored through the middle; light stays where the two waves add up (interference).",
 "param.ripple.rings": "Number of rings per height of the garland.",
 "param.ripple.speed": "Rings that pass a point each second. Plus: outwards, minus: inwards.",
 
@@ -244,6 +245,7 @@ const HELP_EN = {
 "param.sparks.fall": "Seconds a spark takes to go out.",
 "param.sparks.uneven": "0 = all sparks live equally long; 1 = from half to twice the set times.",
 "param.sparks.rate": "New sets, or flashes of each LED, a second.",
+"param.sparks.climb": "Pendulum waves: LEDs higher up flash faster, so waves form across the garland, break up and form again. 0: each LED keeps its own clock.",
 "param.sparks.length": "Which part of its beat an LED with its own clock is lit: 0.1 = a short blink, 1 = it glows all the time, swelling and dimming.",
 "param.sparks.twinkle": "Flicker of a lit spark: 0 = steady, 1 = it winks down to dark.",
 "param.sparks.spread": "How brightly a drop lights the two LEDs next to it, a moment later. 0 = not at all.",

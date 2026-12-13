@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.50.0
+
+**23 ready two-layer effects** in the Library: a calm base with a bright top, each following a sensor. They are added
+once (a deleted one does not come back) and join `random`. Saved effects look as before.
+
+- "Ripples" has a new setting **Wave sources**: with 2, light stays where the waves of two centres add up.
+- "Sparks" with own clocks has a new setting **Faster higher up**: waves like those of a row of pendulums.
+
 ## 0.49.0
 
 **"On a tree" is set for every layer** (in Tune), so a base can wrap round the tree while the layer above spreads from the

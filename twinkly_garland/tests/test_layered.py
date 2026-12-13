@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
 from app import compose, device, formula, layered, readings, rounds, sims
+from app import ready
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -227,10 +228,32 @@ def test_ready_effects():
     path.unlink(missing_ok=True)
     layered._write([layered.default_item("rings", "Rain")], [])
     added = layered.seed_ready()
-    assert len(added) == len(layered.TYPES) - 2 and "Rain" not in added and "Readings" not in added and layered.get("Kaleidoscope")["shape"] == "any"
+    assert len(added) == len(layered.TYPES) - 2 + len(ready.EFFECTS) and "Rain" not in added and "Readings" not in added
+    assert layered.get("Kaleidoscope")["shape"] == "any" and "Neon snow" in added
     layered.delete("Tunnel")
     assert layered.seed_ready() == [] and "Tunnel" not in layered.names()  # offered once
     path.write_bytes(before) if before else path.unlink()
+
+
+def test_two_layer_effects():
+    names = [e["item"]["name"] for e in ready.EFFECTS]
+    assert len(set(names)) == len(names) == 23 and len({e["key"] for e in ready.EFFECTS}) == 23
+    assert not set(names) & {t["title"] for t in layered.TYPES.values()}
+    for e in ready.EFFECTS:
+        item, got = e["item"], layered.clean(e["item"])
+        name = item["name"]
+        assert set(got["bind"]) == set(item["bind"]) and got["bind"], name  # nothing is dropped or changed silently
+        for slot, b in item["bind"].items():
+            assert got["bind"][slot].get("from") == b.get("from") and got["bind"][slot].get("to") == b.get("to"), (name, slot)
+        for given, kept in zip(item["layers"], got["layers"]):
+            assert all(kept["params"][k] == v for k, v in given["params"].items()), (name, given["params"])
+        assert got["layers"][0]["base"] > 0 and got["layers"][1]["blend"] == "over", name
+        for value in (0.0, 1.0):
+            sc = layered.LayeredScene(got, LAYOUT, source=lambda i: (i["min"] + value * (i["max"] - i["min"]), None),
+                                      history=lambda i: [], seed=3)
+            frames = np.array([list(sc.frame(sc.t0 + k / 10)) for k in range(100)]).reshape(100, -1, 3).astype(int)
+            assert (frames.max(axis=2) > 0).all(), name  # a base never goes black
+            assert np.abs(np.diff(frames, axis=0)).max() > 0, name
 
 
 def test_trail_stays():

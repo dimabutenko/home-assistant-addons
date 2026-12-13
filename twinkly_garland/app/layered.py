@@ -32,7 +32,7 @@ from collections import OrderedDict
 
 import numpy as np
 
-from . import compose, device, formula, hadata, jumps, palettes, particles, readings, sensors, sims, sparks
+from . import compose, device, formula, hadata, jumps, palettes, particles, readings, ready, sensors, sims, sparks
 from .live import MAX_SLEW, InputTracker
 from .sims import _extra
 
@@ -127,8 +127,11 @@ water = palette("theme", 0.15 + 0.7 * deep) * (0.4 + 0.6 * deep)
 mix(water, palette("theme", 1), step(d, 0.05)) * step(0, d)"""},
     "ripple": {"title": "Ripples", "palette": "neon", "params": [
         _p("rings", "Rings", 1, 8, 0.5, 3), _p("speed", "Speed (minus: inwards)", -1, 1, 0.01, 0.1),
-        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4)],
+        _p("cx", "Centre, across", 0, 1, 0.05, 0.5), _p("cy", "Centre height", 0, 1, 0.05, 0.4),
+        _extra("sources", "Wave sources", 1, 2, 1, 1)],
         "code": _HEAD + """s = 0.5 + 0.5 * sin(tau * (dist(px, py, (cx - 0.5) * w / h, cy - 0.5) * rings - move))
+other = 0.5 + 0.5 * sin(tau * (dist(px, py, (0.5 - cx) * w / h, 0.5 - cy) * rings - move))
+s = max(s + other - 1, 0) if sources > 1.5 else s
 palette("theme", s) * s * s"""},
     "candy": {"title": "Candy stripes", "palette": "candy", "params": [
         _p("count", "Stripes", 2, 16, 1, 6), _p("angle", "Direction, turns", 0, 1, 0.025, 0.125),
@@ -561,23 +564,25 @@ def migrate_mapping() -> list:
 
 
 def seed_ready() -> list:
-    """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up.
-    Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. Returns the added names."""
+    """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up, and the
+    two-layer effects of ready.py. Each is offered once: a deleted one does not come back. A name that is in use is left
+    alone. Returns the added names."""
     drop_removed()
     migrate_mapping()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
-    if not new:
+    offer = [(k, default_item(k, TYPES[k]["title"])) for k in new]
+    offer += [("ready:" + e["key"], e["item"]) for e in ready.EFFECTS if "ready:" + e["key"] not in done]
+    if not offer:
         return []
     used = {i["name"] for i in items}
     added = []
-    for kind in new:
-        name = TYPES[kind]["title"]
-        if name not in used:
-            items.append(clean(default_item(kind, name)))
-            added.append(name)
-    _write(items, done + new)
+    for _, item in offer:
+        if item["name"] not in used:
+            items.append(clean(item))
+            added.append(item["name"])
+    _write(items, done + [k for k, _ in offer])
     return added
 
 

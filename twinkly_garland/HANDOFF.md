@@ -1,3 +1,28 @@
+# Handoff 2026-12-13: task 06 part A done (0.50.0, 23 ready effects), committed and pushed
+
+## Task 06, part A (the user approved the list)
+- `app/ready.py` (new): the 23 effects of the list in the spec, bound to sensors; `layered.seed_ready()` adds each once
+  (key `ready:<slug>` in `seeded`). New settings: "Wave sources" of Ripples (`layered.py`), "Faster higher up" of Sparks
+  with own clocks (`sparks.py`); help / Russian texts, DOCS, CHANGELOG, version 0.50.0, `tests/test_layered.py`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; all 23 rendered on a 600-LED triangle (`renders/ready/*.gif`,
+  `sheet_*.png`, untracked, never commit); frame about 1 ms on average, 2 ms worst on the PC. The sensor entities were
+  seen in Home Assistant.
+- **Not run:** a garland, the web UI, the Docker image, the real add-on, speed on the Pi.
+- Choices made (change on request): names are English (the Library does not translate names); "Northern lights" follows
+  the temperature with its colours (two palettes), not a colour shift.
+- The user has still not looked at the sparks of 0.46.0..0.48.0, the contrast over a base or the per-layer mappings of
+  0.49.0 on the tree (asked at the start).
+- Next: part B (the 12 effects of `renders/render.py` under other names).
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
+and docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Do task 06 part B; first ask me how the 23 ready effects of 0.50.0 look on the tree, and show me the list of part B
+with its sensors before seeding. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 05 done (0.49.0, tree mapping per layer), committed and pushed
 
 ## Task 05

@@ -38,6 +38,13 @@ back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under 
 `/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 
+**Ready two-layer effects** (`app/ready.py`): a calm base that lights every LED and a bright top, each following a sensor:
+12 mixes (Neon snow, Glowing embers, Golden ratio, Interference, Fireflies in step, RGB dice, Pendulums, Northern lights,
+Galaxy, Chaos, Salute, Candy frost) and 11 scenes of sparks (Flocks of light, Travelling bell, Runners, Keep apart, Chain
+reaction, Stars at dusk, Drizzle, Wind in leaves, Coals in the wind, Still water, Sunflower). They are bound to the sensors
+of the author's home (power, temperatures, Wi-Fi, weather, sun and others); elsewhere pick your own in the editor, or an
+effect plays with the middle of its range. Each is added once: a deleted one does not come back, and they join `random`.
+
 **`random`** gives every garland an effect meant for its shape ("Meant for": any / wall / tree), another one than it shows
 now; garlands share an effect where that allows it, and one that asks within 2 minutes after another one joins its effect. Calling
 it again is safe: the effect that is already chosen is not restarted.

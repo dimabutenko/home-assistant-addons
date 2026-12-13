@@ -1,5 +1,7 @@
 # 10: Angular Material: page shell and Library
 
+Accepted by the user on 2026-12-13 (0.61.2).
+
 ## Goal
 Header, tabs and the Library work in the new front end.
 

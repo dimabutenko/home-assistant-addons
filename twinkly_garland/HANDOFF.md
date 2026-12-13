@@ -1,4 +1,22 @@
-# Handoff 2026-12-13: task 10, 0.61.2 pushed; waiting for the user's look in the add-on
+# Handoff 2026-12-13: task 10 DONE (accepted at 0.61.2); next is task 11
+
+- Task 10 is accepted. The new page: one shell with `@angular/router` (`app.*`, `routes.ts`), editor in `editor.*`.
+  The user's rules for the look are in the spec of task 11.
+- Not run by me for 0.61.x: ingress, Docker, a real phone, a garland; only `ng build`, `test_web_texts.py` and headless
+  Edge with made-up garlands.
+- Another session works on koinsight in the same clone: before a push, list `@{u}..HEAD` and tell the user.
+- The chat with task 10 got heavy: task 11 starts in a new one.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/11-angular-editor.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 11 (split into 11a / 11b if it does not fit one session).
+No commit or push without my explicit ok.
+```
+
+# Handoff (earlier) 2026-12-13: task 10, 0.61.2 pushed; waiting for the user's look in the add-on
 
 ## Task 10 (spec: "The user's look at 0.59.0", "Done in 0.60.0")
 - The user: side nav, FAB for the main action, Material as far as it goes. Done in `app.*`, `library.*`; the budget

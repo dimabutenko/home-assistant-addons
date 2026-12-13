@@ -8,12 +8,12 @@
 
 ## Baseline
 - Upstream `master` at `dda2240`: 8 commits after `v0.2.3`, no new database migrations.
-- `master` imports `@koinsight/common/utils/ranges` at run time, but the runtime stage of its `Dockerfile` does not copy `packages/common`: the image is expected to crash on start (code reading and fixes in several forks, not reproduced). Task 02 must handle it.
+- `master` imports `@koinsight/common/utils/ranges` at run time, but the runtime stage of its `Dockerfile` does not copy `packages/common`: the server crashes on start (reproduced outside Docker). Copying the package is not enough, its sources are `.ts`: the fork's `Dockerfile` compiles it to CommonJS in place of the workspace link.
 - Node 22, Express, Knex + SQLite, React + Vite (turbo monorepo); KOReader plugin in `plugins/koinsight.koplugin` (Lua).
 - Upstream problems: no authentication on the web UI and API (including delete and upload), CORS `*`, frontend paths bound to `/`, frozen dependencies and base image.
 
 ## Proposed design (not built, not verified)
-- **Image:** built by GitHub Actions in the fork, `ghcr.io/dimabutenko/ha-addon-koinsight`, `linux/arm64`. Add-on version from `0.3.0` without a `v` prefix.
+- **Image:** built by GitHub Actions in the fork, `ghcr.io/dimabutenko/ha-addon-koinsight`, `linux/arm64`. Add-on version from `0.3.0` without a `v` prefix. The workflow (`release.yaml` of the fork) runs on tags that start with a digit and pushes only after a start-up smoke test.
 - **Two listeners:**
   - ingress port: full web UI and API, accepts only the Supervisor (`172.30.32.2`); Home Assistant login is the authentication;
   - port 3000 (published): only what KOReader needs (kosync routes, `/api/plugin`), protected by a password from an add-on option.

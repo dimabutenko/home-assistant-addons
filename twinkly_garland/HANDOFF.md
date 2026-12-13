@@ -25,6 +25,11 @@ This repository is public: no IP addresses, tokens or personal data in this file
    look at a garland and at the Russian UI on the phone.
 
 ## Decisions of the user, 2026-12-13
+- Library clean-up (done on the real add-on through its API, 60 → 50 effects): deleted Candy stripes, Twisted candy,
+  Spiral candy, Double helix, Rising flames, Glitter, Slow stars, Rain, Twinkle, Signal stars (copies of another effect
+  of the same base pattern, mostly the same one without sensors). Ready effects do not come back once deleted. A copy of
+  the library before the deletion: `C:\temp\twdel\library-before-delete.json` (PC only). Group renders with the reasons:
+  `E:\src\twinkly-renders\groups\index.html`.
 - The old formulas are deleted together with the Formulas tab.
 - Round theme: remove. "Show the formula": remove.
 - Rings, Spiral, Kaleidoscope, Heartbeat: ready Library effects are **updated in place**; show "as is / as it will be"

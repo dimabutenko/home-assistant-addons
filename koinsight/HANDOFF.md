@@ -1,7 +1,19 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 06 DONE: add-on 0.3.0 on Home Assistant, image `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0` (workflow run 49118047063). Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0". Next: task 07.
+Task 07 DONE in the fork, **not pushed, not released** (the reader needs one plugin reinstall after task 08). Next: task 08 (spec not written yet).
+On Home Assistant: add-on 0.3.0, image `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0` (workflow run 49118047063). Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
+
+## Task 07 (fork `master`)
+- `73966a9` F6: hours are no longer rolled into days in `HH:MM` (dannoh `91d7527`, duration part, original author kept). mdavilag `ab46e2c` not needed: same fix.
+- `4380c83` F32: request retry in the plugin (mdavilag `0030fad`, original author kept, AI trailer dropped). Not taken: its HTTPS switch. Added: retry on "temporary failure in name resolution" (LuaSocket `pierror.h`); per-book requests of a full sync are quiet; a failed statistics upload still shows the request error (password, network).
+- `48cbfdf` ours: a whole number of days was shown as "N/A".
+
+## Verification (task 07, Windows, Node 26)
+- `npm ci`, `npm run build`, server tests: 204 passed, 1 skipped.
+- Duration formatting: one-off vitest run of `dates.ts` (0 s to 100 h), not kept as a test: `apps/web` has no test script.
+- Lua: all plugin files load with `lupa`; `call_api.lua` run with stubbed modules (retry count, no retry on timeout, popup only when not quiet).
+- **Not run:** anything on a reader (`upload.lua` was only syntax-checked), the web UI in a browser.
 
 ## Verification (task 06, on Home Assistant)
 - Started, migrations passed, no error lines in the log of the start.
@@ -47,5 +59,5 @@ None. Pushing either repository needs the user's approval.
 ## Next session prompt
 A new chat is cheaper.
 ```
-KoInsight add-on, task 07. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/tasks/07-reading-time-and-wifi-sync.md. Do task 07 in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, task 08 (F13: the reader sends the cover from the book file). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/08-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

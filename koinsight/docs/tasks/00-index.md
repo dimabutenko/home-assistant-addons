@@ -8,7 +8,7 @@
 | 04 | [Ingress: two listeners, path prefix](04-ingress.md) | DONE |
 | 05 | [Dependency and base image update, runtime image without build tools](05-dependencies.md) | DONE |
 | 06 | [Switch the add-on to our image, docs, release, verify on Home Assistant with a backup](06-switch-image.md) | DONE |
-| 07 | [F6 + F32: reading time over 24 h, sync while Wi-Fi is connecting](07-reading-time-and-wifi-sync.md) | TODO |
+| 07 | [F6 + F32: reading time over 24 h, sync while Wi-Fi is connecting](07-reading-time-and-wifi-sync.md) | DONE |
 | 08 | F13: the reader sends the cover from the book file (plugin change) | TODO |
 | 09 | F3: several devices, same progress everywhere, reading/read status | TODO |
 | 10 | F25: book notes | TODO |

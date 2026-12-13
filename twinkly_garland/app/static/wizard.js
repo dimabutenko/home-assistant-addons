@@ -572,9 +572,9 @@ function wzPattern() {
   ];
 }
 
-// the values of a "readings" layer: each is a slider a sensor can drive; stars and wave sources also have a place
+// the values of a "readings" layer: each is a slider a sensor can drive; with its place
 function wzReadings(ly) {
-  const list = ly.readings, placed = ly.params.look === 'stars' || ly.params.look === 'waves';
+  const list = ly.readings;
   const place = (r, key, label) => h('div', { class: 'wz-row' }, h('span', { class: 'wz-label' }, T(label), helpBtn('reading_place', label)), wzRange(r[key], 0, 1, 0.05, v => { r[key] = v; wzChanged(false); }));
   const remove = r => {
     list.splice(list.indexOf(r), 1);
@@ -593,7 +593,7 @@ function wzReadings(ly) {
   return [
     list.map((r, i) => h('div', { class: 'wz-reading' },
       wzSlider({ slot: `${ly.id}.${r.id}`, label: T('Reading {n}', { n: i + 1 }), help: 'reading', lo: 0, hi: 1, step: 0.05, value: r.level, set: v => { r.level = v; } }),
-      placed ? [place(r, 'x', N('across')), place(r, 'y', N('height'))] : null,
+      place(r, 'x', N('across')), place(r, 'y', N('height')),
       list.length > 1 ? h('button', { class: 'small danger', onclick: () => remove(r) }, T('Remove reading {n}', { n: i + 1 })) : null)),
     list.length < wzType(ly.type).max_readings ? h('button', { class: 'small', onclick: add }, T('+ Reading')) : null,
   ];

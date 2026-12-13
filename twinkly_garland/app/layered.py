@@ -23,6 +23,7 @@ import math
 import os
 import random
 import re
+import shutil
 import time
 
 import numpy as np
@@ -190,16 +191,6 @@ palette("theme", 0.1 + 0.25 * sky) * 0.5 + palette("theme", 1) * max(f1, max(f2,
 f = fract(v * density + move + hash(lane, 61))
 s = max(1 - f / tail, 0)
 palette("theme", 0.3 + 0.7 * s * s) * (s * s)"""},
-    "bars": {"title": "Equalizer bars", "palette": "sunset", "params": [
-        _p("count", "Bars", 3, 20, 1, 10), _p("level", "Height", 0, 0.85, 0.05, 0.75),
-        _p("speed", "Speed", 0.02, 1, 0.01, 0.2)],
-        "code": """pos = u * count
-col = floor(pos)
-gap = step(0.12, fract(pos)) * step(fract(pos), 0.88)
-beat = move * (0.5 + hash(col, 71)) + hash(col, 72)
-top = 0.15 + level * (0.5 + 0.5 * sin(tau * beat))
-body = palette("theme", v / top) * 0.8
-mix(body, palette("theme", 1), step(top - 0.07, v)) * (gap * step(v, top))"""},
     "scanner": {"title": "Scanner", "palette": "lava", "params": [
         _p("width", "Beam width", 0.03, 0.5, 0.01, 0.12), _p("angle", "Direction, turns", 0, 1, 0.025, 0),
         _p("speed", "Sweeps a second", 0.02, 1, 0.01, 0.1)],
@@ -520,9 +511,30 @@ def save(item: dict, orig: str | None) -> dict:
 
 # ---- ready effects ------------------------------------------------------------------------------------------
 
+REMOVED_KINDS = ("bars",)  # kinds of layers of older versions
+
+
+def drop_removed() -> list:
+    """Takes the layers of removed kinds out of the saved effects (an effect with none left goes too), keeping a copy of
+    the file. Without this one such layer would fail the whole Library. Returns the names of the changed effects."""
+    data = _read()
+    items, changed = [], []
+    for it in data.get("items", []):
+        layers = [ly for ly in it["layers"] if ly.get("type") not in REMOVED_KINDS]
+        if len(layers) != len(it["layers"]):
+            changed.append(it["name"])
+        if layers:
+            items.append({**it, "layers": layers})
+    if changed:
+        shutil.copy2(_path(), _path().with_name("wizard.json.before-0.42"))
+        _write(items, data.get("seeded", []))
+    return changed
+
+
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up.
     Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. Returns the added names."""
+    drop_removed()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked

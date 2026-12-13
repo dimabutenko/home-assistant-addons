@@ -39,7 +39,7 @@ const HELP_EN = {
 "event": "What the whole effect does when its jump sensor jumps (\"nothing happens\": no such sensor).\nFlash (white), ring, blinks, shooting star, brighten, or the own reaction of a layer (balls fly up, a gust of snow, a splash...).\nExample: the doorbell -> flash.",
 "jump_only": "A sensor that drives no setting and is only watched for jumps. Up to 8, each with its own action and colour.\nExample: one for the doorbell (flash), one for the washing machine (shooting star).",
 
-"reading": "One value shown in the picture, 0 to 1. Bind a sensor to it; the slider is only used without one.\nExample: the temperatures of three rooms as three towers, scale 15 to 28 degrees.",
+"reading": "One value shown in the picture, 0 to 1. Bind a sensor to it; the slider is only used without one.\nExample: the temperatures of three rooms as three stars, scale 15 to 28 degrees.",
 "reading_place": "Where the star or the wave source of this reading is: across 0 = left, 1 = right; height 0 = bottom, 1 = top.\nExample: put each room where it is in your flat.",
 
 "live_fps": "Frames a second of a live effect on this garland (2 to 25). More is smoother, but the garland and the Wi-Fi have to keep up; a running effect takes the new value at once.\nExample: 12 is usually enough, lower it if the picture stutters.",
@@ -127,9 +127,6 @@ const HELP_EN = {
 "param.rain.speed": "Falling speed. Example: rain rate sensor drives speed and density.",
 "param.rain.tail": "Length of the streak behind a drop, as a share of the gap between drops: 0.1 = dots, 0.8 = long lines.",
 
-"param.bars.count": "Number of columns.",
-"param.bars.level": "How much the bars rise and fall: 0 = all stay low, 0.85 = up to the top.",
-"param.bars.speed": "How fast the bars bounce (each a bit differently). They do not follow sound.",
 
 "param.scanner.width": "Width of the beam: 0.03 = a thin line, 0.5 = a wide soft band.",
 "param.scanner.angle": "Direction of the sweep, in turns: 0 = an upright beam going left and right, 0.25 = a level beam going up and down.",
@@ -234,13 +231,11 @@ const HELP_EN = {
 "param.aurora.height": "How tall the light of a curtain is.",
 "param.aurora.rays": "Thin upright rays: 0 = smooth curtains, 5 = many narrow rays.",
 
-"param.readings.size": "Width of a tower or bar, size of a star, or wave length of the sources.",
+"param.readings.size": "The size of a star or the wavelength of the sources.",
 "param.readings.speed": "How fast the light flows, pulses or the waves run; stronger readings move faster.",
 "param.readings.glow": "Faint light in the empty part of a column, so its place is seen at a low value.",
 "param.readings.value_colour": "0 = every reading has its own colour (by its order); 1 = the colour shows the value, from the start of the palette (weak) to its end (strong).",
-"param.readings.flicker": "Weak readings flicker like a bad connection, strong ones stay steady. Towers, bars, stars.\nExample: Wi-Fi or battery levels.",
-"param.readings.caps": "A white mark stays at the last peak and slowly falls. Towers and bars.",
-"param.readings.tips": "Arcs like radio waves leave the top of each tower; stronger reading = brighter. Towers only.",
+"param.readings.flicker": "Weak readings flicker like a bad connection, strong ones stay steady. Stars only.\nExample: Wi-Fi or battery levels.",
 "param.readings.sharp": "Stars become small and bright points instead of soft glows. Stars only.",
-"param.readings.look": "\"Towers\": columns from left to right that rise with the value.\n\"Bars\": rows from the top down that grow to the right.\n\"Stars\": spots at the places you set, bigger and brighter with the value.\n\"Waves\": rings from those places; stronger reaches farther."
+"param.readings.look": "\"Stars\": spots at the places you set, bigger and brighter with the value.\n\"Waves\": rings from those places; stronger reaches farther."
 };

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.42.0
+
+- **Removed:** the pattern "Equalizer bars" and the "towers" and "bars" looks of the "Readings" layer, together with
+  "Falling caps" and "Rings over the tops": chart-like pictures are static and leave most of a tree dark.
+- Saved effects: a "Readings" layer shown as towers or bars is now shown as stars. "Equalizer bars" layers are taken out
+  at start (an effect with no other layer goes too); the file before that is kept as `/data/wizard.json.before-0.42`.
+
 ## 0.41.0
 
 - **Library:** sorting of the effects: as saved, by name, by base pattern (the kind of the first layer). The choice is

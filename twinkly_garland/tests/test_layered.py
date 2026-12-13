@@ -45,9 +45,6 @@ def test_every_type_gives_a_moving_picture():
 
 def test_readings():
     lay = harness.layouts()["wall"]
-    x = np.array([p["x"] for p in lay])
-    y = np.array([p["y"] for p in lay])
-    left = x < x.min() + (x.max() - x.min()) / 3
     for look in readings.LOOKS:
         item = layered.default_item("readings")
         item["layers"][0]["params"]["look"] = look
@@ -58,10 +55,6 @@ def test_readings():
             scene = layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3)
             out.append(sum(pixels(f) for f in run(scene, 30)) / 30)
         assert out[1].sum() > out[0].sum(), look
-        if look == "towers":  # only the first column follows the sensor, and it grows upwards
-            assert np.array_equal(out[0][~left], out[1][~left])
-            high = left & (y > y.min() + (y.max() - y.min()) * 0.7)
-            assert out[1][high].sum() > out[0][high].sum() + 100
     item["layers"][0]["readings"] = item["layers"][0]["readings"][1:]
     assert "l1.r1" not in layered.clean(item)["bind"]  # a removed reading takes its sensor along
     for bad in ([{"id": "size"}], [{"id": "r1"}, {"id": "r1"}], [{"id": f"r{k}"} for k in range(9)]):
@@ -438,17 +431,24 @@ def test_readings_extras():
         value = [100 * level]
         return layered.LayeredScene(item, lay, source=lambda i: (value[0], None), history=lambda i: [], seed=3), value
 
-    for look, key in (("towers", "value_colour"), ("stars", "value_colour"), ("waves", "value_colour"),
-                      ("towers", "flicker"), ("bars", "flicker"), ("stars", "flicker"), ("towers", "caps"),
-                      ("bars", "caps"), ("towers", "tips"), ("stars", "sharp")):
+    for look, key in (("stars", "value_colour"), ("waves", "value_colour"), ("stars", "flicker"), ("stars", "sharp")):
         assert run(scene(look)[0], 30)[-1] != run(scene(look, **{key: 1})[0], 30)[-1], (look, key)
-    # a cap stays where the peak was and comes down to the column
-    s, value = scene("towers", 1.0, caps=1)
-    run(s, 10)
-    value[0] = 0.0
-    white = [int((pixels(f).min(axis=1) > 60).sum()) for f in run(s, 100)]
-    peak = s.states["l1"][1].peak[0]
-    assert white[10] and abs(peak - 0.06) < 0.01, (white[10], peak)
+    item = layered.default_item("readings")
+    item["layers"][0]["params"]["look"] = "towers"  # a saved effect of an older version
+    assert layered.clean(item)["layers"][0]["params"]["look"] == "stars"
+
+
+def test_removed_kinds():
+    keep = layered.default_item("wave", "Keep")
+    old = {**layered.default_item("wave", "Old"), "layers": [{"id": "l1", "type": "bars"}]}
+    mixed = layered.default_item("wave", "Mixed")
+    mixed["layers"].append({"id": "l2", "type": "bars"})
+    layered._write([keep, old, mixed], ["bars"])
+    assert layered.drop_removed() == ["Old", "Mixed"]
+    assert [(i["name"], len(i["layers"])) for i in layered.load()] == [("Keep", 1), ("Mixed", 1)]
+    assert layered._path().with_name("wizard.json.before-0.42").exists()
+    assert layered.drop_removed() == []
+    layered._write([], [])
 
 
 def test_colour_per_arm_and_beat():

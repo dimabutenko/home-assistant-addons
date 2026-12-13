@@ -12,6 +12,13 @@ This repository is public: no IP addresses, tokens or personal data in this file
 - 0.40.0 is committed and pushed; whether it is installed and fine on the real add-on was **not checked** in this session.
 - PC copies of the data before 0.39.0: `C:\temp\tw038\` (formulas included; delete when 0.40.0 is checked).
 
+## 0.42.0, 2026-12-13: chart-like effects removed (committed, not pushed, not installed)
+- Asked by the user: "Equalizer bars", "Home spectrum" and "Signal towers" deleted on the real add-on through its API
+  (50 -> 47 effects; copy before: `C:\temp\twbars\wizard.json`, PC only); the pattern "bars" and the Readings looks
+  towers / bars removed from the code, with a migration (`layered.drop_removed`).
+- Run: all `tests/test_*.py` and `edge_cases.py` on a copy of the last commit plus only these changes. Not run: the UI in a
+  browser, the Docker image, the real add-on.
+
 ## How the texts work (0.41.0)
 - Client only; the API, MQTT and the add-on stay English. `app/static/i18n.js`: `T()` (the English text is the key), `N()`
   marks a constant, `TS()` translates messages of the add-on (`RU_SERVER`, `RU_PATTERNS` in `ru.js`).

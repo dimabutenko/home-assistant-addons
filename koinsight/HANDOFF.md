@@ -1,8 +1,9 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Tasks 07 and 08 released as **0.3.1** (tag on fork `a757a9d`, workflow run 49126080892). Waiting for the user: update the add-on (with a backup), reinstall the KOReader plugin, sync and check the covers. Next: that check, then task 09 (spec not written yet).
-On Home Assistant: add-on 0.3.0 when 0.3.1 was published; the update is not verified. Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
+Tasks 07 and 08 released as **0.3.1** (tag on fork `a757a9d`, workflow run 49126080892). Add-on updated and plugin reinstalled by the user; checked on Home Assistant: version 0.3.1 running, 15 cover uploads answered 200, no error lines, 17 of 22 books have a cover. Why the other 5 have none was not checked on the reader. Next: task 09 (spec not written yet).
+Known limit: a book once found without a cover is remembered on the reader (`settings/koinsight_no_cover.lua`), so a custom cover set for it later is not sent until that file is deleted. Fix with the next plugin change.
+On Home Assistant: add-on 0.3.1. Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
 
 ## Task 08 (fork `master`)
 - `4dfd78c` server: `covers/wanted` and `covers/<md5>`; `a757a9d` plugin: `cover_sync.lua`, README.

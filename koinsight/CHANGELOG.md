@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- The KOReader plugin sends book covers to KoInsight. A cover chosen in the web interface is kept.
+- The plugin sync no longer fails while Wi-Fi is still connecting.
+- Reading time over 24 hours is shown correctly.
+- Reinstall the KOReader plugin to get the covers and the Wi-Fi fix.
+
 ## 0.3.0
 
 - The add-on runs the image of our fork `dimabutenko/KoInsight`; the upstream project is archived.

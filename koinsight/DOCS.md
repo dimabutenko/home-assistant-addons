@@ -57,7 +57,9 @@ Data is stored in `/data/koinsight_data`, so it is part of the add-on backup.
 
 - Port `3000` is plain HTTP: the password is not encrypted on the network. Keep the port inside your
   network.
-- Book covers are not filled in automatically; pick them per book in the **Cover Selector** tab.
+- Book covers come from the KOReader plugin when you synchronize (on suspend only the cover of the
+  open book). A manual upload of `statistics.sqlite` carries no covers. A cover chosen in the
+  **Cover Selector** tab is kept.
 - Only `aarch64` is supported.
 
 ## Support and license

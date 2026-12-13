@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The web interface fits a phone: books list, book page, calendar (tap a day to see what was
+  read), progress syncs. The theme can be switched in the header. The desktop layout is unchanged.
+- No database changes. The KOReader plugin does not need to be reinstalled.
+
 ## 0.5.0
 
 - **Back up the add-on before updating:** the database gets a new table, and going back to 0.4.0

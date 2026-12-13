@@ -1,5 +1,5 @@
 // The LEDs of a garland on a canvas: a still frame (the live preview) or a short loop (a thumbnail).
-import { Component, ElementRef, computed, effect, input, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 
 @Component({
   selector: 'app-leds',
@@ -26,6 +26,8 @@ export class Leds {
     return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 110;
   });
   private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
+  /** In or near the window: a library of 50 moving pictures is too much for a phone. */
+  private readonly seen = signal(false);
 
   protected readonly size = computed(() => {
     const layout = this.layout(), w = this.width(), pad = this.radius() * 2 + 2;
@@ -38,6 +40,9 @@ export class Leds {
   });
 
   constructor() {
+    const observer = new IntersectionObserver(entries => this.seen.set(entries[entries.length - 1].isIntersecting), { rootMargin: '100px' });
+    observer.observe(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
     effect(onCleanup => {
       const canvas = this.canvas().nativeElement, layout = this.layout(), frames = this.frames(), fps = this.fps();
       const radius = this.radius(), light = this.light(), { x0, y0, sc, pad, w, height } = this.size();
@@ -57,7 +62,7 @@ export class Leds {
           if (light) g.stroke();
         });
       };
-      if (frames.length === 1) { draw(frames[0]); return; }
+      if (frames.length === 1 || !this.seen()) { draw(frames[0]); return; }
       let k = 0;
       const timer = setInterval(() => draw(frames[k++ % frames.length]), 1000 / fps);
       onCleanup(() => clearInterval(timer));

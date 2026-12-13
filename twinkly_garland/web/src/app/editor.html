@@ -1,0 +1,59 @@
+<mat-toolbar class="bar">
+  <button matIconButton type="button" (click)="back()" [attr.aria-label]="t('Library')" [title]="t('Library')"><mat-icon>arrow_back</mat-icon></button>
+  @if (store.item()) {
+    <app-garland />
+    <button matIconButton="filled" type="button" (click)="store.play()" [attr.aria-label]="t('Save and play on the garland')"
+            [title]="t('Save and play on the garland')"><mat-icon>play_arrow</mat-icon></button>
+    <button matIconButton="outlined" type="button" (click)="store.stopGarland()" [attr.aria-label]="t('Stop')" [title]="t('Stop')"><mat-icon>stop</mat-icon></button>
+  }
+  <span class="grow"></span>
+  <button matButton="filled" type="button" [disabled]="!store.dirty()" (click)="store.save()">{{ t('Save') }}</button>
+  <app-menu [effect]="store.orig() ? 'saved' : 'new'" (rename)="rename()" (variations)="variations()?.make()" (remove)="remove()" />
+</mat-toolbar>
+
+<div class="page">
+    <main #main [class.columns]="columns()">
+      @if (store.data()) {
+        @if (store.item(); as item) {
+          <h1 class="name">{{ item.name }}
+            <button matIconButton type="button" (click)="rename()" [attr.aria-label]="t('Rename')" [title]="t('Rename')"><mat-icon>edit</mat-icon></button>
+          </h1>
+          <div class="stage">
+            <app-preview />
+            @if (!columns()) { <ng-container [ngTemplateOutlet]="tabs" /> }
+          </div>
+          <div class="settings">
+            @if (columns()) { <ng-container [ngTemplateOutlet]="tabs" /> }
+            <mat-tab-nav-panel #panel>
+              @if (numbers() && item.layers[store.tab()]; as layer) { <h2 class="layer-name">{{ title(layer, store.tab()) }}</h2> }
+              <app-variations />
+              <app-tune />
+            </mat-tab-nav-panel>
+          </div>
+
+          <ng-template #tabs>
+            <nav mat-tab-nav-bar [tabPanel]="panel" [mat-stretch-tabs]="false">
+              @for (l of item.layers; track l.id; let n = $index) {
+                <button mat-tab-link type="button" [active]="store.tab() === n" (click)="store.tab.set(n)"
+                        [attr.aria-label]="title(l, n)">{{ numbers() ? n + 1 : title(l, n) }}</button>
+              }
+              <button mat-tab-link type="button" [active]="store.tab() === -1" (click)="store.tab.set(-1)">{{ t('Whole effect') }}</button>
+            </nav>
+          </ng-template>
+        }
+      }
+    </main>
+
+  <!-- the sensor of a setting on a wide screen: a column of the page, which keeps its own preview -->
+  @if (wide()) {
+    @if (store.open(); as slot) {
+      <aside #side class="side-panel" (keydown.escape)="store.open.set(null)">
+        <mat-toolbar class="side-bar">
+          <span class="title">{{ store.slotLabel(slot) }}</span>
+          <button matIconButton type="button" (click)="store.open.set(null)" [attr.aria-label]="t('Close')"><mat-icon>close</mat-icon></button>
+        </mat-toolbar>
+        @for (s of [slot]; track s) { <app-sensor class="side" [slot]="s" /> }
+      </aside>
+    }
+  }
+</div>

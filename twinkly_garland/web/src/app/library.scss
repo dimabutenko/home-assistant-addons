@@ -1,0 +1,14 @@
+:host { display: block; }
+.tools { margin-bottom: 12px; gap: 12px; }
+.filter { flex: 1 1 120px; max-width: 320px; }
+.sort { display: flex; align-items: center; gap: 4px; }
+.sort mat-form-field { width: 168px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
+@media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+mat-card { overflow: hidden; }
+mat-card-content { flex: 1; }
+.thumb { display: flex; align-items: center; justify-content: center; height: 184px; padding: 8px; border: 0; background: none; cursor: pointer; }
+.thumb app-leds { --leds-max: 160px; width: 100%; }
+.name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+.playing { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--mat-sys-primary); }
+.playing mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }

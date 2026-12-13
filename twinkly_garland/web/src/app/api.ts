@@ -1,4 +1,6 @@
 // The API of the add-on, as the old page uses it. All URLs are relative (HA ingress); this page lives in next/.
+import { n, tServer } from './i18n';
+
 export interface Param { key: string; label: string; min: number; max: number; step: number; default: number; show?: Record<string, string[]>[] }
 export interface Choice { label: string; options: string[]; default: string; show?: Record<string, string[]>[] }
 export interface LayerType { title: string; params: Param[]; choices: Record<string, Choice>; palette: string; jump?: string; max_readings?: number }
@@ -16,12 +18,13 @@ export interface Wizard {
   items: Item[]; types: Record<string, LayerType>; palettes: { name: string; builtin?: boolean }[];
   shapes: Record<string, string>;
 }
+export interface Status { name: string; live?: { scene: string } | null }
 export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }
 export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }
 export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
 
-export const ACTIONS: [string, string][] = [['', 'do nothing'], ['ring', 'ring at a random place'], ['flash', 'flash'],
-  ['burst', 'burst of blinks'], ['comet', 'shooting star'], ['brighten', 'brighten'], ['push', 'push a slider']];
+export const ACTIONS: [string, string][] = [['', n('do nothing')], ['ring', n('ring at a random place')], ['flash', n('flash')],
+  ['burst', n('burst of blinks')], ['comet', n('shooting star')], ['brighten', n('brighten')], ['push', n('push a slider')]];
 
 export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
   const r = await fetch('../api/' + path, body === undefined ? { method: method ?? 'GET' }
@@ -31,7 +34,7 @@ export async function api<T>(path: string, body?: unknown, method?: string): Pro
   try { json = JSON.parse(text); } catch { json = text; }
   if (!r.ok) {
     const d = typeof json === 'object' && json ? json.detail : json;
-    if (Array.isArray(d) && d.every(o => o?.error)) throw new Error(d.map(o => `${o.device}: ${o.error}`).join('\n'));
+    if (Array.isArray(d) && d.every(o => o?.error)) throw new Error(d.map(o => `${o.device}: ${tServer(o.error)}`).join('\n'));
     throw new Error(typeof d === 'string' ? d : JSON.stringify(d));
   }
   return json as T;

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.59.0
+
+**New page (prototype).**
+- It opens on the Library: all effects with moving pictures, a filter and the order, "Create effect" (from scratch or a
+  copy), play, edit and delete, and which garland plays which effect. Only the pictures on the screen move.
+- The header has "Preview on", "Next effect" and the menu (language, light or dark, theme, density); on a phone the tabs
+  are icons.
+- The editor opens from the Library and has a way back; unsaved changes stay ("Continue editing").
+- "Garlands", "Palettes" and "Scan" are still on the old page only.
+
 ## 0.58.0
 
 **New editor (prototype).**

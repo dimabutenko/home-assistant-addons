@@ -1,4 +1,27 @@
-# Handoff 2026-12-13: 0.58.0 pushed; waiting for the user's look (tasks 09 and 17)
+# Handoff 2026-12-13: task 10 written as 0.59.0, not committed; waiting for the user's look
+
+## Task 10 (spec: "Done in 0.59.0")
+- The user accepted task 09 (DONE). Task 17 (centre of every layer) still waits for their look.
+- Done: page shell with tabs and the Library in `web/src/app/` (`app.*`, `library.*`, `nav.ts`, `menu.*`, `garland.ts`);
+  the editor moved to `editor.*`; thumbnails move only on screen (`leds.ts`); entities are loaded when the editor opens;
+  `tests/test_web_texts.py`; version and CHANGELOG 0.59.0. No new dependencies, no API change.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on in headless Edge, made-up garlands, no HA:
+  1280 (ru, dark), 390 (ru, light), 360 (en, dark): grid, only visible thumbnails move, filter, order, play (garland
+  offline), next effect (nothing playing), from scratch and a copy with save, discard question, delete, back, reload on
+  `#edit`, sensor panel closed on leaving. Editor seen at 390 and 1280.
+- Not run: ingress, Docker, a real phone, a garland, HA; "Next effect" and "playing on" with a real stream (the
+  "playing on" line only with a made-up status); Variations and the sensor test after the move.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/10-angular-library.md and
+docs/tasks/11-angular-editor.md.
+Check `git status`. Ask me what I think of task 10 (0.59.0); if I accept it, mark it DONE and do task 11.
+No commit or push without my explicit ok.
+```
+
+# Handoff (earlier) 2026-12-13: 0.58.0 pushed; waiting for the user's look (tasks 09 and 17)
 
 ## Centre of every layer (task 17; user: on the balcony the centre is not in the middle vertically)
 - Seen on the real layout (read-only): a few LEDs hang below the rest, and ripple / pinwheel / radar defaulted to 0.4.

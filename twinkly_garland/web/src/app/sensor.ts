@@ -13,7 +13,7 @@ import { MatSliderModule } from '@angular/material/slider';
 import { ACTIONS, Bind, Entity, Sensor, SensorInfo, api } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
-import { low, t, tServer } from './i18n';
+import { low, t, n, tServer } from './i18n';
 import { Store, round3 } from './store';
 
 const PAGE = 100;  // options drawn at once, more on scroll: a home has well over a thousand entities
@@ -94,8 +94,8 @@ export class SensorPanel {
     return i.points.map((v, k) => `${k / Math.max(1, i.points.length - 1) * 600},${100 - (v - lo) / (hi - lo) * 90}`).join(' ');
   });
   readonly rows = [
-    { key: 'min', end: 'from', text: 'lowest of the last 30 minutes', plain: 'low' },
-    { key: 'max', end: 'to', text: 'highest', plain: 'high' },
+    { key: 'min', end: 'from', text: n('lowest of the last 30 minutes'), plain: n('low') },
+    { key: 'max', end: 'to', text: n('highest'), plain: n('high') },
   ] as const;
 
   constructor() {

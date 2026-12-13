@@ -1,7 +1,7 @@
 // The state of the editor: the effect being edited, the garland of the preview and the live preview session.
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Bind, Entity, Item, Layer, Wizard, api, bytes } from './api';
+import { Bind, Entity, Item, Layer, LayerType, Status, Wizard, api, bytes } from './api';
 import { t, tServer } from './i18n';
 
 export interface SliderSpec { value: number; lo: number; hi: number; step: number; reading?: boolean }
@@ -20,6 +20,8 @@ export class Store {
   readonly orig = signal<string | null>(null);
   readonly dirty = signal(false);
   readonly devices = signal<string[]>([]);
+  /** What every garland does now. */
+  readonly status = signal<Status[]>([]);
   readonly device = signal('');
   readonly open = signal<string | null>(null);  // the slot whose sensor screen is open
   readonly tab = signal(0);  // the layer shown, -1: the whole effect
@@ -35,6 +37,7 @@ export class Store {
   readonly entities = signal<ReadonlyMap<string, Entity>>(new Map());
   readonly tree = computed(() => this.data()?.shapes[this.device()] === 'tree');
 
+  private watching = false;  // the editor is open: only then a preview runs
   private sid: string | null = null;
   private run = 0;
   private frameTimer?: ReturnType<typeof setTimeout>;
@@ -57,20 +60,40 @@ export class Store {
   }
 
   async load() {
-    void this.loadEntities();
     try {
       this.data.set(await api<Wizard>('wizard'));
-      const status = await api<{ name: string }[]>('status');
-      this.devices.set(status.map(d => d.name));
+      this.status.set(await api<Status[]>('status'));
     } catch (e) { this.fail(e); return; }
-    const names = this.devices().length ? this.devices() : Object.keys(this.data()!.shapes);
+    const names = this.status().length ? this.status().map(d => d.name) : Object.keys(this.data()!.shapes);
     this.devices.set(names);
     const saved = recall('preview-device');
     this.device.set(saved && names.includes(saved) ? saved : names[0] ?? '');
+  }
+
+  async refresh() {
+    try { this.data.set(await api<Wizard>('wizard')); } catch (e) { this.fail(e); }
+  }
+
+  async loadStatus(fresh = true) {
+    try { this.status.set(await api<Status[]>('status' + (fresh ? '?fresh=true' : ''))); } catch (e) {
+      this.say(t('Status failed: {error}', { error: tServer((e as Error).message) }), 8000);
+    }
+  }
+
+  /** The effects in the saved order, by name, or by the pattern of the base layer and then by name. */
+  sorted(sort: string): Item[] {
     const items = this.data()!.items;
-    const last = recall('next-effect-name');
+    if (sort === 'saved') return items;
+    const name = (a: Item, b: Item) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    const base = (i: Item) => t(this.data()!.types[i.layers[0].type].title);
+    return [...items].sort(sort === 'pattern' ? (a, b) => base(a).localeCompare(base(b)) || name(a, b) : name);
+  }
+
+  /** The effect of the editor after a reload of the page: the last one. */
+  openLast() {
+    const items = this.data()?.items ?? [], last = recall('next-effect-name');
     const item = items.find(i => i.name === last) ?? items[0];
-    if (item) this.edit(item);
+    if (item && !this.item()) this.edit(item);
   }
 
   edit(item: Item) {
@@ -81,6 +104,32 @@ export class Store {
     this.tab.set(0);
     remember('next-effect-name', item.name);
     void this.startPreview();
+  }
+
+  /** A new effect, not saved yet: one layer of stripes (null) or a copy of an effect. */
+  create(source: Item | null) {
+    this.edit(source ?? this.template('stripes'));
+    this.item.update(i => ({ ...i!, name: this.freeName(source ? `${source.name.slice(0, 24)} copy` : 'My effect') }));
+    this.orig.set(null);
+    this.dirty.set(true);
+  }
+
+  private template(kind: string): Item {
+    const type = this.data()!.types[kind] as LayerType & { blend?: string; readings?: Layer['readings'] };
+    const params: Record<string, any> = Object.fromEntries(type.params.map(p => [p.key, p.default]));
+    for (const [k, c] of Object.entries(type.choices)) params[k] = c.default;
+    const layer: Layer = { id: 'l1', type: kind, mapping: 'plane', params, palette: null, blend: type.blend || 'screen', opacity: 1, base: 0,
+      mask: { type: 'none', from: 0, to: 1, invert: false } };
+    if (type.readings) layer.readings = structuredClone(type.readings);
+    return { name: '', shape: 'any', brightness: 0.9, event: 'none', colors: { mode: 'fixed', palettes: [type.palette], at: [] },
+      layers: [layer], bind: {} };
+  }
+
+  private freeName(base: string): string {
+    const taken = new Set(this.data()!.items.map(i => i.name));
+    let name = base, k = 2;
+    while (taken.has(name)) name = `${base.slice(0, 29)} ${k++}`;
+    return name;
   }
 
   setDevice(name: string) {
@@ -103,6 +152,17 @@ export class Store {
   }
 
   // -- preview --------------------------------------------------------------------------------------------
+  showPreview() {
+    this.watching = true;
+    if (!this.entities().size) void this.loadEntities();  // only the editor names entities
+    void this.startPreview();
+  }
+
+  hidePreview() {
+    this.watching = false;
+    this.stopPreview();
+  }
+
   stopPreview() {
     this.run++;
     clearTimeout(this.frameTimer);
@@ -116,7 +176,7 @@ export class Store {
   private async startPreview() {
     this.stopPreview();
     const run = this.run;
-    if (!this.item() || !this.device()) return;
+    if (!this.watching || !this.item() || !this.device()) return;
     try {
       const r = await api<{ id: string; layout: [number, number][] }>('wizard/preview/start', { device: this.device(), item: this.item() });
       if (run !== this.run) return;
@@ -191,13 +251,15 @@ export class Store {
     try { await api('live/stop', { devices: [this.device()] }); this.say(t('Stopped.')); } catch (e) { this.fail(e); }
   }
 
-  async remove() {
-    try {
-      await api('wizard/' + encodeURIComponent(this.orig()!), undefined, 'DELETE');
-      this.data.set(await api<Wizard>('wizard'));
-    } catch (e) { this.fail(e); return; }
-    const next = this.data()!.items[0];
-    if (next) this.edit(next); else { this.stopPreview(); this.item.set(null); }
+  async remove(name: string): Promise<boolean> {
+    try { await api('wizard/' + encodeURIComponent(name), undefined, 'DELETE'); } catch (e) { this.fail(e); return false; }
+    if (this.orig() === name) {
+      this.item.set(null);
+      this.orig.set(null);
+      this.dirty.set(false);
+    }
+    await this.refresh();
+    return true;
   }
 
   // -- sliders and their sensors ---------------------------------------------------------------------------

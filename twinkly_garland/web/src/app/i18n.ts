@@ -9,7 +9,6 @@ declare const HELP_EN: Record<string, string> | undefined;
 declare const HELP_RU: Record<string, string> | undefined;
 
 const OWN_RU: Record<string, string> = {
-  'Effect': 'Эффект',
   'Theme': 'Тема',
   'Light or dark': 'Светлая или тёмная',
   'mode system': 'Как в системе', 'mode light': 'Светлая', 'mode dark': 'Тёмная',
@@ -34,7 +33,6 @@ const OWN_RU: Record<string, string> = {
   'Name': 'Название',
   'Menu': 'Меню',
   'Rename': 'Переименовать',
-  'Back': 'Назад',
   'Again': 'Ещё раз',
   'Applied by Save.': 'Применится после сохранения.',
   'Saved and playing on {dev}.': 'Сохранено и запущено на {dev}.',
@@ -53,7 +51,6 @@ const OWN_RU: Record<string, string> = {
   'Cancel': 'Отмена',
   'Close': 'Закрыть',
   'Discard': 'Отбросить',
-  'Follow the sensor': 'Следовать за сенсором',
   'do nothing': 'ничего не делать',
   'the slider shows the real sensor: move it to try the effect': 'ползунок показывает настоящий сенсор: сдвиньте его, чтобы проверить эффект',
   'by hand, instead of the sensor: {value} {unit}': 'вручную вместо сенсора: {value} {unit}',
@@ -63,7 +60,7 @@ const OWN_RU: Record<string, string> = {
   'from {from} to {to}': 'от {from} до {to}',
   'on a jump: {action}': 'при скачке: {action}',
   'on a jump: "{slider}" goes to {value}': 'при скачке: «{slider}» → {value}',
-  'No effects yet: make one on the old page.': 'Эффектов пока нет: создайте на старой странице.',
+  'This tab is not moved to the new page yet.': 'Эта вкладка пока не перенесена на новую страницу.',
 };
 
 // keys that are not English text themselves
@@ -88,6 +85,9 @@ const fill = (s: string, vars?: Record<string, unknown>) => vars ? s.replace(/\{
 // Every text of the screen starts with a capital letter, in every language; low() is for a text put inside another one.
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** Marks a text of a constant that is translated where it is shown (tests/test_web_texts.py looks for it). */
+export const n = (s: string) => s;
 
 export function t(s: string, vars?: Record<string, unknown>): string {
   if (lang() !== 'ru') return fill(cap(has(OWN_EN, s) ? OWN_EN[s] : s), vars);

@@ -1,0 +1,42 @@
+<button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="t('Menu')"><mat-icon>more_vert</mat-icon></button>
+
+<mat-menu #menu="matMenu">
+  @if (effect() !== 'none') {
+    <button mat-menu-item type="button" (click)="rename.emit()"><mat-icon>edit</mat-icon> {{ t('Rename') }}</button>
+    <button mat-menu-item type="button" (click)="variations.emit()"><mat-icon>casino</mat-icon> {{ t('6 random variations') }}</button>
+    @if (effect() === 'saved') {
+      <button mat-menu-item type="button" (click)="remove.emit()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
+    }
+  }
+  <button mat-menu-item type="button" [matMenuTriggerFor]="modes"><mat-icon>contrast</mat-icon> {{ t('Light or dark') }}</button>
+  <button mat-menu-item type="button" [matMenuTriggerFor]="palettes"><mat-icon>palette</mat-icon> {{ t('Theme') }}</button>
+  <button mat-menu-item type="button" [matMenuTriggerFor]="densities"><mat-icon>density_medium</mat-icon> {{ t('Density') }}</button>
+  <button mat-menu-item type="button" (click)="setLang(lang() === 'ru' ? 'en' : 'ru')">
+    <mat-icon>translate</mat-icon> {{ lang() === 'ru' ? 'English' : 'Русский' }}
+  </button>
+  <a mat-menu-item href="../"><mat-icon>history</mat-icon> {{ t('Old page') }}</a>
+</mat-menu>
+
+<mat-menu #modes="matMenu">
+  @for (m of themes.MODES; track m) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.mode() === m" (click)="themes.setMode(m)">
+      <mat-icon>{{ themes.mode() === m ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('mode ' + m) }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #palettes="matMenu">
+  @for (p of themes.PALETTES; track p) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.palette() === p" (click)="themes.setPalette(p)">
+      <mat-icon>{{ themes.palette() === p ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('color ' + p) }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #densities="matMenu">
+  @for (d of themes.DENSITIES; track d) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.density() === d" (click)="themes.setDensity(d)">
+      <mat-icon>{{ themes.density() === d ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('density ' + d) }}
+    </button>
+  }
+</mat-menu>

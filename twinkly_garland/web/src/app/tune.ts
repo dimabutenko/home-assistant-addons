@@ -9,13 +9,13 @@ import { MatSliderModule } from '@angular/material/slider';
 import { Layer } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
-import { t } from './i18n';
+import { n, t } from './i18n';
 import { Setting } from './setting';
 import { Store } from './store';
 
-const MAPPINGS = [['plane', 'front view'], ['apex', 'from the tip'], ['cone', 'around the cone'], ['wrap', 'wrapped']];
-const BLENDS = [['normal', 'cover'], ['add', 'add light'], ['screen', 'add softly'], ['multiply', 'tint'], ['max', 'brightest wins'], ['over', 'on top']];
-const MASKS = [['none', 'everywhere'], ['x', 'left to right'], ['y', 'bottom to top'], ['radial', 'from the centre']];
+const MAPPINGS = [['plane', n('front view')], ['apex', n('from the tip')], ['cone', n('around the cone')], ['wrap', n('wrapped')]];
+const BLENDS = [['normal', n('cover')], ['add', n('add light')], ['screen', n('add softly')], ['multiply', n('tint')], ['max', n('brightest wins')], ['over', n('on top')]];
+const MASKS = [['none', n('everywhere')], ['x', n('left to right')], ['y', n('bottom to top')], ['radial', n('from the centre')]];
 
 @Component({
   selector: 'app-tune',
@@ -35,7 +35,7 @@ export class Tune {
   protected readonly blends = BLENDS;
   protected readonly masks = MASKS;
 
-  protected readonly shapes = ['any', 'wall', 'tree'];
+  protected readonly shapes = [n('any'), n('wall'), n('tree')];
   /** The open layer, -1 on the tab of the whole effect. */
   readonly index = computed(() => Math.min(this.store.tab(), this.layers().length - 1));
   readonly layers = computed(() => this.store.item()!.layers);

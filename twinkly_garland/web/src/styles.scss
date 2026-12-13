@@ -20,6 +20,9 @@ $palettes: ('blue': mat.$blue-palette, 'violet': mat.$violet-palette, 'magenta':
   html.density-#{$d} { @include mat.theme((density: -$d)); }
 }
 
+:root { --bar: 64px; }  // the height of the toolbar
+@media (max-width: 599px) { :root { --bar: 56px; } }
+
 body {
   margin: 0;
   background: var(--mat-sys-surface);

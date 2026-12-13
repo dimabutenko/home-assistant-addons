@@ -99,6 +99,41 @@ k = floor(cyc)
 lit = step(1 - density, hash(i, k + 3))
 b = sin(pi * fract(cyc))
 palette("theme", 0.35 + 0.65 * hash(i, k + 7)) * sat(b * b * lit + glow)"""},
+    "noise": {"title": "Noise", "palette": "starlight", "params": [
+        _p("speed", "Changes a second", 0.2, 12, 0.1, 5), _p("power", "Rarer bright ones", 1, 6, 0.5, 2.5),
+        _p("soft", "Glide between changes", 0, 1, 0.05, 0.3), _p("dim", "Never darker than", 0, 0.5, 0.01, 0.04),
+        _extra("three", "Red, green and blue apart", 0, 1, 1, 0)],
+        "code": """k = floor(move)
+glide = smoothstep(0, 1, fract(move)) * soft
+na = mix(hash(i, k) ** power, hash(i, k + 1) ** power, glide)
+k2 = floor(move * 1.4)
+g2 = smoothstep(0, 1, fract(move * 1.4)) * soft
+nb = mix(hash(i + 1013, k2) ** power, hash(i + 1013, k2 + 1) ** power, g2)
+k3 = floor(move * 2.2)
+g3 = smoothstep(0, 1, fract(move * 2.2)) * soft
+nc = mix(hash(i + 2027, k3) ** power, hash(i + 2027, k3 + 1) ** power, g3)
+apart = rgb(dim + (1 - dim) * na, dim + (1 - dim) * nb, dim + (1 - dim) * nc)
+apart if three > 0.5 else palette("theme", na) * (dim + (1 - dim) * na)"""},
+    "logistic": {"title": "Logistic map", "palette": "rainbow", "params": [
+        _p("speed", "Changes a second", 0.2, 12, 0.1, 6), _p("swing", "Order to chaos and back, seconds", 3, 60, 1, 9),
+        _p("bands", "Difference from bottom to top", 0, 1, 0.05, 0.5)],
+        "code": """rate = 3.75 + 0.24 * sin(tau * (now / swing) + 6 * bands * v)
+q = 0.05 + 0.9 * hash(i, floor(move))
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+q = rate * q * (1 - q)
+palette("theme", q) * (0.04 + 0.96 * q ** 4)"""},
     "wave": {"title": "Colour wave", "palette": "rainbow", "params": [
         _p("scale", "Colours across", 0.2, 3, 0.1, 0.7), _p("angle", "Direction, turns", 0, 1, 0.025, 0),
         _p("speed", "Speed", -1, 1, 0.01, 0.1), AROUND],

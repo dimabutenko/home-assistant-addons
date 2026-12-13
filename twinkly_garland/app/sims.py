@@ -118,6 +118,32 @@ class Fireworks(_Sim):
         self.sparks = np.zeros((0, 6))  # x, y, vx, vy, age (0..1), place in the palette
         self.buf = np.zeros((self.n, 3))
         self.due = 1.0
+        self.waves = []  # [x, y, age, place in the palette] of the rings without rockets
+        self.crackle, self.crackle_at = np.zeros(self.n), 0.0
+
+    def _rings(self, v, pal, dt, thrown):
+        """Instead of rockets: a ring runs out from a random point and leaves fast coloured crackle behind."""
+        self.due += v["rate"] * dt
+        new = int(self.due)
+        self.due -= new
+        for _ in range(new + (3 if thrown else 0)):
+            self.waves.append([float(self.rng.uniform(0.2, 0.8)) * self.width, float(self.rng.uniform(0.25, 0.8)), 0.0,
+                               float(self.rng.random())])
+        self.crackle_at -= dt
+        if self.crackle_at <= 0:
+            self.crackle_at = 1 / 9
+            self.crackle = 0.25 + 1.6 * self.rng.random(self.n) ** 2
+        out = np.zeros((self.n, 3))
+        for w in self.waves:
+            w[2] += dt
+            behind = v["power"] * w[2] - np.hypot(self.x - w[0], self.y - w[1])
+            glow = np.where(behind > 0, np.exp(-np.maximum(behind, 0) * 7), 0.0) * max(0.0, 1 - w[2] / 2.4)
+            glow = np.clip(glow * self.crackle, 0, 1)[:, None]
+            out += (self.lut(pal, np.array(w[3])) - out) * glow
+            front = np.exp(-((behind / (2 * SOFT)) ** 2)) * max(0.0, 1 - w[2] / 1.5)
+            out += (255 - out) * front[:, None]
+        self.waves = [w for w in self.waves if w[2] < 2.4][-6:]
+        return out
 
     def _launch(self):
         top = float(self.rng.uniform(0.55, 0.9))
@@ -126,6 +152,8 @@ class Fireworks(_Sim):
 
     def render(self, v, choices, pal, el, dt, thrown):
         dt = min(dt, 0.25)
+        if v["rings"] > 0.5:
+            return self._rings(v, pal, dt, thrown)
         self.due += v["rate"] * dt
         while self.due >= 1.0:
             self.due -= 1.0
@@ -481,7 +509,8 @@ TYPES = {
     "fireworks": _type(Fireworks, "Fireworks", "particles", "rainbow", "a salvo", [
         _p("rate", "Rockets a second", 0.1, 3, 0.1, 0.8), _p("sparks", "Sparks in a burst", 10, 80, 5, 40),
         _p("power", "Size of a burst", 0.15, 1.2, 0.05, 0.6), _p("gravity", "Gravity", 0, 1.5, 0.05, 0.35),
-        _p("size", "Size of a spark", 0.01, 0.06, 0.005, 0.03), _p("trail", "Trail, seconds", 0, 1.2, 0.05, 0.25)], 2.0),
+        _p("size", "Size of a spark", 0.01, 0.06, 0.005, 0.03), _p("trail", "Trail, seconds", 0, 1.2, 0.05, 0.25),
+        _extra("rings", "Rings without rockets", 0, 1, 1, 0)], 2.0),
     "meteors": _type(Meteors, "Meteors", "particles", "ice", "a meteor shower", [
         _p("count", "How many", 1, 20, 1, 7), _p("speed", "Speed", 0.1, 2.5, 0.05, 0.7),
         _p("angle", "Direction, turns (0 = down)", 0, 1, 0.025, 0.1), _p("tail", "Tail", 0.05, 1.2, 0.05, 0.45),

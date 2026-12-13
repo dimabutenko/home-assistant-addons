@@ -53,7 +53,7 @@ def _jump(entity: str, span: float) -> dict:
 
 def _effect(key: str, name: str, base: tuple, top: dict, bind: dict, event: str = "none", colors: dict | None = None) -> dict:
     colours, bottom = base
-    return {"key": key, "item": {"name": name, "brightness": 0.9, "event": event, "bind": bind, "layers": [bottom, top],
+    return {"key": key, "item": {"name": name, "brightness": 0.9, "event": event, "bind": bind, "layers": [bottom, *(top if isinstance(top, list) else [top])],
                                  "colors": colors or {"mode": "fixed", "palettes": [colours]}}}
 
 
@@ -164,7 +164,89 @@ def _scenes() -> list:
             for i, (key, name, top, bind) in enumerate(scenes)]
 
 
-EFFECTS = _two_layers() + _scenes()
+# ---- the first sketches (renders/render.py): denser and sharper than the two-layer ones above ----------------
+
+def _noise(lid: str, colours: list, blend: str = "normal", **params) -> dict:
+    return _layer("noise", lid, palette=colours, blend=blend, **params)
+
+
+def _more(lid: str, colours: list, **params) -> dict:
+    """A layer of sparks with an id of its own, for effects of three layers."""
+    return {**_sparks(colours, **params), "id": lid}
+
+
+def _sketches() -> list:
+    white = ["#c8d0e0", "#ffffff"]
+    return [
+        _effect("neon-static", "Neon static",
+                (["#606878", "#ffffff"], _layer("noise", "l1", speed=7, power=2.5, soft=0, dim=0.08)),
+                _sparks(["#ff00c8", "#ff00c8", "#7a00ff", "#00e5ff"], rhythm=sparks.RANDOM_CLOCKS, rate=0.8, length=0.35,
+                        density=0.25),
+                {"l2.density": _range(OUT_TEMP, -15, 10, 0.4, 0.15)}),
+        _effect("hearth", "Crackling hearth",
+                (["#700800", "#c02000", "#ff3c00"],
+                 _layer("noise", "l1", speed=4, power=2, soft=1, dim=0.15)),
+                _sparks(["#ffb000", "#ffb000", "#ffd050", "#ffffc0"], rise=0.05, fall=0.3, density=0.12),
+                {"l2.density": _range(BOILER, 0, 9, 0.05, 0.3)}),
+        _effect("champagne", "Champagne",
+                _wave(["#ff2a50", "#ff8a20"], scale=1.0, speed=0.1, base=0.25),
+                [_sparks(["#ff2a50", "#ff2a50", "#ff8a20", "#ffd060"], rhythm=sparks.GOLDEN_CLOCKS, rate=0.2, length=1,
+                         density=0.5),
+                 _more("l3", ["#fff2d8", "#fff2d8"], rhythm=sparks.GOLDEN_CLOCKS, rate=2.3, length=0.05, density=0.03)],
+                {"l3.density": _range(WIFI_CLIENTS, 5, 25, 0.01, 0.08)}),
+        _effect("crests", "Crests",
+                _wave(["#001060", "#002880"], base=0.15),
+                [_layer("ripple", "l2", palette=["#001060", "#0070ff", "#00ffc0"], blend="max", sources=2, rings=4,
+                        speed=0.6, cx=0.2, cy=0.25),
+                 _more("l3", ["#ff30a0", "#ff30a0", "#ffffff", "#ffe000"], rhythm=sparks.SETS, rate=9, density=0.12,
+                       follow=1)],
+                {"l2.speed": _auto(WIFI_DOWN, 20, 0.2, 1.0)}),
+        _effect("meadow", "Summer meadow",
+                (["#002808", "#0a5a20"], _layer("noise", "l1", speed=2, power=2, soft=1, dim=0.3)),
+                _sparks(["#80ff00", "#80ff00", "#e8ff30", "#ffd000"], rhythm=sparks.SYNC_CLOCKS, rate=1.1, length=0.2,
+                        cycle=10, density=0.2),
+                {"l2.rate": _range(ROOM_TEMP, 18, 27, 0.6, 2.0)}),
+        {"key": "colour-storm", "item": {
+            "name": "Colour storm", "brightness": 0.9, "event": "none", "colors": {"mode": "fixed", "palettes": ["rainbow"]},
+            "layers": [_layer("noise", "l1", speed=5, power=4, soft=0, dim=0.04, three=1)],
+            "bind": {"l1.speed": _auto(CPU, 30, 3, 10)}}},
+        _effect("rainbow-swing", "Rainbow swing",
+                _wave(["#ff0060", "#ff9000", "#00d0ff", "#6030ff", "#ff0060"], scale=1.3, speed=0.08, base=0.2),
+                _sparks(["#ff0060", "#ff9000", "#00d0ff", "#6030ff", "#ff0060"], rhythm=sparks.RANDOM_CLOCKS, climb=1,
+                        rate=0.8, length=0.45, density=0.45, tint="by height"),
+                {"l2.rate": _auto(VPN_DOWN, 10, 0.5, 1.8)}),
+        _effect("polar-curtain", "Polar curtain",
+                _wave(["#003830", "#200850"], base=0.15),
+                [_layer("aurora", "l2", blend="max"),
+                 _more("l3", ["#ffffff", "#ffffff"], rhythm=sparks.SETS, rate=6, density=0.04, follow=1)],
+                {"colors": {"sensor": {"entity": OUT_TEMP, "min": -15, "max": 25, "smooth": 30}}},
+                colors={"mode": "blend", "palettes": [["#00c0d0", "#7020ff", "#ff20a0"], ["#00ff70", "#00c0d0", "#7020ff"]]}),
+        _effect("whirlpool", "Whirlpool",
+                _wave(["#200050", "#300868"], base=0.15),
+                [_layer("spiral", "l2", palette=["#4000a0", "#9000ff", "#ff5080", "#ffd080"], blend="max", arms=3,
+                        twist=1.3, width=1, speed=0.3),
+                 _more("l3", ["#80d0ff", "#80d0ff", "#ffffff", "#ffc060"], rhythm=sparks.RANDOM_CLOCKS, rate=1.8,
+                       length=0.25, density=0.18, follow=1)],
+                {"l2.speed": _auto(VPN_DOWN, 10, 0.15, 1.0)}),
+        {"key": "order-chaos", "item": {
+            "name": "Order and chaos", "brightness": 0.9, "event": "none",
+            "colors": {"mode": "fixed", "palettes": [["#000830", "#0040a0", "#00b090", "#f0f000", "#ff4000", "#ff0080"]]},
+            "layers": [_layer("logistic", "l1", speed=6, swing=9, bands=0.5)],
+            "bind": {"l1.speed": _range(OUT_HUMIDITY, 40, 100, 2, 10)}}},
+        _effect("shockwaves", "Shockwaves",
+                (["#040a28", "#102060"], _layer("noise", "l1", speed=3, power=2, soft=1, dim=0.5)),
+                _layer("fireworks", "l2", palette=["#ff2020", "#ffb000", "#30ff60", "#20c0ff", "#e040ff"], blend="over",
+                       rings=1, rate=0.8, power=0.55),
+                {"l2.rate": _auto(POWER, 500, 0.3, 1.6), "event": _jump(POWER, 500)}, event="throw"),
+        _effect("peppermint", "Peppermint",
+                (["#ff0018", "#e8f4ff"], _layer("candy", "l1", count=6, angle=0.125, speed=0.18)),
+                [_noise("l2", white, blend="multiply", speed=3, power=1.5, soft=1, dim=0.2),
+                 _more("l3", ["#00ffd0", "#00ffd0", "#ffd000"], rhythm=sparks.SETS, rate=7, density=0.035)],
+                {"l3.density": _range(OUT_HUMIDITY, 40, 100, 0.01, 0.1)}),
+    ]
+
+
+EFFECTS = _two_layers() + _scenes() + _sketches()
 for _e in EFFECTS:  # an effect whose colours are those of its layers still needs one set of its own
     if _e["item"]["colors"]["palettes"] == [None]:
         _e["item"]["colors"]["palettes"] = ["aurora"]

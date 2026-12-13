@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.51.0
+
+**12 more ready effects**, denser and sharper than those of 0.50.0: Neon static, Crackling hearth, Champagne, Crests,
+Summer meadow, Colour storm, Rainbow swing, Polar curtain, Whirlpool, Order and chaos, Shockwaves, Peppermint. They are
+added once and join `random`. Saved effects look as before.
+
+- Two new kinds of layers: **Noise** (random brightness of every LED, optionally red, green and blue apart) and
+  **Logistic map** (from order to chaos and back). Each also gets a one-layer effect in the Library.
+- "Fireworks" has a new setting **Rings without rockets**.
+
 ## 0.50.0
 
 **23 ready two-layer effects** in the Library: a calm base with a bright top, each following a sensor. They are added

@@ -1,3 +1,27 @@
+# Handoff 2026-12-13: task 06 part B done (0.51.0), committed and pushed, waiting for the user's check
+
+## Task 06, part B (the user said "do all 12"; names and sensors from the list shown in chat)
+- `app/ready.py`: 12 more effects (35 in total). New pattern layers "Noise" and "Logistic map" (`layered.py`), Fireworks
+  setting "Rings without rockets" (`sims.py`); help / Russian texts, DOCS, CHANGELOG, version 0.51.0, test.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; the 12 rendered on a 600-LED triangle and compared with the
+  sketches of `render.py` (`renders/ready/effects_3.gif`, `sheet_3.png`, untracked), frame under 1 ms on average, 2 ms
+  worst on the PC.
+- **Not run:** a garland, the web UI, the Docker image, the real add-on, speed on the Pi.
+- Committed and pushed with the user's ok; the image build and the add-on update to 0.51.0 were not checked.
+- The user checks in the evening; checklist of look-alike pairs: `renders/ready/CHECK.ru.md` (untracked). Task 06 stays
+  `IN_PROGRESS` until then.
+- Seen on the renders: the even base of part A hides the arms of Galaxy and the curtain of Northern lights (only the hue
+  changes); part B puts a dim wave under the pattern instead. Ask the user whether part A should be done the same way.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/06-ready-effects.md and
+renders/ready/CHECK.ru.md. There is no ARCHITECTURE.md.
+Task 06: part B (0.51.0) is pushed. Ask me what I saw on the tree, go through
+the checklist, apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 06 part A done (0.50.0, 23 ready effects), committed and pushed
 
 ## Task 06, part A (the user approved the list)

@@ -100,6 +100,16 @@ const HELP_EN = {
 "param.ocean.amp": "Height of the waves: 0.02 = almost flat water, 0.3 = high swell.",
 "param.ocean.speed": "How fast the waves travel. Minus: the other way.",
 
+"param.noise.speed": "New random picture this many times a second.",
+"param.noise.power": "1 = all brightnesses alike often; higher = most LEDs dim, few bright.",
+"param.noise.soft": "0 = LEDs jump to the new brightness, 1 = they glide to it.",
+"param.noise.dim": "The dimmest an LED gets; above 0 the garland never has black holes.",
+"param.noise.three": "1: red, green and blue each have a noise of their own (the palette is not used).",
+"param.logistic.speed": "New values this many times a second.",
+"param.logistic.swing": "Seconds of one swing: a few repeating colours (order), then anything (chaos), and back.",
+"param.logistic.bands": "0 = the whole garland swings together, 1 = bottom and top are far apart.",
+"param.fireworks.rings": "1: no rockets; a ring runs out from a random point and leaves crackle. Then only rate (rings a second) and size of a burst (speed of the ring) count.",
+
 "param.ripple.sources": "1: rings from one centre. 2: a second centre mirrored through the middle; light stays where the two waves add up (interference).",
 "param.ripple.rings": "Number of rings per height of the garland.",
 "param.ripple.speed": "Rings that pass a point each second. Plus: outwards, minus: inwards.",

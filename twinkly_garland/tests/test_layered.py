@@ -237,7 +237,7 @@ def test_ready_effects():
 
 def test_two_layer_effects():
     names = [e["item"]["name"] for e in ready.EFFECTS]
-    assert len(set(names)) == len(names) == 23 and len({e["key"] for e in ready.EFFECTS}) == 23
+    assert len(set(names)) == len(names) == 35 and len({e["key"] for e in ready.EFFECTS}) == 35
     assert not set(names) & {t["title"] for t in layered.TYPES.values()}
     for e in ready.EFFECTS:
         item, got = e["item"], layered.clean(e["item"])
@@ -247,7 +247,8 @@ def test_two_layer_effects():
             assert got["bind"][slot].get("from") == b.get("from") and got["bind"][slot].get("to") == b.get("to"), (name, slot)
         for given, kept in zip(item["layers"], got["layers"]):
             assert all(kept["params"][k] == v for k, v in given["params"].items()), (name, given["params"])
-        assert got["layers"][0]["base"] > 0 and got["layers"][1]["blend"] == "over", name
+        if e in ready.EFFECTS[:23]:  # the sketches of part B also have single layers and noise with a floor of its own
+            assert got["layers"][0]["base"] > 0 and got["layers"][1]["blend"] == "over", name
         for value in (0.0, 1.0):
             sc = layered.LayeredScene(got, LAYOUT, source=lambda i: (i["min"] + value * (i["max"] - i["min"]), None),
                                       history=lambda i: [], seed=3)

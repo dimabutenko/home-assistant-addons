@@ -23,7 +23,7 @@ effect from 1 to 4 layers without writing code (`app/layered.py`; every pattern 
 `app/formula.py`): **Colours** (a palette or own colours; fixed, blended or
 stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
 Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain,
-Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel; particles: Balls, Snow,
+Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel, Noise, Logistic map; particles: Balls, Snow,
 Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
 **Readings**, up to 8 sensors, each with its own place and colour, as stars or wave sources; `app/readings.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`, `app/nature.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), or scenes after nature (wind in leaves, coals, drops on water, sunflower), born
 anywhere, never side by side, in flocks, round a moving height or after the pattern of the layer below, each with its own life,
@@ -44,6 +44,8 @@ Galaxy, Chaos, Salute, Candy frost) and 11 scenes of sparks (Flocks of light, Tr
 reaction, Stars at dusk, Drizzle, Wind in leaves, Coals in the wind, Still water, Sunflower). They are bound to the sensors
 of the author's home (power, temperatures, Wi-Fi, weather, sun and others); elsewhere pick your own in the editor, or an
 effect plays with the middle of its range. Each is added once: a deleted one does not come back, and they join `random`.
+12 more are denser and sharper (Neon static, Crackling hearth, Champagne, Crests, Summer meadow, Colour storm, Rainbow
+swing, Polar curtain, Whirlpool, Order and chaos, Shockwaves, Peppermint), built from one to three layers.
 
 **`random`** gives every garland an effect meant for its shape ("Meant for": any / wall / tree), another one than it shows
 now; garlands share an effect where that allows it, and one that asks within 2 minutes after another one joins its effect. Calling

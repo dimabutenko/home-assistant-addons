@@ -1,4 +1,29 @@
-# Handoff 2026-12-13: task 02 done (0.46.0, layer "Sparks"), committed, not pushed
+# Handoff 2026-12-13: task 03 done (0.47.0, sparks move and react), committed and pushed
+
+## Task 03
+- `app/swarm.py` (new): runners in lanes, pushing apart, colliding with a ring, chain reaction, flock; `sparks.py` (the
+  new choices of "What the sparks do", settings points, speed, size, trail, catch, starts, pace), help and Russian texts,
+  DOCS (README has no list of layers), CHANGELOG, version 0.47.0, `tests/test_sparks.py`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; local UI run in Edge (ru desktop, en phone: the five new choices
+  show their own settings, only a favicon 404); frames of a tree-shaped layout looked at as pictures. A frame of 600
+  LEDs takes under 3 ms (60 points, the worst one about 4 ms) on the PC.
+- **Not run:** a garland, the Docker image, the real add-on, the sliders with a sensor in the UI, speed on the Pi.
+- Choices made (change on request): `particles.py` / `sims.py` physics not reused (walls of a rectangle would take the
+  points off a tree); points turn back to the nearest LED; a chain goes over the six nearest LEDs (as in the liked
+  sketch) and a jump starts more chains; no ready effects (task 06).
+- **Open, asked at the start, the user has not looked yet:** the sparks of 0.46.0 and the contrast over a base on the tree.
+- Next: task 04 (`docs/tasks/04-sparks-nature.md`) in a new chat.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
+and docs/tasks/04-sparks-nature.md. There is no ARCHITECTURE.md.
+Do task 04; first ask me how the sparks of 0.46.0/0.47.0 and the contrast over a base look on the tree.
+No commit or push without my explicit ok.
+```
+
+# Task 02: done (0.46.0), pushed
 
 ## Task 02
 - `app/sparks.py` (new type "sparks", blend `over` by default), `layered.py` (registration, the picture of the layer below

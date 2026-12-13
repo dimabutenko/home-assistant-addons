@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.47.0
+
+Sparks that **move and react to each other** (new choices in "What the sparks do"). Saved effects look as before.
+
+- **Runners** up upright lanes, points **pushing apart**, **colliding** with a ring of light, a **chain reaction** over
+  neighbouring LEDs, a **flock**.
+- New settings: number of points, speed, size, trail; for the chain how readily it spreads, how often a new one starts and
+  how fast it moves. All sliders can follow a sensor. A jump of a chain reaction starts more chains.
+
 ## 0.46.0
 
 A new layer, **Sparks**: lights that stay in place, built from independent settings. Saved effects look as before.

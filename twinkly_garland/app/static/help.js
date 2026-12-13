@@ -232,7 +232,7 @@ const HELP_EN = {
 "param.aurora.height": "How tall the light of a curtain is.",
 "param.aurora.rays": "Thin upright rays: 0 = smooth curtains, 5 = many narrow rays.",
 
-"param.sparks.order": "\"Sparks\": lights that come and go as set below.\n\"Fill up\": lights stay on one after another until the tree glows, then leave one by one.\n\"Stars at dusk\": stars come out one by one, the bright ones first, and set again.\n\"Rain drops\": a spark that also spreads to the LEDs next to it.",
+"param.sparks.order": "\"Sparks\": lights that come and go as set below.\n\"Fill up\": lights stay on one after another until the tree glows, then leave one by one.\n\"Stars at dusk\": stars come out one by one, the bright ones first, and set again.\n\"Rain drops\": a spark that also spreads to the LEDs next to it.\n\"Runners\": points run up in upright lanes, each at its own speed.\n\"Pushing apart\": points that fly about and keep their distance.\n\"Colliding\": points that fly through each other with a ring of light where they meet.\n\"Chain reaction\": a flash sets the LEDs next to it on fire, and so on.\n\"Flock\": points that keep together and wheel about.",
 "param.sparks.born": "\"Anywhere\": every LED has the same chance, clumps and holes happen.\n\"Never side by side\": they spread evenly; this limits how many fit (about a fifth of the LEDs).\n\"In flocks\": they crowd in spots that drift about.\n\"Round a moving height\": a band that travels up and down.",
 "param.sparks.rhythm": "\"Swell and die\": each spark has its own life.\n\"New sets\": another random set at once, several times a second if you like.\n\"Own clocks\": the same LEDs flash again and again; their beats are random, spread by the golden ratio (never clump), or slowly fall into step and drift apart.",
 "param.sparks.strength": "\"Equal\": all as bright.\n\"Spread\": from a quarter to full.\n\"Rare bright\": many weak ones, now and then a very strong one.",
@@ -251,6 +251,13 @@ const HELP_EN = {
 "param.sparks.band": "How wide the band of sparks is, as a share of the height.",
 "param.sparks.drift": "How fast the flocks drift or the band travels. 0 = they stand.",
 "param.sparks.follow": "0 = sparks take no notice of the layer below; 1 = they appear mostly where it is bright (before its base brightness is applied). Needs a layer below with a pattern.\nExample: sparks on the crests of Ripples.",
+"param.sparks.points": "How many points move at once.",
+"param.sparks.speed": "Heights of the tree a second: 0.3 = from bottom to top in about 3 s.",
+"param.sparks.size": "Size of a point, as a share of the height.",
+"param.sparks.trail": "Seconds the light stays behind and dies away. 0 = no trail.",
+"param.sparks.catch": "Chance that a LED catches a flash burning next to it (one of its six nearest): low = short chains that soon end, about 0.5 and more = waves over the whole tree.",
+"param.sparks.starts": "New chains that start by themselves. After a second with none burning one always starts.",
+"param.sparks.pace": "How many times a second a chain moves on to the next LEDs.",
 
 "param.readings.size": "The size of a star or the wavelength of the sources.",
 "param.readings.speed": "How fast the light flows, pulses or the waves run; stronger readings move faster.",

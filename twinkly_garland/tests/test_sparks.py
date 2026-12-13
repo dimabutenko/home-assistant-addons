@@ -5,9 +5,10 @@ import time
 import numpy as np
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import layered, sparks
+from app import layered, sparks, swarm
 
 LAYOUT = harness.layouts()["wall"]
+TREE = harness.layouts()["tree"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
 
 
@@ -109,6 +110,71 @@ def test_hidden_settings_name_real_choices():
         for cond in p.get("show", []):
             for k, values in cond.items():
                 assert set(values) <= set(sparks.CHOICES[k]["options"]), p["label"]
+
+
+def lit_per_frame(seconds, **params) -> np.ndarray:
+    """(frames, LEDs) of a long run at 10 frames a second."""
+    return run(scene(lay=TREE, **params), seconds * 10)
+
+
+def test_movers_never_get_lost():
+    for order in swarm.MOVERS:
+        s = scene(lay=TREE, order=order, points=8, speed=1.2)
+        px = run(s, 1200)
+        assert ((px[-300:] > 80).sum(axis=1) > 0).mean() > 0.95, order
+        state = s.states["l1"][1]
+        if order != swarm.RUNNERS:
+            moving = state.moving
+            away = np.hypot(state.x[:, None] - moving.pos[None, :, 0], state.y[:, None] - moving.pos[None, :, 1]).min(axis=0)
+            assert away.max() < 0.25, (order, away.max())
+
+
+def test_runners_reach_every_part():
+    px = lit_per_frame(120, order=swarm.RUNNERS, points=30)
+    assert (px.max(axis=0) > 100).mean() > 0.9
+
+
+def test_points_push_apart():
+    s = scene(lay=TREE, order=swarm.APART, points=10)
+    close = []
+    for k in range(600):
+        s.frame(s.t0 + k / 10)
+        p = s.states["l1"][1].moving.pos
+        d = np.hypot(*(p[:, None] - p[None]).transpose(2, 0, 1)) + np.eye(len(p)) * 9
+        close.append(np.median(d.min(axis=1)))
+    assert np.mean(close[100:]) > 0.1
+
+
+def test_colliding_points_make_rings():
+    s = scene(lay=TREE, order=swarm.COLLIDE, points=20, speed=0.5)
+    seen = set()
+    for k in range(600):
+        s.frame(s.t0 + k / 10)
+        seen |= {tuple(r) for r in s.states["l1"][1].moving.rings}
+    assert len(seen) > 20
+
+
+def test_a_chain_never_stays_dead_and_spreads():
+    for params in ({"catch": 0, "starts": 0.1}, {"catch": 1, "starts": 5, "pace": 30}, {}):
+        lit = (lit_per_frame(300, order=swarm.CHAIN, **params) > 100).sum(axis=1)
+        # the longest dark stretch: the pause before a new chain and the dying away
+        longest = max(len(gap) for gap in "".join("0" if n == 0 else "1" for n in lit).split("1"))
+        assert longest <= 25 and lit[-300:].max() > 0, (params, longest)
+    low = (lit_per_frame(60, order=swarm.CHAIN, catch=0.1) > 100).sum(axis=1).mean()
+    high = (lit_per_frame(60, order=swarm.CHAIN, catch=0.8) > 100).sum(axis=1).mean()
+    assert high > 3 * low, (low, high)
+    default = (lit_per_frame(60, order=swarm.CHAIN) > 100).mean()
+    assert default > 0.08, default  # as it comes, it spreads over the tree
+
+
+def test_settings_change_while_moving():
+    for order in swarm.ORDERS:
+        s = scene(lay=TREE, order=order)
+        run(s, 20)
+        for k, (points, size) in enumerate(((60, 0.1), (1, 0.01), (25, 0.05))):
+            s.item["layers"][0]["params"].update(points=points, size=size)
+            assert run(s, 20 + 20 * (k + 1)).shape[0] == 20 + 20 * (k + 1), order
+
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-"""The "Sparks" layer: lights that stay in place, put together from independent choices (where they are born, what
-they do, their rhythm, strength and number), usually mixed "on top" of a calm layer.
+"""The "Sparks" layer: lights put together from independent choices (where they are born, what they do, their rhythm,
+strength and number), usually mixed "on top" of a calm layer. Those that move and react to each other are in swarm.py.
 
 It has the face of the layers of sims.py. `below` is set by layered.LayeredScene before every frame: the picture of the
 layer underneath as it was rendered (before its base brightness), or None.
@@ -8,12 +8,13 @@ import math
 
 import numpy as np
 
+from . import swarm
 from .sims import _Sim, _p
 
 PHI = 0.6180339887
 
 BORN = ["anywhere", "never side by side", "in flocks", "round a moving height"]
-ORDERS = ["sparks", "fill up", "stars at dusk", "rain drops"]
+ORDERS = ["sparks", "fill up", "stars at dusk", "rain drops"] + swarm.ORDERS
 LIVES, SETS, RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS = (
     "swell and die", "new sets", "own clocks: random", "own clocks: golden", "own clocks: falling into step")
 RHYTHMS = [LIVES, SETS, RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS]
@@ -26,6 +27,8 @@ _CLOCKS = [RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS]
 _BORN_AT = ["sparks", "stars at dusk", "rain drops"]
 _SPARKS_OR_RAIN = [{"order": ["sparks", "rain drops"]}]
 _LIVING = [{"order": ["sparks"], "rhythm": [LIVES]}, {"order": ["rain drops"]}]
+_MOVERS = [{"order": swarm.MOVERS}]
+_CHAIN = [{"order": [swarm.CHAIN]}]
 
 
 def _choice(label, options, show=None):
@@ -62,6 +65,13 @@ PARAMS = [
     _s("drift", "Speed of the flocks or the band", 0, 2, 0.05, 0.5,
        [{"order": _BORN_AT, "born": ["in flocks", "round a moving height"]}]),
     _s("follow", "Follow the layer below", 0, 1, 0.05, 0, [{"order": _BORN_AT}]),
+    _s("points", "Number of points", 1, 60, 1, 14, _MOVERS),
+    _s("speed", "Speed", 0.02, 1.2, 0.02, 0.3, _MOVERS),
+    _s("size", "Size", 0.01, 0.1, 0.005, 0.03, _MOVERS),
+    _s("trail", "Trail, seconds", 0, 2, 0.05, 0.25, [{"order": swarm.ORDERS}]),
+    _s("catch", "The chain catches on", 0, 1, 0.05, 0.55, _CHAIN),
+    _s("starts", "New chains a second", 0.1, 5, 0.1, 0.8, _CHAIN),
+    _s("pace", "Steps of a chain a second", 2, 30, 1, 12, _CHAIN),
 ]
 
 
@@ -82,6 +92,7 @@ class Sparks(_Sim):
         self.t = self.beat = self.turn = self.drifted = 0.0
         self.below = None
         self.started = False
+        self.moving = None  # swarm.Swarm of the chosen order, when it is one of those
         # one spark per LED: born at t0 (may be in the future), swells for `rise`, dies away over `fall`
         self.t0, self.rise, self.fall = np.full(n, -1e9), np.ones(n), np.ones(n)
         self.power, self.tone = np.zeros(n), np.zeros(n)
@@ -92,7 +103,8 @@ class Sparks(_Sim):
         np.fill_diagonal(d, np.inf)
         reach = 1.7 * float(np.median(d.min(axis=1))) if n > 1 else 0.0
         self.near = [np.flatnonzero(row < reach) for row in d]
-        self.closest = np.argsort(d, axis=1)[:, :2]
+        self.six = np.argsort(d, axis=1)[:, :6]  # a chain goes over these
+        self.closest = self.six[:, :2]
         self.apart = np.array(self._thin(np.argsort(self.own[0]), np.zeros(n, bool), n), dtype=int)
         self.set_at = -1
         self.set_level, self.set_tone = np.zeros(n), np.zeros(n)
@@ -208,12 +220,20 @@ class Sparks(_Sim):
                 self.t0[born_now] -= self.rng.random(int(born_now.sum())) * (self.rise + self.fall)[born_now]
             else:
                 self._spawn(int(self.rng.poisson(want * dt / life)), v, choices, w)
-        if thrown:  # a jump: a handful more
+        if thrown and order != swarm.CHAIN:  # a jump: a handful more (a chain starts more chains instead)
             who = self._pick(max(3, int(0.1 * self.n)), w, born, self._alive())
             self._birth(who, v, self._strength(choices["strength"], len(who)), self.rng.random(len(who)))
         self.started = True
 
-        if order == "fill up":
+        if order not in swarm.ORDERS:
+            self.moving = None
+        elif self.moving is None or self.moving.order != order:
+            self.moving = swarm.Swarm(self, order)
+
+        if self.moving:
+            level, tone = self.moving.render(v, thrown, dt)
+            power = level
+        elif order == "fill up":
             full = float(_smooth(u / 0.62 if u < 0.62 else (1 - u) / 0.38))
             level = np.clip((full * 1.15 - (self.own[4] if u < 0.62 else self.own[5])) * 7, 0.0, 1.0)
             level = level * self._flicker(v["twinkle"])

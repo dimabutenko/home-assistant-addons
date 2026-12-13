@@ -19,5 +19,9 @@
 | 15 | [Edit title, authors and series](15-edit-book-details.md) | TODO |
 | 16 | [Export highlights and notes to Markdown](16-export-markdown.md) | TODO |
 | 17 | [Reading streaks and pages per period](17-streaks-and-pages.md) | TODO |
+| 18 | [Expected finish date](18-finish-forecast.md) | TODO |
+| 19 | [Daily reading goal](19-daily-goal.md) | TODO |
+| 20 | [Random highlight](20-random-highlight.md) | TODO |
+| 21 | [Late custom cover (plugin)](21-late-cover.md) | TODO |
 
 Each spec is written before its task is started.

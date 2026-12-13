@@ -111,7 +111,7 @@ None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
 From the upstream issues: tasks 14-17 (specs written, not started), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
-Ideas offered, not chosen yet: finish-date forecast, daily reading goal, Home Assistant sensors, random highlight, resend of a cover set after "no cover" was remembered (known limit above).
+Also chosen: tasks 18-21 (finish forecast, daily goal, random highlight, late custom cover), after 17. Not chosen: Home Assistant sensors.
 
 ## Next session prompt
 A new chat is cheaper: this one is long.

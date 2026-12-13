@@ -2,7 +2,7 @@
 
 | # | Task | Status |
 |---|------|--------|
-| 01 | [Catalogue of features in other forks](01-fork-feature-catalogue.md) | TODO |
+| 01 | [Catalogue of features in other forks](01-fork-feature-catalogue.md) | DONE |
 | 02 | Fork baseline: build and publish an unchanged arm64 image from our fork | TODO |
 | 03 | Password for KOReader endpoints, CORS removed | TODO |
 | 04 | Ingress (two listeners, path prefix) | TODO |

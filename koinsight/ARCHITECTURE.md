@@ -8,6 +8,7 @@
 
 ## Baseline
 - Upstream `master` at `dda2240`: 8 commits after `v0.2.3`, no new database migrations.
+- `master` imports `@koinsight/common/utils/ranges` at run time, but the runtime stage of its `Dockerfile` does not copy `packages/common`: the image is expected to crash on start (code reading and fixes in several forks, not reproduced). Task 02 must handle it.
 - Node 22, Express, Knex + SQLite, React + Vite (turbo monorepo); KOReader plugin in `plugins/koinsight.koplugin` (Lua).
 - Upstream problems: no authentication on the web UI and API (including delete and upload), CORS `*`, frontend paths bound to `/`, frozen dependencies and base image.
 

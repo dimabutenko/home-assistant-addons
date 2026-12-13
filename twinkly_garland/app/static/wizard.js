@@ -5,6 +5,7 @@ const WZ = {
   data: null, item: null, orig: null, isNew: false, step: 0, reached: 0,
   live: null, timer: null, open: null, sensor: null, variations: null, dirty: false,
   clips: new Map(), pending: [],
+  picking: new Set(),  // ids of the layers whose list of patterns is open
 };
 const WZ_STEPS = [N('Colours'), N('Pattern'), N('Tune'), N('Sensors')];
 const WZ_BLENDS = { normal: N('cover'), add: N('add light'), screen: N('add softly'), multiply: N('tint'), max: N('brightest wins'), over: N('on top') };
@@ -148,6 +149,8 @@ function wzEdit(item, isNew, base) {
   wzStop();
   WZ.item = clone(item); WZ.isNew = isNew; WZ.orig = isNew ? null : item.name;
   if (isNew) WZ.item.name = wzFreeName(base);
+  // only a layer whose pattern nobody has picked opens with the list; a saved or copied effect has its patterns
+  WZ.picking = new Set(isNew && base === 'effect' ? WZ.item.layers.map(l => l.id) : []);
   WZ.step = 0; WZ.reached = isNew && base === 'effect' ? 0 : WZ_STEPS.length - 1;
   WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.dirty = isNew;
 }
@@ -553,23 +556,30 @@ function wzDropBinds(id) {
 
 function wzPattern() {
   const layers = WZ.item.layers;
+  const thumb = (ly, kind, onclick, selected) => {
+    const sample = { ...wzTemplate(kind), mapping: WZ.item.mapping, colors: { mode: 'fixed', palettes: [ly.palette || WZ.item.colors.palettes[0]], at: [] } };
+    return wzThumb(sample, onclick, T(wzType(kind).title), selected);
+  };
+  const list = (ly, n) => h('div', { class: 'wz-types' }, Object.keys(WZ.data.types).map(kind => thumb(ly, kind, () => {
+    WZ.picking.delete(ly.id);
+    if (kind === ly.type) return wzRender();
+    layers[n] = { ...wzLayer(kind, ly.id), blend: ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
+    wzDropBinds(ly.id); wzChanged();
+  }, kind === ly.type)));
+  const chosen = ly => {
+    const open = () => { WZ.picking.add(ly.id); wzRender(); };
+    return h('div', { class: 'wz-chosen' }, thumb(ly, ly.type, open), h('button', { class: 'small', onclick: open }, T('Change pattern')));
+  };
   const card = (ly, n) => h('div', { class: 'card layer' },
     h('div', { class: 'layer-head' }, h('b', {}, T('Layer {n}: {title}', { n: n + 1, title: T(wzType(ly.type).title) })),
       n ? h('button', { class: 'small', onclick: () => { [layers[n - 1], layers[n]] = [layers[n], layers[n - 1]]; wzChanged(); } }, T('↑ lower')) : null,
-      layers.length > 1 ? h('button', { class: 'small danger', onclick: () => { layers.splice(n, 1); wzDropBinds(ly.id); wzChanged(); } }, T('Remove')) : null),
-    h('div', { class: 'wz-types' }, Object.entries(WZ.data.types).map(([kind, t]) => {
-      const sample = { ...wzTemplate(kind), mapping: WZ.item.mapping, colors: { mode: 'fixed', palettes: [ly.palette || WZ.item.colors.palettes[0]], at: [] } };
-      return wzThumb(sample, () => {
-        if (kind === ly.type) return;
-        layers[n] = { ...wzLayer(kind, ly.id), blend: ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
-        wzDropBinds(ly.id); wzChanged();
-      }, T(t.title), kind === ly.type);
-    })));
+      layers.length > 1 ? h('button', { class: 'small danger', onclick: () => { layers.splice(n, 1); WZ.picking.delete(ly.id); wzDropBinds(ly.id); wzChanged(); } }, T('Remove')) : null),
+    WZ.picking.has(ly.id) ? list(ly, n) : chosen(ly));
   let id = 1; while (layers.some(l => l.id === 'l' + id)) id++;
   return [
     h('div', { class: 'muted', style: 'margin-bottom:8px' }, T('Up to {n} layers: layer 1 is at the bottom, the others are mixed on top of it (mixing is set in Tune).', { n: WZ.data.max_layers }) + ' ', helpBtn('layers', N('Layers'))),
     layers.map(card),
-    layers.length < WZ.data.max_layers ? h('button', { onclick: () => { layers.push(wzLayer('twinkle', 'l' + id)); wzChanged(); } }, T('+ Layer')) : null,
+    layers.length < WZ.data.max_layers ? h('button', { onclick: () => { layers.push(wzLayer('twinkle', 'l' + id)); WZ.picking.add('l' + id); wzChanged(); } }, T('+ Layer')) : null,
   ];
 }
 

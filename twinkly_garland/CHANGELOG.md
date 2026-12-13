@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.45.0
+
+A shorter "Pattern" step in the editor. Effects and pictures are the same.
+
+- Once a pattern is chosen, the list of patterns folds away: the layer shows the chosen one and **Change pattern** opens
+  the list again. The list starts open only for a new effect and for a layer just added with "+ Layer".
+
 ## 0.44.0
 
 First step towards effects of two layers: a calm base and sparks on it. Saved effects look as before.

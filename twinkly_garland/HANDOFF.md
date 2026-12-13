@@ -1,7 +1,14 @@
-# Handoff 2026-12-13: two-layer "sparks" effects specified (docs/tasks), nothing built
+# Handoff 2026-12-13: task 07 done; Angular Material move planned (09-14) after 02-06
+
+## Tasks 07 and 08
+- **07 DONE (0.45.0), committed, not pushed:** the pattern list folds after a choice (`WZ.picking`, layer ids, page only).
+  Local UI run in Edge: new, picked default, reopened, added, moved and saved layer, ru desktop dark and en phone light,
+  no page errors. All `tests/test_*.py` and `edge_cases.py` pass. Not run: the Docker image, the real add-on.
+- **08 replaced by 09-14** (user): move the front end to Angular + Angular Material, baseline Material 3 (not
+  Expressive), **after tasks 02-06**. The hand-made panel changes were not accepted and were dropped.
 
 ## Active: sparks editor (asked by the user, 2026-12-13)
-- **Task 01 DONE (0.44.0), not committed, not pushed:** blend `over`, per-layer "Base brightness" (slot `<layer>.base`,
+- **Task 01 DONE (0.44.0), pushed, image built, installed by the user:** blend `over`, per-layer "Base brightness" (slot `<layer>.base`,
   0 = off). `compose.even`, `layered.py`, `wizard.js`, texts, README, CHANGELOG.
 - Run: all `tests/test_*.py` and `edge_cases.py` pass; local UI run in Edge (both settings shown, Russian texts).
 - **Not checked:** on a garland; the Docker image; a base driven by a sensor in the UI.
@@ -9,7 +16,9 @@
   setting assumes LEDs are linear (seen ^ 2.2), which is not verified for Twinkly. Open: the user's look at the tree;
   whether the preview should be gamma-corrected (not done, it changes every preview).
 - Liked / dropped previews and the plan: `docs/tasks/00-index.md`. Preview scripts are committed, the GIFs never.
-- The installed add-on reported 0.41.0 on 2026-12-13: 0.42.0 and 0.43.0 are still to be installed.
+- The contrast on the tree is not checked yet (daylight); the user will look later.
+- Tasks 07 (fold the pattern list) and 08 (harmonious UI, smaller "?") added at the user's request; they do not depend
+  on 02-06.
 - Next: task 02, in a new chat.
 
 ## Before that: 0.43.0 (performance) pushed, image built, not installed
@@ -149,5 +158,6 @@ This repository is public: no IP addresses, tokens or personal data in this file
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
 and docs/tasks/02-sparks-layer.md. There is no ARCHITECTURE.md.
-Do task 02. First ask me how the contrast of 0.44.0 looks on the tree. No commit or push without my explicit ok.
+Do task 02; first ask me how the contrast of 0.44.0 looks on the tree.
+No commit or push without my explicit ok.
 ```

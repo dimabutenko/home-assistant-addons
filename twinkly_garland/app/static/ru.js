@@ -206,6 +206,7 @@ const RU = {
 "Up to {n} layers: layer 1 is at the bottom, the others are mixed on top of it (mixing is set in Tune).": "До {n} слоёв: слой 1 внизу, остальные накладываются сверху (смешивание задаётся в «Настройке»).",
 "Layers": "Слои",
 "+ Layer": "+ Слой",
+  "Change pattern": "Другой рисунок",
 "Reading {n}": "Показание {n}",
 "across": "по горизонтали",
 "Remove reading {n}": "Убрать показание {n}",

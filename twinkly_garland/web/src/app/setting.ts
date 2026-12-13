@@ -27,8 +27,8 @@ import { Store } from './store';
     }
     @if (pushed(); as p) { <div class="muted">{{ p }}</div> }`,
   styles: `
-    :host { display: block; margin-bottom: 16px; }
-    :host:last-child { margin-bottom: 0; }
+    :host { display: block; padding: 10px 0 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host:last-child { padding-bottom: 0; }
     mat-slider { margin-top: -8px; margin-bottom: -8px; }
     .label { min-width: 0; }
     .value { margin-right: 4px; font: var(--mat-sys-label-large); }

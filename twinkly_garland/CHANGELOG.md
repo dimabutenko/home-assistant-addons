@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.0
+
+**New editor (prototype).** A thin line parts the settings inside a card. The garland, play and stop are in the header;
+the effect is picked on the page. On a computer the sensor of a setting opens in a panel that slides in from the side and
+moves the page over instead of covering it; the page keeps its own preview. A phone still has a separate screen.
+
 ## 0.53.0
 
 **The new editor (prototype) is redone for a phone.** "Save" is in the header, saves the whole effect and is active only

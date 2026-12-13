@@ -1,16 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
+import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Layer } from './api';
 import { confirm, rename } from './confirm';
 import { lang, setLang, t } from './i18n';
 import { Preview } from './preview';
+import { SensorPanel } from './sensor';
 import { SensorScreen } from './sensor-screen';
 import { Store } from './store';
 import { Tune } from './tune';
@@ -18,8 +21,8 @@ import { Variations } from './variations';
 
 @Component({
   selector: 'app-root',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, MatSelectModule, MatTabsModule, MatToolbarModule,
-    NgTemplateOutlet, Preview, Tune, Variations],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatMenuModule, MatSelectModule, MatSidenavModule, MatTabsModule,
+    MatToolbarModule, NgTemplateOutlet, Preview, SensorPanel, Tune, Variations],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -29,8 +32,13 @@ export class App {
   protected readonly t = t;
   protected readonly lang = lang;
   protected readonly setLang = setLang;
-  /** Two columns: the preview on the left, the settings on the right. */
+  /** A wide screen: the sensor is a panel beside the page, not a screen of its own. */
   protected readonly wide = signal(false);
+  /** Room for two columns (less with the panel open): the preview on the left, the settings on the right. */
+  protected readonly columns = signal(false);
+  /** The slot in the side panel, kept while it slides away. */
+  protected readonly shown = signal<string | null>(null);
+  private main = viewChild.required<ElementRef<HTMLElement>>('main');
   private sensor?: MatDialogRef<SensorScreen>;
   protected readonly variations = viewChild(Variations);
 
@@ -42,18 +50,31 @@ export class App {
     query.addEventListener('change', e => this.wide.set(e.matches));
     inject(DestroyRef).onDestroy(() => this.store.stopPreview());
     addEventListener('pagehide', () => this.store.stopPreview());
-    // the sensor screen follows store.open: a whole screen on a phone, a panel on the right on a wide one
+    effect(onCleanup => {
+      const observer = new ResizeObserver(([e]) => this.columns.set(e.contentRect.width >= 700));
+      observer.observe(this.main().nativeElement);
+      onCleanup(() => observer.disconnect());
+    });
+    // the sensor follows store.open: a whole screen on a phone, the side panel on a wide one
     effect(() => {
-      const slot = this.store.open();
+      const slot = this.store.open(), wide = this.wide();
       untracked(() => {
-        if (slot === null) { this.sensor?.close(); return; }
+        if (wide && slot !== null) this.shown.set(slot);
+        if (slot === null || wide) {
+          const ref = this.sensor;
+          this.sensor = undefined;
+          ref?.close();
+          return;
+        }
         if (this.sensor) return;
-        const size = { height: '100dvh', maxHeight: '100dvh', autoFocus: 'dialog' as const, panelClass: 'screen' };
-        const ref = this.dialog.open(SensorScreen, this.wide()
-          ? { ...size, position: { top: '0', right: '0' }, width: '480px', maxWidth: '100vw' }
-          : { ...size, width: '100vw', maxWidth: '100vw' });
+        const ref = this.dialog.open(SensorScreen,
+          { width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh', autoFocus: 'dialog', panelClass: 'screen' });
         this.sensor = ref;
-        ref.afterClosed().subscribe(() => { this.sensor = undefined; this.store.open.set(null); });
+        ref.afterClosed().subscribe(() => {
+          if (this.sensor !== ref) return;
+          this.sensor = undefined;
+          this.store.open.set(null);
+        });
       });
     });
   }

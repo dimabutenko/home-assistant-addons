@@ -1,3 +1,27 @@
+# Handoff 2026-12-13: task 09, third round (0.54.0); the user's look at it and the tree check of 06 are open
+
+## Task 09, third round
+- The user's opinion of 0.53.0: section "Second look" of the task spec. Desktop is fine otherwise. Not answered: the
+  three-layer tab arrow and the repeated name in the sensor title.
+- Done in `web/src/app/`: toolbar with garland / play / stop / Save / menu (moved out of `preview.*`), the effect field on
+  the page, `mat-sidenav` for the sensor from 900 px (dialog below), two columns by the width left for the page
+  (>= 700 px), dividers in `setting.ts` / `styles.scss`. The page now scrolls inside the sidenav content.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on with sensors of the real HA and made-up
+  garlands, Edge, 1280 ru dark, 1000 en light, 390: sensor open / bind / switch / close, scroll on a phone, resize with
+  the sensor open. One 404 in the console on the wide run (URL not checked).
+- **Not run:** the Docker image, ingress, the real add-on, a real phone, a garland.
+- Committed and pushed with the user's ok.
+- Waiting for: the user's look at 0.54.0, and the tree (task 06, `renders/ready/CHECK.ru.md`, not looked at yet).
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: 0.54.0 is pushed. Ask me what I think of it, and what I saw on the tree (task 06, renders/ready/CHECK.ru.md),
+apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09 prototype redone for a phone (0.53.0); the user's check of 06 and 09 is open
 
 ## Task 09, second round

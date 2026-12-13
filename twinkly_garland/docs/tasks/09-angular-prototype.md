@@ -24,6 +24,13 @@ The user disliked the phone layout ("Save" next to the name field, groups not vi
 - The sensor is its own screen on a phone, a panel on the right on a wide screen, with the preview.
 - "Meant for" went to the "Whole effect" tab (the scheme said menu): it is a setting of the effect.
 
+## Second look (2026-12-13)
+The user accepts the desktop layout, with these changes (they replace the lines above where they differ):
+- Settings inside a card are parted by a thin line.
+- The final version has no effect select in the toolbar; the garland, play and stop go there. Until the Library (task 10)
+  the effect is picked in a field on the page.
+- On a wide screen the sensor is a part of the page: a side panel that pushes the rest, without a preview of its own.
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

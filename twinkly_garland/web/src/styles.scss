@@ -23,6 +23,8 @@ body {
 .muted { color: var(--mat-sys-on-surface-variant); }
 .group { margin-bottom: 12px; }
 .group-title { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 4px; font: var(--mat-sys-title-medium); }
+// settings are parted by a thin line, none right under the title of the card
+.group-title + app-setting { border-top: 0; padding-top: 0; }
 .full { width: 100%; }
 mat-slider.full { width: calc(100% - 16px); margin: 0 8px; }
 

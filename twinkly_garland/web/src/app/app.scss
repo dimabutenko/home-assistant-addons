@@ -1,14 +1,24 @@
-.bar { position: sticky; top: 0; z-index: 3; gap: 8px; padding: 0 8px 0 16px; background: var(--mat-sys-surface-container); }
-.effect { flex: 1; min-width: 0; max-width: 360px; font: var(--mat-sys-title-medium); }
-.bar button[matButton] { margin-left: auto; }
+:host { display: flex; flex-direction: column; height: 100dvh; }
+.bar { flex: none; gap: 4px; padding: 0 8px; background: var(--mat-sys-surface-container); }
+.garland { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--mat-sys-title-medium); }
+.garland button { max-width: 100%; }
+.bar > button[matButton] { margin-left: 4px; }
+mat-sidenav-container { flex: 1; min-height: 0; }
+mat-sidenav { width: 400px; }
+.side-bar { position: sticky; top: 0; z-index: 2; gap: 8px; padding: 0 8px 0 16px; background: inherit; }
+.side-bar .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--mat-sys-title-medium); }
+.side { padding: 0 8px 8px; }
 main { max-width: 1200px; margin: 0 auto; padding: 0 8px 24px; }
-.stage { position: sticky; top: 56px; z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
+.pick { display: block; width: 100%; padding-top: 12px; }
+.stage { position: sticky; top: 0; z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
 .settings { min-width: 0; }
 mat-tab-nav-panel { display: block; padding-top: 12px; }
-@media (min-width: 600px) { .stage { top: 64px; } }
-@media (min-width: 900px) {
-  main { display: grid; gap: 0 16px; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); align-items: start; padding: 8px 16px 24px; }
-  .stage { top: 72px; }
+main.columns {
+  display: grid; gap: 0 16px; grid-template-columns: minmax(280px, 2fr) minmax(360px, 3fr); grid-template-rows: auto 1fr;
+  align-items: start; padding: 0 16px 24px;
+  .pick { grid-column: 1; grid-row: 1; box-sizing: border-box; }
+  .stage { grid-column: 1; grid-row: 2; }
+  .settings { grid-column: 2; grid-row: 1 / span 2; padding-top: 8px; }
 }
 // a phone on its side: nothing to spare for a fixed preview
 @media (max-height: 500px) and (max-width: 899px) { .stage { position: static; } }

@@ -1,17 +1,1 @@
 <app-leds [layout]="store.layout()" [frames]="frames()" />
-<div class="row nowrap controls">
-  @if (store.devices().length > 1) {
-    <button matButton type="button" [matMenuTriggerFor]="garlands" [attr.aria-label]="t('Preview on')">
-      {{ store.device() }} <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
-    </button>
-    <mat-menu #garlands="matMenu">
-      @for (d of store.devices(); track d) {
-        <button mat-menu-item type="button" (click)="store.setDevice(d)">{{ d }} ({{ t(store.data()!.shapes[d]) }})</button>
-      }
-    </mat-menu>
-  } @else { <span class="muted">{{ store.device() }}</span> }
-  <span class="grow"></span>
-  <button matIconButton="filled" type="button" (click)="store.play()" [attr.aria-label]="t('Save and play on the garland')"
-          [title]="t('Save and play on the garland')"><mat-icon>play_arrow</mat-icon></button>
-  <button matIconButton="outlined" type="button" (click)="store.stopGarland()" [attr.aria-label]="t('Stop')" [title]="t('Stop')"><mat-icon>stop</mat-icon></button>
-</div>

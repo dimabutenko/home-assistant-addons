@@ -105,6 +105,16 @@ async function provideMac(_device, isFallbackCall) {
     return typed;
 }
 
+/** Automatic detection failed: say why and show the input. */
+function askForMac() {
+    const canDetect = typeof window.BluetoothDevice?.prototype.watchAdvertisements === 'function';
+    const reason = canDetect
+        ? 'The cube address was not detected. Turn a face to wake the cube and try again, or type the address below.'
+        : 'This browser cannot detect the cube address. Enable chrome://flags/#enable-experimental-web-platform-features (edge://flags in Edge) and restart the browser, or type the address below.';
+    warn(reason);
+    ui.mac.closest('details').open = true;
+}
+
 async function connect() {
     if (ui.mac.value.trim() && !normalizeMac(ui.mac.value)) {
         warn('The MAC address must look like AA:BB:CC:DD:EE:FF.');
@@ -131,7 +141,8 @@ async function connect() {
     } catch (error) {
         onDisconnected('Not connected');
         // NotFoundError means the user closed the device chooser.
-        if (error.name !== 'NotFoundError') warn(error.message);
+        if (error.message.includes('MAC address')) askForMac();
+        else if (error.name !== 'NotFoundError') warn(error.message);
     } finally {
         ui.connect.disabled = false;
     }

@@ -1,14 +1,14 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 02 IN_PROGRESS: fork commit `a30ac24` is local, **not pushed**, waiting for the user's approval. Task 01 done (`docs/fork-features.md`); **waiting for the user to choose features** (not part of the first version).
+Task 02 IN_PROGRESS: fork commit `a30ac24` and tag `0.3.0-baseline` are pushed, but **no workflow run started**: the user has to enable workflows on the fork's Actions tab. Task 01 done (`docs/fork-features.md`); **waiting for the user to choose features** (not part of the first version).
 
 ## Verification so far
 - Ran, outside Docker (Node 22 on Windows, the runtime-stage layout recreated by hand): without the fix the server fails with `Cannot find module '@koinsight/common/utils/ranges'`; with it `/`, `/api/books`, `/api/stats`, `/api/devices`, `/api/plugin/download` answer 200.
 - Not run: the Docker build and the release workflow (no Docker on this PC).
 
 ## Remaining for task 02
-1. After approval: `git push origin master`, then tag `0.3.0-baseline` and push that tag.
+1. User action: enable workflows on the fork's Actions tab. Then, with approval, delete the remote tag `0.3.0-baseline` and push it again (an earlier push does not trigger a run). `ci.yaml` runs from the next push to `master`.
 2. Watch `ci.yaml` and `release.yaml` (`gh run watch`).
 3. User action: make the GHCR package `ha-addon-koinsight` public; then check that its manifest is readable without logging in.
 

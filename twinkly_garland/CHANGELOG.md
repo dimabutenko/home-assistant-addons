@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.48.0
+
+Sparks **after nature** (new choices in "What the sparks do"). Saved effects look as before.
+
+- **Wind in leaves** (gusts crossing the crown), **coals** (a breath of air fans them, the colour follows the heat),
+  **drops on water** (rings that weaken and add up), **sunflower** (opens along the golden angle).
+- New settings: gusts, breaths or drops a second, their strength and how long they last. All sliders can follow a sensor;
+  "Number over time: slow wave" makes them come and go. A jump causes one more gust or drop, or a flurry of breaths.
+
 ## 0.47.0
 
 Sparks that **move and react to each other** (new choices in "What the sparks do"). Saved effects look as before.

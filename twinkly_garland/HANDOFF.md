@@ -1,3 +1,29 @@
+# Handoff 2026-12-13: task 04 done (0.48.0, sparks after nature), committed and pushed
+
+## Task 04
+- `app/nature.py` (new): wind in leaves, coals, drops on water, sunflower; `sparks.py` (the choices, settings gusts /
+  breaths / drops, strength, lasts; speed, twinkle, cycle and "Number over time" shown for the new ones), help and Russian
+  texts, DOCS, CHANGELOG, version 0.48.0, `tests/test_sparks.py`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; local UI run in Edge (ru desktop dark, en phone light: the four
+  choices show their own settings, only a favicon 404); frames of a tree-shaped layout (160 LEDs) looked at as pictures;
+  a frame takes about 0.1 ms, the worst one 7 ms on the PC.
+- **Not run:** a garland, the Docker image, the real add-on, the new sliders with a sensor in the UI, speed on the Pi.
+- Choices made (change on request): neither "Ripples" nor "Flame" was extended (not alike enough); the "Rain on water"
+  simulation is alike to "drops on water" but was left as it is (the sketch has thin rings on a transparent base);
+  "Colour of a spark: each its own" means the scene's own colouring; no ready effects (task 06).
+- **Open, asked at the start, the user has not looked yet:** the sparks of 0.46.0 and 0.47.0 and the contrast over a base
+  on the tree.
+- Next: task 05 (`docs/tasks/05-mapping-per-layer.md`) in a new chat.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
+and docs/tasks/05-mapping-per-layer.md. There is no ARCHITECTURE.md.
+Do task 05; first ask me how the sparks of 0.46.0..0.48.0 and the contrast over a base look on the tree.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 03 done (0.47.0, sparks move and react), committed and pushed
 
 ## Task 03
@@ -12,16 +38,6 @@
   points off a tree); points turn back to the nearest LED; a chain goes over the six nearest LEDs (as in the liked
   sketch) and a jump starts more chains; no ready effects (task 06).
 - **Open, asked at the start, the user has not looked yet:** the sparks of 0.46.0 and the contrast over a base on the tree.
-- Next: task 04 (`docs/tasks/04-sparks-nature.md`) in a new chat.
-
-### Prompt for the next session
-```
-Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
-Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
-and docs/tasks/04-sparks-nature.md. There is no ARCHITECTURE.md.
-Do task 04; first ask me how the sparks of 0.46.0/0.47.0 and the contrast over a base look on the tree.
-No commit or push without my explicit ok.
-```
 
 # Task 02: done (0.46.0), pushed
 

@@ -1,5 +1,6 @@
 """The "Sparks" layer: lights put together from independent choices (where they are born, what they do, their rhythm,
-strength and number), usually mixed "on top" of a calm layer. Those that move and react to each other are in swarm.py.
+strength and number), usually mixed "on top" of a calm layer. Those that move and react to each other are in swarm.py,
+the scenes after nature in nature.py.
 
 It has the face of the layers of sims.py. `below` is set by layered.LayeredScene before every frame: the picture of the
 layer underneath as it was rendered (before its base brightness), or None.
@@ -8,13 +9,13 @@ import math
 
 import numpy as np
 
-from . import swarm
+from . import nature, swarm
 from .sims import _Sim, _p
 
 PHI = 0.6180339887
 
 BORN = ["anywhere", "never side by side", "in flocks", "round a moving height"]
-ORDERS = ["sparks", "fill up", "stars at dusk", "rain drops"] + swarm.ORDERS
+ORDERS = ["sparks", "fill up", "stars at dusk", "rain drops"] + swarm.ORDERS + nature.ORDERS
 LIVES, SETS, RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS = (
     "swell and die", "new sets", "own clocks: random", "own clocks: golden", "own clocks: falling into step")
 RHYTHMS = [LIVES, SETS, RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS]
@@ -26,9 +27,11 @@ TINTS = ["each its own", "by height", "by strength"]
 _CLOCKS = [RANDOM_CLOCKS, GOLDEN_CLOCKS, SYNC_CLOCKS]
 _BORN_AT = ["sparks", "stars at dusk", "rain drops"]
 _SPARKS_OR_RAIN = [{"order": ["sparks", "rain drops"]}]
+_CROWDED = ["sparks", "rain drops"] + nature.TIMED
 _LIVING = [{"order": ["sparks"], "rhythm": [LIVES]}, {"order": ["rain drops"]}]
 _MOVERS = [{"order": swarm.MOVERS}]
 _CHAIN = [{"order": [swarm.CHAIN]}]
+_EVENTS = [{"order": nature.TIMED}]
 
 
 def _choice(label, options, show=None):
@@ -44,21 +47,21 @@ CHOICES = {
     "born": _choice("Where sparks are born", BORN, [{"order": _BORN_AT}]),
     "rhythm": _choice("Rhythm", RHYTHMS, [{"order": ["sparks"]}]),
     "strength": _choice("Strength of the sparks", STRENGTHS, _SPARKS_OR_RAIN),
-    "crowd": _choice("Number over time", CROWDS, _SPARKS_OR_RAIN),
+    "crowd": _choice("Number over time", CROWDS, [{"order": _CROWDED}]),
     "tint": _choice("Colour of a spark", TINTS),
 }
 
 PARAMS = [
     _s("density", "Share of LEDs lit", 0.01, 0.6, 0.01, 0.12, [{"order": _BORN_AT}]),
     _s("cycle", "Length of the cycle, seconds", 5, 120, 1, 30,
-       [{"order": ["fill up", "stars at dusk"]}, {"order": ["sparks", "rain drops"], "crowd": ["slow wave"]},
+       [{"order": ["fill up", "stars at dusk", nature.SUNFLOWER]}, {"order": _CROWDED, "crowd": ["slow wave"]},
         {"order": ["sparks"], "rhythm": [SYNC_CLOCKS]}]),
     _s("rise", "Time to swell, seconds", 0.05, 5, 0.05, 0.5, _LIVING),
     _s("fall", "Time to die away, seconds", 0.1, 8, 0.1, 1.5, _LIVING),
     _s("uneven", "Own timing of each", 0, 1, 0.05, 0.5, _LIVING),
     _s("rate", "Changes a second", 0.1, 12, 0.1, 1.5, [{"order": ["sparks"], "rhythm": [SETS] + _CLOCKS}]),
     _s("length", "Flash length, share of the beat", 0.05, 1, 0.05, 0.35, [{"order": ["sparks"], "rhythm": _CLOCKS}]),
-    _s("twinkle", "Twinkle", 0, 1, 0.05, 0.2, _LIVING + [{"order": ["fill up", "stars at dusk"]}]),
+    _s("twinkle", "Twinkle", 0, 1, 0.05, 0.2, _LIVING + [{"order": ["fill up", "stars at dusk", nature.COALS]}]),
     _s("spread", "A drop spreads to its neighbours", 0, 1, 0.05, 0.5, [{"order": ["rain drops"]}]),
     _s("flock", "Size of a flock", 0.05, 0.5, 0.01, 0.2, [{"order": _BORN_AT, "born": ["in flocks"]}]),
     _s("band", "Width of the band", 0.03, 0.4, 0.01, 0.1, [{"order": _BORN_AT, "born": ["round a moving height"]}]),
@@ -66,12 +69,17 @@ PARAMS = [
        [{"order": _BORN_AT, "born": ["in flocks", "round a moving height"]}]),
     _s("follow", "Follow the layer below", 0, 1, 0.05, 0, [{"order": _BORN_AT}]),
     _s("points", "Number of points", 1, 60, 1, 14, _MOVERS),
-    _s("speed", "Speed", 0.02, 1.2, 0.02, 0.3, _MOVERS),
+    _s("speed", "Speed", 0.02, 1.2, 0.02, 0.3, [{"order": swarm.MOVERS + [nature.WIND, nature.DROPS, nature.SUNFLOWER]}]),
     _s("size", "Size", 0.01, 0.1, 0.005, 0.03, _MOVERS),
     _s("trail", "Trail, seconds", 0, 2, 0.05, 0.25, [{"order": swarm.ORDERS}]),
     _s("catch", "The chain catches on", 0, 1, 0.05, 0.55, _CHAIN),
     _s("starts", "New chains a second", 0.1, 5, 0.1, 0.8, _CHAIN),
     _s("pace", "Steps of a chain a second", 2, 30, 1, 12, _CHAIN),
+    _s("gusts", "Gusts a second", 0.05, 1.5, 0.05, 0.5, [{"order": [nature.WIND]}]),
+    _s("breaths", "Breaths of air a second", 0.2, 10, 0.2, 3, [{"order": [nature.COALS]}]),
+    _s("drops", "Drops a second", 0.1, 4, 0.1, 0.8, [{"order": [nature.DROPS]}]),
+    _s("force", "Strength", 0.1, 1.5, 0.05, 1, _EVENTS),
+    _s("fade", "Lasts, seconds", 0.2, 10, 0.1, 2.5, _EVENTS),
 ]
 
 
@@ -93,6 +101,7 @@ class Sparks(_Sim):
         self.below = None
         self.started = False
         self.moving = None  # swarm.Swarm of the chosen order, when it is one of those
+        self.scene = None   # nature.Nature, the same way
         # one spark per LED: born at t0 (may be in the future), swells for `rise`, dies away over `fall`
         self.t0, self.rise, self.fall = np.full(n, -1e9), np.ones(n), np.ones(n)
         self.power, self.tone = np.zeros(n), np.zeros(n)
@@ -220,7 +229,8 @@ class Sparks(_Sim):
                 self.t0[born_now] -= self.rng.random(int(born_now.sum())) * (self.rise + self.fall)[born_now]
             else:
                 self._spawn(int(self.rng.poisson(want * dt / life)), v, choices, w)
-        if thrown and order != swarm.CHAIN:  # a jump: a handful more (a chain starts more chains instead)
+        # a jump: a handful more (a chain starts more chains instead, a scene of nature a gust, a breath or a drop)
+        if thrown and order != swarm.CHAIN and order not in nature.TIMED:
             who = self._pick(max(3, int(0.1 * self.n)), w, born, self._alive())
             self._birth(who, v, self._strength(choices["strength"], len(who)), self.rng.random(len(who)))
         self.started = True
@@ -229,8 +239,19 @@ class Sparks(_Sim):
             self.moving = None
         elif self.moving is None or self.moving.order != order:
             self.moving = swarm.Swarm(self, order)
+        if order not in nature.ORDERS:
+            self.scene = None
+        elif self.scene is None or self.scene.order != order:
+            self.scene = nature.Nature(self, order)
 
-        if self.moving:
+        place = None  # a scene of nature has its own colouring
+        if self.scene:
+            share = 0.05 + 0.95 * _tide(u) if choices["crowd"] == "slow wave" else 1.0
+            level, place = self.scene.render(v, thrown, dt, share)
+            if order == nature.COALS:
+                level = level * self._flicker(v["twinkle"])
+            power = level
+        elif self.moving:
             level, tone = self.moving.render(v, thrown, dt)
             power = level
         elif order == "fill up":
@@ -279,8 +300,15 @@ class Sparks(_Sim):
             newer = lives > level
             level = np.where(newer, lives, level)
             tone = np.where(newer, self.tone, tone)
+            if place is not None:
+                place = np.where(newer, 0.35 + 0.65 * self.tone, place)
             power = np.where(newer, self.power, power)
 
         tint = choices["tint"]
-        place = self.y if tint == "by height" else 0.2 + 0.8 * power if tint == "by strength" else 0.35 + 0.65 * tone
+        if tint == "by height":
+            place = self.y
+        elif tint == "by strength":
+            place = 0.2 + 0.8 * power
+        elif place is None:
+            place = 0.35 + 0.65 * tone
         return self.lut(pal, place) * np.clip(level, 0.0, 1.0)[:, None]

@@ -5,7 +5,7 @@ import time
 import numpy as np
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import layered, sparks, swarm
+from app import layered, nature, sparks, swarm
 
 LAYOUT = harness.layouts()["wall"]
 TREE = harness.layouts()["tree"]
@@ -175,6 +175,60 @@ def test_settings_change_while_moving():
             s.item["layers"][0]["params"].update(points=points, size=size)
             assert run(s, 20 + 20 * (k + 1)).shape[0] == 20 + 20 * (k + 1), order
 
+def test_nature_scenes_go_on_for_long_and_repeat_with_the_seed():
+    for order in nature.ORDERS:
+        px = lit_per_frame(200, order=order)
+        assert np.array_equal(px, lit_per_frame(200, order=order)), order
+        lit = px > 60
+        # every stretch of 40 s (more than a cycle of the sunflower) has light, and it moves about the tree
+        assert all(lit[k:k + 400].any() for k in range(0, len(px), 400)), order
+        assert lit.any(axis=0).mean() > 0.6, (order, lit.any(axis=0).mean())
+        assert lit.mean() < 0.6, (order, lit.mean())
+        # nothing happens to the whole tree at once
+        assert np.abs(np.diff((px > 0).mean(axis=1))).max() < 0.35, order
+
+
+def test_gusts_and_drops_come_at_the_set_rate_at_times_of_the_seed():
+    for order, key in ((nature.WIND, "gusts"), (nature.DROPS, "drops")):
+        times = []
+        for seed in (3, 4):
+            s = layered.LayeredScene(scene(order=order, **{key: 1}).item, TREE, **{**NO_HA, "seed": seed})
+            born, seen = [], set()
+            for k in range(1000):
+                s.frame(s.t0 + k / 10)
+                for e in s.states["l1"][1].scene.events:
+                    if id(e) not in seen:
+                        seen.add(id(e))
+                        born.append((k, e))  # the event itself is kept, so its id is not used again
+            assert 80 < len(born) < 125, (order, len(born))
+            times.append([k for k, _ in born])
+        assert times[0] != times[1], order
+
+
+def test_coals_cool_down_and_their_colour_follows_the_heat():
+    s = scene(lay=TREE, order=nature.COALS, breaths=5, twinkle=0)
+    run(s, 100)
+    hot = s.states["l1"][1].scene.heat.sum()
+    s.item["layers"][0]["params"].update(breaths=0.2, fade=0.5)
+    for k in range(100, 200):
+        s.frame(s.t0 + k / 10)
+    assert s.states["l1"][1].scene.heat.sum() < 0.3 * hot
+
+
+def test_a_jump_causes_a_gust_a_drop_or_breaths():
+    for order in nature.TIMED:
+        item = scene(order=order, gusts=0.05, drops=0.1, breaths=0.2).item
+        value = [0.0]
+        item["event"] = "throw"
+        item["bind"] = {"event": {"sensor": {"entity": "sensor.x", "min": 0, "max": 1, "smooth": 0}}}
+        quiet = layered.LayeredScene(item, TREE, **NO_HA)
+        s = layered.LayeredScene(item, TREE, **{**NO_HA, "source": lambda inp: (value[0], value[0])})
+        s.t0 = quiet.t0
+        run(s, 100), run(quiet, 100)
+        value[0] = 1.0
+        a = np.array([np.frombuffer(s.frame(s.t0 + 10 + k / 10), dtype=np.uint8) for k in range(30)], dtype=float)
+        b = np.array([np.frombuffer(quiet.frame(quiet.t0 + 10 + k / 10), dtype=np.uint8) for k in range(30)], dtype=float)
+        assert a.sum() > 1.1 * b.sum(), (order, a.sum(), b.sum())
 
 
 if __name__ == "__main__":

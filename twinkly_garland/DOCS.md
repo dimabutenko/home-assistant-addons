@@ -25,7 +25,7 @@ stepped by a sensor), **Pattern** (formulas: Stripes, Rings, Spiral, Flame, Twin
 Ocean waves, Ripples, Candy stripes, Pinwheel, Slow stars, Glitter, Breathing colours, Thunderstorm, Rain,
 Scanner, Double helix, Checkerboard, Radar sweep, Heartbeat, Kaleidoscope, Mandala, Tunnel; particles: Balls, Snow,
 Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, Real fire, Aurora; `app/sims.py`; and
-**Readings**, up to 8 sensors, each with its own place and colour, as stars or wave sources; `app/readings.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), born
+**Readings**, up to 8 sensors, each with its own place and colour, as stars or wave sources; `app/readings.py`), **Sparks**, separate lights (`app/sparks.py`, `app/swarm.py`, `app/nature.py`): coming and going, filling up, stars at dusk, rain drops, or moving and reacting (runners in lanes, pushing apart, colliding, chain reaction, flock), or scenes after nature (wind in leaves, coals, drops on water, sunflower), born
 anywhere, never side by side, in flocks, round a moving height or after the pattern of the layer below, each with its own life,
 in new sets or by own clocks; a Sparks layer starts mixed "on top"), **Tune**
 (sliders, opacity, base brightness (the layer as an even base of all LEDs), mixing ("on top": lit LEDs replace the base) and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own

@@ -21,6 +21,11 @@ body {
 .grow { flex: 1; min-width: 0; }
 .row.nowrap { flex-wrap: nowrap; }
 .muted { color: var(--mat-sys-on-surface-variant); }
-.block-title { display: flex; align-items: center; gap: 4px; margin: 16px 0 4px; font: var(--mat-sys-title-small); }
+.group { margin-bottom: 12px; }
+.group-title { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 4px; font: var(--mat-sys-title-medium); }
 .full { width: 100%; }
 mat-slider.full { width: calc(100% - 16px); margin: 0 8px; }
+
+// a whole screen (or side panel), not a floating window: square corners, the content of a narrow page
+.screen { --mat-dialog-container-shape: 0px; }
+.screen .mat-mdc-dialog-content.mat-mdc-dialog-content { padding: 8px; }

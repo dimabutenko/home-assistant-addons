@@ -1,3 +1,26 @@
+# Handoff 2026-12-13: task 09 prototype redone for a phone (0.53.0); the user's check of 06 and 09 is open
+
+## Task 09, second round
+- The user's opinion of 0.52.0 and the accepted layout: section "Layout after the user's first look" of the task spec.
+- Done in `web/src/app/`: `app.html`/`app.scss` (new), `sensor-screen.ts`, `variations.ts` (new), rename dialog in
+  `confirm.ts`, cards in `tune.html` / `sensor.html`, one block per setting in `setting.ts`. The API did not change.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on with sensors of the real HA and made-up
+  garlands, Edge, ru dark 390 px (tabs, menu, rename dialog, variations, bind / show / remove a sensor) and en light
+  1280 px. Only a favicon 404.
+- **Not run:** the Docker image, ingress, the real add-on, a real phone, a garland, save / play / delete.
+- Seen: with 3 layers the "Whole effect" tab is behind the scroll arrow on a phone. The sensor screen title repeats the
+  name when the slider is called like its layer ("Layer 1 (Stripes): Stripes").
+- The user has not judged the wide screen, and has not yet said what they saw on the tree (task 06, `renders/ready/CHECK.ru.md`).
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: the phone layout is redone (0.53.0, pushed). Ask me what I think of it on the phone and on a wide screen, and
+what I saw on the tree (task 06, renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09 prototype written (0.52.0), committed and pushed; 06 and 09 wait for the user's check
 
 ## Task 09 (the user postponed the check of 06 to the evening and said to go on)

@@ -7,7 +7,7 @@ import { Component, ElementRef, effect, input, viewChild } from '@angular/core';
   // dark in both themes: LEDs are lights
   styles: `
     :host { display: block; color-scheme: dark; background: var(--mat-sys-surface-container-lowest); border-radius: var(--mat-sys-corner-medium); }
-    canvas { display: block; width: 100%; max-height: 42vh; object-fit: contain; }`,
+    canvas { display: block; width: 100%; max-height: var(--leds-max, 42vh); object-fit: contain; }`,
 })
 export class Leds {
   readonly layout = input.required<[number, number][]>();

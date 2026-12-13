@@ -16,6 +16,14 @@ The user sees one real screen built with Angular Material and accepts the look b
   sensor / scale / reaction / on a jump / test; the scale as a table "sensor reads -> setting value".
 - The old front end stays the working one; the prototype has its own address.
 
+## Layout after the user's first look (2026-12-13)
+The user disliked the phone layout ("Save" next to the name field, groups not visible) and accepted this scheme:
+- Header: effect select, "Save" (the whole effect, only with changes), menu (rename, variations, delete, language, old page).
+- Preview, garland, play and stop stay on screen; below them a tab per layer and "Whole effect".
+- A group is a card with a title, no dividers inside; a setting (name, "?", sensor button, slider) is one block.
+- The sensor is its own screen on a phone, a panel on the right on a wide screen, with the preview.
+- "Meant for" went to the "Whole effect" tab (the scheme said menu): it is a setting of the effect.
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

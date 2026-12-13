@@ -1,0 +1,14 @@
+.bar { position: sticky; top: 0; z-index: 3; gap: 8px; padding: 0 8px 0 16px; background: var(--mat-sys-surface-container); }
+.effect { flex: 1; min-width: 0; max-width: 360px; font: var(--mat-sys-title-medium); }
+.bar button[matButton] { margin-left: auto; }
+main { max-width: 1200px; margin: 0 auto; padding: 0 8px 24px; }
+.stage { position: sticky; top: 56px; z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
+.settings { min-width: 0; }
+mat-tab-nav-panel { display: block; padding-top: 12px; }
+@media (min-width: 600px) { .stage { top: 64px; } }
+@media (min-width: 900px) {
+  main { display: grid; gap: 0 16px; grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); align-items: start; padding: 8px 16px 24px; }
+  .stage { top: 72px; }
+}
+// a phone on its side: nothing to spare for a fixed preview
+@media (max-height: 500px) and (max-width: 899px) { .stage { position: static; } }

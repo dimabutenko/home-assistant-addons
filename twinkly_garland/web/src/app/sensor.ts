@@ -1,10 +1,10 @@
-// The sensor panel of one slider: sensor / scale / reaction / on a jump / test.
+// The sensor of one slider, a card for each group: sensor / scale / reaction / on a jump / test.
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDividerModule } from '@angular/material/divider';
+import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -20,12 +20,12 @@ const ACTIONS: [string, string][] = [['', 'nothing of its own'], ['ring', 'ring 
 
 @Component({
   selector: 'app-sensor',
-  imports: [MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatDividerModule,
+  imports: [MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatCheckboxModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSliderModule, Help],
   templateUrl: './sensor.html',
   styles: `
-    :host { display: block; padding: 0 16px 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: var(--mat-sys-corner-medium); margin: 8px 0 16px; }
-    @media (max-width: 599px) { :host { padding: 0 8px 8px; } }
+    :host { display: block; }
+    mat-form-field + .row { margin-top: 8px; }
     mat-button-toggle-group { max-width: 100%; }
     mat-form-field + svg { margin-top: 12px; }
     table { border-collapse: collapse; width: 100%; table-layout: fixed; }

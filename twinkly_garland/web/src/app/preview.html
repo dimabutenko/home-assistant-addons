@@ -1,57 +1,17 @@
-<mat-card appearance="outlined">
-  <mat-card-content>
-    <app-leds [layout]="store.layout()" [frames]="frames()" />
-
-    <div class="block-title">{{ t('Placement') }}</div>
-    @if (store.devices().length > 1) {
-      <mat-button-toggle-group [value]="store.device()" (change)="store.setDevice($event.value)" [attr.aria-label]="t('Preview on')">
-        @for (d of store.devices(); track d) { <mat-button-toggle [value]="d">{{ d }} ({{ t(store.data()!.shapes[d]) }})</mat-button-toggle> }
-      </mat-button-toggle-group>
-    }
-    <div class="row">
-      <span>{{ t('Meant for') }}</span> <app-help keys="meant_for" title="Meant for" />
-      <mat-button-toggle-group [value]="item().shape || 'any'" (change)="setShape($event.value)" [attr.aria-label]="t('Meant for')">
-        @for (s of shapes; track s) { <mat-button-toggle [value]="s">{{ t(s) }}</mat-button-toggle> }
-      </mat-button-toggle-group>
-    </div>
-    @if (!store.tree()) {
-      <div class="muted">{{ t('For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay a layer on it appear in Tune.') }}</div>
-    }
-
-    <mat-divider />
-    <div class="block-title">{{ t('Name') }} <app-help keys="name" title="Name" /></div>
-    <div class="row">
-      <mat-form-field class="grow" subscriptSizing="dynamic">
-        <input matInput maxlength="32" [value]="item().name" #name (input)="setName(name.value)" [attr.aria-label]="t('Name')">
-      </mat-form-field>
-      <button matButton="outlined" type="button" (click)="store.save()"><mat-icon>save</mat-icon> {{ t('Save') }}</button>
-    </div>
-
-    <mat-divider />
-    <div class="block-title">{{ t('Garland') }}</div>
-    <div class="row">
-      <button matButton="filled" type="button" (click)="store.play()"><mat-icon>play_arrow</mat-icon> {{ t('Save and play on the garland') }}</button>
-      <button matButton="outlined" type="button" (click)="store.stopGarland()"><mat-icon>stop</mat-icon> {{ t('Stop') }}</button>
-    </div>
-
-    <mat-divider />
-    <div class="block-title">{{ t('Other') }}</div>
-    <div class="row">
-      <button matButton type="button" (click)="makeVariations()"><mat-icon>casino</mat-icon> {{ t('6 random variations') }}</button>
-      <app-help keys="variations" title="6 random variations" />
-    </div>
-    @if (variations().length) {
-      <div class="variations">
-        @for (v of variations(); track v.key; let n = $index) {
-          <button type="button" [class.sel]="v.key === current()" (click)="take(v)" [attr.aria-label]="n + 1">
-            <app-leds [layout]="clipLayout()" [frames]="v.frames" [fps]="clipFps()" [width]="220" [radius]="1.7" />
-          </button>
-        }
-      </div>
-    }
-    @if (store.orig()) {
-      <mat-divider />
-      <div class="row"><span class="grow"></span><button matButton type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button></div>
-    }
-  </mat-card-content>
-</mat-card>
+<app-leds [layout]="store.layout()" [frames]="frames()" />
+<div class="row nowrap controls">
+  @if (store.devices().length > 1) {
+    <button matButton type="button" [matMenuTriggerFor]="garlands" [attr.aria-label]="t('Preview on')">
+      {{ store.device() }} <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+    </button>
+    <mat-menu #garlands="matMenu">
+      @for (d of store.devices(); track d) {
+        <button mat-menu-item type="button" (click)="store.setDevice(d)">{{ d }} ({{ t(store.data()!.shapes[d]) }})</button>
+      }
+    </mat-menu>
+  } @else { <span class="muted">{{ store.device() }}</span> }
+  <span class="grow"></span>
+  <button matIconButton="filled" type="button" (click)="store.play()" [attr.aria-label]="t('Save and play on the garland')"
+          [title]="t('Save and play on the garland')"><mat-icon>play_arrow</mat-icon></button>
+  <button matIconButton="outlined" type="button" (click)="store.stopGarland()" [attr.aria-label]="t('Stop')" [title]="t('Stop')"><mat-icon>stop</mat-icon></button>
+</div>

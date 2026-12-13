@@ -1,38 +1,39 @@
-// One setting with a slider that a sensor can drive, and its sensor panel when open.
+// One setting as one block: its name, "?", the sensor button, and the slider or what the sensor does with it.
 import { Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
 import { Help } from './help';
 import { t } from './i18n';
-import { SensorPanel } from './sensor';
 import { Store } from './store';
 
 @Component({
   selector: 'app-setting',
-  imports: [MatButtonModule, MatIconModule, MatSliderModule, Help, SensorPanel],
+  imports: [MatButtonModule, MatIconModule, MatSliderModule, Help],
   template: `
-    <div class="row">
-      <span class="grow row">{{ label() }} <app-help [keys]="help()" [title]="label()" /></span>
-      <button [matButton]="bind() ? 'tonal' : 'text'" type="button" (click)="toggle()" [attr.aria-expanded]="isOpen()">
-        <mat-icon>sensors</mat-icon> {{ sensorName() }}
-      </button>
+    <div class="row nowrap">
+      <span class="label">{{ label() }}</span> <app-help [keys]="help()" [title]="label()" />
+      <span class="grow"></span>
+      @if (!bind()) { <span class="value">{{ shown() }}</span> }
+      <button matIconButton [class.on]="bind()" type="button" (click)="open()"
+              [attr.aria-label]="t('Sensor') + ': ' + label()"><mat-icon>sensors</mat-icon></button>
     </div>
-    @if (pushed(); as p) { <div class="muted">{{ p }}</div> }
     @if (bind(); as b) {
-      <div class="muted">{{ t('follows the sensor: {from} to {to}', { from: b.from, to: b.to }) }}</div>
+      <button matButton="tonal" type="button" class="bound" (click)="open()">{{ sensorName() }}: {{ b.from }} → {{ b.to }}</button>
     } @else if (spec(); as s) {
-      <div class="row">
-        <mat-slider class="grow" [min]="s.lo" [max]="s.hi" [step]="s.step">
-          <input matSliderThumb [value]="s.value" (valueChange)="set($event)" [attr.aria-label]="label()">
-        </mat-slider>
-        <span class="value">{{ shown() }}</span>
-      </div>
+      <mat-slider class="full" [min]="s.lo" [max]="s.hi" [step]="s.step">
+        <input matSliderThumb [value]="s.value" (valueChange)="set($event)" [attr.aria-label]="label()">
+      </mat-slider>
     }
-    @if (isOpen()) { <app-sensor [slot]="slot()" /> }`,
+    @if (pushed(); as p) { <div class="muted">{{ p }}</div> }`,
   styles: `
-    :host { display: block; margin-bottom: 8px; }
-    .value { min-width: 44px; text-align: right; }`,
+    :host { display: block; margin-bottom: 16px; }
+    :host:last-child { margin-bottom: 0; }
+    mat-slider { margin-top: -8px; margin-bottom: -8px; }
+    .label { min-width: 0; }
+    .value { margin-right: 4px; font: var(--mat-sys-label-large); }
+    .on { color: var(--mat-sys-primary); }
+    .bound { max-width: 100%; margin-bottom: 8px; }`,
 })
 export class Setting {
   private store = inject(Store);
@@ -44,8 +45,7 @@ export class Setting {
   readonly spec = computed(() => this.store.slider(this.slot()));
   readonly shown = computed(() => String(+Number(this.spec()?.value ?? 0).toFixed(3)));
   readonly bind = computed(() => this.store.item()!.bind[this.slot()]);
-  readonly isOpen = computed(() => this.store.open() === this.slot());
-  readonly sensorName = computed(() => this.bind()?.sensor.entity.split('.')[1].replace(/_/g, ' ').slice(0, 24) ?? t('sensor'));
+  readonly sensorName = computed(() => this.bind()?.sensor.entity.split('.')[1].replace(/_/g, ' ').slice(0, 28) ?? '');
   readonly pushed = computed(() => {
     const p = this.store.pusher(this.slot());
     if (!p) return '';
@@ -53,7 +53,7 @@ export class Setting {
     return t('jumps to {value} when {entity} jumps', { value: b.push_to, entity: b.sensor.entity });
   });
 
-  toggle() { this.store.open.set(this.isOpen() ? null : this.slot()); }
+  open() { this.store.open.set(this.slot()); }
 
   set(v: number) {
     this.store.change(item => {

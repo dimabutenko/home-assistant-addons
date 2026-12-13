@@ -21,7 +21,8 @@ export class Store {
   readonly dirty = signal(false);
   readonly devices = signal<string[]>([]);
   readonly device = signal('');
-  readonly open = signal<string | null>(null);  // the slot whose sensor panel is open
+  readonly open = signal<string | null>(null);  // the slot whose sensor screen is open
+  readonly tab = signal(0);  // the layer shown, -1: the whole effect
   readonly layout = signal<[number, number][]>([]);
   readonly frame = signal<Uint8Array>(new Uint8Array());
   readonly seen = signal<number | null>(null);  // what the effect reads from the open sensor, percent
@@ -57,6 +58,7 @@ export class Store {
     this.orig.set(item.name);
     this.dirty.set(false);
     this.open.set(null);
+    this.tab.set(0);
     remember('next-effect-name', item.name);
     void this.startPreview();
   }
@@ -157,7 +159,7 @@ export class Store {
     if (!await this.save()) return;
     try {
       await api('live/play', { scene: this.orig(), devices: [this.device()], restart: true });
-      this.say(t('Playing on {dev}.', { dev: this.device() }));
+      this.say(t('Saved and playing on {dev}.', { dev: this.device() }));
     } catch (e) { this.fail(e); }
   }
 

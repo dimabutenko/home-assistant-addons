@@ -1,11 +1,11 @@
-// The Tune card of one layer.
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+// The settings of the open tab: the groups of one layer, or of the whole effect.
+import { Component, computed, inject } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
-import { MatTabsModule } from '@angular/material/tabs';
 import { Layer } from './api';
 import { Help } from './help';
 import { t } from './i18n';
@@ -18,10 +18,11 @@ const MASKS = [['none', 'everywhere'], ['x', 'left to right'], ['y', 'bottom to 
 
 @Component({
   selector: 'app-tune',
-  imports: [MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatSliderModule,
-    MatTabsModule, Help, Setting],
+  imports: [MatButtonToggleModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatSliderModule,
+    Help, Setting],
   templateUrl: './tune.html',
   styles: `
+    :host { display: block; }
     .choice { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
     .choice mat-form-field { flex: 1; min-width: 0; }`,
 })
@@ -32,19 +33,20 @@ export class Tune {
   protected readonly blends = BLENDS;
   protected readonly masks = MASKS;
 
-  // the first layer again when another effect is opened
-  readonly index = linkedSignal({ source: () => this.store.orig(), computation: () => 0 });
+  protected readonly shapes = ['any', 'wall', 'tree'];
+  /** The open layer, -1 on the tab of the whole effect. */
+  readonly index = computed(() => Math.min(this.store.tab(), this.layers().length - 1));
   readonly layers = computed(() => this.store.item()!.layers);
-  readonly layer = computed(() => this.layers()[Math.min(this.index(), this.layers().length - 1)]);
-  readonly type = computed(() => this.store.data()!.types[this.layer().type]);
+  readonly layer = computed<Layer | undefined>(() => this.layers()[this.index()]);
+  readonly type = computed(() => this.store.data()!.types[this.layer()!.type]);
 
   private shown = (o: { show?: Record<string, string[]>[] }) =>
-    !o.show || o.show.some(c => Object.entries(c).every(([k, v]) => v.includes(this.layer().params[k])));
+    !o.show || o.show.some(c => Object.entries(c).every(([k, v]) => v.includes(this.layer()!.params[k])));
   readonly params = computed(() => this.type().params.filter(this.shown));
   readonly choices = computed(() => Object.entries(this.type().choices).filter(([, c]) => this.shown(c)));
-  readonly ownPalette = computed(() => Array.isArray(this.layer().palette));
+  readonly ownPalette = computed(() => Array.isArray(this.layer()?.palette));
 
-  title(l: Layer, n: number) { return t('Layer {n}: {title}', { n: n + 1, title: t(this.store.data()!.types[l.type].title) }); }
+  setShape(v: string) { this.store.change(i => { i.shape = v; }, false); }
   palTitle(p: { name: string; builtin?: boolean }) { return p.builtin ? t(p.name) : p.name; }
 
   setMapping = (v: string) => (l: Layer) => { l.mapping = v; };
@@ -54,7 +56,7 @@ export class Tune {
   setMask = (k: 'type' | 'from' | 'to' | 'invert', v: string | number | boolean) => (l: Layer) => { (l.mask as any)[k] = v; };
 
   edit(fn: (l: Layer) => void) {
-    const id = this.layer().id;
+    const id = this.layer()!.id;
     this.store.change(item => fn(item.layers.find(l => l.id === id)!));
   }
 }

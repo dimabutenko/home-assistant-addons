@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.0
+
+**The new editor (prototype) is redone for a phone.** "Save" is in the header, saves the whole effect and is active only
+with unsaved changes. The preview stays on screen while the settings scroll. A tab for every layer and one for the whole
+effect (brightness, meant for); the settings are grouped in cards. The sensor of a setting opens on its own screen (a
+panel on the right on a computer) with the preview. Rename, delete, random variations, language and the old page are in
+the menu.
+
 ## 0.52.0
 
 **Prototype of a new editor** in Angular Material (Material 3): link "New editor (prototype)" in the header of the page.

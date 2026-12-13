@@ -1,0 +1,53 @@
+<mat-toolbar class="bar">
+  @if (store.item()) {
+    <mat-select class="effect" #pick [value]="store.orig()" (selectionChange)="choose(pick, $event.value)" [attr.aria-label]="t('Effect')" panelWidth="">
+      <mat-select-trigger>{{ store.item()!.name }}</mat-select-trigger>
+      @for (i of store.data()!.items; track i.name) { <mat-option [value]="i.name">{{ i.name }}</mat-option> }
+    </mat-select>
+    <button matButton="filled" type="button" [disabled]="!store.dirty()" (click)="store.save()">{{ t('Save') }}</button>
+  } @else {
+    <span class="grow">Twinkly Garland</span>
+  }
+  <button matIconButton type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="t('Menu')"><mat-icon>more_vert</mat-icon></button>
+</mat-toolbar>
+
+<mat-menu #menu="matMenu">
+  @if (store.item()) {
+    <button mat-menu-item type="button" (click)="rename()"><mat-icon>edit</mat-icon> {{ t('Rename') }}</button>
+    <button mat-menu-item type="button" (click)="variations()?.make()"><mat-icon>casino</mat-icon> {{ t('6 random variations') }}</button>
+    @if (store.orig()) {
+      <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
+    }
+  }
+  <button mat-menu-item type="button" (click)="setLang(lang() === 'ru' ? 'en' : 'ru')">
+    <mat-icon>translate</mat-icon> {{ lang() === 'ru' ? 'English' : 'Русский' }}
+  </button>
+  <a mat-menu-item href="../"><mat-icon>history</mat-icon> {{ t('Old page') }}</a>
+</mat-menu>
+
+<main>
+  @if (store.data()) {
+    @if (store.item(); as item) {
+      <div class="stage">
+        <app-preview />
+        @if (!wide()) { <ng-container [ngTemplateOutlet]="tabs" /> }
+      </div>
+      <div class="settings">
+        @if (wide()) { <ng-container [ngTemplateOutlet]="tabs" /> }
+        <mat-tab-nav-panel #panel>
+          <app-variations />
+          <app-tune />
+        </mat-tab-nav-panel>
+      </div>
+
+      <ng-template #tabs>
+        <nav mat-tab-nav-bar [tabPanel]="panel" [mat-stretch-tabs]="false">
+          @for (l of item.layers; track l.id; let n = $index) {
+            <button mat-tab-link type="button" [active]="store.tab() === n" (click)="store.tab.set(n)">{{ title(l, n) }}</button>
+          }
+          <button mat-tab-link type="button" [active]="store.tab() === -1" (click)="store.tab.set(-1)">{{ t('Whole effect') }}</button>
+        </nav>
+      </ng-template>
+    } @else { <p>{{ t('No effects yet: make one on the old page.') }}</p> }
+  } @else { <p>{{ t('Loading...') }}</p> }
+</main>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.55.0
+
+**New editor (prototype).** Play and stop stand next to the garland in the header. The page has one scroll: the sensor
+panel is a column of the page (it no longer slides in) and scrolls with it. Its title no longer mixes with the content
+under it.
+
 ## 0.54.0
 
 **New editor (prototype).** A thin line parts the settings inside a card. The garland, play and stop are in the header;

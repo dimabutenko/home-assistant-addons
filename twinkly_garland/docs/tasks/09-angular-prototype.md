@@ -31,6 +31,10 @@ The user accepts the desktop layout, with these changes (they replace the lines 
   the effect is picked in a field on the page.
 - On a wide screen the sensor is a part of the page: a side panel that pushes the rest, without a preview of its own.
 
+## Third look (2026-12-13)
+- Play and stop stand next to the garland selector.
+- One scroll for the page; the sensor panel is a column of it (no `mat-sidenav`, no slide-in), its title is opaque.
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

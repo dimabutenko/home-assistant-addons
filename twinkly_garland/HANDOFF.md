@@ -1,3 +1,25 @@
+# Handoff 2026-12-13: task 09, fourth round (0.55.0); the user's look at it and the tree check of 06 are open
+
+## Task 09, fourth round
+- The user's remarks on 0.54.0: section "Third look" of the task spec. Done in `web/src/app/` (`app.html`, `app.scss`,
+  `app.ts`): `mat-sidenav` replaced by a sticky `aside`, the document is the only scroll, play / stop next to the garland.
+  A panel taller than the window scrolls with the page to its end, then stays (`top` set from its height).
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on with sensors of the real HA and made-up
+  garlands and layouts, Edge, 1700x900, 1000x800, 390x800: sensor open / scroll to the end / close, phone scroll.
+- **Not run:** the Docker image, ingress, the real add-on, a real phone, a garland.
+- Committed and pushed with the user's ok. `renders/ready/` stays untracked.
+- Waiting for: the user's look at 0.55.0; the tree (task 06, `renders/ready/CHECK.ru.md`); two old questions (the
+  "Whole effect" tab behind the arrow with 3 layers on a phone, the repeated name in the sensor title).
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: 0.55.0 is pushed. Ask me what I think of it,
+and what I saw on the tree (task 06, renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09, third round (0.54.0); the user's look at it and the tree check of 06 are open
 
 ## Task 09, third round

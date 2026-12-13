@@ -1,16 +1,19 @@
-:host { display: flex; flex-direction: column; height: 100dvh; }
-.bar { flex: none; gap: 4px; padding: 0 8px; background: var(--mat-sys-surface-container); }
-.garland { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--mat-sys-title-medium); }
+// one scroll for the whole page: the toolbar, the preview and the panel stick to it
+:host { display: block; --bar: 64px; }
+@media (max-width: 599px) { :host { --bar: 56px; } }
+.bar { position: sticky; top: 0; z-index: 3; gap: 4px; padding: 0 8px; background: var(--mat-sys-surface-container); }
+.garland { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--mat-sys-title-medium); }
 .garland button { max-width: 100%; }
 .bar > button[matButton] { margin-left: 4px; }
-mat-sidenav-container { flex: 1; min-height: 0; }
-mat-sidenav { width: 400px; }
-.side-bar { position: sticky; top: 0; z-index: 2; gap: 8px; padding: 0 8px 0 16px; background: inherit; }
+.page { display: flex; align-items: flex-start; }
+// `top` is set by the component: a panel taller than the window scrolls with the page down to its end, then stays
+.side-panel { flex: none; position: sticky; top: var(--bar); box-sizing: border-box; width: 400px; border-left: 1px solid var(--mat-sys-outline-variant); }
+.side-bar { position: sticky; top: var(--bar); z-index: 2; gap: 8px; padding: 0 8px 0 16px; background: var(--mat-sys-surface); }
 .side-bar .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--mat-sys-title-medium); }
 .side { padding: 0 8px 8px; }
-main { max-width: 1200px; margin: 0 auto; padding: 0 8px 24px; }
+main { flex: 1; min-width: 0; box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 0 8px 24px; }
 .pick { display: block; width: 100%; padding-top: 12px; }
-.stage { position: sticky; top: 0; z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
+.stage { position: sticky; top: var(--bar); z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
 .settings { min-width: 0; }
 mat-tab-nav-panel { display: block; padding-top: 12px; }
 main.columns {

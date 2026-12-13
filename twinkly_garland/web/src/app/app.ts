@@ -6,7 +6,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Layer } from './api';
@@ -21,7 +20,7 @@ import { Variations } from './variations';
 
 @Component({
   selector: 'app-root',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatMenuModule, MatSelectModule, MatSidenavModule, MatTabsModule,
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatMenuModule, MatSelectModule, MatTabsModule,
     MatToolbarModule, NgTemplateOutlet, Preview, SensorPanel, Tune, Variations],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -36,9 +35,8 @@ export class App {
   protected readonly wide = signal(false);
   /** Room for two columns (less with the panel open): the preview on the left, the settings on the right. */
   protected readonly columns = signal(false);
-  /** The slot in the side panel, kept while it slides away. */
-  protected readonly shown = signal<string | null>(null);
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
+  private side = viewChild<ElementRef<HTMLElement>>('side');
   private sensor?: MatDialogRef<SensorScreen>;
   protected readonly variations = viewChild(Variations);
 
@@ -55,11 +53,17 @@ export class App {
       observer.observe(this.main().nativeElement);
       onCleanup(() => observer.disconnect());
     });
+    effect(onCleanup => {
+      const side = this.side()?.nativeElement;
+      if (!side) return;
+      const observer = new ResizeObserver(() => { side.style.top = `min(var(--bar), calc(100dvh - ${side.offsetHeight}px))`; });
+      observer.observe(side);
+      onCleanup(() => observer.disconnect());
+    });
     // the sensor follows store.open: a whole screen on a phone, the side panel on a wide one
     effect(() => {
       const slot = this.store.open(), wide = this.wide();
       untracked(() => {
-        if (wide && slot !== null) this.shown.set(slot);
         if (slot === null || wide) {
           const ref = this.sensor;
           this.sensor = undefined;

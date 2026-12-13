@@ -109,5 +109,12 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 ## Blockers
 None. Pushing either repository needs the user's approval.
 
+## Chosen next (user, 2026-12-13)
+From the upstream issues: tasks 14-17 (specs written, not started), in this order. Everything else from that list is declined. Do at most 1-2 tasks per chat; release when the user asks.
+Ideas offered, not chosen yet: finish-date forecast, daily reading goal, Home Assistant sensors, random highlight, resend of a cover set after "no cover" was remembered (known limit above).
+
 ## Next session prompt
-No planned step remains.
+A new chat is cheaper: this one is long.
+```
+KoInsight add-on, tasks 14 and 15. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 14-delete-syncs.md, 15-edit-book-details.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+```

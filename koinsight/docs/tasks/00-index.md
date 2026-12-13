@@ -15,5 +15,9 @@
 | 11 | [F15: phone layout](11-phone-layout.md) | DONE |
 | 12 | [Three small web fixes](12-small-web-fixes.md) | DONE |
 | 13 | [Cover upload and download fixes](13-cover-fixes.md) | DONE |
+| 14 | [Delete progress sync records](14-delete-syncs.md) | TODO |
+| 15 | [Edit title, authors and series](15-edit-book-details.md) | TODO |
+| 16 | [Export highlights and notes to Markdown](16-export-markdown.md) | TODO |
+| 17 | [Reading streaks and pages per period](17-streaks-and-pages.md) | TODO |
 
 Each spec is written before its task is started.

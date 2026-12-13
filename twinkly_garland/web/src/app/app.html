@@ -1,34 +1,48 @@
 @if (shown() === 'edit') { <app-editor /> } @else {
-  <header class="top">
-    <mat-toolbar class="bar">
-      <div class="on">
-        <span class="label">{{ t('Preview on') }}</span>
-        @if (store.data()) { <app-garland /> }
-        <app-help keys="preview_device" title="Preview on" />
-      </div>
-      <span class="grow"></span>
-      <button matButton="outlined" class="next-wide" type="button" [disabled]="busy()" (click)="next()"
-              [title]="t('Every garland that is playing gets another random effect')"><mat-icon>skip_next</mat-icon> {{ t('Next effect') }}</button>
-      <button matIconButton="outlined" class="next-narrow" type="button" [disabled]="busy()" (click)="next()"
-              [attr.aria-label]="t('Next effect')" [title]="t('Next effect')"><mat-icon>skip_next</mat-icon></button>
-      <app-menu />
-    </mat-toolbar>
-    <nav mat-tab-nav-bar [tabPanel]="panel">
-      @for (tab of tabs; track tab[0]) {
-        <button mat-tab-link type="button" [active]="shown() === tab[0]" (click)="go(tab[0])" [attr.aria-label]="t(tab[1])" [title]="t(tab[1])">
-          <mat-icon class="tab-icon">{{ tab[2] }}</mat-icon><span class="tab-name">{{ t(tab[1]) }}</span>
-        </button>
-      }
-    </nav>
-  </header>
-  <mat-tab-nav-panel #panel>
-    <main>
-      @if (!store.data()) { <p>{{ t('Loading...') }}</p> }
-      @else if (shown() === 'library') { <app-library /> }
-      @else {
-        <p>{{ t('This tab is not moved to the new page yet.') }}</p>
-        <a matButton="filled" href="../">{{ t('Old page') }}</a>
-      }
-    </main>
-  </mat-tab-nav-panel>
+  <mat-sidenav-container class="shell">
+    <mat-sidenav #drawer class="drawer" [mode]="wide() ? 'side' : 'over'" [opened]="wide()" [fixedInViewport]="true"
+                 [disableClose]="wide()">
+      <div class="brand"><mat-icon>auto_awesome</mat-icon> Twinkly</div>
+      <mat-nav-list [attr.aria-label]="t('Sections')">
+        @for (s of sections; track s[0]) {
+          <a mat-list-item [href]="link(s[0])" [activated]="shown() === s[0]" (click)="wide() || drawer.close()">
+            <mat-icon matListItemIcon>{{ s[2] }}</mat-icon><span matListItemTitle>{{ t(s[1]) }}</span>
+          </a>
+        }
+        <mat-divider />
+        <a mat-list-item href="../"><mat-icon matListItemIcon>history</mat-icon><span matListItemTitle>{{ t('Old page') }}</span></a>
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav-content>
+      <header class="top">
+        <mat-toolbar class="bar">
+          @if (!wide()) {
+            <button matIconButton type="button" (click)="drawer.open()" [attr.aria-label]="t('Sections')"
+                    [matTooltip]="t('Sections')"><mat-icon>menu</mat-icon></button>
+          }
+          <h1 class="title">{{ t(title()) }}</h1>
+          <span class="grow"></span>
+          <div class="on">
+            <span class="label">{{ t('Preview on') }}</span>
+            @if (store.data()) { <app-garland /> }
+            <app-help keys="preview_device" title="Preview on" />
+          </div>
+          <button matIconButton type="button" [disabled]="busy()" (click)="next()" [attr.aria-label]="t('Next effect')"
+                  [matTooltip]="t('Every garland that is playing gets another random effect')"><mat-icon>skip_next</mat-icon></button>
+          <app-menu />
+        </mat-toolbar>
+        @if (busy() || !store.data()) { <mat-progress-bar class="progress" mode="indeterminate" /> }
+      </header>
+      <main>
+        @if (store.data()) {
+          @if (shown() === 'library') { <app-library /> }
+          @else {
+            <p>{{ t('This tab is not moved to the new page yet.') }}</p>
+            <a matButton="filled" href="../">{{ t('Old page') }}</a>
+          }
+        }
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
 }

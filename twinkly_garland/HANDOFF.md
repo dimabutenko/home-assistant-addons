@@ -1,4 +1,25 @@
-# Handoff 2026-12-13: task 10 written as 0.59.0, not committed; waiting for the user's look
+# Handoff 2026-12-13: task 10, 0.60.0 pushed; waiting for the user's look in the add-on
+
+## Task 10 (spec: "The user's look at 0.59.0", "Done in 0.60.0")
+- The user: side nav, FAB for the main action, Material as far as it goes. Done in `app.*`, `library.*`; the budget
+  warning in `angular.json` raised to 1.5 MB. No new dependencies, no API change.
+- Run: `ng build`; `test_web_texts.py`; local add-on in headless Edge, made-up garlands, no HA: 1280, 840, 390, 360,
+  both languages and themes: drawer, sections and "back" with the scroll kept, FAB and its dialog, search, sort menu,
+  opening the editor. The other tests were not rerun (no Python change).
+- Not run: ingress, Docker, a real phone, a garland, HA.
+- Drawer items are links (`<a mat-list-item>`). Committed and pushed with the user's ok.
+- If accepted: mark 10 DONE, do task 11.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/10-angular-library.md and
+docs/tasks/11-angular-editor.md.
+Check `git status`. Ask me what I think of task 10 (0.60.0); if I accept it, mark it DONE and do task 11.
+No commit or push without my explicit ok.
+```
+
+# Handoff (earlier) 2026-12-13: task 10, 0.59.0 pushed (e86a90b); waiting for the user's look
 
 ## Task 10 (spec: "Done in 0.59.0")
 - The user accepted task 09 (DONE). Task 17 (centre of every layer) still waits for their look.

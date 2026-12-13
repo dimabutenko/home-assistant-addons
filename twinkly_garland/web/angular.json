@@ -26,7 +26,7 @@
             ],
             "baseHref": "./",
             "outputPath": { "base": "../app/web", "browser": "" },
-            "budgets": [{ "type": "initial", "maximumWarning": "1MB", "maximumError": "2MB" }],
+            "budgets": [{ "type": "initial", "maximumWarning": "1.5MB", "maximumError": "2MB" }],
             "outputHashing": "all"
           }
         }

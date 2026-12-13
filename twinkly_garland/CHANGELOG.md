@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.0
+
+**New page (prototype).**
+- The sections are in a side drawer instead of tabs: always open on a wide screen, behind the menu button otherwise.
+- "Create effect" is a floating button at the bottom right.
+- The filter is a search field with a clear button, the order is a menu; tooltips, a progress bar while the page or
+  "Next effect" is working, "Nothing found" for an empty filter.
+
 ## 0.59.0
 
 **New page (prototype).**

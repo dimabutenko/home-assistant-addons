@@ -32,6 +32,8 @@ const OWN_RU: Record<string, string> = {
   'Old page': 'Старая страница',
   'Name': 'Название',
   'Menu': 'Меню',
+  'Sections': 'Разделы',
+  'Clear': 'Очистить',
   'Rename': 'Переименовать',
   'Again': 'Ещё раз',
   'Applied by Save.': 'Применится после сохранения.',

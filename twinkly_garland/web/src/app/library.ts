@@ -7,7 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
-import { MatSelectModule } from '@angular/material/select';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatRippleModule } from '@angular/material/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { Clips, Item, api, bytes } from './api';
 import { confirm } from './confirm';
@@ -50,7 +53,8 @@ export class Create {
 
 @Component({
   selector: 'app-library',
-  imports: [Help, Leds, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [Help, Leds, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
+    MatProgressSpinnerModule, MatRippleModule, MatTooltipModule],
   templateUrl: './library.html',
   styleUrl: './library.scss',
 })
@@ -61,6 +65,7 @@ export class Library {
   protected readonly sorts = SORTS;
   protected readonly filter = signal('');
   protected readonly sort = signal(SORTS.find(s => s[0] === stored())?.[0] ?? 'saved');
+  protected readonly sortName = computed(() => SORTS.find(s => s[0] === this.sort())![1]);
   private readonly loaded = signal(0);  // thumbnails arrived
   private run = 0;
 

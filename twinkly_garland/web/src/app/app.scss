@@ -1,14 +1,17 @@
 :host { display: block; }
-.top { position: sticky; top: 0; z-index: 3; background: var(--mat-sys-surface); }
-.bar { gap: 8px; padding: 0 8px 0 16px; background: var(--mat-sys-surface-container); }
+// the window scrolls, not the content of the drawer layout: the header sticks to it and the Library keeps its place
+.shell { min-height: 100dvh; overflow: visible; background: var(--mat-sys-surface); }
+mat-sidenav-content { min-height: 100dvh; overflow: visible; }
+.drawer { width: 256px; }
+.brand { display: flex; align-items: center; gap: 12px; height: var(--bar); padding: 0 24px; font: var(--mat-sys-title-large); }
+.drawer mat-nav-list { padding: 0 12px; }
+.drawer mat-divider { margin: 8px 16px; }
+.top { position: sticky; top: 0; z-index: 3; }
+.bar { gap: 4px; padding: 0 8px; background: var(--mat-sys-surface-container); }
+.title { margin: 0; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; font: var(--mat-sys-title-large); }
 .on { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .label { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
-mat-tab-nav-panel { display: block; }
-main { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 12px 8px 24px; }
-.next-narrow, .tab-icon { display: none; }
-@media (max-width: 599px) {
-  .bar { padding-left: 8px; }
-  .label, .next-wide { display: none; }
-  .next-narrow, .tab-icon { display: inline-block; }
-  .tab-name { display: none; }
-}
+.progress { position: absolute; left: 0; right: 0; bottom: -4px; }
+main { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 16px 8px 96px; }
+// a phone: the name of the section is in the drawer, the garland needs the room
+@media (max-width: 599px) { .label, .title { display: none; } }

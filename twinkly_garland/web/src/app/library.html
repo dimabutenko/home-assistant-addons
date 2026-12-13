@@ -1,29 +1,39 @@
 <div class="row tools">
-  <button matButton="filled" type="button" (click)="create()"><mat-icon>add</mat-icon> {{ t('Create effect') }}</button>
+  <mat-form-field class="filter" appearance="outline" subscriptSizing="dynamic">
+    <mat-icon matPrefix>search</mat-icon>
+    <mat-label>{{ t('Filter...') }}</mat-label>
+    <input matInput type="text" [value]="filter()" (input)="filter.set($any($event.target).value)">
+    @if (filter()) {
+      <button matIconButton matSuffix type="button" (click)="filter.set('')" [attr.aria-label]="t('Clear')"><mat-icon>close</mat-icon></button>
+    }
+  </mat-form-field>
+  <div class="sort">
+    <button matButton="outlined" type="button" [matMenuTriggerFor]="sortMenu" [attr.aria-label]="t('Sort') + ': ' + t(sortName())">
+      <mat-icon>sort</mat-icon> {{ t(sortName()) }}
+    </button>
+    <app-help keys="sort" title="Sort" />
+  </div>
+  <mat-menu #sortMenu="matMenu">
+    @for (s of sorts; track s[0]) {
+      <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="sort() === s[0]" (click)="setSort(s[0])">
+        <mat-icon>{{ sort() === s[0] ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t(s[1]) }}
+      </button>
+    }
+  </mat-menu>
   @if (store.dirty()) {
     <button matButton="tonal" type="button" (click)="resume()">{{ t('Continue editing "{name}"', { name: store.item()!.name }) }}</button>
   }
-  <mat-form-field class="filter" subscriptSizing="dynamic">
-    <mat-label>{{ t('Filter...') }}</mat-label>
-    <input matInput type="search" [value]="filter()" (input)="filter.set($any($event.target).value)">
-  </mat-form-field>
-  <div class="sort">
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>{{ t('Sort') }}</mat-label>
-      <mat-select [value]="sort()" (valueChange)="setSort($event)">
-        @for (s of sorts; track s[0]) { <mat-option [value]="s[0]">{{ t(s[1]) }}</mat-option> }
-      </mat-select>
-    </mat-form-field>
-    <app-help keys="sort" title="Sort" />
-  </div>
   <span class="muted">{{ t('{n} effects, all of them in "random".', { n: store.data()!.items.length }) }}</span>
 </div>
+
+@if (!cards().length && filter()) { <p class="muted">{{ t('Nothing found.') }}</p> }
 
 <div class="grid">
   @for (c of cards(); track c.item.name) {
     <mat-card appearance="outlined">
-      <button type="button" class="thumb" (click)="edit(c.item)" [attr.aria-label]="t('Edit') + ': ' + c.item.name">
+      <button type="button" class="thumb" matRipple (click)="edit(c.item)" [attr.aria-label]="t('Edit') + ': ' + c.item.name">
         @if (c.clip; as clip) { <app-leds [layout]="clip.layout" [frames]="clip.frames" [fps]="clip.fps" [width]="220" [radius]="1.7" /> }
+        @else if (store.device()) { <mat-spinner diameter="32" /> }
       </button>
       <mat-card-content>
         <div class="name">{{ c.item.name }}</div>
@@ -32,13 +42,15 @@
       </mat-card-content>
       <mat-card-actions>
         <button matIconButton="tonal" type="button" (click)="play(c.item.name)" [attr.aria-label]="t('Play') + ': ' + c.item.name"
-                [title]="t('Play')"><mat-icon>play_arrow</mat-icon></button>
+                [matTooltip]="t('Play')"><mat-icon>play_arrow</mat-icon></button>
         <span class="grow"></span>
         <button matIconButton type="button" (click)="edit(c.item)" [attr.aria-label]="t('Edit') + ': ' + c.item.name"
-                [title]="t('Edit')"><mat-icon>edit</mat-icon></button>
+                [matTooltip]="t('Edit')"><mat-icon>edit</mat-icon></button>
         <button matIconButton type="button" (click)="remove(c.item.name)" [attr.aria-label]="t('Delete') + ': ' + c.item.name"
-                [title]="t('Delete')"><mat-icon>delete</mat-icon></button>
+                [matTooltip]="t('Delete')"><mat-icon>delete</mat-icon></button>
       </mat-card-actions>
     </mat-card>
   }
 </div>
+
+<button matFab extended class="fab" type="button" (click)="create()"><mat-icon>add</mat-icon> {{ t('Create effect') }}</button>

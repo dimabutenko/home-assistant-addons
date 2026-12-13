@@ -17,6 +17,15 @@ Header, tabs and the Library work in the new front end.
 ## Definition of Done
 - Everything the old Library does works; index and `HANDOFF.md` updated.
 
+## The user's look at 0.59.0 (2026-12-13)
+- Use a side nav; a FAB for the main action ("Create effect"); Material components and Material's ideas as far as they
+  go. This holds for tasks 11-13 too.
+
+## Done in 0.60.0 (2026-12-13), waiting for the user's look
+- `mat-sidenav`: side mode from 840 px, over mode below; the window still scrolls (not the drawer content).
+- Extended FAB, outlined search field, sort menu, `matTooltip`, progress bar and spinners, ripple on the pictures.
+- Open: the editor keeps its own header with "back" and no drawer; "Save" stays in that header (decide in task 11).
+
 ## Done in 0.59.0 (2026-12-13), waiting for the user's look
 - Views: `#library` (default), `#edit`, `#garlands`, `#palettes`, `#scan` (`nav.ts`; no router, no new dependency), so
   "back" of the browser and the phone works. The last three say that they are on the old page only (tasks 12, 13).

@@ -7,8 +7,8 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
-Tasks 14-17 are committed on the fork (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`), **not pushed, not released**.
-Tasks 18-21 are committed on the fork (`4196485`, `0893838`, `68e1997`, `9893a1e`), **not pushed, not released**. All chosen tasks are done. The add-on `CHANGELOG.md` has an "Unreleased" entry for 18-21 only: at release rename it to the version and add tasks 14-17. The plugin changed (task 21): the user has to reinstall it after the update.
+Tasks 14-17 (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`) are pushed to the fork, **not released**.
+Tasks 18 and 19 (`4196485`, `0893838`) are pushed to the fork; 20 and 21 (`68e1997`, `9893a1e`) are **not pushed**. None of 18-21 is released. All chosen tasks are done. The add-on `CHANGELOG.md` has an "Unreleased" entry for 18-21 only: at release rename it to the version and add tasks 14-17. The plugin changed (task 21): the user has to reinstall it after the update.
 
 ## Verification (tasks 20 and 21, Windows, Node 26)
 - `npm run build`, server tests from `E:\`: 287 passed, 1 skipped (4 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors, server clean.

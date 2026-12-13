@@ -30,6 +30,11 @@ This repository is public: no IP addresses, tokens or personal data in this file
   of the same base pattern, mostly the same one without sensors). Ready effects do not come back once deleted. A copy of
   the library before the deletion: `C:\temp\twdel\library-before-delete.json` (PC only). Group renders with the reasons:
   `E:\src\twinkly-renders\groups\index.html`.
+- Sensors (rule of the user): **no sensors of the PCs** (CPU/GPU load, PC socket power): the PCs are often off. Use sensors
+  that are always there and move: the Pi itself (System Monitor, `perf_*` command-line sensors), the add-ons' CPU %,
+  Zigbee/Thread data and signal quality, the energy meter, the weather. 17 Library effects were rebound accordingly on the
+  real add-on (`weather.forecast_home_2` → `weather.forecast_home`, the hot-water RSSI to the `esp_32_meters` one); the
+  add-on's sensor picker reads all new ones. Copy before: `C:\temp\twdel\library-before-sensors.json` (PC only).
 - The old formulas are deleted together with the Formulas tab.
 - Round theme: remove. "Show the formula": remove.
 - Rings, Spiral, Kaleidoscope, Heartbeat: ready Library effects are **updated in place**; show "as is / as it will be"

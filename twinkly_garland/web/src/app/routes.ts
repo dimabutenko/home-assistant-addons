@@ -2,9 +2,11 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { Editor } from './editor';
+import { Garlands } from './garlands';
 import { n } from './i18n';
 import { Later } from './later';
 import { Library } from './library';
+import { Palettes, draft } from './palettes';
 import { Store } from './store';
 
 /** The pages of the navigation drawer: path, name, icon. */
@@ -22,8 +24,10 @@ const openEffect: CanActivateFn = async () => {
 export const routes: Routes = [
   { path: 'library', component: Library },
   { path: 'library/edit', component: Editor, canActivate: [openEffect] },
-  { path: 'garlands', component: Later },
-  { path: 'palettes', component: Later },
+  { path: 'garlands', component: Garlands },
+  { path: 'palettes', component: Palettes },
+  // the editor of a palette on a narrow screen: there is nothing to edit after a reload of the page
+  { path: 'palettes/edit', component: Palettes, canActivate: [() => draft() !== null || inject(Router).parseUrl('/palettes')] },
   { path: 'scan', component: Later },
   { path: '**', redirectTo: 'library' },
 ];

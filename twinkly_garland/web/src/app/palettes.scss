@@ -1,0 +1,21 @@
+:host { display: block; }
+.columns.two { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(360px, 3fr); gap: 16px; align-items: start; }
+// taller than the window: the editor scrolls by itself, the list stays with the page
+.two .editor { position: sticky; top: calc(var(--bar) + 16px); max-height: calc(100dvh - var(--bar) - 32px); overflow: auto; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.list mat-card { overflow: hidden; }
+mat-card.chosen { background: var(--mat-sys-secondary-container); }
+.item { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.item-name { font: var(--mat-sys-title-small); overflow-wrap: anywhere; }
+.bar { display: block; height: 16px; border-radius: var(--mat-sys-corner-small); }
+.title { font: var(--mat-sys-title-large); overflow-wrap: anywhere; }
+.gradient { height: 32px; margin: 12px 0 16px; border-radius: var(--mat-sys-corner-small); }
+.name { margin-bottom: 8px; }
+.stop mat-slider { margin-inline: 8px; }
+.value { flex: none; min-width: 40px; text-align: right; font: var(--mat-sys-label-large); }
+input[type=color] { flex: none; width: 48px; height: 32px; }
+.actions { margin-top: 12px; }
+.fab { position: fixed; right: 16px; bottom: 16px; z-index: 3; }
+@media (min-width: 600px) { .fab { right: 24px; bottom: 24px; } }
+@media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fab { transform: translateY(-88px); } }

@@ -1,0 +1,98 @@
+@if (!store.devices().length) {
+  <p class="muted">{{ t('Loading devices... (add devices in the add-on options)') }}</p>
+} @else if (!cards().length) {
+  <mat-spinner diameter="32" />
+}
+
+<div class="cards">
+  @for (c of cards(); track c.d.name) {
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="head">
+          <mat-icon [class.on]="c.d.online">{{ c.d.online ? 'lightbulb' : 'wifi_off' }}</mat-icon>
+          <div>
+            <div class="name">{{ c.d.name }}</div>
+            <div class="muted">{{ c.d.host }}</div>
+          </div>
+        </div>
+
+        @if (!c.d.online) {
+          <div class="error">{{ t('Offline ({error})', { error: c.d.error ? tServer(c.d.error) : t('no answer') }) }}</div>
+        } @else if (c.d.scanning) {
+          <div>{{ t('A position scan is running.') }}</div>
+        } @else if (c.d.live; as live) {
+          <div class="title">{{ t('Live effect: {name}', { name: live.scene }) }}</div>
+          <div class="muted">{{ t('{fps} fps · {s} s · frame {ms} ms', { fps: live.fps, s: live.seconds, ms: live.compute_ms }) }}</div>
+          <div class="muted">{{ t('The garland is streamed in real time. It goes back to how it was when you stop it.') }}
+            @if (live.relogins) { {{ t('Re-logins: {n}.', { n: live.relogins }) }} }</div>
+          <div class="picture">
+            @if (c.layout; as layout) { <app-leds [layout]="layout" [frames]="c.frames" [width]="360" /> }
+            @else { <mat-spinner diameter="32" /> }
+          </div>
+          <div class="row">
+            <button matButton="filled" type="button" (click)="edit(live.scene)"><mat-icon>edit</mat-icon> {{ t('Edit this effect') }}</button>
+            <button matButton="outlined" type="button" (click)="stop(c.d.name)"><mat-icon>stop</mat-icon> {{ t('Stop live effect') }}</button>
+          </div>
+        } @else {
+          <div class="title">{{ c.d.mode === 'off' ? t('Off') : t('On (mode: {mode})', { mode: c.d.mode }) }}</div>
+          <div class="muted">fw {{ c.d.firmware }}</div>
+          <div class="row"><button matButton="outlined" type="button" (click)="refresh()"><mat-icon>refresh</mat-icon> {{ t('Refresh') }}</button></div>
+        }
+
+        <mat-divider />
+
+        <div class="setting">
+          <div class="row nowrap">
+            <span>{{ t('Live frames a second') }}</span> <app-help keys="live_fps" title="Live frames a second" />
+            <span class="grow"></span> <span class="value">{{ round(c.d.live_fps || 12) }}</span>
+          </div>
+          <mat-slider class="full" [min]="2" [max]="25" [step]="1" discrete>
+            <input matSliderThumb appFine [value]="round(c.d.live_fps || 12)" [attr.aria-label]="t('Live frames a second')"
+                   (change)="setFps(c.d.name, $any($event.target).value)">
+          </mat-slider>
+        </div>
+
+        <div class="row nowrap field">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>{{ t('Shape') }}</mat-label>
+            <mat-select [value]="c.d.shape || 'wall'" (selectionChange)="setShape(c.d.name, $event.value)">
+              @for (s of shapes; track s[0]) { <mat-option [value]="s[0]">{{ t(s[1]) }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <app-help keys="device_shape" title="Shape" />
+        </div>
+
+        @if (c.d.shape === 'tree') {
+          <div class="setting">
+            <div class="row nowrap">
+              <span>{{ t('Back dimming %') }}</span> <app-help keys="shade" title="Back dimming" />
+              <span class="grow"></span> <span class="value">{{ round((c.d.shade ?? 0.5) * 100) }}</span>
+            </div>
+            <mat-slider class="full" [min]="0" [max]="100" [step]="5" discrete>
+              <input matSliderThumb appFine [value]="round((c.d.shade ?? 0.5) * 100)" [attr.aria-label]="t('Back dimming %')"
+                     (change)="setShade(c.d.name, $any($event.target).value)">
+            </mat-slider>
+          </div>
+        }
+
+        <div class="row nowrap field">
+          <span>{{ t('Real size of the lit area') }}</span> <app-help keys="aspect" title="Real size of the lit area" />
+        </div>
+        <div class="row nowrap">
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>{{ t('width') }}</mat-label>
+            <input matInput type="number" min="1" step="any" #w [value]="c.d.aspect ? round(c.d.aspect * 100) : ''">
+          </mat-form-field>
+          <span>×</span>
+          <mat-form-field class="grow" subscriptSizing="dynamic">
+            <mat-label>{{ t('height') }}</mat-label>
+            <input matInput type="number" min="1" step="any" #h [value]="c.d.aspect ? 100 : ''">
+          </mat-form-field>
+        </div>
+        <div class="row">
+          <button matButton="tonal" type="button" (click)="setSize(c.d.name, w.value, h.value)">{{ t('Save size') }}</button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

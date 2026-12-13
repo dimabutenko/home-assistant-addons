@@ -18,7 +18,7 @@ import { confirm } from './confirm';
 import { Help } from './help';
 import { low, n, t } from './i18n';
 import { Leds } from './leds';
-import { libraryScroll } from './nav';
+import { scrolled } from './nav';
 import { Store } from './store';
 
 const SORTS: [string, string][] = [['saved', n('as saved')], ['name', n('by name')], ['pattern', n('by base pattern')]];
@@ -28,6 +28,21 @@ interface Clip { layout: [number, number][]; fps: number; frames: Uint8Array[] }
 const clips = new Map<string, Clip>();
 const key = (device: string, i: Item) => JSON.stringify([device, i.layers, i.colors, i.brightness, i.bind]);
 const stored = () => { try { return localStorage.getItem('library-sort'); } catch { return null; } };
+
+/** The pictures of the effects are drawn again: a layout, a shape or a palette changed. */
+export const clearClips = () => clips.clear();
+
+const discard = async (store: Store, dialog: MatDialog) =>
+  !store.dirty() || await confirm(dialog, t('Drop the unsaved changes of "{name}"?', { name: store.item()!.name }), t('Discard'));
+
+/** To the editor; the effect with unsaved changes is opened as it was left. */
+export async function openEffect(store: Store, dialog: MatDialog, router: Router, item: Item) {
+  if (!(store.dirty() && store.orig() === item.name)) {
+    if (!await discard(store, dialog)) return;
+    store.edit(item);
+  }
+  await router.navigate(['/library/edit']);
+}
 
 /** "Create effect": from scratch (null) or a copy of an effect; closed without a choice: nothing or ''. */
 @Component({
@@ -94,7 +109,7 @@ export class Library {
       wanted();
       untracked(() => void this.fetch(this.store.data()!.items, this.store.device()));
     });
-    afterNextRender(() => scrollTo(0, libraryScroll));
+    afterNextRender(() => scrollTo(0, scrolled['/library'] ?? 0));
   }
 
   private async fetch(items: Item[], device: string) {
@@ -117,25 +132,14 @@ export class Library {
     try { localStorage.setItem('library-sort', v); } catch { /* no storage */ }
   }
 
-  private async discard() {
-    return !this.store.dirty() || await confirm(this.dialog, t('Drop the unsaved changes of "{name}"?', { name: this.store.item()!.name }), t('Discard'));
-  }
-
   resume() { void this.router.navigate(['/library/edit']); }
 
-  async edit(item: Item) {
-    // the effect with unsaved changes is opened as it was left
-    if (!(this.store.dirty() && this.store.orig() === item.name)) {
-      if (!await this.discard()) return;
-      this.store.edit(item);
-    }
-    this.resume();
-  }
+  edit(item: Item) { void openEffect(this.store, this.dialog, this.router, item); }
 
   async create() {
     const source: Item | null | '' | undefined = await firstValueFrom(
       this.dialog.open(Create, { width: '420px', maxWidth: '95vw' }).afterClosed());
-    if (source === undefined || source === '' || !await this.discard()) return;
+    if (source === undefined || source === '' || !await discard(this.store, this.dialog)) return;
     this.store.create(source);
     this.resume();
   }

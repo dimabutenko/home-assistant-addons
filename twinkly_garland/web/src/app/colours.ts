@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { PaletteRef } from './api';
+import { PaletteRef, stopsCss } from './api';
 import { Help } from './help';
 import { n, t } from './i18n';
 import { SensorButton } from './sensor-button';
@@ -126,7 +126,7 @@ export class Colours {
   protected gradient(p: PaletteRef) {
     if (Array.isArray(p)) return `linear-gradient(90deg, ${p.join(', ')})`;
     const stops = this.store.data()!.palettes.find(x => x.name === p)?.stops ?? [];
-    return `linear-gradient(90deg, ${stops.map(s => `${s[1]} ${(s[0] * 100).toFixed(0)}%`).join(', ')})`;
+    return stopsCss(stops);
   }
   protected title(p: PaletteRef) {
     if (Array.isArray(p)) return t('own colours');

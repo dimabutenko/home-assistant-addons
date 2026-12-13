@@ -1,0 +1,16 @@
+:host { display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.head mat-icon { flex: none; color: var(--mat-sys-outline); }
+.head mat-icon.on { color: var(--mat-sys-primary); }
+.name { font: var(--mat-sys-title-large); overflow-wrap: anywhere; }
+.title { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+.error { color: var(--mat-sys-error); }
+.picture { display: flex; justify-content: center; margin: 12px 0; }
+.picture app-leds { --leds-max: 260px; width: 100%; }
+.row { margin-top: 8px; }
+mat-divider { margin: 16px 0 8px; }
+.setting .row { margin-top: 0; }
+.setting mat-slider { margin-top: -8px; }
+.value { font: var(--mat-sys-label-large); }
+.field { margin-top: 12px; }

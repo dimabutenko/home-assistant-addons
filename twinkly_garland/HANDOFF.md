@@ -1,3 +1,23 @@
+# Handoff 2026-12-13: task 12 written and run locally (0.64.0), pushed; waiting for the user's look
+
+- Spec: "Done in 0.64.0". No API change, no new dependencies. Task 18 is 8ebbbf6, pushed with this one.
+- Run: `ng build`; `test_web_texts.py`, `test_ui_texts.py` (no Python change, the other tests not rerun); local add-on in
+  headless Edge, three made-up garlands (a fake stream, an idle one, an offline one), no HA, 1280 en and 390 ru / en:
+  both screens, new / save / rename / taken name / delete a palette, unsaved-changes question, a rename followed by the
+  open effect, frames a second, shape, size, stop, "Edit this effect".
+- Not run: ingress, Docker, a real phone, a garland, the back dimming slider, "back" keeping the scroll of the list.
+- `renders/ready/` stays untracked, not part of this task.
+- If accepted: mark 12 DONE, do task 13. Commit and push need the user's ok.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/12-angular-garlands-palettes.md and docs/tasks/13-angular-scan.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me what I think of task 12 (0.64.0); if I accept it, mark it DONE and do task 13.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 18 DONE (0.63.0), not committed; next is task 12
 
 - "Readings" is removed (`app/readings.py` deleted, both pages, texts, `DOCS.md`). `layered.drop_removed()` takes the

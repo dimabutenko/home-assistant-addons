@@ -1,0 +1,66 @@
+<div class="columns" [class.two]="wide()">
+  @if (list()) {
+    <div class="list">
+      @for (o of palettes(); track o.p.name) {
+        <mat-card appearance="outlined" [class.chosen]="wide() && draft()?.orig === o.p.name">
+          <button type="button" class="item" matRipple (click)="select(o.p)">
+            <span class="item-name">{{ o.title }} @if (o.p.builtin) { <span class="muted">· {{ t('built-in') }}</span> }</span>
+            <i class="bar" [style.background]="o.css"></i>
+          </button>
+        </mat-card>
+      }
+    </div>
+  }
+
+  @if (editor()) {
+    <div class="editor">
+      @if (draft(); as d) {
+        <mat-card appearance="outlined">
+          <mat-card-content>
+            <div class="title">{{ d.builtin ? t('{name} (built-in, read-only)', { name: t(d.name) }) : t('Edit palette') }}</div>
+            <div class="gradient" [style.background]="bar()"></div>
+
+            <mat-form-field class="full name" subscriptSizing="dynamic">
+              <mat-label>{{ t('Name') }}</mat-label>
+              <input matInput type="text" maxlength="32" [value]="d.builtin ? t(d.name) : d.name" [disabled]="d.builtin" (input)="setName($any($event.target).value)">
+            </mat-form-field>
+
+            <div class="group-title">{{ t('Colour stops') }} <app-help keys="palette_stops" title="Colour stops" /></div>
+            @for (s of d.stops; track $index; let i = $index) {
+              <div class="row nowrap stop">
+                <mat-slider class="grow" [min]="0" [max]="1" [step]="0.01" discrete [displayWith]="percent" [disabled]="d.builtin">
+                  <input matSliderThumb appFine [value]="s[0]" (valueChange)="setPosition(i, $event)" [attr.aria-label]="t('Colour {n}', { n: i + 1 })">
+                </mat-slider>
+                <span class="value">{{ round(s[0] * 100) }}%</span>
+                <input #c type="color" [value]="s[1]" [disabled]="d.builtin" (input)="setColour(i, c.value)" [attr.aria-label]="t('Colour {n}', { n: i + 1 })">
+                @if (!d.builtin) {
+                  <button matIconButton type="button" [disabled]="d.stops.length <= 2" (click)="removeStop(i)"
+                          [attr.aria-label]="t('Remove a colour')" [matTooltip]="t('Remove a colour')"><mat-icon>remove</mat-icon></button>
+                }
+              </div>
+            }
+
+            <div class="row actions">
+              @if (!d.builtin) {
+                <button matButton="outlined" type="button" (click)="addStop()"><mat-icon>add</mat-icon> {{ t('Add a colour') }}</button>
+                <button matButton="filled" type="button" [disabled]="!dirty()" (click)="save()">{{ t('Save') }}</button>
+              }
+              <button matButton="tonal" type="button" (click)="duplicate()"><mat-icon>content_copy</mat-icon> {{ t('Duplicate') }}</button>
+              @if (!d.builtin && d.orig) {
+                <button matButton type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
+              }
+            </div>
+            <p class="muted">{{ t('Effects sample the palette from its first colour (dark / low) to its last (bright / high).') }}</p>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <p class="muted">{{ t('Select a palette to see or edit it. Built-in ones are read-only: duplicate them to make your own.') }}</p>
+      }
+    </div>
+  }
+</div>
+
+@if (list()) {
+  <button matFab class="fab" type="button" (click)="create()" [attr.aria-label]="t('New palette')"
+          [matTooltip]="t('New palette')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>
+}

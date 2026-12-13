@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.64.0
+
+- **New page:** "Garlands" and "Palettes". Garlands: state, the live picture, "Edit this effect", stop, frames a second,
+  shape, back dimming, real size. Palettes: the list and the editor of one (a page of its own on a phone); unsaved changes
+  are asked about before they are dropped. "Scan" is still on the old page.
+
 ## 0.63.0
 
 - **Removed:** the pattern "Readings", from the add-on and from both pages.

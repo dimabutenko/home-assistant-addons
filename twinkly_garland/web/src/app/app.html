@@ -44,9 +44,9 @@
           <button matIconButton type="button" (click)="drawer.open()" [attr.aria-label]="t('Sections')"
                   [matTooltip]="t('Sections')"><mat-icon>menu</mat-icon></button>
         }
-        @if (editing()) {
-          <button matIconButton type="button" (click)="back()" [attr.aria-label]="t('Library')"
-                  [matTooltip]="t('Library')"><mat-icon>arrow_back</mat-icon></button>
+        @if (parent()) {
+          <button matIconButton type="button" (click)="back()" [attr.aria-label]="t(title())"
+                  [matTooltip]="t(title())"><mat-icon>arrow_back</mat-icon></button>
         } @else if (title()) {
           <h1 class="title">{{ t(title()) }}</h1>
         }

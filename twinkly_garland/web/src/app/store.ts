@@ -239,6 +239,16 @@ export class Store {
     });
   }
 
+  /** The add-on renames it in the saved effects; the one in the editor follows, changed or not. */
+  renamePalette(old: string, name: string) {
+    const to = <T>(p: T) => p === old ? name as T : p;
+    const fix = (i: Item): Item => ({ ...i, colors: { ...i.colors, palettes: i.colors.palettes.map(to) },
+      layers: i.layers.map(l => ({ ...l, palette: to(l.palette) })) });
+    const item = this.item(), saved = this.saved();
+    if (item) this.item.set(fix(item));
+    if (saved) this.saved.set(text(fix(JSON.parse(saved))));
+  }
+
   // -- preview --------------------------------------------------------------------------------------------
   showPreview() {
     this.watching = true;

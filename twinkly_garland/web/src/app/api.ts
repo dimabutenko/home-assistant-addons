@@ -24,7 +24,11 @@ export interface Wizard {
   shapes: Record<string, string>; max_layers: number;
 }
 export interface Palette { name: string; builtin?: boolean; stops: [number, string][] }
-export interface Status { name: string; live?: { scene: string } | null }
+export interface Status {
+  name: string; host: string; online: boolean; error?: string; scanning?: boolean; mode?: string; firmware?: string;
+  aspect?: number | null; shape: string; shade: number; live_fps: number;
+  live?: { scene: string; fps: number; seconds: number; compute_ms: number; relogins?: number } | null;
+}
 export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }
 export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }
 export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
@@ -45,5 +49,8 @@ export async function api<T>(path: string, body?: unknown, method?: string): Pro
   }
   return json as T;
 }
+
+export const stopsCss = (stops: [number, string][]) =>
+  `linear-gradient(90deg, ${stops.map(s => `${s[1]} ${(s[0] * 100).toFixed(0)}%`).join(', ')})`;
 
 export const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));

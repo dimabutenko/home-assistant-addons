@@ -15,7 +15,7 @@ import { Garland } from './garland';
 import { Help } from './help';
 import { lang, setLang, t, tServer } from './i18n';
 import { Look } from './look';
-import { keepScroll } from './nav';
+import { keepScroll, wide } from './nav';
 import { SECTIONS } from './routes';
 import { Store } from './store';
 
@@ -38,21 +38,20 @@ export class App {
   protected readonly setLang = setLang;
   protected readonly sections = SECTIONS;
   protected readonly busy = signal(false);
-  /** Room for a drawer that stays open (the expanded window of Material 3). */
-  protected readonly wide = signal(false);
+  protected readonly wide = wide;
   /** The open drawer of a wide screen is folded to its icons; kept in the browser. */
   private readonly mini = signal(stored() === '1');
   protected readonly collapsed = computed(() => this.wide() && this.mini());
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd),
     map(e => e.urlAfterRedirects)), { initialValue: this.router.url });
   protected readonly editing = computed(() => this.url() === '/library/edit');
-  protected readonly title = computed(() => SECTIONS.find(s => this.url() === '/' + s[0])?.[1] ?? '');
+  protected readonly title = computed(() => SECTIONS.find(s => this.url().startsWith('/' + s[0]))?.[1] ?? '');
+  /** The page "back" leads to, from a page inside a section. */
+  protected readonly parent = computed(() => this.editing() ? '/library'
+    : !this.wide() && this.url() === '/palettes/edit' ? '/palettes' : '');
 
   constructor() {
     document.documentElement.lang = lang();
-    const query = matchMedia('(min-width: 840px)');
-    this.wide.set(query.matches);
-    query.addEventListener('change', e => this.wide.set(e.matches));
     keepScroll(this.router);
     void this.store.start();
   }
@@ -64,7 +63,7 @@ export class App {
     afterNextRender(() => this.container().updateContentMargins(), { injector: this.injector });
   }
 
-  back() { void this.router.navigate(['/library']); }  // unsaved changes stay: "Continue editing" in the Library
+  back() { void this.router.navigate([this.parent()]); }  // unsaved changes stay
 
   async next() {
     this.busy.set(true);

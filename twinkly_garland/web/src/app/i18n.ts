@@ -74,6 +74,8 @@ const OWN_RU: Record<string, string> = {
   'from {from} to {to}': 'от {from} до {to}',
   'on a jump: {action}': 'при скачке: {action}',
   'on a jump: "{slider}" goes to {value}': 'при скачке: «{slider}» → {value}',
+  'New palette': 'Новая палитра',
+  '"{name}" does not exist any more.': '«{name}» больше не существует.',
   'This tab is not moved to the new page yet.': 'Эта вкладка пока не перенесена на новую страницу.',
 };
 

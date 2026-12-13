@@ -14,3 +14,10 @@ The Garlands and Palettes screens work in the new front end.
 
 ## Definition of Done
 - Both screens do what the old ones do; index and `HANDOFF.md` updated.
+
+## Done in 0.64.0 (2026-12-13), waiting for the user's look
+- `garlands.*`: a card per garland; frames a second and back dimming are sliders, shape a select, saved on change.
+- `palettes.*`: list and editor side by side from 840 px; below that the editor is `#/palettes/edit`. Additions to the old
+  page: "Save" only while the palette differs, a question before unsaved changes are dropped.
+- Shared: `wide` and the kept scroll of the lists in `nav.ts`, `openEffect` and `clearClips` in `library.ts`,
+  `store.renamePalette` (the effect in the editor follows a rename).

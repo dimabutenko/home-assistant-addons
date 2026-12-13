@@ -4,7 +4,7 @@ import threading
 import time
 
 from harness import *  # noqa
-from app import device, formula, live, main
+from app import device, layered, live, main
 
 HOST = "fake-host"
 DEV = {"name": "Balcony", "host": HOST}
@@ -51,7 +51,7 @@ live.LiveStream.__init__ = recording_init
 device.connect = slow_connect
 device.render_layout = slow_layout
 main.find_device = lambda name: DEV
-formula.get = lambda name: {"name": name, "code": "gray(u)", "params": [], "inputs": []}
+layered.get = lambda name: layered.default_item("wave", name)
 
 
 def alive():
@@ -128,7 +128,7 @@ reset()
 
 # whatever starts a stream, the one that was registered for the garland is stopped
 for name in ("A", "B"):
-    live.LiveStream(DEV, live.LiveScene(formula.get(name), LAYOUT), name).start()
+    live.LiveStream(DEV, layered.LayeredScene(layered.get(name), LAYOUT), name).start()
 one_stream("start over a running stream", "B")
 stop()
 check(garland.mode == "off", f"start over a running stream: mode after Stop is {garland.mode}")

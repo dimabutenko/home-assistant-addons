@@ -1,6 +1,7 @@
-"""Formula effects: a tiny, safe expression language that is compiled to a Python function.
+"""The formula engine: a tiny, safe expression language that is compiled to a Python function. Every pattern layer of an
+effect (app/layered.py) is such a formula.
 
-An effect is a few lines like
+A formula is a few lines like
 
     n = rise(x*5, y*3, t, 6)
     palette("fire", n * 2 - y)
@@ -12,33 +13,23 @@ so the formula cannot reach anything outside this module.
 
 Variables: x y (position, y: 0 = bottom .. 1 = top, x in the real proportions), u v (0..1 across the lit
 area), r a (distance and angle, in turns, from the centre), i n (LED index and count), t (0..1 loop phase),
-w h (width and height of the area), seed, the user's own parameters and names assigned earlier.
-Use whole numbers of cycles of t (sin(tau*2*t)) or the looping helpers (tnoise, rise) and the loop is seamless.
+w h (width and height of the area), seed, the names the caller adds and names assigned earlier.
+The palette name "theme" stands for the palette the caller passes in (the colours of the layer).
 """
 import ast
-import hashlib
-import json
 import math
-import os
 import re
-import time
-from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 
-from . import channels, palettes, vformula
+from . import palettes, vformula
 
 TAU = 2 * math.pi
-DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
-VERSION = 0  # bumped whenever the saved formulas change (part of the render cache key)
-
-MAX_SRC, MAX_NODES, MAX_LINES, MAX_PARAMS = 4000, 900, 60, 8
-TIME_BUDGET = 40.0  # s per render
-NAME_RE = re.compile(r"^[A-Za-z0-9 _-]{1,32}$")
-PARAM_RE = re.compile(r"^[a-z][a-z0-9_]{0,15}$")
+MAX_SRC, MAX_NODES, MAX_LINES = 4000, 900, 60
+NAME_RE = re.compile(r"^[A-Za-z0-9 _-]{1,32}$")  # the name of an effect
 BASE_VARS = ["x", "y", "u", "v", "r", "a", "i", "n", "t", "w", "h", "seed", "now", "pace"]
 CONSTS = ["tau", "pi"]
+DEFAULT_PALETTE = "rainbow"  # palette("theme", v) when the caller passes none
 
 
 class FormulaError(ValueError):
@@ -88,32 +79,6 @@ FUNCS = {
     'prev': (2, 2, 'prev(x, y): colour of the PREVIOUS frame at that position: feedback for trails, zooming tunnels, fading (the 10 s preview runs one warm-up loop first)'),
 }
 PALETTE_FUNCS = {"palette", "cpalette"}
-
-REFERENCE = {
-    "variables": [
-        "x, y: position. y = 0 at the bottom, 1 at the top; x follows the real proportions of the lit area",
-        "u, v: position 0..1 across the lit area (left to right, bottom to top)",
-        "r, a: distance and angle (in turns, -0.5..0.5) from the centre of the area",
-        "i, n: number of this LED along the string and how many LEDs there are",
-        "t: loop phase 0..1. Use whole cycles (sin(tau*2*t)) so the loop is seamless",
-        "now: seconds since the effect started (live mode) or t * loop length (10 s preview). Do not make loops with it",
-        "pace: the speed multiplier of the round (0.6..1.6 in a `random` round, 1 otherwise): multiply the speeds by it, e.g. tm = now * pace, and use <input>_phase * pace",
-        'palette("theme", v), cpalette("theme", v): the palette of the round (picked at random by `random` for every scene of the round; a scene started by hand or a preview gets the default one, rainbow)',
-        "<input>_phase: for every input its running total over time (value * seconds): use it as a speed that follows data without jumps, e.g. cos(tau * (a + wind_phase * 0.1))",
-        "<input>_kick: 1 at the moment the input jumps (a kettle is switched on, a CPU spike) and fading to 0 in about 1.5 s; <input>_age: seconds since the last jump; <input>_count: number of jumps so far (a seed for random places: hash(power_count, 1)); <input>_dir: +1 / -1 for a rise / fall; <input>_delta: how fast it is changing",
-        "an input with auto = on maps the range of the last 30 minutes to 0..1 (so any sensor uses its whole range); the jump threshold is set per input",
-        "inputs from Home Assistant: 0..1 numbers named by you (a temperature, a power, a valve...). An input is a name and a channel (Channels tab: the entity, its range, smoothing and default value); the 10 s preview uses the default value of the channel, a live scene the real value, and a channel that is not bound or not available gives its default value",
-        "w, h: width and height of the area; seed: the Seed slider; tau, pi",
-        "your own parameters (they become sliders) and any name you assign: speed = 2",
-    ],
-    "functions": [v[2] for v in FUNCS.values()],
-    "rules": [
-        "One statement per line: name = expression. The last line is the colour: palette(...), hsv(...), rgb(...) or a number.",
-        "Operators: + - * / % **, comparisons < > <= >= == !=, and/or, and conditions as (a if cond else b).",
-        'Colours can be added, multiplied by numbers or by other colours: palette("fire", v) * brightness.',
-    ],
-}
-
 
 # ---- compile -----------------------------------------------------------------------------------------
 
@@ -237,190 +202,6 @@ def compile_formula(src: str, param_names: tuple = ()):
     return fn
 
 
-# ---- parameters, storage -----------------------------------------------------------------------------
-
-INPUT_SUFFIXES = ("phase", "kick", "age", "count", "dir", "delta")
-
-
-def all_names(defs: list, inputs: list) -> tuple:
-    """Function arguments after the base variables: parameters, the inputs, then for every input
-    <input>_phase, _kick, _age, _count, _dir, _delta (each group in the order of the inputs)."""
-    return (tuple(d["name"] for d in defs) + tuple(i["name"] for i in inputs)
-            + tuple(f"{i['name']}_{s}" for s in INPUT_SUFFIXES for i in inputs))
-
-
-def input_defaults(inputs: list, now: float) -> list:
-    """Values of the per-input extras for a preview loop (no live data): a steady input, no events."""
-    out = [i["default"] * now for i in inputs]           # phase
-    out += [0.0] * len(inputs)                           # kick
-    out += [60.0] * len(inputs)                          # age
-    out += [0.0] * len(inputs) * 3                       # count, dir, delta
-    return out
-
-
-def clean_params(defs) -> list:
-    out, seen = [], set()
-    if len(defs) > MAX_PARAMS:
-        raise FormulaError(f"at most {MAX_PARAMS} parameters")
-    for d in defs:
-        name = str(d.get("name", "")).strip()
-        if not PARAM_RE.match(name):
-            raise FormulaError(f"parameter name '{name}': lowercase letters, digits and _, starting with a letter")
-        if name in set(BASE_VARS) | set(CONSTS) | set(FUNCS) or name in seen or name in ("intensity", "color"):
-            raise FormulaError(f"parameter name '{name}' is taken")
-        seen.add(name)
-        lo, hi = float(d.get("min", 0)), float(d.get("max", 1))
-        if not hi > lo:
-            raise FormulaError(f"parameter '{name}': max must be greater than min")
-        default = min(hi, max(lo, float(d.get("default", lo))))
-        step = float(d.get("step") or round((hi - lo) / 100, 4) or 0.01)
-        out.append({"name": name, "label": str(d.get("label") or name)[:40], "min": lo, "max": hi, "step": step, "default": default})
-    return out
-
-
-MAX_INPUTS = 8
-
-
-def clean_inputs(inputs, taken: set) -> list:
-    """Inputs of a formula: an alias (the variable of the code) and the channel it reads: `{"name", "channel"}`."""
-    out = []
-    if len(inputs) > MAX_INPUTS:
-        raise FormulaError(f"at most {MAX_INPUTS} inputs")
-    seen = set(taken)
-    for d in inputs:
-        name = str(d.get("name", "")).strip()
-        if not PARAM_RE.match(name):
-            raise FormulaError(f"input name '{name}': lowercase letters, digits and _, starting with a letter")
-        if (name in set(BASE_VARS) | set(CONSTS) | set(FUNCS) or name in seen or name in ("intensity", "color")
-                or any(name.endswith(f"_{s}") for s in INPUT_SUFFIXES)):
-            raise FormulaError(f"input name '{name}' is taken")
-        if any(f"{name}_{s}" in seen for s in INPUT_SUFFIXES):
-            raise FormulaError(f"input name '{name}' clashes with another name")
-        seen.add(name)
-        seen.update(f"{name}_{s}" for s in INPUT_SUFFIXES)
-        cid = str(d.get("channel", "")).strip()
-        ch = channels.get(cid)
-        if ch is None or ch.get("kind", "value") != "value":
-            raise FormulaError(f"input '{name}': pick a channel (Channels tab)" + (" - take the example again from the list" if cid.startswith(channels.EXAMPLE_PREFIX) else ""))
-        out.append({"name": name, "channel": cid})
-    return out
-
-
-def validate_item(item: dict) -> dict:
-    name = str(item.get("name", "")).strip()
-    if not NAME_RE.match(name):
-        raise FormulaError("name: 1-32 letters, digits, space, _ or -")
-    defs = clean_params(item.get("params", []))
-    inputs = clean_inputs(item.get("inputs", []), {d["name"] for d in defs})
-    compile_formula(str(item.get("code", "")), all_names(defs, inputs))
-    mapping = item.get("mapping") if item.get("mapping") in ("plane", "apex", "cone", "wrap") else "plane"
-    shape = item.get("shape") if item.get("shape") in ("any", "wall", "tree") else "any"
-    return {"name": name, "code": str(item["code"]), "params": defs, "inputs": inputs, "mapping": mapping, "shape": shape}
-
-
-_items: list | None = None
-
-
-def _path() -> Path:
-    return DATA_DIR / "formulas.json"
-
-
-def load() -> list:
-    global _items
-    if _items is None:
-        try:
-            _items = json.loads(_path().read_text())
-        except (OSError, ValueError):
-            _items = []
-        if channels.needs_backup(_path().exists()):  # 0.22.0: the inputs become channels, once, after a copy of /data
-            try:
-                channels.backup("0.21")
-            except OSError as exc:
-                _items = None
-                raise FormulaError(f"the move of the inputs to channels is not started: the backup of {DATA_DIR} failed ({exc})") from None
-        migrate_saved(_items)
-        if channels.migrate_inputs(_items):
-            _write_items(_items)
-    return _items
-
-
-def _write_items(items: list) -> None:
-    global VERSION
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = _path().with_name("formulas.json.tmp")
-    tmp.write_text(json.dumps(items, indent=1))
-    os.replace(tmp, _path())
-    VERSION += 1
-
-
-def migrate_saved(items: list) -> int:
-    """0.21.0: a saved formula that is still exactly one of the example scenes as shipped before (same name, same code, found by a
-    hash) takes the new code of that example (theme and pace). An edited one is left alone. The old file is kept as formulas.json.bak-0.20.
-    Returns how many formulas were replaced; once replaced, a formula no longer matches, so nothing is done twice."""
-    new = {e["name"]: e["code"] for e in EXAMPLES}
-    global VERSION
-    changed = 0
-    for it in items:
-        legacy = LEGACY_CODE.get(it.get("name"))
-        if legacy is None or hashlib.sha1(str(it.get("code", "")).encode()).hexdigest()[:16] != legacy:
-            continue
-        try:  # the new code needs the inputs and parameters this formula has (it only adds the names theme / pace)
-            compile_formula(new[it["name"]], all_names(it.get("params", []), it.get("inputs", [])))
-        except FormulaError:
-            continue
-        it["code"] = new[it["name"]]
-        changed += 1
-    if changed:
-        try:
-            bak = _path().with_name("formulas.json.bak-0.20")
-            if not bak.exists():
-                bak.write_bytes(_path().read_bytes())
-            _path().write_text(json.dumps(items, indent=1))
-        except OSError:
-            pass  # the new code works in memory; it is saved with the next save
-        VERSION += 1
-    return changed
-
-
-def expand_inputs(spec: dict) -> list:
-    """The inputs of a formula with their channels filled in (what the live scene and the renderer use)."""
-    try:
-        return channels.expand(spec.get("inputs", []))
-    except channels.ChannelError as exc:
-        raise FormulaError(str(exc)) from None
-
-
-def save(items: list) -> None:
-    global _items, VERSION
-    clean = [validate_item(i) for i in items]
-    if len({c["name"] for c in clean}) != len(clean):
-        raise FormulaError("two formulas have the same name")
-    _items = clean
-    VERSION += 1
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    _path().write_text(json.dumps(clean, indent=1))
-
-
-def _channels_changed() -> None:
-    global VERSION
-    VERSION += 1
-
-
-channels.on_change(_channels_changed)
-
-
-THEME_USE = re.compile(r'"theme"|(?<![A-Za-z0-9_])pace(?![A-Za-z0-9_])')
-
-
-def uses_theme(spec: dict) -> bool:
-    """Does the scene follow the theme of the round (the palette "theme" or `pace`)?"""
-    return THEME_USE.search(spec.get("code", "")) is not None
-
-
-def get(name: str):
-    return next((i for i in load() if i["name"] == name), None)
-
-
 # ---- render ----------------------------------------------------------------------------------------------
 
 def _line_of(exc, fn=None) -> int | None:
@@ -457,12 +238,6 @@ def make_prev(prep: "Prepared", k: float):
     return vformula.make_prev(prep, k, state), state
 
 
-@dataclass
-class Rendered:
-    fps: int
-    frames: list  # bytes of one frame each: r, g, b of every LED
-
-
 def apply_shade(buf: bytes, weights: list) -> bytes:
     """A picture (r, g, b of every LED) with every LED multiplied by its own factor."""
     a = np.frombuffer(buf, dtype=np.uint8).astype(np.float64).reshape(-1, 3)
@@ -476,7 +251,7 @@ def eval_frame(fn, prep: Prepared, t: float, now: float, seed: float, vals: list
     n, w, h = prep.n, prep.w, prep.h
     try:
         with np.errstate(all="ignore"):
-            res = fn(*prep.arrays, n, t, w, h, seed, now, pace, prevfn or vformula.prev_unbound, theme or palettes.DEFAULT_THEME["palette"], *vals)
+            res = fn(*prep.arrays, n, t, w, h, seed, now, pace, prevfn or vformula.prev_unbound, theme or DEFAULT_PALETTE, *vals)
             return vformula.frame_bytes(res, n, k)
     except FormulaError:
         raise
@@ -484,71 +259,4 @@ def eval_frame(fn, prep: Prepared, t: float, now: float, seed: float, vals: list
         line = _line_of(exc, fn)
         msg = str(exc) if isinstance(exc, TypeError) and str(exc).startswith("the last line") else f"{type(exc).__name__}: {exc}"
         raise FormulaError(msg, line) from None
-
-
-def render_spec(layout: list, params: dict, spec: dict) -> Rendered:
-    """A looping movie. Inputs use their default value (a loop does not follow live data)."""
-    defs = spec["params"]
-    inputs = expand_inputs(spec)
-    fn = compile_formula(spec["code"], all_names(defs, inputs))
-    base = [float(params.get(d["name"], d["default"])) for d in defs] + [float(i["default"]) for i in inputs]
-    k = float(params.get("intensity", 0.9))
-    seed = float(params.get("seed", 1))
-    fps = int(params.get("fps", 10))
-    duration = int(params.get("duration", 10))
-    frames_n = duration * fps
-    prep = Prepared(layout)
-    prevfn, state = make_prev(prep, k)
-    feedback = fn.uses_prev
-    start, frames = time.time(), []
-    for f in range(frames_n * (2 if feedback else 1)):  # feedback: one warm-up loop first, only the second is kept
-        t = (f % frames_n) / frames_n
-        now = t * duration
-        frame = eval_frame(fn, prep, t, now, seed, base + input_defaults(inputs, now), k, prevfn)
-        state["frame"] = frame
-        if f >= frames_n * (1 if feedback else 0):
-            frames.append(frame)
-        if time.time() - start > TIME_BUDGET:
-            raise FormulaError(f"too slow: rendering takes more than {int(TIME_BUDGET)} s, simplify the formula")
-    return Rendered(fps=fps, frames=frames)
-
-
-# ---- examples shown in the editor ----------------------------------------------------------------------------
-
-def _p(name, label, lo, hi, default, step=None):
-    return {"name": name, "label": label, "min": lo, "max": hi, "default": default, **({"step": step} if step else {})}
-
-
-EXAMPLES = [
-    {"name": "Rising fire", "code": """# Tongues of flame rising from the bottom.
-# rise(x, y, t, k): noise that drifts upward by k cells per loop (loops exactly).
-q = 0.65 * rise(x*5, y*3, t, cells) + 0.35 * rise(x*10 + 9, y*6, t, cells*2)
-base = max(1 - y/height, 0) ** 1.5
-heat = (q - (1 - base) * 0.85) * contrast
-palette("fire", heat)""", "params": [_p("cells", "Rise speed (cells per loop)", 2, 12, 6, 1), _p("height", "Flame height", 0.5, 2.5, 1.8, 0.05), _p("contrast", "Contrast", 1, 5, 2.8, 0.1)]},
-    {"name": "Rainbow rings", "code": """# Colour rings spreading from the middle of the window.
-d = dist(x, y, 0, 0.45)
-cpalette("rainbow", d * rings - t * speed) * (0.55 + 0.45 * sin(tau * (d * rings * 2 - t * speed)))""",
-     "params": [_p("rings", "Rings", 1, 6, 2.5, 0.1), _p("speed", "Speed (whole numbers loop)", 1, 3, 1, 1)]},
-    {"name": "Lava blobs", "code": """# Slow blobs of light that grow and fade (tnoise loops exactly).
-q = tnoise(x * scale, y * scale, t, 3)
-glow = smoothstep(0.35, 0.75, q)
-palette("lava", q) * glow""", "params": [_p("scale", "Blob size", 1, 5, 2.5, 0.1)]},
-    {"name": "Sparkles", "code": """# Every LED flashes once per cycle at its own random moment.
-s = hash(i, seed)
-on = step(hash(i, seed + 1), density)
-flash = max(1 - fract(t * rate + s) * 5, 0) ** 2
-hsv(fract(s * 3), 0.6, flash * on)""", "params": [_p("rate", "Flashes per loop", 1, 6, 3, 1), _p("density", "Share of LEDs", 0.1, 1, 0.5, 0.05)]},
-    {"name": "Heartbeat", "code": """# A double beat that spreads outward from the centre.
-tt = fract(t * beats - dist(x, y, 0, 0.4) * spread * 0.5)
-g = min(exp(-((tt - 0.1) / 0.09) ** 2) + 0.7 * exp(-((tt - 0.3) / 0.1) ** 2), 1)
-palette("lava", g) * (0.08 + 0.92 * g)""", "params": [_p("beats", "Beats per loop", 1, 4, 2, 1), _p("spread", "Wave spread", 0, 2, 0.6, 0.1)]},
-    {"name": "Diagonal waves", "code": """# Soft diagonal bands of colour moving across the window.
-k = 0.5 + 0.5 * sin(tau * (x * 1.5 + y * 2 - t * speed))
-palette("ocean", k)""", "params": [_p("speed", "Speed (whole numbers loop)", 1, 3, 1, 1)]},
-]
-
-from .examples_live import LEGACY_CODE, LIVE_EXAMPLES  # noqa: E402  (data only, no import cycle)
-
-EXAMPLES.extend(LIVE_EXAMPLES)
 

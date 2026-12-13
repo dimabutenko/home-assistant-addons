@@ -1,4 +1,4 @@
-"""Reading Home Assistant entities (for live scenes).
+"""Reading Home Assistant entities (for live effects).
 
 In the add-on the Supervisor proxy is used (`homeassistant_api: true`, token from SUPERVISOR_TOKEN, base
 http://supervisor/core). For development TWINKLY_HA_BASE / TWINKLY_HA_TOKEN can point at a Home Assistant directly.
@@ -184,47 +184,6 @@ def resample(points: list, t0: float, t1: float, n: int) -> list:
             k += 1
         out.append(cur)
     return out
-
-
-class ReplaySource:
-    """Plays the history of the inputs back as if it was live: `hours` of data in `seconds` of real time, looping.
-    Works as the `source` of a LiveScene (and its `history` seeds the auto range with the whole replayed period)."""
-
-    def __init__(self, inputs: list, hours: float = 24.0, seconds: float = 90.0, points=None):
-        points = points or history_points
-        self.t1 = time.time()
-        self.t0 = self.t1 - hours * 3600
-        self.n = int(max(60, min(8640, hours * 360)))
-        self.seconds = max(5.0, float(seconds))
-        self.series, self.missing = {}, []
-        for inp in inputs:
-            if inp.get("attribute") or not inp.get("entity"):
-                self.missing.append(inp["name"])
-                continue
-            try:
-                self.series[inp["name"]] = resample(points(inp["entity"], hours * 60, inp.get("on_states", ())), self.t0, self.t1, self.n)
-            except HAError as exc:
-                log.info("no history of %s for the replay: %s", inp["entity"], exc)
-            if not self.series.get(inp["name"]):
-                self.series.pop(inp["name"], None)
-                self.missing.append(inp["name"])
-        self.start = time.time()
-
-    def pos(self) -> float:
-        return ((time.time() - self.start) / self.seconds) % 1.0
-
-    def at(self) -> float:
-        """The moment of the replayed period that is on now (epoch seconds)."""
-        return self.t0 + self.pos() * (self.t1 - self.t0)
-
-    def __call__(self, inp: dict):
-        arr = self.series.get(inp["name"])
-        if not arr:
-            return None, None
-        return arr[min(self.n - 1, int(self.pos() * self.n))], None
-
-    def history(self, inp: dict) -> list:
-        return self.series.get(inp["name"]) or []
 
 
 # ---- entity search for the editor -------------------------------------------------------------------------

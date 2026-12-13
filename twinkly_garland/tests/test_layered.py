@@ -211,10 +211,11 @@ def test_ready_effects():
     path = layered._path()
     before = path.read_bytes() if path.exists() else None
     path.unlink(missing_ok=True)
-    added = layered.seed_ready({"Rain"})
+    layered._write([layered.default_item("rings", "Rain")], [])
+    added = layered.seed_ready()
     assert len(added) == len(layered.TYPES) - 2 and "Rain" not in added and "Readings" not in added and layered.get("Kaleidoscope")["shape"] == "any"
     layered.delete("Tunnel")
-    assert layered.seed_ready(set()) == [] and "Tunnel" not in layered.names()  # offered once
+    assert layered.seed_ready() == [] and "Tunnel" not in layered.names()  # offered once
     path.write_bytes(before) if before else path.unlink()
 
 
@@ -237,16 +238,16 @@ def test_trail_stays():
         scene = layered.LayeredScene(layered.default_item(kind), LAYOUT, **NO_HA)
         frames = [scene.frame(scene.t0 + k / 12) for k in range(48)]
         assert any(frames[-1]) and frames[-1] != frames[-2], kind
-        assert ("prev(" in layered.to_formula(layered.default_item(kind), 0)["code"]) == (kind != "tunnel")
+        assert ("prev(" in layered.PATTERNS[kind]["code"]) == (kind != "tunnel")
 
 
 def test_save_makes_and_reuses_channels():
     item = layered.default_item("rings", "One")
     item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 9}, "brightness": {"sensor": sensor(), "from": 0.3, "to": 1}}
-    before = len(channels.values())
+    before = len(channels.all_channels())
     out = layered.save(item, None, {})["item"]
     cid = out["bind"]["l1.speed"]["channel"]
-    assert len(channels.values()) == before + 1 and out["bind"]["brightness"]["channel"] == cid
+    assert len(channels.all_channels()) == before + 1 and out["bind"]["brightness"]["channel"] == cid
     assert out["bind"]["l1.speed"]["to"] == 2 and layered.channel_users() == {cid: ["One"]}
     assert "sensor" not in layered.stored()[0]["bind"]["brightness"]
 
@@ -255,18 +256,18 @@ def test_save_makes_and_reuses_channels():
     for b in out["bind"].values():
         b["sensor"]["max"] = 200
     out = layered.save(out, "One", users)["item"]
-    assert out["bind"]["brightness"]["channel"] == cid and channels.get(cid)["max"] == 200 and len(channels.values()) == before + 1
+    assert out["bind"]["brightness"]["channel"] == cid and channels.get(cid)["max"] == 200 and len(channels.all_channels()) == before + 1
 
     # one of the two sliders changes: it gets its own channel, the other keeps the old settings
     out["bind"]["brightness"]["sensor"]["smooth"] = 15
     out = layered.save(out, "One", users)["item"]
     assert out["bind"]["brightness"]["channel"] != cid and channels.get(cid)["smooth"] == 0
 
-    # shared with a formula: ask first, then "here" or "everywhere"
-    users = {cid: {"scenes": ["One", "A formula"]}}
+    # shared with another effect: ask first, then "here" or "everywhere"
+    users = {cid: {"scenes": ["One", "Another"]}}
     out["bind"]["l1.speed"]["sensor"]["max"] = 500
     asked = layered.save(out, "One", users)
-    assert asked["ask"][0]["used_by"] == ["A formula"] and channels.get(cid)["max"] == 200
+    assert asked["ask"][0]["used_by"] == ["Another"] and channels.get(cid)["max"] == 200
     out["bind"]["l1.speed"]["apply"] = "here"
     here = layered.save(out, "One", users)["item"]
     assert here["bind"]["l1.speed"]["channel"] != cid and channels.get(cid)["max"] == 200
@@ -275,21 +276,6 @@ def test_save_makes_and_reuses_channels():
     assert every["bind"]["l1.speed"]["channel"] == cid and channels.get(cid)["max"] == 500
     layered.delete("One")
     assert layered.load() == []
-
-
-def test_formula_of_a_layer():
-    item = layered.default_item("rings")
-    for kind, t in layered.TYPES.items():
-        if t["kind"] != "pattern":
-            continue
-        out = layered.to_formula(layered.default_item(kind), 0)
-        spec = formula.validate_item({"name": "t", "code": out["code"], "params": out["params"]})
-        formula.render_spec(LAYOUT, {"duration": 4, "fps": 5}, spec)
-    item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 0.8}, "l1.width": {"sensor": sensor(), "from": 0.3, "to": 0.9}}
-    out = layered.to_formula(item, 0)
-    inputs = [{"name": a, "channel": channels.ensure(s)} for a, s in out["inputs"]]
-    formula.validate_item({"name": "t", "code": out["code"], "params": out["params"], "inputs": inputs})
-    assert "s_speed_phase" in out["code"] and [i["name"] for i in inputs] == ["s_speed", "s_width"]
 
 
 def test_api_and_play():
@@ -320,8 +306,8 @@ def test_api_and_play():
     try:
         assert main.start_live("Wizard spiral", ["Balcony"])[0]["live"] == "Wizard spiral"
         assert saved["shape"] == "any"
-        out = main.start_random(["Balcony"], None, False)  # no formula is saved here: the pool is the wizard effect
-        assert out[0]["live"] == "Wizard spiral" and started[-1].round_theme["palette"]
+        out = main.start_random(["Balcony"], None, False)  # the pool is the wizard effect
+        assert out[0]["live"] == "Wizard spiral"
         start = main.api_wizard_preview_start(main.WizardItem(device="Balcony", item=saved))
         main.api_wizard_preview_update(start["id"], saved)
         assert main.api_live_preview_frame(start["id"])["frame"]
@@ -334,7 +320,7 @@ def test_api_and_play():
         main.devices = lambda: [{"name": "Balcony", "host": "test"}]
         device.live_hosts["test"] = running = SimpleNamespace(name="Wizard spiral", in_round=True, started=time.time(), fps=12,
                                                               thread=SimpleNamespace(is_alive=lambda: True),
-                                                              round_theme={"palette": "fire", "pace": 1.0}, dev={"name": "Balcony"})
+                                                              dev={"name": "Balcony"})
         try:
             assert main.api_live_next()[0]["live"] == second and started[-1].name == second
         finally:
@@ -411,24 +397,6 @@ def test_brighten_push_and_jump_only():
     layered.delete("Pushed")
 
 
-def test_remove_formulas():
-    from app import cleanup, device
-    path, marker = formula._path(), device.DATA_DIR / "formulas_removed"
-    before = path.read_bytes() if path.exists() else None
-    marker.unlink(missing_ok=True)
-    names = ["Live tunnel", "Live ribbons", "House live", "Live rings"]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps([{"name": n, "code": "gray(1)"} for n in names]))
-    cleanup.remove_formulas()
-    assert [i["name"] for i in json.loads(path.read_text())] == ["Live rings"]
-    assert len(json.loads(path.with_name("formulas.json.bak-removed").read_text())) == 4
-    path.write_text(json.dumps([{"name": "Live ribbons", "code": "gray(1)"}]))
-    cleanup.remove_formulas()  # once: one made later stays
-    assert json.loads(path.read_text())[0]["name"] == "Live ribbons"
-    path.write_bytes(before) if before else path.unlink()
-    assert not {e["name"] for e in formula.EXAMPLES} & set(cleanup.REMOVED_FORMULAS)
-
-
 def one(kind, lay, **params):
     item = layered.default_item(kind)
     item["layers"][0]["params"].update(params)
@@ -472,11 +440,6 @@ def test_mandala_inner_flower_and_size():
         assert one("mandala", LAYOUT, **params).frame(1.0) != base, params
     a, b = one("mandala", LAYOUT), one("mandala", LAYOUT, inner=0.5)
     assert run(a)[-1] != run(b)[-1]  # the inner flower has run further
-    item = layered.default_item("mandala")
-    f = layered.to_formula(item, 0)
-    assert "move2 = now * inner" in f["code"]
-    formula.compile_formula(f["code"], tuple(p["name"] for p in f["params"]))
-
 
 def test_burst_and_comet():
     for action in ("burst", "comet"):
@@ -525,14 +488,10 @@ def test_colour_per_arm_and_beat():
     for kind, key in (("spiral", "per_arm"), ("pulse", "beats")):
         a, b = one(kind, LAYOUT), one(kind, LAYOUT, **{key: 1})
         assert run(a, 40)[-1] != run(b, 40)[-1], kind
-        item = layered.default_item(kind)
-        item["layers"][0]["params"][key] = 1
-        f = layered.to_formula(item, 0)
-        formula.compile_formula(f["code"], tuple(p["name"] for p in f["params"]))
 
 
 def test_next_effect():
-    scenes = [{"name": n, "code": "gray(1)"} for n in ("A", "B", "C")]
+    scenes = [{"name": n} for n in ("A", "B", "C")]
     shapes, running = {"wall": "wall", "tree": "tree"}, {"wall": "A", "tree": "B"}
     for seed in range(10):
         out = rounds.plan(scenes, shapes, running, [], rng=random.Random(seed), skip={"A", "B"})

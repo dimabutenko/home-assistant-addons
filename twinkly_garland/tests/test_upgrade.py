@@ -1,4 +1,4 @@
-"""The one-time upgrade from the stored effects, and what `effect` accepts now. Fake garlands, no device. Run: python tests/test_upgrade.py"""
+"""The one-time upgrade from the stored effects, what `effect` accepts, and the removal of the formula effects (0.39.0). Fake garlands, no device. Run: python tests/test_upgrade.py"""
 import json
 
 from fastapi import HTTPException
@@ -104,15 +104,22 @@ def test_effect_names_of_play():
         main.start_live, main.find_device = real
 
 
-def test_formula_preview():
-    real = main.find_device, device.render_layout
-    main.find_device, device.render_layout = lambda n: DEV, lambda dev, mapping="plane": LAYOUT
-    try:
-        out = main.api_formula_preview(main.FormulaPreview(device="Wall", formula={"code": "gray(u * p)", "params": [
-            {"name": "p", "label": "p", "min": 0, "max": 1, "default": 1}]}, params={"p": 0.5}))
-        assert len(out["frames"]) == 100 and out["fps"] == 10
-    finally:
-        main.find_device, device.render_layout = real
+def test_formula_data_is_removed_once():
+    clear()
+    path, chans = device.DATA_DIR / "formulas.json", device.DATA_DIR / "channels.json"
+    value = {"id": "c1", "name": "power", "kind": "value", "entity": "sensor.x"}
+    theme = [{"id": "pace", "name": "Pace", "kind": "pace"}, {"id": "theme", "name": "Theme palette", "kind": "palette"}]
+    path.write_text('[{"name": "Live rings"}]')
+    chans.write_text(json.dumps({"schema": 1, "channels": theme + [value]}))
+    cleanup.remove_formula_data()
+    cleanup.remove_formula_data()  # safe to repeat
+    assert not path.exists() and (device.DATA_DIR / "formulas.json.bak-formulas").read_text() == '[{"name": "Live rings"}]'
+    assert [c["id"] for c in json.loads(chans.read_text())["channels"]] == ["c1"] == [c["id"] for c in channels.all_channels()]
+    assert len(json.loads((device.DATA_DIR / "channels.json.bak-formulas").read_text())["channels"]) == 3
+    path.write_text("[1]")  # an older version ran again: the first backup stays
+    cleanup.remove_formula_data()
+    assert (device.DATA_DIR / "formulas.json.bak-formulas").read_text() == '[{"name": "Live rings"}]'
+    assert (device.DATA_DIR / "formulas.json.bak-formulas-2").read_text() == "[1]"
 
 
 if __name__ == "__main__":

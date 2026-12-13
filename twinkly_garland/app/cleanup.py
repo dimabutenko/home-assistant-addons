@@ -1,7 +1,7 @@
 """The one-time upgrade from the stored effects (0.30 and earlier). Every step is safe to repeat.
 
 - the particle effects (particles.json, or the two built-in ones) become wizard effects with a "balls" layer;
-- the example formulas removed in 0.34.0 are deleted from formulas.json;
+- formula effects are gone (0.39.0): formulas.json is moved away and the theme channels leave channels.json;
 - instances.json and seeded.json (the library of stored effects) move to DATA_DIR/backup-stored-effects/;
 - the movies the old versions wrote into the garlands are erased, once per garland (movie_cleanup.json lists the ones
   still waiting, e.g. because they were offline).
@@ -10,13 +10,11 @@ import json
 import logging
 import os
 
-from . import device, formula, layered, particles
+from . import channels, device, layered, particles
 
 log = logging.getLogger("twinkly.cleanup")
 
 BACKUP_DIR = "backup-stored-effects"
-# "Live tunnel" and "Tunnel live": the saved copy and the example of the same scene
-REMOVED_FORMULAS = ("Live tunnel", "Tunnel live", "Live ribbons", "House live")
 
 
 def _pending_path():
@@ -38,51 +36,56 @@ def _set_pending(names: list) -> None:
 
 
 def open_shapes() -> None:
-    """0.33.0: every saved effect and formula may go to walls and trees. Once (the marker file), so a later restriction stays;
-    a changed file is copied to <name>.bak-shapes first. Runs before formula.load(), which caches the list."""
+    """0.33.0: every saved effect may go to walls and trees. Once (the marker file), so a later restriction stays;
+    a changed file is copied to <name>.bak-shapes first."""
     marker = device.DATA_DIR / "shapes_opened"
     if marker.exists():
         return
-    for path in (layered._path(), formula._path()):
-        if not path.exists():
-            continue
-        data = json.loads(path.read_text())
-        closed = [i for i in (data["items"] if isinstance(data, dict) else data) if i.get("shape", "any") != "any"]
-        if not closed:
-            continue
-        bak = path.with_name(path.name + ".bak-shapes")
-        if not bak.exists():
-            bak.write_bytes(path.read_bytes())
-        for item in closed:
-            item["shape"] = "any"
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(data, indent=1))
-        os.replace(tmp, path)
-        log.info("%s: %d effects are meant for walls and trees now", path.name, len(closed))
-    device.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    marker.write_text("")
-
-
-def remove_formulas() -> None:
-    """0.34.0: the formulas the user does not want any more leave formulas.json. Once (the marker file), so a later formula
-    of the same name stays; the file is copied to formulas.json.bak-removed first. Runs before formula.load(), which caches."""
-    marker = device.DATA_DIR / "formulas_removed"
-    if marker.exists():
-        return
-    path = formula._path()
+    path = layered._path()
     if path.exists():
         data = json.loads(path.read_text())
-        left = [i for i in data if i.get("name") not in REMOVED_FORMULAS]
-        if len(left) < len(data):
-            bak = path.with_name(path.name + ".bak-removed")
+        closed = [i for i in data["items"] if i.get("shape", "any") != "any"]
+        if closed:
+            bak = path.with_name(path.name + ".bak-shapes")
             if not bak.exists():
                 bak.write_bytes(path.read_bytes())
+            for item in closed:
+                item["shape"] = "any"
             tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text(json.dumps(left, indent=1))
+            tmp.write_text(json.dumps(data, indent=1))
             os.replace(tmp, path)
-            log.info("removed formulas: %s", ", ".join(i["name"] for i in data if i.get("name") in REMOVED_FORMULAS))
+            log.info("%s: %d effects are meant for walls and trees now", path.name, len(closed))
     device.DATA_DIR.mkdir(parents=True, exist_ok=True)
     marker.write_text("")
+
+
+def _free_backup(path):
+    """<name>.bak-formulas, or a numbered one: a backup is never overwritten."""
+    bak, n = path.with_name(path.name + ".bak-formulas"), 2
+    while bak.exists():
+        bak, n = path.with_name(f"{path.name}.bak-formulas-{n}"), n + 1
+    return bak
+
+
+def remove_formula_data() -> None:
+    """0.39.0: formula effects and the theme of a round are gone. formulas.json is moved to formulas.json.bak-formulas; the
+    theme channels `pace` / `theme` leave channels.json, which is copied first. Safe to repeat."""
+    formulas = device.DATA_DIR / "formulas.json"
+    if formulas.exists():
+        bak = _free_backup(formulas)
+        os.replace(formulas, bak)
+        log.info("the formula effects were removed; they are kept in %s", bak)
+    path = channels._path()
+    if path.exists():
+        data = json.loads(path.read_text())
+        left = [c for c in data["channels"] if c.get("kind", "value") == "value"]
+        if len(left) < len(data["channels"]):
+            _free_backup(path).write_bytes(path.read_bytes())
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(json.dumps({**data, "channels": left}, indent=1))
+            os.replace(tmp, path)
+            channels.reset_cache()
+            log.info("the theme channels were removed")
 
 
 def upgrade(device_names: list) -> None:

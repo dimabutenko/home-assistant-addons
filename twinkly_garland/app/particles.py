@@ -2,7 +2,7 @@
 
 A formula computes every LED on its own, so it cannot make two balls bounce off each other. A ParticleScene keeps a
 list of balls, moves them frame by frame and paints them on the real LED positions. It has the same face as
-live.LiveScene (frame(), values(), theme), so live.LiveStream can stream it unchanged.
+layered.LayeredScene (frame(), values()), so live.LiveStream can stream it unchanged.
 
 Units: the lit area is 1 high and `width` wide (the real proportions), speeds are in heights per second.
 """
@@ -117,13 +117,12 @@ def build(item: dict, layout: list, source=None, history=None) -> "ParticleScene
 
 class ParticleScene:
     def __init__(self, spec: dict, layout: list, source=None, history=None, seed: int | None = None):
-        """spec: {"params": {...see DEFAULTS}, "inputs": [...as in a formula], "bind": {param: (input, at_0, at_1)},
+        """spec: {"params": {...see DEFAULTS}, "inputs": [...as channels.expand gives them], "bind": {param: (input, at_0, at_1)},
         "kick": input name whose jump throws the balls up}"""
         self.p = {**DEFAULTS, **spec.get("params", {})}
         self.bind = spec.get("bind", {})
         self.kick_input = spec.get("kick")
         self.inputs = spec.get("inputs", [])
-        self.theme = {"palette": self.p["palette"], "pace": 1.0}
         self.shade = getattr(layout, "shade", None)
         self.rng = random.Random(seed)
 
@@ -166,7 +165,7 @@ class ParticleScene:
         ang = np.array([self.rng.uniform(0, math.tau) for _ in range(n)])
         self.vel = np.column_stack((np.cos(ang), np.sin(ang))) * float(self.p["speed"])
         self.tone = np.array([(i + 0.5) / n for i in range(n)])  # the place of every ball in the palette
-        self.recolor(palettes.get(self.theme["palette"]))
+        self.recolor(palettes.get(self.p["palette"]))
 
     def recolor(self, pal):
         self.col = np.array([pal.at(t) for t in self.tone], dtype=np.float64)

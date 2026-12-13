@@ -9,14 +9,13 @@
 <body>
 <header>
   <h1>Twinkly Garland</h1>
-  <label class="devpick" title="Every preview (library, effect editor, formulas) is drawn on the LED layout of this garland">Preview on
+  <label class="devpick" title="Every preview (library, effect editor) is drawn on the LED layout of this garland">Preview on
     <select id="dev-select"></select></label>
-  <button id="next-effect" title="Every garland that is playing gets another random effect, with a new palette and pace">Next effect</button>
+  <button id="next-effect" title="Every garland that is playing gets another random effect">Next effect</button>
   <nav>
     <button data-tab="library" class="tab active">Library</button>
     <button data-tab="garlands" class="tab">Garlands</button>
     <button data-tab="palettes" class="tab">Palettes</button>
-    <button data-tab="formulas" class="tab">Formulas</button>
     <button data-tab="channels" class="tab">Channels</button>
     <button data-tab="scan" class="tab">Scan</button>
   </nav>
@@ -26,14 +25,12 @@
   <section id="view-wizard" hidden></section>
   <section id="view-garlands" hidden></section>
   <section id="view-palettes" hidden></section>
-  <section id="view-formulas" hidden></section>
   <section id="view-channels" hidden></section>
   <section id="view-scan" hidden></section>
 </main>
 <div id="toast" hidden></div>
 <script src="static/app.js"></script>
 <script src="static/scan.js"></script>
-<script src="static/formulas.js"></script>
 <script src="static/channels.js"></script>
 <script src="static/wizard.js"></script>
 </body>

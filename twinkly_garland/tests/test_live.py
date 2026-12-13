@@ -1,26 +1,54 @@
-"""Every live example through LiveScene with stub inputs: frames, error line numbers in the live path, no HA needed."""
+"""What an effect knows about a sensor (InputTracker), and the line numbers of a formula mistake. No HA needed."""
 import sys
 from harness import *  # noqa
-from app import formula, live
+from app import channels, formula, live
 
-lay = layouts()["tree"]
 bad = []
-for ex in formula.EXAMPLES:
-    if not ex.get("inputs"):
-        continue
-    vals = {}
-    def source(inp, vals=vals):
-        v = vals.setdefault(inp["name"], 0.2)
-        vals[inp["name"]] = (v + 0.173) % 1.0
-        return inp["min"] + v * (inp["max"] - inp["min"]), v
-    sc = live.LiveScene(to_refs(ex), lay, source=source, history=lambda inp: [0.3 + 0.2 * ((j * 7) % 5) / 5 for j in range(60)])
-    frames = [sc.frame(now=sc.t0 + 0.1 * (f + 1)) for f in range(12)]
-    if any(len(f) != 3 * len(lay) for f in frames) or len({f for f in frames}) < 2:
-        bad.append(f"{ex['name']}: frames wrong or static")
-# a mistake on line 3 of a live formula is reported with the line
-sc = live.LiveScene({"code": "a1 = 1\nb1 = 2\nc1 = sin(palette(\"fire\", u))\ngray(c1)", "params": [], "inputs": []}, lay)
+
+
+def tracker(**kw):
+    return live.InputTracker(channels.clean({"entity": "sensor.x", "min": 0, "max": 100, "smooth": 0, "kick": 0.2, **kw}), 0.0)
+
+
+def feed(t, raw, start: int, n: int):
+    for k in range(start, start + n):
+        t.update(raw, 0.1, k * 0.1)
+
+
+# a jump is one event with a direction; it fades
+t = tracker()
+feed(t, 10.0, 1, 100)
+if t.count or abs(t.value - 0.1) > 1e-9:
+    bad.append(f"a steady sensor: count {t.count}, value {t.value}")
+feed(t, 90.0, 101, 1)
+if (t.count, t.dir) != (1, 1) or t.kick < 0.9 or t.age != 0.0:
+    bad.append(f"a jump up: {t.count} {t.dir} {t.kick} {t.age}")
+feed(t, 90.0, 102, 60)
+if t.count != 1 or t.kick > 0.05 or abs(t.phase - (0.1 * 100 * 0.1 + 0.9 * 61 * 0.1)) > 1e-6:
+    bad.append(f"after the jump: {t.count} {t.kick} {t.phase}")
+
+# not available: the default value of the channel; by hand wins over the sensor
+t = tracker(default=0.8)
+feed(t, None, 1, 5)
+if t.raw is not None or abs(t.value - 0.8) > 1e-9:
+    bad.append(f"default: {t.raw} {t.value}")
+t.manual = 0.25
+feed(t, 90.0, 6, 5)
+if abs(t.value - 0.25) > 1e-9 or abs(t.raw - 25.0) > 1e-9:
+    bad.append(f"by hand: {t.raw} {t.value}")
+
+# an auto range starts from the history
+t = tracker(auto=True)
+t.seed([40.0, 50.0, 60.0], 0.0)
+t.update(55.0, 0.1, 0.1)
+if abs(t.value - 0.75) > 1e-9:
+    bad.append(f"auto range: {t.value}")
+
+# a mistake on line 3 of a formula is reported with the line
 try:
-    sc.frame(); bad.append("no error raised")
+    fn = formula.compile_formula('a1 = 1\nb1 = 2\nc1 = sin(palette("fire", u))\ngray(c1)')
+    formula.eval_frame(fn, formula.Prepared(layouts()["tree"]), 0.0, 0.0, 1.0, [], 0.9)
+    bad.append("no error raised")
 except formula.FormulaError as e:
     if e.line != 3:
         bad.append(f"line {e.line} != 3")

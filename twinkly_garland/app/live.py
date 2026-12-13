@@ -1,20 +1,19 @@
-"""Live scenes: a formula evaluated frame by frame with the current values of Home Assistant inputs."""
+"""Streaming a live effect to a garland, and what an effect knows about a sensor (InputTracker)."""
 import io
 import logging
 import math
 import threading
 import time
 
-from . import device, formula, hadata, palettes
+from . import device, formula
 
 log = logging.getLogger("twinkly.live")
 
 MAX_SLEW = 900.0  # max change of a colour channel per second (0..255): a full swing takes ~0.3 s, so no strobing even if a formula asks for it
-LOOP_S = 10.0     # `t` runs 0..1 over this many seconds in live mode
 
 
 class InputTracker:
-    """Everything a formula can know about one input: the smoothed 0..1 value (with an auto range if wanted),
+    """Everything an effect can know about one sensor: the smoothed 0..1 value (with an auto range if wanted),
     its running phase, and event signals (kick, age, count, direction, speed of change)."""
     EVENT_TAU = 1.2   # a kick fades in about this many seconds
     BASE_TAU = 5.0    # the slow baseline a jump is measured against
@@ -110,70 +109,6 @@ class InputTracker:
         self.phase += v * dt
 
 
-class LiveScene:
-    def __init__(self, spec: dict, layout: list, params: dict | None = None, source=None, history=None, theme: dict | None = None):
-        self.theme = {**palettes.DEFAULT_THEME, **(theme or {})}  # palette("theme", v) and `pace`: the round this scene belongs to
-        self.spec = formula.validate_item({"name": "live", **spec})
-        self.params = dict(params or {})
-        defs, self.inputs = self.spec["params"], formula.expand_inputs(self.spec)  # the channels are filled in here: the engine never sees them
-        self.fn = formula.compile_formula(self.spec["code"], formula.all_names(defs, self.inputs))
-        self.prep = formula.Prepared(layout)
-        self.shade = getattr(layout, "shade", None)  # the far side of a tree dimmer
-        self.pvals = [float(self.params.get(d["name"], d["default"])) for d in defs]
-        self.k = float(self.params.get("intensity", 0.9))
-        self.seed = float(self.params.get("seed", 1))
-        self.prevfn, self.fb = formula.make_prev(self.prep, self.k)  # prev(x, y) reads the previous frame
-        self.loop = float(self.params.get("loop", LOOP_S))
-        self.source = source or hadata.read_input  # (input) -> (raw, normalized) | (None, None)
-        self.t0 = time.time()
-        self.last = None
-        self.prev = None
-        self.trk = {i["name"]: InputTracker(i, self.t0) for i in self.inputs}
-        history = history if history is not None else self._ha_history
-        for i in self.inputs:  # an auto range starts from the last half hour instead of from nothing
-            if i.get("auto") and not i.get("attribute"):
-                try:
-                    self.trk[i["name"]].seed(history(i), self.t0)
-                except Exception as exc:
-                    log.info("no history for %s: %s", i["entity"], exc)
-
-    @staticmethod
-    def _ha_history(inp: dict) -> list:
-        return hadata.history(inp["entity"], InputTracker.WINDOW_S / 60) if hadata.available() else []
-
-    def _update_inputs(self, dt: float, now: float):
-        for inp in self.inputs:
-            raw, _norm = self.source(inp)
-            self.trk[inp["name"]].update(raw, dt, now)
-
-    def set_manual(self, name: str, value) -> None:
-        self.trk[name].manual = None if value is None else min(1.0, max(0.0, float(value)))
-
-    def fire(self, name: str) -> None:
-        self.trk[name].fire(time.time())
-
-    def values(self) -> dict:
-        return {n: {"raw": t.raw, "value": round(t.value, 3), "kick": round(t.kick, 2), "count": t.count} for n, t in self.trk.items()}
-
-    def frame(self, now: float | None = None) -> bytes:
-        now = time.time() if now is None else now
-        dt = 0.1 if self.last is None else max(0.001, min(2.0, now - self.last))
-        self.last = now
-        self._update_inputs(dt, now)
-        el = now - self.t0
-        T = [self.trk[i["name"]] for i in self.inputs]
-        vals = (self.pvals + [t.value for t in T] + [t.phase for t in T] + [t.kick for t in T] + [t.age for t in T]
-                + [float(t.count) for t in T] + [float(t.dir) for t in T] + [max(-3.0, min(3.0, t.delta)) for t in T])
-        out = formula.eval_frame(self.fn, self.prep, (el / self.loop) % 1.0, el, self.seed, vals, self.k, self.prevfn,
-                                 self.theme["pace"], self.theme["palette"])
-        if self.prev is not None:
-            lim = max(1, int(MAX_SLEW * dt))
-            out = bytes(p + max(-lim, min(lim, c - p)) for p, c in zip(self.prev, out))
-        self.prev = out
-        self.fb["frame"] = out  # the feedback of prev() and the limit of the change use the picture before the dimming
-        return formula.apply_shade(out, self.shade) if self.shade else out
-
-
 class _Relogins(logging.Handler):
     """Counts the 401 answers xled logs when another client took the device's single login token."""
     def __init__(self):
@@ -190,7 +125,7 @@ logging.getLogger("xled.auth").addHandler(_relogins)
 
 
 class LiveStream:
-    """Streams the frames of a LiveScene to a garland in real-time mode (UDP), and puts the garland back
+    """Streams the frames of a scene (layered.LayeredScene, particles.ParticleScene) to a garland in real-time mode (UDP), and puts the garland back
     the way it was when the stream ends. If somebody else changes the mode of the device (Home Assistant
     turns the light off, the phone app), the stream ends without fighting back.
 
@@ -201,10 +136,9 @@ class LiveStream:
 
     PING_S = 0.25
 
-    def __init__(self, dev: dict, scene: LiveScene, name: str, fps: float = 8.0, in_round: bool = False):
+    def __init__(self, dev: dict, scene, name: str, fps: float = 8.0, in_round: bool = False):
         self.dev, self.scene, self.name = dev, scene, name
-        self.in_round = in_round   # started by live:random (other garlands that ask soon after join its round)
-        self.round_theme: dict | None = None  # the theme of the live:random round, also for a scene that does not use it
+        self.in_round = in_round   # started by `random` (other garlands that ask soon after join its round)
         self.set_fps(fps)
         self.stop_evt = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -265,7 +199,7 @@ class LiveStream:
         return {"device": self.dev["name"], "scene": self.name, "fps": round(self.fps_actual, 1), "frames": self.frames,
                 "compute_ms": round(self.compute_ms, 1), "ping_ms": round(self.ping_ms), "ping_max_ms": round(self.ping_max_ms),
                 "relogins": _relogins.count - self.relogins0, "seconds": round(time.time() - (self.started or time.time())),
-                "ended": self.ended, "theme": self.scene.theme, "round": self.in_round, "values": self.scene.values()}
+                "ended": self.ended, "round": self.in_round, "values": self.scene.values()}
 
     # -- the frame loop: UDP only -----------------------------------------------------------------------------------
     def _run(self):
@@ -276,7 +210,7 @@ class LiveStream:
                 try:
                     frame = self.scene.frame()
                 except formula.FormulaError as exc:
-                    self.ended = f"the formula failed: {exc}"
+                    self.ended = f"the effect failed: {exc}"
                     break
                 self.compute_ms = self.compute_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
                 try:

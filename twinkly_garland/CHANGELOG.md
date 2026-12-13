@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.39.0
+- **Formula effects are removed:** the Formulas tab, the saved formulas, "Show the formula" / "Copy to the Formulas tab" and
+  their API (`api/formulas*`, `api/live/preview/start`, `api/channels/adopt`, `api/wizard/formula`). Everything is made in the
+  Library now.
+- **The theme of a round is removed:** no `pace` / "Theme palette" channels, and `random` no longer picks a palette and a speed.
+- On the first start `formulas.json` is moved to `formulas.json.bak-formulas`; `channels.json` is copied to
+  `channels.json.bak-formulas` before the two theme channels leave it. Channels that only formulas used stay and can be deleted
+  on the Channels tab.
+- **Automations:** `live:<name>` of a removed formula now answers "unknown effect"; use the Library effect instead.
+- The pictures of the Library effects do not change.
+
 ## 0.38.0
 - **Readings:** new sliders "Colour by value" (the palette is then the scale from weak to strong), "Weak ones flicker",
   "Falling caps", "Rings over the tops" and "Small sharp stars".

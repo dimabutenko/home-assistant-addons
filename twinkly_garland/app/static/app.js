@@ -86,9 +86,8 @@ function showTab(t) {
   S.tab = t;
   const tab = t === 'wizard' ? 'library' : t;  // the editor of the library effects has no tab of its own
   for (const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === tab);
-  for (const v of ['library', 'wizard', 'garlands', 'palettes', 'formulas', 'channels', 'scan']) $('#view-' + v).hidden = v !== t;
+  for (const v of ['library', 'wizard', 'garlands', 'palettes', 'channels', 'scan']) $('#view-' + v).hidden = v !== t;
   if (t !== 'scan' && typeof scanStopCamera === 'function' && !SC.running) scanStopCamera();
-  if (t !== 'formulas' && typeof fmLiveStop === 'function') fmLiveStop();
   if (t !== 'wizard' && typeof wzStop === 'function') wzStop();
   if (t !== 'garlands') glStop();
   if (t === 'library') { libOpen(); loadStatus(); }
@@ -96,8 +95,7 @@ function showTab(t) {
   if (t === 'garlands') { GL.views.clear(); renderGarlands(); loadStatus(); glStart(); }
   if (t === 'palettes') renderPalettes();
   if (t === 'scan') renderScan();
-  if (t === 'formulas') renderFormulas();
-  if (t === 'channels') { CH.loaded = false; renderChannels(); }  // always fresh: the counts follow the formulas
+  if (t === 'channels') { CH.loaded = false; renderChannels(); }  // always fresh: the counts follow the effects
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => showTab(b.dataset.tab);
 
@@ -109,7 +107,7 @@ async function loadStatus(fresh = true) {
   if (S.tab === 'garlands' && !typing) renderGarlands();
   if (S.tab === 'library') libBadges();
 }
-// One garland for all previews (library, editor, formulas): its LED layout is what every picture is drawn on.
+// One garland for all previews (library, editor): its LED layout is what every picture is drawn on.
 function initDevicePick() {
   const names = S.status.map(x => x.name), sel = document.getElementById('dev-select');
   if (!names.length) { if (sel) sel.replaceChildren(); return; }
@@ -128,7 +126,6 @@ function setPreviewDevice(name) {
   try { localStorage.setItem('preview-device', name); } catch { /* no storage */ }
   const sel = document.getElementById('dev-select'); if (sel) sel.value = name;
   if (S.tab === 'library') libRender();
-  if (S.tab === 'formulas' && typeof fmSchedule === 'function') { FM.previewData = null; fmSchedule(0); renderFormulas(); }
   if (S.tab === 'wizard' && typeof wzRender === 'function') { wzRender(); if (WZ.item) wzStart(); }
   if (S.tab === 'scan' && typeof scanLoadMode === 'function' && !SC.running) { scanLoadMode(name); renderScan(); }
 }
@@ -178,26 +175,22 @@ function glStart() {
   next();
 }
 
-// the editor of the effect a garland plays: a Library effect or a formula
+// the editor of the effect a garland plays
 async function editPlaying(name) {
   if (!await wzLoad()) return;
   const item = WZ.data.items.find(i => i.name === name);
   if (item) return libEdit(item);
-  try {
-    if (!FM.loaded) await loadFormulas();
-    if (!FM.items.some(i => i.name === name)) return toast(`"${name}" does not exist any more.`, true);
-    showTab('formulas'); if (FM.orig !== name) fmPick(name);  // unsaved edits of this one stay
-  } catch (e) { toast(e.message, true); }
+  toast(`"${name}" does not exist any more.`, true);
 }
 
-const fpsInput = d => h('label', { class: 'muted', title: 'Frames a second of a live scene on this garland (2-25). More is smoother, but the garland and the Wi-Fi have to keep up; a running scene takes the new value at once.' }, 'Live frames/s ',
+const fpsInput = d => h('label', { class: 'muted', title: 'Frames a second of a live effect on this garland (2-25). More is smoother, but the garland and the Wi-Fi have to keep up; a running effect takes the new value at once.' }, 'Live frames/s ',
   h('input', { type: 'number', min: 2, max: 25, step: 1, style: 'width:60px', value: Math.round(d.live_fps || 12), onchange: e => saveLiveFps(d.name, Number(e.target.value)) }));
 
 async function saveLiveFps(name, v) {
   try {
     v = Math.max(2, Math.min(25, v || 12));
     await send(`api/devices/${encodeURIComponent(name)}/settings`, { live_fps: v }, 'PUT');
-    toast(`Live scenes on ${name}: ${v} frames a second.`);
+    toast(`Live effects on ${name}: ${v} frames a second.`);
     loadStatus();
   } catch (e) { toast('Not saved: ' + e.message, true, 8000); }
 }
@@ -208,12 +201,12 @@ function deviceCard(d) {
   if (!d.online) now = h('div', { class: 'bad' }, `Offline (${d.error || 'no answer'})`);
   else if (d.scanning) now = h('div', { class: 'warn' }, 'A position scan is running.');
   else if (d.live) now = [
-    h('div', {}, h('b', {}, `Live scene: ${d.live.scene}`), h('span', { class: 'muted' }, `  ·  palette ${d.live.theme.palette} · pace ×${d.live.theme.pace}  ·  ${d.live.fps} fps · ${d.live.seconds} s · frame ${d.live.compute_ms} ms`)),
+    h('div', {}, h('b', {}, `Live effect: ${d.live.scene}`), h('span', { class: 'muted' }, `  ·  ${d.live.fps} fps · ${d.live.seconds} s · frame ${d.live.compute_ms} ms`)),
     h('div', { class: 'muted' }, 'The garland is streamed in real time. It goes back to how it was when you stop it.' + (d.live.relogins ? ` Re-logins: ${d.live.relogins}.` : '')),
     glView(d.name),
     h('div', { class: 'row', style: 'margin-top:8px' },
       h('button', { class: 'primary', onclick: () => editPlaying(d.live.scene) }, 'Edit this effect'),
-      h('button', { onclick: () => stopLive(d.name) }, 'Stop live scene'))];
+      h('button', { onclick: () => stopLive(d.name) }, 'Stop live effect'))];
   else now = [
     h('div', {}, h('b', {}, d.mode === 'off' ? 'Off' : `On (mode: ${d.mode})`), h('span', { class: 'muted' }, `  ·  fw ${d.firmware}`)),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { onclick: () => loadStatus(true) }, 'Refresh'))];
@@ -238,7 +231,7 @@ function renderGarlands() {
 async function saveShade(name, pct) {
   try {
     await send(`api/devices/${encodeURIComponent(name)}/settings`, { shade: Math.max(0, Math.min(100, pct)) / 100 }, 'PUT');
-    toast('Back dimming saved. A running scene takes it when it is started again.');
+    toast('Back dimming saved. A running effect takes it when it is started again.');
     layoutChanged(); loadStatus();
   } catch (e) { toast('Not saved: ' + e.message, true, 8000); }
 }
@@ -262,7 +255,7 @@ async function saveAspect(name) {
 }
 
 async function stopLive(name) {
-  try { await send('api/live/stop', { devices: [name] }); toast('Live scene stopped.'); } catch (e) { toast(e.message, true, 8000); }
+  try { await send('api/live/stop', { devices: [name] }); toast('Live effect stopped.'); } catch (e) { toast(e.message, true, 8000); }
   loadStatus();
 }
 

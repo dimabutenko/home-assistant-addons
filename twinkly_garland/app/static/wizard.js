@@ -3,7 +3,7 @@
 
 const WZ = {
   data: null, item: null, orig: null, isNew: false, step: 0, reached: 0,
-  live: null, timer: null, open: null, sensor: null, variations: null, ask: null, formula: null, dirty: false,
+  live: null, timer: null, open: null, sensor: null, variations: null, ask: null, dirty: false,
   clips: new Map(), pending: [],
 };
 const WZ_STEPS = ['Colours', 'Pattern', 'Tune', 'Sensors'];
@@ -131,14 +131,14 @@ function wzEdit(item, isNew, base) {
   WZ.item = clone(item); WZ.isNew = isNew; WZ.orig = isNew ? null : item.name;
   if (isNew) WZ.item.name = wzFreeName(base);
   WZ.step = 0; WZ.reached = isNew && base === 'effect' ? 0 : WZ_STEPS.length - 1;
-  WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.ask = null; WZ.formula = null; WZ.dirty = isNew;
+  WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.ask = null; WZ.dirty = isNew;
 }
 
 function wzBack() { showTab('library'); }  // unsaved changes stay: "Continue editing" in the library
 
 // a setting changed: the preview takes it, the page is redrawn if asked
 function wzChanged(redraw = true) {
-  WZ.dirty = true; WZ.ask = null; WZ.formula = null;
+  WZ.dirty = true; WZ.ask = null;
   if (redraw) wzRender();
   clearTimeout(WZ.timer); WZ.timer = setTimeout(wzUpdate, 250);
 }
@@ -586,21 +586,10 @@ function wzReadings(ly) {
 }
 
 // -- step 3: tune ------------------------------------------------------------------------------------------
-async function wzFormula(n, save) {
-  let name = null;
-  if (save) { name = prompt('Name of the new formula', `${WZ.item.name} layer ${n + 1}`.slice(0, 32)); if (!name) return; }
-  try {
-    const r = await send('api/wizard/formula', { item: WZ.item, layer: n, name });
-    if (save) toast(`"${name}" is in the Formulas tab now.`, false, 6000);
-    WZ.formula = { n, ...r }; wzRender();
-  } catch (e) { toast(e.message, true, 9000); }
-}
-
 function wzTune() {
   const it = WZ.item;
   const layer = (ly, n) => {
     const t = wzType(ly.type), m = ly.mask;
-    const f = WZ.formula && WZ.formula.n === n ? WZ.formula : null;
     return h('div', { class: 'card layer' }, h('h3', {}, `Layer ${n + 1}: ${t.title}`),
       ly.readings ? wzReadings(ly) : null,
       t.params.map(p => wzSlider({ slot: `${ly.id}.${p.key}`, label: p.label, lo: p.min, hi: p.max, step: p.step, value: ly.params[p.key], set: v => { ly.params[p.key] = v; } })),
@@ -615,14 +604,7 @@ function wzTune() {
       m.type === 'none' ? null : [
         h('div', { class: 'wz-row' }, 'fades in from', wzRange(m.from, 0, 1, 0.05, v => { m.from = v; wzChanged(false); })),
         h('div', { class: 'wz-row' }, 'to', wzRange(m.to, 0, 1, 0.05, v => { m.to = v; wzChanged(false); })),
-        h('label', { class: 'row wz-row' }, h('input', { type: 'checkbox', checked: m.invert, onchange: e => { m.invert = e.target.checked; wzChanged(); } }), 'the other way round')],
-      t.kind === 'pattern' ? h('div', { class: 'row' },
-        h('button', { class: 'small', onclick: () => { if (f) { WZ.formula = null; wzRender(); } else wzFormula(n, false); } }, f ? 'Hide the formula' : 'Show the formula'),
-        f ? h('button', { class: 'small', onclick: () => wzFormula(n, true) }, 'Copy to the Formulas tab') : null) : null,
-      f ? [h('pre', { class: 'wz-code' }, f.code),
-        f.inputs.length ? h('div', { class: 'muted' }, 'Inputs: ' + f.inputs.map(i => `${i.name} = ${i.entity}`).join(', ')) : null,
-        f.notes.map(x => h('div', { class: 'muted' }, x)),
-        h('div', { class: 'muted' }, 'One way only: an edited formula does not turn back into layers.')] : null);
+        h('label', { class: 'row wz-row' }, h('input', { type: 'checkbox', checked: m.invert, onchange: e => { m.invert = e.target.checked; wzChanged(); } }), 'the other way round')]);
   };
   return [
     it.layers.map(layer),
@@ -695,7 +677,7 @@ function treeHelp() {
 }
 
 // -- the page ----------------------------------------------------------------------------------------------
-function wzStepTo(n) { WZ.step = n; WZ.reached = Math.max(WZ.reached, n); WZ.open = null; WZ.formula = null; wzRender(); }
+function wzStepTo(n) { WZ.step = n; WZ.reached = Math.max(WZ.reached, n); WZ.open = null; wzRender(); }
 
 function wzEditor() {
   const it = WZ.item;

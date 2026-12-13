@@ -1,8 +1,7 @@
 """Layered live effects, set up in the wizard: 1-4 layers (a pattern or particles) mixed with the blends and
 masks of compose.py, with sensors on any slider, on the colours and on events.
 
-A pattern is a ready formula of the formula engine, so it can be shown and copied to the Formulas tab (one way only:
-an edited formula does not turn back into layers). Balls are the particle engine of particles.py; the other particles and
+A pattern is a ready formula of the formula engine (formula.py). Balls are the particle engine of particles.py; the other particles and
 the simulations are in sims.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
@@ -41,7 +40,7 @@ HEX_RE = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
-SHAPES = ("any", "wall", "tree")  # the garlands a live:random round may give the effect to
+SHAPES = ("any", "wall", "tree")  # the garlands a `random` round may give the effect to
 SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
 
 
@@ -556,10 +555,8 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
     plan, ask = [], []
     for slot, b in item["bind"].items():
         s, cur = b["sensor"], channels.get(b["channel"]) if b["channel"] else None
-        if cur is not None and cur.get("kind", "value") == "value":
+        if cur is not None:
             s = {**s, **{k: cur[k] for k in ("default", "span", "on_states")}}  # not edited by the wizard
-        else:
-            cur = None
         if cur is not None and _same(cur, s):
             plan.append((b, "keep", cur["id"], s))
         elif cur is None or (cur["entity"], cur["attribute"]) != (s["entity"], s["attribute"]):
@@ -597,15 +594,15 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
 
 # ---- ready effects ------------------------------------------------------------------------------------------
 
-def seed_ready(taken: set) -> list:
-    """One saved effect for every kind of layer, so each can be played (and joins live:random) without any set-up.
-    Every kind is offered once: a deleted one does not come back. A name that is in use (`taken`: formulas) is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
+def seed_ready() -> list:
+    """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up.
+    Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
     if not new:
         return []
-    used = set(taken) | {i["name"] for i in items}
+    used = {i["name"] for i in items}
     added = []
     for kind in new:
         name = TYPES[kind]["title"]
@@ -641,7 +638,7 @@ def adopt_particles(found: list) -> list:
     for p in found:
         def usable(cid):
             c = channels.get(cid) if cid else None
-            return c is not None and c.get("kind", "value") == "value" and bool(c.get("entity"))
+            return c is not None and bool(c.get("entity"))
 
         base = re.sub(r"[^A-Za-z0-9 _-]", "_", p["name"]).strip() or "Balls"
         item = default_item("balls", base)
@@ -690,54 +687,6 @@ def variations(item: dict, n: int = 6, rng=None) -> list:
     return out
 
 
-# ---- a layer as a formula -----------------------------------------------------------------------------------
-
-def to_formula(item: dict, index: int) -> dict:
-    """One pattern layer as a formula: {code, params, inputs: [(name, sensor)], notes}. Sliders become parameters, sensors
-    on the sliders become inputs. Blend, mask, opacity and colours that follow a sensor are not part of one formula."""
-    item = clean(item)
-    ly = item["layers"][index]
-    if TYPES[ly["type"]]["kind"] != "pattern":
-        raise ValueError("only a pattern layer can be written as a formula")
-    pat = PATTERNS[ly["type"]]
-    head, params, inputs, notes = [], [], [], []
-    for p in pat["params"]:
-        key = p["key"]
-        b = item["bind"].get(f"{ly['id']}.{key}")
-        if b:
-            alias = f"s_{key}"
-            inputs.append((alias, b["sensor"]))
-            head.append(f"{key} = {b['from']:g} + {b['to'] - b['from']:g} * {alias}")
-        else:
-            params.append({"name": key, "label": p["label"], "min": p["min"], "max": p["max"], "step": p["step"],
-                           "default": ly["params"][key]})
-    b = item["bind"].get(f"{ly['id']}.speed")
-    if b:  # the running total: the speed follows the sensor without jumps of the picture
-        head.append(f"move = {b['from']:g} * now + {b['to'] - b['from']:g} * s_speed_phase")
-    else:
-        head.append("move = now * speed")
-    if "move2" in pat["code"]:
-        b = item["bind"].get(f"{ly['id']}.inner")
-        head.append(f"move2 = {b['from']:g} * now + {b['to'] - b['from']:g} * s_inner_phase" if b else "move2 = now * inner")
-    if "tick" in pat["code"]:
-        head.append("tick = 1")  # the Formulas tab plays at 12 frames a second
-    pal = ly["palette"] or item["colors"]["palettes"][0]
-    code = pat["code"]
-    if isinstance(pal, str):
-        code = code.replace('"theme"', json.dumps(pal))
-    else:
-        notes.append("own colours cannot be named in a formula: it uses the theme palette")
-    if ly["palette"] is None and item["colors"]["mode"] != "fixed":
-        notes.append("the colours of a formula do not follow the sensor: the first palette is used")
-    if len(item["layers"]) > 1 or ly["opacity"] < 1 or ly["mask"]["type"] != "none":
-        notes.append("only this layer: no blending, mask or opacity")
-    if ly["params"]["shift"] or f"{ly['id']}.shift" in item["bind"]:
-        notes.append("the colour shift is not part of a formula")
-    if any(b.get("push", "").startswith(f"{ly['id']}.") for b in item["bind"].values()):
-        notes.append("jumps do not push the parameters of a formula")
-    return {"code": "\n".join(head) + "\n" + code, "params": params, "inputs": inputs, "notes": notes}
-
-
 # ---- the live scene -----------------------------------------------------------------------------------------
 
 def _palette_of(spec) -> palettes.Palette:
@@ -783,7 +732,7 @@ class _Pattern:
         out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, args,
                                  1.0, self.prevfn, 1.0, pal)
         a = np.frombuffer(out, dtype=np.uint8).astype(np.float64)
-        if self.prev is not None:  # no strobing, as in a formula scene
+        if self.prev is not None:  # no strobing
             lim = max(1.0, MAX_SLEW * dt)
             a = self.prev + np.clip(a - self.prev, -lim, lim)
         self.prev = a
@@ -816,7 +765,7 @@ class _Balls:
 
 
 class LayeredScene:
-    """The same face as live.LiveScene (frame, values, set_manual, fire, trk, theme), so live.LiveStream can stream it."""
+    """The face live.LiveStream and the browser preview use: frame, values, set_manual, fire, trk."""
 
     def __init__(self, item: dict, layout: list, source=None, history=None, seed: int | None = None):
         self.layout = layout
@@ -866,8 +815,6 @@ class LayeredScene:
         self.pushes = {}
         self.kicks_seen = trk["event"].count if "event" in trk else 0
         self.jumps_seen = {slot: trk[slot].count for slot, b in item["bind"].items() if "jump" in b}
-        first = item["colors"]["palettes"][0]
-        self.theme = {"palette": first if isinstance(first, str) else "own colours", "pace": 1.0}
 
     def _value(self, slot: str, fixed: float) -> float:
         b = self.item["bind"].get(slot)

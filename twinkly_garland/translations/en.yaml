@@ -1,0 +1,16 @@
+configuration:
+  devices:
+    name: Garlands
+    description: Name and IP address or host name of each garland
+  mqtt_host:
+    name: MQTT host
+    description: Broker for the Home Assistant entities, empty = off
+  mqtt_port:
+    name: MQTT port
+    description: Broker port
+  mqtt_user:
+    name: MQTT user
+    description: Broker user
+  mqtt_password:
+    name: MQTT password
+    description: Broker password

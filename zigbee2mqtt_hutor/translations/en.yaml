@@ -1,0 +1,25 @@
+configuration:
+  confirm_hutor_server_offline:
+    name: Hutor Zigbee2MQTT is stopped
+    description: 'Safety latch: enable only when the original instance is stopped'
+  base_topic:
+    name: MQTT base topic
+    description: Never zigbee2mqtt
+  frontend_port:
+    name: Web frontend port
+    description: Keep equal to the port in Network
+  log_level:
+    name: Log level
+    description: Zigbee2MQTT log level
+  mqtt_server:
+    name: MQTT server
+    description: Broker override, empty = Supervisor MQTT service
+  mqtt_user:
+    name: MQTT user
+    description: Used with the MQTT server override
+  mqtt_password:
+    name: MQTT password
+    description: Used with the MQTT server override
+  restore_bundle:
+    name: Restore bundle
+    description: Base64 tar.gz with the restore files, clear it after the first start

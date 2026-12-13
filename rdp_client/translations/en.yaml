@@ -1,0 +1,16 @@
+configuration:
+  keyboard_layout:
+    name: Keyboard layouts
+    description: X keyboard layouts, for example us,ru
+  keyboard_options:
+    name: Keyboard options
+    description: setxkbmap options, such as the layout switch key
+  output_number:
+    name: Video output
+    description: Which connected output to use with two monitors
+  rotate_display:
+    name: Screen rotation
+    description: normal, left, right or inverted
+  screen_timeout:
+    name: Screen blanking (seconds)
+    description: 0 = never

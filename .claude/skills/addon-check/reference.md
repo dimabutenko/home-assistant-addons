@@ -13,5 +13,5 @@
 
 Notes
 - `cargo` is missing from the Git Bash PATH here; use PowerShell with `%USERPROFILE%\.cargo\bin`.
-- `dzen_analytics`, `koinsight` have no Dockerfile/CHANGELOG/README; `samba-v1` has no CHANGELOG/README. Report, do not "fix" outside the task scope.
+- `dzen_analytics`, `koinsight` have no Dockerfile (upstream images). Every add-on has `README.md` (short intro), `DOCS.md`, `icon.png`, `logo.png`.
 - Keep this table current when an add-on or a CI workflow is added.

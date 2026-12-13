@@ -1,0 +1,19 @@
+configuration:
+  hutor_server:
+    name: Hutor server
+    description: While it answers, the add-on stands by
+  rcp:
+    name: Network radio
+    description: host:port of the Thread radio
+  mqtt_server:
+    name: MQTT server
+    description: Broker override, empty = Supervisor MQTT service
+  mqtt_user:
+    name: MQTT user
+    description: Used with the MQTT server override
+  mqtt_password:
+    name: MQTT password
+    description: Used with the MQTT server override
+  nodes:
+    name: Matter nodes
+    description: Node id, entity key on the Hutor server and display name

@@ -1,0 +1,46 @@
+configuration:
+  kroks_host:
+    name: Kroks address
+    description: Address of the configured Kroks router
+  kroks_factory_host:
+    name: Factory-default address
+    description: Address of a factory-default Kroks
+  keenetic_entry_id:
+    name: Keenetic entry ID
+    description: Config entry of the keenetic_api integration
+  poll_seconds:
+    name: Modem poll interval
+    description: Seconds between two reads of the modem
+  backup_hours:
+    name: Backup interval
+    description: Hours between router backups
+  reprovision:
+    name: Kroks restore
+    description: off, dry_run (only log) or on
+  router_factory_reset:
+    name: Router factory reset
+    description: Value of factory_enabled set on the router after a restore
+  keenetic_watchdog:
+    name: Keenetic watchdog
+    description: off, dry_run (only log) or on
+  pi_guard:
+    name: Host watchdog
+    description: off, dry_run (only log) or on
+  internet_probes:
+    name: Internet probes
+    description: host:port addresses that show whether the internet works
+  unreachable_minutes:
+    name: Kroks silence (minutes)
+    description: Before a restore is considered
+  keenetic_minutes:
+    name: No internet (minutes)
+    description: Before Keenetic is rebooted
+  disk_reboot_minutes:
+    name: No disk writes (minutes)
+    description: Before the host is rebooted
+  core_restart_minutes:
+    name: Core down before restart (minutes)
+    description: Before Home Assistant Core is restarted
+  core_reboot_minutes:
+    name: Core down before reboot (minutes)
+    description: Before the host is rebooted

@@ -8,6 +8,7 @@ description: "Dashboard for KOReader reading statistics with a progress sync ser
 arch: ["aarch64"]
 startup: application
 boot: auto
+stage: deprecated
 webui: "http://[HOST]:[PORT:3000]"
 ports:
   "3000/tcp": 3000

@@ -1,0 +1,4 @@
+configuration:
+  mcp_editing:
+    name: MCP editing
+    description: Allow AI assistants to change data through the MCP server

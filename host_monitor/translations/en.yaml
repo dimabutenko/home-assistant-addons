@@ -1,0 +1,19 @@
+configuration:
+  device:
+    name: NVMe device
+    description: NVMe controller to read
+  interval_s:
+    name: SMART interval
+    description: Seconds between two SMART polls
+  loki_url:
+    name: Loki URL
+    description: Loki push URL, empty = no Loki
+  metrics:
+    name: Per-container metrics
+    description: Collect memory, swap, disk and network of every add-on
+  metrics_interval_s:
+    name: Metrics interval
+    description: Seconds between two log lines per container
+  metrics_sample_s:
+    name: Sampling interval
+    description: Seconds between two samples used for the peaks

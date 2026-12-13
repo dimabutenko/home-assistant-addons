@@ -1,4 +1,6 @@
 @if (layer(); as ly) {
+  @for (id of [ly.id]; track id) { <app-pattern [index]="index()" /> }
+
   <mat-card appearance="outlined" class="group">
     <mat-card-content>
       <div class="group-title">{{ t('Pattern and motion') }}</div>
@@ -14,7 +16,24 @@
         </div>
       }
       @for (r of ly.readings ?? []; track layer()!.id + r.id; let n = $index) {
-        <app-setting [slot]="ly.id + '.' + r.id" [label]="t('Reading {n}', { n: n + 1 })" help="reading" />
+        <div class="reading">
+          <app-setting [slot]="ly.id + '.' + r.id" [label]="t('Reading {n}', { n: n + 1 })" help="reading" />
+          <div class="row">{{ t('across') }} <app-help keys="reading_place" title="across" /></div>
+          <mat-slider class="full" min="0" max="1" step="0.05" discrete [displayWith]="short">
+            <input matSliderThumb appFine [value]="r.x" (valueChange)="edit(setPlace(r.id, 'x', $event))" [attr.aria-label]="t('across')">
+          </mat-slider>
+          <div class="row">{{ t('height') }} <app-help keys="reading_place" title="height" /></div>
+          <mat-slider class="full" min="0" max="1" step="0.05" discrete [displayWith]="short">
+            <input matSliderThumb appFine [value]="r.y" (valueChange)="edit(setPlace(r.id, 'y', $event))" [attr.aria-label]="t('height')">
+          </mat-slider>
+          @if (ly.readings!.length > 1) {
+            <button matButton type="button" (click)="store.removeReading(ly.id, r.id)">
+              <mat-icon>delete</mat-icon> {{ t('Remove reading {n}', { n: n + 1 }) }}</button>
+          }
+        </div>
+      }
+      @if (ly.readings && ly.readings.length < (type().max_readings ?? 0)) {
+        <button matButton="outlined" type="button" (click)="store.addReading(ly.id)"><mat-icon>add</mat-icon> {{ t('Reading') }}</button>
       }
       @for (p of params(); track layer()!.id + p.key) {
         <app-setting [slot]="ly.id + '.' + p.key" [label]="t(p.label)" [help]="['param.' + ly.type + '.' + p.key, 'param.' + p.key]" />
@@ -92,6 +111,7 @@
     </mat-card-content>
   </mat-card>
 } @else {
+  <app-colours />
   <mat-card appearance="outlined" class="group">
     <mat-card-content>
       <div class="group-title">{{ t('For all layers') }}</div>
@@ -109,4 +129,5 @@
       }
     </mat-card-content>
   </mat-card>
+  <app-sensors />
 }

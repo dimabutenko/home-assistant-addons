@@ -109,8 +109,12 @@
   </div>
 </mat-card-content>
 </mat-card>
+@if (!isEvent() || coloured()) {
 <mat-card appearance="outlined" class="group">
 <mat-card-content>
+  @if (isEvent()) {
+    <div class="group-title">{{ t('colour of the ring') }}</div>
+  } @else {
   <div class="group-title">{{ t('On a jump') }} <app-help keys="jump_action" title="On a jump" /></div>
   <mat-form-field class="full" subscriptSizing="dynamic">
     <mat-label>{{ t('on a jump') }}</mat-label>
@@ -137,9 +141,10 @@
       <div class="muted">{{ t('({lo} to {hi}), then it glides back', { lo: p.lo, hi: p.hi }) }}</div>
     }
   }
-  @if (b.jump === 'ring' || b.jump === 'flash' || b.jump === 'burst' || b.jump === 'comet') {
+  }
+  @if (coloured()) {
     <div class="row">
-      <span>{{ t('in') }}</span>
+      @if (!isEvent()) { <span>{{ t('in') }}</span> }
       <mat-button-toggle-group [value]="b.color ? 'own' : 'auto'" (change)="setBind('color', $event.value === 'own' ? b.color || '#ffffff' : '')">
         <mat-button-toggle value="auto">{{ t('its colour') }}</mat-button-toggle>
         <mat-button-toggle value="own">{{ t('own colour') }}</mat-button-toggle>
@@ -150,9 +155,11 @@
   }
 </mat-card-content>
 </mat-card>
+}
 <mat-card appearance="outlined" class="group">
 <mat-card-content>
   <div class="group-title">{{ t('Test') }} <app-help keys="manual" title="Try by hand" /></div>
+  @if (!isJump()) {
   <div class="row nowrap">
     <mat-slider class="grow" min="0" max="1" step="0.01" discrete [displayWith]="short">
       <input matSliderThumb appFine #test [value]="testValue()" (input)="store.manual(slot(), { value: +test.value })" [attr.aria-label]="t('try by hand')">
@@ -164,6 +171,7 @@
     <div class="muted">{{ byHand() }}</div>
   } @else {
     <div class="muted">{{ t('the slider shows the real sensor: move it to try the effect') }}</div>
+  }
   }
   <div class="row">
     <button matButton="outlined" type="button" [disabled]="!jumpDoes()" (click)="store.manual(slot(), { kick: true })">{{ t('test a jump') }}</button>

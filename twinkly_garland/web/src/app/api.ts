@@ -3,7 +3,10 @@ import { n, tServer } from './i18n';
 
 export interface Param { key: string; label: string; min: number; max: number; step: number; default: number; show?: Record<string, string[]>[] }
 export interface Choice { label: string; options: string[]; default: string; show?: Record<string, string[]>[] }
-export interface LayerType { title: string; params: Param[]; choices: Record<string, Choice>; palette: string; jump?: string; max_readings?: number }
+export interface LayerType {
+  title: string; params: Param[]; choices: Record<string, Choice>; palette: string; blend?: string; jump?: string;
+  readings?: Reading[]; max_readings?: number;
+}
 export interface Reading { id: string; level: number; x: number; y: number }
 export interface Layer {
   id: string; type: string; mapping: string; params: Record<string, any>; palette: string | string[] | null; blend: string;
@@ -11,13 +14,17 @@ export interface Layer {
 }
 export interface Sensor { entity: string; attribute: string; min: number; max: number; smooth: number; kick: number; auto: boolean }
 export interface Bind { sensor: Sensor; from?: number; to?: number; jump?: string; color?: string; push?: string; push_to?: number }
+/** A palette by name, or own colours. */
+export type PaletteRef = string | string[];
+export interface Colors { mode: string; palettes: PaletteRef[]; at: number[] }
 export interface Item {
-  name: string; shape: string; brightness: number; event: string; colors: unknown; layers: Layer[]; bind: Record<string, Bind>;
+  name: string; shape: string; brightness: number; event: string; colors: Colors; layers: Layer[]; bind: Record<string, Bind>;
 }
 export interface Wizard {
-  items: Item[]; types: Record<string, LayerType>; palettes: { name: string; builtin?: boolean }[];
-  shapes: Record<string, string>;
+  items: Item[]; types: Record<string, LayerType>; palettes: Palette[];
+  shapes: Record<string, string>; max_layers: number;
 }
+export interface Palette { name: string; builtin?: boolean; stops: [number, string][] }
 export interface Status { name: string; live?: { scene: string } | null }
 export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }
 export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }

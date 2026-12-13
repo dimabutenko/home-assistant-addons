@@ -14,7 +14,7 @@ import { ACTIONS, Bind, Entity, Sensor, SensorInfo, api } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
 import { low, t, n, tServer } from './i18n';
-import { Store, round3 } from './store';
+import { Store, isJumpSlot, round3 } from './store';
 
 const PAGE = 100;  // options drawn at once, more on scroll: a home has well over a thousand entities
 
@@ -65,7 +65,16 @@ export class SensorPanel {
   readonly entity = computed(() => this.store.entities().get(this.bind()?.sensor.entity ?? '') ?? null);
   private asked = '';
 
-  readonly actions = computed(() => ACTIONS.map(([v, label]) => [v, t(label)]));
+  /** The sensor of "When a sensor jumps": its action is chosen there. */
+  readonly isEvent = computed(() => this.slot() === 'event');
+  /** A sensor only for a jump: no value to try by hand, and it always does something. */
+  readonly isJump = computed(() => isJumpSlot(this.slot()));
+  readonly actions = computed(() => ACTIONS.filter(a => a[0] || !this.isJump()).map(([v, label]) => [v, t(label)]));
+  /** The jump is drawn in a colour that can be chosen. */
+  readonly coloured = computed(() => {
+    const does = this.isEvent() ? this.store.item()!.event : this.bind()?.jump ?? '';
+    return ['ring', 'burst', 'comet', ...(this.isEvent() ? [] : ['flash'])].includes(does);
+  });
   readonly attributes = computed(() => [...new Set([...(this.entity()?.attributes ?? []), this.bind()?.sensor.attribute ?? ''].filter(Boolean))]);
   readonly sense = computed(() => Math.round(1 + (0.5 - (this.bind()?.sensor.kick ?? 0.25)) / 0.48 * 9));
   /** Where the test slider stands: set by hand, else what the preview reads from the sensor. */
@@ -78,7 +87,11 @@ export class SensorPanel {
     return t('by hand, instead of the sensor: {value} {unit}', { value: round3(lo + (hi - lo) * v), unit: i?.unit ?? '' });
   });
   /** A jump does something only with an action picked. */
-  readonly jumpDoes = computed(() => { const b = this.bind(); return !!b?.jump && (b.jump !== 'push' || !!b.push); });
+  readonly jumpDoes = computed(() => {
+    if (this.isEvent()) return this.store.item()!.event !== 'none';
+    const b = this.bind();
+    return !!b?.jump && (b.jump !== 'push' || !!b.push);
+  });
   readonly pushTargets = computed(() => {
     const item = this.store.item()!, slot = this.slot();
     return this.store.sliderSlots(item)
@@ -141,7 +154,7 @@ export class SensorPanel {
 
   /** Bind the slider to an entity; the scale starts as the range of the last half hour. */
   async pick(entity: Entity, attribute = '') {
-    const slot = this.slot(), old = this.bind(), spec = this.spec()!;
+    const slot = this.slot(), old = this.bind(), spec = this.spec();
     const s: Sensor = { smooth: 2, kick: 0.25, auto: false, ...old?.sensor, entity: entity.entity_id, attribute, min: 0, max: 1 };
     try {
       const info = await api<SensorInfo>('wizard/sensor', { sensor: s });
@@ -163,8 +176,11 @@ export class SensorPanel {
       if (pusher) item.bind[pusher].push = '';
       const bind: Bind = { sensor: s };
       if (old) for (const k of ['jump', 'color', 'push', 'push_to'] as const) if (old[k] !== undefined) (bind as any)[k] = old[k];
-      bind.from = old ? old.from : spec.reading ? 0 : spec.value;
-      bind.to = old ? old.to : spec.reading ? 1 : +(Math.round((spec.value + (spec.hi - spec.value) * 0.6) / spec.step) * spec.step).toFixed(3);
+      if (isJumpSlot(slot) && !bind.jump) bind.jump = 'ring';
+      if (spec) {  // colours and jumps have no slider behind them; a reading is shown over its whole range
+        bind.from = old ? old.from : spec.reading ? 0 : spec.value;
+        bind.to = old ? old.to : spec.reading ? 1 : +(Math.round((spec.value + (spec.hi - spec.value) * 0.6) / spec.step) * spec.step).toFixed(3);
+      }
       item.bind[slot] = bind;
     });
   }

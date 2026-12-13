@@ -1,3 +1,26 @@
+# Handoff 2026-12-13: task 11 built as 0.62.0, not committed; waiting for the user's look
+
+- Task 11 (spec: "Done in 0.62.0") is IN_PROGRESS: everything of the old wizard is in the new editor. New files
+  `colours.ts`, `pattern.ts`, `sensors.ts`, `sensor-button.ts`; layer and colour operations in `store.ts`; the sensor
+  panel also serves slots without a slider. No API change, no new dependencies.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; the local add-on in headless Edge with made-up garlands,
+  layouts and Home Assistant (REST only), 1280 en dark and 390 ru light: new effect, patterns, readings, add / move /
+  remove a layer, colour steps with own colours, the three kinds of sensors, save, removal takes its sensors.
+- Not run: ingress, Docker, a real phone, a garland, a real HA (no live sensor values in the preview); "blend" colours,
+  palette of one layer, removing a reading, a push on a jump were not clicked through.
+- If accepted: mark 11 DONE, do task 12. Commit and push need the user's ok.
+- Another session works on koinsight in the same clone (its uncommitted file is in the tree): stage explicit paths, and
+  before a push list `@{u}..HEAD`.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/11-angular-editor.md and docs/tasks/12-angular-garlands-palettes.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me what I think of task 11 (0.62.0); if I accept it, mark it DONE and do task 12.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 10 DONE (accepted at 0.61.2); next is task 11
 
 - Task 10 is accepted. The new page: one shell with `@angular/router` (`app.*`, `routes.ts`), editor in `editor.*`.

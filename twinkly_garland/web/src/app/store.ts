@@ -1,7 +1,7 @@
 // The state of the editor: the effect being edited, the garland of the preview and the live preview session.
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Bind, Entity, Item, Layer, LayerType, Status, Wizard, api, bytes } from './api';
+import { Bind, Entity, Item, Layer, Status, Wizard, api, bytes } from './api';
 import { t, tServer } from './i18n';
 
 export interface SliderSpec { value: number; lo: number; hi: number; step: number; reading?: boolean }
@@ -31,6 +31,8 @@ export class Store {
   readonly device = signal('');
   readonly open = signal<string | null>(null);  // the slot whose sensor screen is open
   readonly tab = signal(0);  // the layer shown, -1: the whole effect
+  /** The ids of the layers whose list of patterns is open. */
+  readonly picking = signal<ReadonlySet<string>>(new Set());
   readonly layout = signal<[number, number][]>([]);
   readonly frame = signal<Uint8Array>(new Uint8Array());
   readonly seen = signal<number | null>(null);  // what the effect reads from the open sensor, percent
@@ -112,6 +114,7 @@ export class Store {
     this.saved.set(text(item));
     this.open.set(null);
     this.tab.set(0);
+    this.picking.set(new Set());
     remember('next-effect-name', item.name);
     void this.startPreview();
   }
@@ -122,17 +125,24 @@ export class Store {
     this.item.update(i => ({ ...i!, name: this.freeName(source ? `${source.name.slice(0, 24)} copy` : 'My effect') }));
     this.orig.set(null);
     this.saved.set(null);
+    // only a layer whose pattern nobody has picked opens with the list; a copied effect has its patterns
+    if (!source) this.picking.set(new Set(['l1']));
   }
 
-  private template(kind: string): Item {
-    const type = this.data()!.types[kind] as LayerType & { blend?: string; readings?: Layer['readings'] };
+  /** An effect of one layer of this pattern, as a new one starts. */
+  template(kind: string): Item {
+    return { name: '', shape: 'any', brightness: 0.9, event: 'none',
+      colors: { mode: 'fixed', palettes: [this.data()!.types[kind].palette], at: [] }, layers: [this.newLayer(kind, 'l1')], bind: {} };
+  }
+
+  private newLayer(kind: string, id: string): Layer {
+    const type = this.data()!.types[kind];
     const params: Record<string, any> = Object.fromEntries(type.params.map(p => [p.key, p.default]));
     for (const [k, c] of Object.entries(type.choices)) params[k] = c.default;
-    const layer: Layer = { id: 'l1', type: kind, mapping: 'plane', params, palette: null, blend: type.blend || 'screen', opacity: 1, base: 0,
+    const layer: Layer = { id, type: kind, mapping: 'plane', params, palette: null, blend: type.blend || 'screen', opacity: 1, base: 0,
       mask: { type: 'none', from: 0, to: 1, invert: false } };
     if (type.readings) layer.readings = structuredClone(type.readings);
-    return { name: '', shape: 'any', brightness: 0.9, event: 'none', colors: { mode: 'fixed', palettes: [type.palette], at: [] },
-      layers: [layer], bind: {} };
+    return layer;
   }
 
   private freeName(base: string): string {
@@ -158,6 +168,100 @@ export class Store {
     if (!preview) return;
     clearTimeout(this.updateTimer);
     this.updateTimer = setTimeout(() => void this.updatePreview(), 250);
+  }
+
+  // -- layers, readings and colours ------------------------------------------------------------------------
+  pickPattern(id: string, on: boolean) {
+    this.picking.update(s => { const next = new Set(s); if (on) next.add(id); else next.delete(id); return next; });
+  }
+
+  /** Another pattern for a layer: it keeps its place, mixing and colours; its sensors go. */
+  setPattern(id: string, kind: string) {
+    this.pickPattern(id, false);
+    if (this.item()!.layers.find(l => l.id === id)!.type === kind) return;
+    this.closeSlots(id + '.');
+    this.change(item => {
+      const at = item.layers.findIndex(l => l.id === id), ly = item.layers[at];
+      item.layers[at] = { ...this.newLayer(kind, id), blend: this.data()!.types[kind].blend || ly.blend, mapping: ly.mapping,
+        opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
+      this.dropBinds(item, id);
+    });
+  }
+
+  addLayer() {
+    const layers = this.item()!.layers;
+    let k = 1;
+    while (layers.some(l => l.id === 'l' + k)) k++;
+    this.change(item => { item.layers.push(this.newLayer('twinkle', 'l' + k)); });
+    this.pickPattern('l' + k, true);
+    this.tab.set(layers.length);
+  }
+
+  removeLayer(id: string) {
+    this.closeSlots(id + '.');
+    this.pickPattern(id, false);
+    this.change(item => {
+      item.layers = item.layers.filter(l => l.id !== id);
+      this.dropBinds(item, id);
+    });
+    this.tab.update(at => Math.min(at, this.item()!.layers.length - 1));
+  }
+
+  /** The layer changes places with the one below it. */
+  lowerLayer(at: number) {
+    this.change(item => { [item.layers[at - 1], item.layers[at]] = [item.layers[at], item.layers[at - 1]]; });
+    this.tab.set(at - 1);
+  }
+
+  private dropBinds(item: Item, id: string) {
+    for (const slot of Object.keys(item.bind)) if (slot.startsWith(id + '.')) delete item.bind[slot];
+    this.cleanPushes(item);
+  }
+
+  /** After sliders are gone: a push that pointed at one has nothing to push. */
+  private cleanPushes(item: Item) {
+    const slots = this.sliderSlots(item);
+    for (const b of Object.values(item.bind)) if (b.push && !slots.includes(b.push)) b.push = '';
+  }
+
+  private closeSlots(prefix: string) {
+    if (this.open()?.startsWith(prefix)) this.open.set(null);
+  }
+
+  addReading(id: string) {
+    this.change(item => {
+      const list = item.layers.find(l => l.id === id)!.readings!;
+      let k = 1;
+      while (list.some(r => r.id === 'r' + k)) k++;
+      const at = list.length;
+      list.push({ id: 'r' + k, level: 0.5, x: round3(0.1 + (at * 0.618) % 0.8), y: round3(0.15 + (at * 0.414) % 0.7) });
+    });
+  }
+
+  removeReading(id: string, reading: string) {
+    const slot = `${id}.${reading}`;
+    if (this.open() === slot) this.open.set(null);
+    this.change(item => {
+      const ly = item.layers.find(l => l.id === id)!;
+      ly.readings = ly.readings!.filter(r => r.id !== reading);
+      delete item.bind[slot];
+      this.cleanPushes(item);
+    });
+  }
+
+  /** One set of colours, two blended by a sensor, or steps of it; `edit` changes the palettes first. */
+  setColorMode(mode: string, edit?: (palettes: Item['colors']['palettes']) => void) {
+    if (mode === 'fixed' && this.open() === 'colors') this.open.set(null);
+    this.change(item => {
+      const col = item.colors;
+      edit?.(col.palettes);
+      const extra = ['ocean', 'sunset', 'forest', 'lava'].find(p => !col.palettes.includes(p))!;
+      col.mode = mode;
+      if (mode !== 'fixed' && col.palettes.length < 2) col.palettes.push(extra);
+      if (mode === 'fixed') { col.palettes.length = 1; delete item.bind['colors']; }
+      if (mode === 'blend') col.palettes.length = 2;
+      col.at = mode === 'steps' ? col.palettes.slice(1).map((_, i) => round3((i + 1) / col.palettes.length)) : [];
+    });
   }
 
   // -- preview --------------------------------------------------------------------------------------------
@@ -298,6 +402,9 @@ export class Store {
   slotLabel(slot: string): string {
     const item = this.item()!;
     if (slot === 'brightness') return t('Brightness');
+    if (slot === 'colors') return t('Colours');
+    if (slot === 'event') return t('Jumps');
+    if (isJumpSlot(slot)) return t('Jump sensor {n}', { n: slot.slice(4) });
     const [id, key] = slot.split('.');
     const n = item.layers.findIndex(l => l.id === id);
     if (n < 0) return slot;

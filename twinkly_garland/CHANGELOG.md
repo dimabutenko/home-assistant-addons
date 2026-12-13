@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.62.0
+
+**New page (prototype).** The whole effect can now be made in the new editor.
+- A layer: its pattern (moving pictures of all of them), a button by the layer tabs to add one, move lower, remove;
+  "Readings": add and remove a reading, its place.
+- "Whole effect": colours (one set, blended or in steps by a sensor, own colours, thresholds), "When a sensor jumps",
+  sensors only for a jump, and the list of everything that follows a sensor.
+
 ## 0.61.2
 
 **New page (prototype).**

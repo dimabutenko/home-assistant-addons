@@ -19,13 +19,19 @@
           </div>
 
           <ng-template #tabs>
-            <nav mat-tab-nav-bar [tabPanel]="panel" [mat-stretch-tabs]="false">
+            <div class="row nowrap">
+            <nav class="grow" mat-tab-nav-bar [tabPanel]="panel" [mat-stretch-tabs]="false">
               @for (l of item.layers; track l.id; let n = $index) {
                 <button mat-tab-link type="button" [active]="store.tab() === n" (click)="store.tab.set(n)"
                         [attr.aria-label]="title(l, n)">{{ numbers() ? n + 1 : title(l, n) }}</button>
               }
               <button mat-tab-link type="button" [active]="store.tab() === -1" (click)="store.tab.set(-1)">{{ t('Whole effect') }}</button>
             </nav>
+            @if (item.layers.length < store.data()!.max_layers) {
+              <button matIconButton type="button" (click)="store.addLayer()" [attr.aria-label]="t('Add a layer')"
+                      [matTooltip]="t('Add a layer')"><mat-icon>add</mat-icon></button>
+            }
+            </div>
           </ng-template>
         }
       }

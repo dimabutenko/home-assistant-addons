@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- A cover is no longer lost when a new one fails to upload or download.
+- Uploading a cover no longer closes the browser tab.
+- A book with a damaged annotation date opens instead of showing a blank page.
+- A failed cover search shows a message; a week without reading no longer shows `NaN`.
+- No database changes. The KOReader plugin does not need to be reinstalled.
+
 ## 0.6.0
 
 - The web interface fits a phone: books list, book page, calendar (tap a day to see what was

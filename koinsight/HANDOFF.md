@@ -1,9 +1,24 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Tasks 07 and 08 released as **0.3.1** (tag on fork `a757a9d`, workflow run 49126080892). Add-on updated and plugin reinstalled by the user; checked on Home Assistant: version 0.3.1 running, 15 cover uploads answered 200, no error lines, 17 of 22 books have a cover. Why the other 5 have none was not checked on the reader. Next: task 09 (spec not written yet).
+Task 09 (F3) is done in the fork `master`, **not pushed, not released**. On Home Assistant: add-on 0.3.1.
+Release (next version 0.3.2 or 0.4.0): push the fork, tag, then add-on `config.yaml`/CHANGELOG. **Take an add-on backup before the update**: 0.3.2+ adds a database column and 0.3.1 will not start on the migrated database without restoring it. The plugin does not need reinstalling for task 09.
+Next: task 10 (F25 book notes, spec not written yet).
+
+## Task 09 (fork `master`)
+- `9427c3e` `dda6cd0` `d3e2db7` `86dc46f`: mdavilag F3, cherry-picked with the author kept (their login and mobile layout code dropped in conflicts).
+- `6f7f077` ours: position per device page count; calendar ranges scaled to the book; a finished book counts in full in "Total pages read". `d7384c9` badge not truncated.
+
+## Verification (task 09, Windows, Node 26)
+- `npm run build`, server tests: 233 passed, 1 skipped (`npm ci` not repeated, no dependency change).
+- Built server on a database with the 0.3.1 schema and test data of two devices: migration applied, API values as expected.
+- Headless Edge: books table, book page, status set to Read and back to Automatic, list filtered to Read; no page errors.
+- **Not run:** calendar tooltip, cards view, statistics page in a browser; Docker build; anything on Home Assistant.
+
+## Earlier releases
+Tasks 07 and 08 released as **0.3.1** (tag on fork `a757a9d`, workflow run 49126080892). Add-on updated and plugin reinstalled by the user; checked on Home Assistant: version 0.3.1 running, 15 cover uploads answered 200, no error lines, 17 of 22 books have a cover. Why the other 5 have none was not checked on the reader. 
 Known limit: a book once found without a cover is remembered on the reader (`settings/koinsight_no_cover.lua`), so a custom cover set for it later is not sent until that file is deleted. Fix with the next plugin change.
-On Home Assistant: add-on 0.3.1. Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
+Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
 
 ## Task 08 (fork `master`)
 - `4dfd78c` server: `covers/wanted` and `covers/<md5>`; `a757a9d` plugin: `cover_sync.lua`, README.
@@ -70,5 +85,5 @@ None. Pushing either repository needs the user's approval.
 ## Next session prompt
 A new chat is cheaper.
 ```
-KoInsight add-on, task 09 (F3: several devices, same progress everywhere, reading/read status). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/09-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, task 10 (F25: book notes written in the web UI). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/10-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

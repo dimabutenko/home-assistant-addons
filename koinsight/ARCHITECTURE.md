@@ -33,5 +33,11 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - The server never overwrites a stored cover, so a cover chosen in the web UI stays.
 - Plugin version stays `0.3.0`: the endpoints are additive, old plugin and old server keep working.
 
+## Reading progress and status (task 09)
+- Progress is the position of the latest reading session of any device: `page / total_pages` of that session, scaled to the page count of the book (reference pages, else the largest device). Page numbers of different devices are never compared directly.
+- Status `reading`/`read` is derived on each request (`read`: some session reached the last page, one page of slack); only the manual override is stored (`book.status_override`).
+- kosync progress is not used by the books screens.
+- The migration `20260818120000_add_status_override_to_book` means a return to 0.3.1 needs the add-on backup.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

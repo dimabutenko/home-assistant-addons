@@ -5,7 +5,7 @@
 .fab { position: fixed; right: 16px; bottom: 16px; z-index: 3; transition: transform .2s; }
 @media (min-width: 600px) { .fab { right: 24px; bottom: 24px; } }
 // the message at the bottom must not hide under the button
-@media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fab { transform: translateY(-64px); } }
+@media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fab { transform: translateY(-88px); } }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
 @media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
 mat-card { overflow: hidden; }

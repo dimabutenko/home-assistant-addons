@@ -1,4 +1,4 @@
-# Handoff 2026-12-13: task 10, 0.60.0 pushed; waiting for the user's look in the add-on
+# Handoff 2026-12-13: task 10, 0.61.0 pushed; waiting for the user's look in the add-on
 
 ## Task 10 (spec: "The user's look at 0.59.0", "Done in 0.60.0")
 - The user: side nav, FAB for the main action, Material as far as it goes. Done in `app.*`, `library.*`; the budget
@@ -8,6 +8,16 @@
   opening the editor. The other tests were not rerun (no Python change).
 - Not run: ingress, Docker, a real phone, a garland, HA.
 - Drawer items are links (`<a mat-list-item>`). Committed and pushed with the user's ok.
+- 0.61.0 (committed and pushed with the user's ok, includes the fixes numbered 0.60.1): the cut label in "Rename", the value over a slider;
+  the user's asks: editor FAB ("Save" only while the item differs from the saved one, `store.dirty` is now computed;
+  variations and delete in a FAB menu), no header menu (`look.ts` replaces `menu.*`), language and old page at the
+  bottom of the drawer. Run: `ng build`, `test_web_texts.py`, local add-on in headless Edge, 1280 and 390, ru.
+  Then: one shell for all pages with `@angular/router` (hash location; `routes.ts`, `nav.ts` keeps the scroll), a new
+  dependency; the sensor side panel now from 1200 px.
+  Then: on a wide screen the drawer folds to icons (kept in the browser); `contain: layout` on sliders (a sideways
+  scroll in the two-column editor). Run after that: `ng build`, `test_web_texts.py`, Edge 1280, 1000, 390: sections,
+  back, reload in the editor, fold, no sideways scroll.
+  The version rule is agreed (`CLAUDE.md` of the add-on).
 - If accepted: mark 10 DONE, do task 11.
 
 ### Prompt for the next session
@@ -15,7 +25,7 @@
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/10-angular-library.md and
 docs/tasks/11-angular-editor.md.
-Check `git status`. Ask me what I think of task 10 (0.60.0); if I accept it, mark it DONE and do task 11.
+Check `git status`. Ask me what I think of task 10 (0.61.0); if I accept it, mark it DONE and do task 11.
 No commit or push without my explicit ok.
 ```
 

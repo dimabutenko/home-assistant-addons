@@ -6,14 +6,14 @@ import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-shee
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 import { Layer } from './api';
 import { confirm, rename } from './confirm';
-import { Garland } from './garland';
 import { t } from './i18n';
-import { Menu } from './menu';
-import { go } from './nav';
 import { Preview } from './preview';
 import { SensorPanel } from './sensor';
 import { SensorScreen } from './sensor-screen';
@@ -23,7 +23,7 @@ import { Variations } from './variations';
 
 @Component({
   selector: 'app-editor',
-  imports: [Garland, MatButtonModule, MatIconModule, MatTabsModule, MatToolbarModule, Menu, NgTemplateOutlet, Preview,
+  imports: [MatButtonModule, MatIconModule, MatTabsModule, MatToolbarModule, MatMenuModule, MatTooltipModule, NgTemplateOutlet, Preview,
     SensorPanel, Tune, Variations],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
@@ -31,6 +31,7 @@ import { Variations } from './variations';
 export class Editor {
   protected store = inject(Store);
   private dialog = inject(MatDialog);
+  private router = inject(Router);
   protected readonly t = t;
   /** A wide screen: the sensor is a panel beside the page, not a screen of its own. */
   protected readonly wide = signal(false);
@@ -44,7 +45,7 @@ export class Editor {
 
   constructor() {
     this.store.showPreview();
-    const query = matchMedia('(min-width: 900px)');
+    const query = matchMedia('(min-width: 1200px)');
     this.wide.set(query.matches);
     query.addEventListener('change', e => this.wide.set(e.matches));
     const leave = () => this.store.stopPreview();
@@ -110,8 +111,6 @@ export class Editor {
     return this.store.item()!.layers.length > 1 ? `${n + 1}. ${title}` : title;
   }
 
-  back() { go('library'); }  // unsaved changes stay: "Continue editing" in the Library
-
   async rename() {
     const name = await rename(this.dialog, this.store.item()!.name);
     if (name && name !== this.store.item()!.name) this.store.change(i => { i.name = name; }, false);
@@ -119,6 +118,6 @@ export class Editor {
 
   async remove() {
     const name = this.store.orig()!;
-    if (await confirm(this.dialog, t('Delete "{name}"?', { name }), t('Delete')) && await this.store.remove(name)) go('library');
+    if (await confirm(this.dialog, t('Delete "{name}"?', { name }), t('Delete')) && await this.store.remove(name)) void this.router.navigate(['/library']);
   }
 }

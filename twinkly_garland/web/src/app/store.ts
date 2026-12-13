@@ -11,6 +11,10 @@ export const isJumpSlot = (s: string) => /^jump[1-8]$/.test(s);
 const remember = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* no storage */ } };
 const recall = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
+/** The same text for the same values, whatever the order of the keys. */
+const text = (v: unknown) => JSON.stringify(v, (_, x) =>
+  x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+
 @Injectable({ providedIn: 'root' })
 export class Store {
   private snack = inject(MatSnackBar);
@@ -18,7 +22,9 @@ export class Store {
   readonly data = signal<Wizard | null>(null);
   readonly item = signal<Item | null>(null);
   readonly orig = signal<string | null>(null);
-  readonly dirty = signal(false);
+  private readonly saved = signal<string | null>(null);  // the item as it is in the add-on; none for a new one
+  /** The effect differs from the saved one: a value put back counts as no change. */
+  readonly dirty = computed(() => this.item() !== null && text(this.item()) !== this.saved());
   readonly devices = signal<string[]>([]);
   /** What every garland does now. */
   readonly status = signal<Status[]>([]);
@@ -58,6 +64,10 @@ export class Store {
   entityName(id: string): string {
     return this.entities().get(id)?.name || (id.split('.')[1] ?? id).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   }
+
+  private loading?: Promise<void>;
+  /** The first load, once: the shell and the editor's route both wait for it. */
+  start() { return this.loading ??= this.load(); }
 
   async load() {
     try {
@@ -99,7 +109,7 @@ export class Store {
   edit(item: Item) {
     this.item.set(structuredClone(item));
     this.orig.set(item.name);
-    this.dirty.set(false);
+    this.saved.set(text(item));
     this.open.set(null);
     this.tab.set(0);
     remember('next-effect-name', item.name);
@@ -111,7 +121,7 @@ export class Store {
     this.edit(source ?? this.template('stripes'));
     this.item.update(i => ({ ...i!, name: this.freeName(source ? `${source.name.slice(0, 24)} copy` : 'My effect') }));
     this.orig.set(null);
-    this.dirty.set(true);
+    this.saved.set(null);
   }
 
   private template(kind: string): Item {
@@ -145,7 +155,6 @@ export class Store {
     const next = structuredClone(cur);
     fn(next);
     this.item.set(next);
-    this.dirty.set(true);
     if (!preview) return;
     clearTimeout(this.updateTimer);
     this.updateTimer = setTimeout(() => void this.updatePreview(), 250);
@@ -231,7 +240,7 @@ export class Store {
       this.data.set(await api<Wizard>('wizard'));
       this.item.set(r.item);
       this.orig.set(r.item.name);
-      this.dirty.set(false);
+      this.saved.set(text(r.item));
       remember('next-effect-name', r.item.name);
     } catch (e) { this.fail(e); return false; }
     this.say(t('Saved.'));
@@ -256,7 +265,6 @@ export class Store {
     if (this.orig() === name) {
       this.item.set(null);
       this.orig.set(null);
-      this.dirty.set(false);
     }
     await this.refresh();
     return true;

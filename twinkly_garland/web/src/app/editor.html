@@ -1,18 +1,5 @@
-<mat-toolbar class="bar">
-  <button matIconButton type="button" (click)="back()" [attr.aria-label]="t('Library')" [title]="t('Library')"><mat-icon>arrow_back</mat-icon></button>
-  @if (store.item()) {
-    <app-garland />
-    <button matIconButton="filled" type="button" (click)="store.play()" [attr.aria-label]="t('Save and play on the garland')"
-            [title]="t('Save and play on the garland')"><mat-icon>play_arrow</mat-icon></button>
-    <button matIconButton="outlined" type="button" (click)="store.stopGarland()" [attr.aria-label]="t('Stop')" [title]="t('Stop')"><mat-icon>stop</mat-icon></button>
-  }
-  <span class="grow"></span>
-  <button matButton="filled" type="button" [disabled]="!store.dirty()" (click)="store.save()">{{ t('Save') }}</button>
-  <app-menu [effect]="store.orig() ? 'saved' : 'new'" (rename)="rename()" (variations)="variations()?.make()" (remove)="remove()" />
-</mat-toolbar>
-
 <div class="page">
-    <main #main [class.columns]="columns()">
+    <div #main class="main" [class.columns]="columns()">
       @if (store.data()) {
         @if (store.item(); as item) {
           <h1 class="name">{{ item.name }}
@@ -42,7 +29,7 @@
           </ng-template>
         }
       }
-    </main>
+    </div>
 
   <!-- the sensor of a setting on a wide screen: a column of the page, which keeps its own preview -->
   @if (wide()) {
@@ -57,3 +44,23 @@
     }
   }
 </div>
+
+<!-- the main action: Save while there is something to save, the other actions always one tap away -->
+@if (store.item()) {
+  <div class="fabs" [class.beside]="wide() && store.open()">
+    @if (store.dirty()) {
+      <button matMiniFab type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="t('Actions')"
+              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>more_horiz</mat-icon></button>
+      <button matFab extended type="button" (click)="store.save()"><mat-icon>save</mat-icon> {{ t('Save') }}</button>
+    } @else {
+      <button matFab type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="t('Actions')"
+              [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>auto_fix_high</mat-icon></button>
+    }
+  </div>
+}
+<mat-menu #actions="matMenu" yPosition="above" xPosition="before">
+  <button mat-menu-item type="button" (click)="variations()?.make()"><mat-icon>casino</mat-icon> {{ t('6 random variations') }}</button>
+  @if (store.orig()) {
+    <button mat-menu-item type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Delete') }}</button>
+  }
+</mat-menu>

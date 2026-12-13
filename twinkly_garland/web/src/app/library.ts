@@ -11,13 +11,14 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Clips, Item, api, bytes } from './api';
 import { confirm } from './confirm';
 import { Help } from './help';
 import { low, n, t } from './i18n';
 import { Leds } from './leds';
-import { go, libraryScroll } from './nav';
+import { libraryScroll } from './nav';
 import { Store } from './store';
 
 const SORTS: [string, string][] = [['saved', n('as saved')], ['name', n('by name')], ['pattern', n('by base pattern')]];
@@ -61,6 +62,7 @@ export class Create {
 export class Library {
   protected store = inject(Store);
   private dialog = inject(MatDialog);
+  private router = inject(Router);
   protected readonly t = t;
   protected readonly sorts = SORTS;
   protected readonly filter = signal('');
@@ -117,7 +119,7 @@ export class Library {
     return !this.store.dirty() || await confirm(this.dialog, t('Drop the unsaved changes of "{name}"?', { name: this.store.item()!.name }), t('Discard'));
   }
 
-  resume() { go('edit'); }
+  resume() { void this.router.navigate(['/library/edit']); }
 
   async edit(item: Item) {
     // the effect with unsaved changes is opened as it was left
@@ -125,7 +127,7 @@ export class Library {
       if (!await this.discard()) return;
       this.store.edit(item);
     }
-    go('edit');
+    this.resume();
   }
 
   async create() {
@@ -133,7 +135,7 @@ export class Library {
       this.dialog.open(Create, { width: '420px', maxWidth: '95vw' }).afterClosed());
     if (source === undefined || source === '' || !await this.discard()) return;
     this.store.create(source);
-    go('edit');
+    this.resume();
   }
 
   async play(name: string) {

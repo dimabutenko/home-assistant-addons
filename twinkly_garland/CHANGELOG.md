@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.61.0
+
+**New page (prototype).**
+- The drawer and the header are on every page, the editor too; on a wide screen the drawer folds to its icons.
+- Editor: "Save" is a floating button, shown only while the effect differs from the saved one (a value put back counts
+  as no change). Next to it, or instead of it, a button with "6 random variations" and "Delete". "Rename" is the pencil
+  by the name.
+- Light or dark, theme and density are buttons at the right of the header (on a phone in the drawer); the language and
+  "Old page" are at the bottom of the drawer. The header menu is gone.
+- The label of the field in "Rename" is no longer cut off.
+- The value over a slider fits, however long it is.
+
 ## 0.60.0
 
 **New page (prototype).**

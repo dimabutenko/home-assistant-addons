@@ -1,0 +1,30 @@
+<button matIconButton type="button" [matMenuTriggerFor]="modes" [attr.aria-label]="t('Light or dark')"
+        [matTooltip]="t('Light or dark')"><mat-icon>contrast</mat-icon></button>
+<button matIconButton type="button" [matMenuTriggerFor]="palettes" [attr.aria-label]="t('Theme')"
+        [matTooltip]="t('Theme')"><mat-icon>palette</mat-icon></button>
+<button matIconButton type="button" [matMenuTriggerFor]="densities" [attr.aria-label]="t('Density')"
+        [matTooltip]="t('Density')"><mat-icon>format_line_spacing</mat-icon></button>
+
+<mat-menu #modes="matMenu">
+  @for (m of themes.MODES; track m) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.mode() === m" (click)="themes.setMode(m)">
+      <mat-icon>{{ themes.mode() === m ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('mode ' + m) }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #palettes="matMenu">
+  @for (p of themes.PALETTES; track p) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.palette() === p" (click)="themes.setPalette(p)">
+      <mat-icon>{{ themes.palette() === p ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('color ' + p) }}
+    </button>
+  }
+</mat-menu>
+
+<mat-menu #densities="matMenu">
+  @for (d of themes.DENSITIES; track d) {
+    <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="themes.density() === d" (click)="themes.setDensity(d)">
+      <mat-icon>{{ themes.density() === d ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon> {{ t('density ' + d) }}
+    </button>
+  }
+</mat-menu>

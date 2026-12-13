@@ -45,3 +45,19 @@ mat-slider.full { width: calc(100% - 16px); margin: 0 8px; }
 // a whole screen (or side panel), not a floating window: square corners, the content of a narrow page
 .screen { --mat-dialog-container-shape: 0px; }
 .screen .mat-mdc-dialog-content.mat-mdc-dialog-content { padding: 8px; }
+
+// a field right under the title of a dialog: its raised label must not be cut off
+.mat-mdc-dialog-content > mat-form-field:first-child { margin-top: 8px; }
+
+// the value over a slider: a pill as wide as its text; the drop of the library holds three characters
+mat-slider {
+  --mat-slider-value-indicator-width: max-content;
+  --mat-slider-value-indicator-padding: 0 10px;
+  --mat-slider-value-indicator-border-radius: 14px;
+  --mat-slider-value-indicator-text-transform: none;
+  --mat-slider-value-indicator-container-transform: translateX(-50%);
+  --mat-slider-value-indicator-transform-origin: 50% 100%;
+}
+
+// a thumb moved while its slider got narrower must not leave the page scrolling sideways (seen in Edge)
+mat-slider { contain: layout; }

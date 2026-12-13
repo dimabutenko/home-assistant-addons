@@ -1,10 +1,13 @@
 """Commands of the MQTT light, with a fake garland (no broker, no device)."""
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import threading
 
-os.environ.setdefault("DATA_DIR", tempfile.mkdtemp())
+os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="twinkly_test_"))
+atexit.register(shutil.rmtree, os.environ["DATA_DIR"], ignore_errors=True)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import device, mqtt_bridge  # noqa: E402

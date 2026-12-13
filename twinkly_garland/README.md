@@ -6,8 +6,6 @@ The add-on computes every frame itself and streams it to the garland in real-tim
 ## Options
 
 - `devices`: list of `name` + `host` (IP or hostname) of each garland.
-- `auto_ensure`, `ensure_interval_min`: unused since 0.31.0 (there is nothing to reconcile); kept so that existing
-  configurations stay valid.
 
 Open the web UI from the "Garland" sidebar entry (ingress).
 
@@ -26,8 +24,8 @@ Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, 
 (sliders, opacity, mixing and mask of every layer) and **Sensors** (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
 ring at a random place, flash, burst of blinks or shooting star along the wire in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
 be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Readings can take their colour from the value, flicker when weak, keep falling caps, send rings from the tops of the towers and show small sharp stars; Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
-has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the channel (Channels
-tab) is made or reused behind the scenes. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
+has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the settings belong to
+that slider of that effect. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
 (front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). Saved in
 `/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
@@ -44,13 +42,6 @@ The device cards: online and mode, the running live effect with a live picture o
 hang), **Edit this effect**, its Stop button, live frames a second, shape (wall / tree),
 back dimming and the real size of the lit area.
 
-## Upgrade to 0.31.0 (stored effects are gone)
-
-On the first start: the particle effects become Library effects with a "Balls" layer (`particles.json` is kept as
-`particles.json.bak`); `instances.json` and `seeded.json` move to `/data/backup-stored-effects/`; the movies on the
-garlands are **erased**, including ones made with the Twinkly app (a garland that is offline is done later, the waiting ones
-are listed in `/data/movie_cleanup.json`).
-
 ## Playing an effect
 
 The add-on computes the frames from the current values of the sensors and streams them to the garland in real-time mode. Start
@@ -66,23 +57,21 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 - If the add-on stops while streaming, the garland is left in real-time mode; at its next start the add-on begins a new
   `random` round on it.
 
-## Sensors and channels
+## Sensors
 
-The sensors of the effects are picked in the editor. A channel is what is stored behind a sensor: an entity (optionally an attribute,
-e.g. `sun.sun` / `elevation`), the value that maps to 0 and to 1, a smoothing time in seconds, the jump sensitivity, the auto range
-("follow the last 30 minutes") and a default value (0..1) for when the entity is not available. Channels are stored in
-`/data/channels.json`; non-numeric states count as 1 when they are "on", "home", "playing", "cleaning", "heat", "heating", "open",
-"detected", else 0. The **Channels** tab shows how many effects use each channel (**personal**: only one), renames and edits them,
-deletes unused ones and merges two into one (with a preview of what changes).
+The sensors are picked in the editor, one per slider, reading or colour choice: an entity (optionally an attribute, e.g.
+`sun.sun` / `elevation`), the value that maps to 0 and to 1, the reaction (smoothing), the jump sensitivity and "follow
+the last 30 minutes". They are saved inside the effect in `/data/wizard.json`. Non-numeric states count as 1 when they are
+"on", "home", "playing", "cleaning", "heat", "heating", "open", "detected", else 0.
 
 Access to Home Assistant uses the Supervisor (`homeassistant_api: true`). For development without the Supervisor set
 `TWINKLY_HA_BASE` and `TWINKLY_HA_TOKEN` to a Home Assistant URL and a long-lived token.
 
-## Upgrade to 0.39.0 (formula effects are gone)
+## Upgrade to 0.40.0 (channels are gone)
 
-The Formulas tab, saved formulas and the theme (palette, pace) of a `random` round are removed. On the first start
-`/data/formulas.json` is moved to `formulas.json.bak-formulas`, and the channels `pace` / `theme` leave `channels.json` (copied to
-`channels.json.bak-formulas`). `live:<name>` of a formula is now an unknown effect.
+On the first start the settings of every channel move into the effects that read it (nothing changes in the picture);
+`wizard.json` and `channels.json` are kept as `*.bak-channels`. Files of the formula effects and the backups of older
+upgrades are deleted. The upgrades from 0.33 and earlier are not done any more.
 
 ## Scanning LED positions
 
@@ -104,7 +93,7 @@ says in the result what it could lock.
 ## HTTP API (also usable from HA `rest_command`)
 
 - `POST api/play` with `{"effect": "random" | "live:<name>", "devices": ["<name>", ...]}` (empty list = all devices). Returns 502 if no device could play it, 404 for another effect name.
-- `GET|POST api/channels`, `PUT|DELETE api/channels/<id>`, `POST api/channels/<id>/merge/preview|merge`, `GET api/ha/status|entities`, `POST api/ha/read|history` (`{"inputs": [{"name", "channel"}]}`), `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/frame`, `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
+- `GET api/ha/entities`, `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/frame`, `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
 
 ## Known issues / tech debt
 

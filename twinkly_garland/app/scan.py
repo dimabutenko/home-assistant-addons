@@ -240,11 +240,6 @@ def stop() -> dict:
     return {"stopped": True}
 
 
-def state() -> dict:
-    s = _sess
-    return {"running": s is not None, "device": s.dev["name"] if s else None, "leds": s.n if s else None, "playing": bool(s and s.playing)}
-
-
 def apply_layout(dev: dict, coords: list, scan_type: str = "flat", hidden: list | None = None) -> dict:
     """Back up the current layout, write the new one to the device and refresh the cache.
     Coordinates with z (a tree scanned from two sides) are written as a 3d layout, the others as 2d."""

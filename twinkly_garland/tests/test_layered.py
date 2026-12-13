@@ -1,4 +1,4 @@
-"""Checks of the layered effects (the wizard): layers, sensors, channels behind the scenes. Run: python tests/test_layered.py"""
+"""Checks of the layered effects (the wizard): layers and sensors. Run: python tests/test_layered.py"""
 import json
 import random
 import time
@@ -8,7 +8,7 @@ import numpy as np
 from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import channels, compose, formula, layered, readings, rounds, sims
+from app import compose, formula, layered, readings, rounds, sims
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -173,7 +173,7 @@ def test_own_jump_actions():
     assert len(scene.jumps.rings) == 1  # the ring of the event sensor; r1 only flashes
 
     item["name"] = "Jumpy"
-    saved = layered.save(item, None, {})["item"]["bind"]["l1.r1"]
+    saved = layered.save(item, None)["bind"]["l1.r1"]
     assert (saved["jump"], saved["color"]) == ("flash", "#ff8000")
     layered.delete("Jumpy")
 
@@ -219,20 +219,6 @@ def test_ready_effects():
     path.write_bytes(before) if before else path.unlink()
 
 
-def test_open_shapes():
-    from app import cleanup, device
-    path, marker = layered._path(), device.DATA_DIR / "shapes_opened"
-    before = path.read_bytes() if path.exists() else None
-    marker.unlink(missing_ok=True)
-    layered._write([{**layered.default_item("rings", "Closed"), "shape": "wall"}])
-    cleanup.open_shapes()
-    assert layered.get("Closed")["shape"] == "any" and path.with_name("wizard.json.bak-shapes").exists()
-    layered._write([{**layered.default_item("rings", "Closed"), "shape": "tree"}])
-    cleanup.open_shapes()  # once: a later choice stays
-    assert layered.get("Closed")["shape"] == "tree"
-    path.write_bytes(before) if before else path.unlink()
-
-
 def test_trail_stays():
     for kind in ("kaleidoscope", "mandala", "tunnel"):
         scene = layered.LayeredScene(layered.default_item(kind), LAYOUT, **NO_HA)
@@ -241,39 +227,21 @@ def test_trail_stays():
         assert ("prev(" in layered.PATTERNS[kind]["code"]) == (kind != "tunnel")
 
 
-def test_save_makes_and_reuses_channels():
+def test_save_keeps_the_sensor_in_the_effect():
     item = layered.default_item("rings", "One")
     item["bind"] = {"l1.speed": {"sensor": sensor(), "from": 0.2, "to": 9}, "brightness": {"sensor": sensor(), "from": 0.3, "to": 1}}
-    before = len(channels.all_channels())
-    out = layered.save(item, None, {})["item"]
-    cid = out["bind"]["l1.speed"]["channel"]
-    assert len(channels.all_channels()) == before + 1 and out["bind"]["brightness"]["channel"] == cid
-    assert out["bind"]["l1.speed"]["to"] == 2 and layered.channel_users() == {cid: ["One"]}
-    assert "sensor" not in layered.stored()[0]["bind"]["brightness"]
-
-    # own channel: a new scale is written into it
-    users = {cid: {"scenes": ["One"]}}
-    for b in out["bind"].values():
-        b["sensor"]["max"] = 200
-    out = layered.save(out, "One", users)["item"]
-    assert out["bind"]["brightness"]["channel"] == cid and channels.get(cid)["max"] == 200 and len(channels.all_channels()) == before + 1
-
-    # one of the two sliders changes: it gets its own channel, the other keeps the old settings
-    out["bind"]["brightness"]["sensor"]["smooth"] = 15
-    out = layered.save(out, "One", users)["item"]
-    assert out["bind"]["brightness"]["channel"] != cid and channels.get(cid)["smooth"] == 0
-
-    # shared with another effect: ask first, then "here" or "everywhere"
-    users = {cid: {"scenes": ["One", "Another"]}}
-    out["bind"]["l1.speed"]["sensor"]["max"] = 500
-    asked = layered.save(out, "One", users)
-    assert asked["ask"][0]["used_by"] == ["Another"] and channels.get(cid)["max"] == 200
-    out["bind"]["l1.speed"]["apply"] = "here"
-    here = layered.save(out, "One", users)["item"]
-    assert here["bind"]["l1.speed"]["channel"] != cid and channels.get(cid)["max"] == 200
-    out["bind"]["l1.speed"]["apply"] = "everywhere"
-    every = layered.save(out, "One", users)["item"]
-    assert every["bind"]["l1.speed"]["channel"] == cid and channels.get(cid)["max"] == 500
+    out = layered.save(item, None)
+    assert out["bind"]["l1.speed"]["to"] == 2 and layered.stored()[0]["bind"]["brightness"]["sensor"]["entity"] == sensor()["entity"]
+    # each binding has its own settings: changing one leaves the other
+    out["bind"]["brightness"]["sensor"]["max"] = 200
+    out = layered.save(out, "One")
+    assert out["bind"]["brightness"]["sensor"]["max"] == 200 and out["bind"]["l1.speed"]["sensor"]["max"] != 200
+    for bad in ({**out, "name": ""}, out):  # no name; a name that is taken
+        try:
+            layered.save(bad, None)
+            raise AssertionError("saved")
+        except ValueError:
+            pass
     layered.delete("One")
     assert layered.load() == []
 
@@ -285,8 +253,7 @@ def test_api_and_play():
     item = layered.default_item("spiral", "Wizard spiral")
     item["bind"] = {"l1.twist": {"sensor": sensor(entity="sensor.y"), "from": 0, "to": 2}}
     saved = main.api_wizard_save(main.WizardSave(item=item))["item"]
-    cid = saved["bind"]["l1.twist"]["channel"]
-    assert main._users()[cid]["scenes"] == ["Wizard spiral"]
+    assert saved["bind"]["l1.twist"]["sensor"]["entity"] == "sensor.y"
     assert "live:Wizard spiral" in main._BridgeGlue().effect_names({"name": "Balcony"})
 
     started = []
@@ -392,8 +359,8 @@ def test_brighten_push_and_jump_only():
     assert layered.clean(item)["bind"]["jump2"]["jump"] == "ring"
 
     item["name"] = "Pushed"
-    saved = layered.save(item, None, {})["item"]["bind"]["jump1"]
-    assert (saved["jump"], saved["push"], saved["push_to"]) == ("push", "l1.width", 1) and saved["channel"]
+    saved = layered.save(item, None)["bind"]["jump1"]
+    assert (saved["jump"], saved["push"], saved["push_to"]) == ("push", "l1.width", 1) and saved["sensor"]["entity"]
     layered.delete("Pushed")
 
 

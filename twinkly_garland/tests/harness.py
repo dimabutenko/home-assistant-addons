@@ -1,15 +1,18 @@
 """Shared pieces of the golden-frame checks: synthetic layouts, input scenarios and the frame sequence of a formula."""
+import atexit
 import math
 import os
 import random
+import shutil
 import sys
 import tempfile
 from pathlib import Path
 
-os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="twinkly_test_")  # wizard.json, channels.json: never the real /data
+os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="twinkly_test_")  # wizard.json and the rest: never the real /data
+atexit.register(shutil.rmtree, os.environ["DATA_DIR"], ignore_errors=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import channels, formula  # noqa: E402
+from app import formula, sensors  # noqa: E402
 
 N_FRAMES = 5
 INPUT_SUFFIXES = ("phase", "kick", "age", "count", "dir", "delta")
@@ -61,7 +64,7 @@ def all_names(defs: list, inputs: list) -> tuple:
 def run(spec: dict, kind: str, lay: Layout, scen: int, prev_frames: list | None = None) -> list:
     """The frames of one formula of the golden set. With prev_frames (the golden sequence) every frame is computed from the
     golden previous frame, so one rounding step cannot grow through the feedback of prev()."""
-    inputs = [{"name": i["name"], **channels.clean(i)} for i in spec.get("inputs", [])]
+    inputs = [{"name": i["name"], **sensors.clean(i)} for i in spec.get("inputs", [])]
     return run_expanded(spec, inputs, kind, lay, scen, prev_frames)
 
 

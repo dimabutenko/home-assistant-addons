@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import channels, cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, rounds, scan
+from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, rounds, scan, sensors
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -48,26 +48,12 @@ def find_device(name: str) -> dict:
 
 # ---- start-up ----------------------------------------------------------
 
-CLEANUP_RETRY_S = 300
-
-
 def _resume(name: str) -> None:
     """A garland that was on when the add-on stopped gets a live scene again."""
     try:
         start_random([name], None, False)
     except Exception as exc:
         log.warning("%s: no live effect could be started: %s", name, getattr(exc, "detail", exc))
-
-
-def _wipe_pending() -> None:
-    waiting = cleanup.pending()
-    for dev in devices():
-        if dev["name"] in waiting:
-            try:
-                if cleanup.wipe(dev):
-                    _resume(dev["name"])
-            except Exception as exc:
-                log.info("%s: the stored movies are erased later: %s", dev["name"], exc)
 
 
 def _recover_rt():
@@ -85,19 +71,6 @@ def _recover_rt():
                 _resume(dev["name"])
         except Exception as exc:
             log.info("startup check of %s skipped: %s", dev["name"], exc)
-
-
-def _startup():
-    _wipe_pending()
-    _recover_rt()
-
-
-async def _cleanup_loop():
-    loop = asyncio.get_running_loop()
-    await loop.run_in_executor(None, _startup)
-    while cleanup.pending():
-        await asyncio.sleep(CLEANUP_RETRY_S)
-        await loop.run_in_executor(None, _wipe_pending)
 
 
 class _BridgeGlue:
@@ -129,22 +102,15 @@ def _changed():
 async def lifespan(_app):
     global bridge
     try:
-        cleanup.open_shapes()
+        cleanup.inline_channels()  # 0.40.0
+        cleanup.remove_old_files()
     except Exception:
-        log.exception("the saved effects could not be opened to all garlands")
-    try:
-        cleanup.remove_formula_data()
-    except Exception:
-        log.exception("the formula effects could not be removed")
-    try:
-        cleanup.upgrade([d["name"] for d in devices()])  # 0.31.0: stored effects and particle effects
-    except Exception:
-        log.exception("the upgrade from the stored effects failed")
+        log.exception("the upgrade of the stored data failed")
     try:
         layered.seed_ready()
     except Exception:
         log.exception("the ready effects of the wizard could not be added")
-    task = asyncio.create_task(_cleanup_loop())
+    task = asyncio.create_task(asyncio.to_thread(_recover_rt))
     opts = options()
     if opts.get("mqtt_host"):
         try:
@@ -167,146 +133,12 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # ---- API: Home Assistant data and live scenes -------------------------------------------------
 
-@app.get("/api/ha/status")
-def api_ha_status():
-    if not hadata.available():
-        return {"available": False, "error": "no access token: enable homeassistant_api for the add-on"}
-    try:
-        hadata._get("/")
-        return {"available": True}
-    except hadata.HAError as exc:
-        return {"available": False, "error": str(exc)}
-
-
 @app.get("/api/ha/entities")
 def api_ha_entities(q: str = ""):
     try:
         return hadata.search(q)
     except hadata.HAError as exc:
         raise HTTPException(502, str(exc))
-
-
-class HAReadReq(BaseModel):
-    inputs: list[dict]  # [{"name": alias, "channel": channel id}]
-
-
-def _expand_or_400(inputs: list) -> list:
-    try:
-        return channels.expand([{"name": str(i.get("name") or i.get("channel")), "channel": str(i.get("channel", ""))} for i in inputs])
-    except channels.ChannelError as exc:
-        raise HTTPException(400, str(exc))
-
-
-@app.post("/api/ha/read")
-def api_ha_read(req: HAReadReq):
-    """Current value of each channel (raw and mapped to 0..1)."""
-    out = []
-    for inp in _expand_or_400(req.inputs):
-        try:
-            raw, norm = hadata.read_input(inp)
-            err = hadata.WATCHER.error(inp["entity"]) if raw is None and inp["entity"] else None
-        except hadata.HAError as exc:
-            raw, norm, err = None, None, str(exc)
-        out.append({"name": inp["name"], "raw": raw, "value": None if norm is None else round(norm, 3), "error": err})
-    return out
-
-
-class HAHistoryReq(BaseModel):
-    inputs: list[dict]  # [{"name": alias, "channel": channel id}]
-    minutes: float = 30.0
-
-
-@app.post("/api/ha/history")
-def api_ha_history(req: HAHistoryReq):
-    """The recent course of each channel (raw numbers, evenly spaced) for the charts of the editor."""
-    minutes = max(5.0, min(1440.0, req.minutes))
-    out, t1 = [], time.time()
-    for inp in _expand_or_400(req.inputs):
-        item = {"name": inp["name"], "t0": t1 - minutes * 60, "t1": t1}
-        if not inp["entity"]:
-            item["error"] = "the channel is not bound to an entity"
-        elif inp.get("attribute"):
-            item["error"] = "no history for attributes"
-        else:
-            try:
-                pts = hadata.history_points(inp["entity"], minutes, inp.get("on_states", ()))
-                vals = hadata.resample(pts, t1 - minutes * 60, t1, 900)
-                item["values"] = [round(v, 4) for v in vals]
-                if not vals:
-                    item["error"] = "no history in this period"
-            except hadata.HAError as exc:
-                item["error"] = str(exc)
-        out.append(item)
-    return out
-
-
-# ---- API: channels -------------------------------------------------------------------------------------------
-
-def _users() -> dict:
-    return {cid: {"scenes": used} for cid, used in layered.channel_users().items()}
-
-
-@app.get("/api/channels")
-def api_channels():
-    return {"items": channels.describe(_users()), "ha": hadata.available()}
-
-
-class ChannelIn(BaseModel):
-    name: str | None = None
-    entity: str | None = None
-    attribute: str | None = None
-    min: float | None = None
-    max: float | None = None
-    smooth: float | None = None
-    default: float | None = None
-    auto: bool | None = None
-    span: float | None = None
-    kick: float | None = None
-    on_states: list[str] | str | None = None
-
-
-def _channel_call(fn, *args):
-    try:
-        return fn(*args)
-    except channels.ChannelError as exc:
-        raise HTTPException(400, str(exc))
-
-
-@app.post("/api/channels")
-def api_channel_create(req: ChannelIn):
-    return _channel_call(channels.create, req.model_dump(exclude_none=True))
-
-
-@app.put("/api/channels/{cid}")
-def api_channel_update(cid: str, req: ChannelIn):
-    out = _channel_call(channels.update, cid, req.model_dump(exclude_none=True))
-    _changed()
-    return out
-
-
-@app.delete("/api/channels/{cid}")
-def api_channel_delete(cid: str):
-    _channel_call(channels.delete, cid, _users())
-    return {"deleted": cid}
-
-
-class ChannelMerge(BaseModel):
-    into: str
-
-
-@app.post("/api/channels/{cid}/merge/preview")
-def api_channel_merge_preview(cid: str, req: ChannelMerge):
-    """What merging `cid` into another channel would change: which scenes are affected and which settings differ."""
-    return _channel_call(channels.merge_preview, cid, req.into, _users())
-
-
-@app.post("/api/channels/{cid}/merge")
-def api_channel_merge(cid: str, req: ChannelMerge):
-    _channel_call(channels.merge_preview, cid, req.into, _users())  # the checks
-    layered.move_channel(cid, req.into)
-    _channel_call(channels.delete, cid, _users())
-    _changed()
-    return {"merged": cid, "into": req.into}
 
 
 @app.get("/api/health")
@@ -422,11 +254,6 @@ def api_live_stop(req: LiveStop):
     return {"stopped": stopped}
 
 
-@app.get("/api/live/status")
-def api_live_status():
-    return [st.status() for st in list(device.live_hosts.values())]
-
-
 _live: dict = {}
 _live_lock = threading.Lock()
 LIVE_IDLE_S = 30
@@ -488,7 +315,7 @@ def _new_session(scene) -> str:
 
 # ---- API: the effect wizard ------------------------------------------------------------------------------------
 
-WIZARD_ERRORS = (channels.ChannelError, formula.FormulaError, ValueError, TypeError, KeyError)
+WIZARD_ERRORS = (sensors.SensorError, formula.FormulaError, ValueError, TypeError, KeyError)
 
 
 def _wizard_call(fn, *args, **kwargs):
@@ -519,14 +346,13 @@ class WizardSave(BaseModel):
 
 @app.put("/api/wizard")
 def api_wizard_save(req: WizardSave):
-    """Save one effect; {"ask": [...]} means a sensor shared with others was changed and nothing is saved yet."""
+    """Save one effect."""
     name = str(req.item.get("name", "")).strip()
     if name == "random":
         raise HTTPException(400, f"the name {name!r} is taken")
-    out = _wizard_call(layered.save, req.item, req.orig, _users())
-    if "item" in out:
-        _changed()
-    return out
+    item = _wizard_call(layered.save, req.item, req.orig)
+    _changed()
+    return {"item": item}
 
 
 @app.delete("/api/wizard/{name}")
@@ -651,11 +477,6 @@ def _probe(dev: dict) -> dict:
     return info
 
 
-@app.get("/api/devices")
-def api_devices():
-    return [probe(d) for d in devices()]
-
-
 _status_cache = {"t": 0.0, "data": None}
 STATUS_TTL = 10  # s: the device is slow and polling it too often makes its logins collide
 
@@ -726,11 +547,6 @@ def api_device_settings(name: str, req: DevSettings):
         st.set_fps(changes["live_fps"])  # a running scene takes the new rate at once
     _drop_status_cache()
     return {"aspect": req.aspect, "shape": device.device_shape(name)}
-
-
-@app.post("/api/devices/{name}/layout/refresh")
-def api_layout_refresh(name: str):
-    return {"leds": len(device.get_layout(find_device(name), refresh=True))}
 
 
 class PlayReq(BaseModel):
@@ -806,16 +622,6 @@ def api_scan_dump_list():
     return out
 
 
-@app.get("/api/scan/dump/{sid}/{fname}")
-def api_scan_dump_get(sid: str, fname: str):
-    if not DUMP_NAME_RE.match(fname):
-        raise HTTPException(400, "bad file name")
-    f = _dump_dir(sid) / fname
-    if not f.is_file():
-        raise HTTPException(404, "no such file")
-    return FileResponse(f)
-
-
 @app.get("/api/scan/dump/{zipname}")
 def api_scan_dump_zip(zipname: str):
     """All files of one kept scan as a zip (open it in the browser to save it)."""
@@ -885,11 +691,6 @@ def api_scan_sequence(req: ScanSequence):
 @app.post("/api/scan/stop")
 def api_scan_stop():
     return scan.stop()
-
-
-@app.get("/api/scan/state")
-def api_scan_state():
-    return scan.state()
 
 
 @app.get("/api/devices/{name}/layout/backups")

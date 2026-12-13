@@ -67,18 +67,6 @@ dialog.help-pic::backdrop { background: rgba(0,0,0,.6); }
 
 .devpick { display: flex; gap: 6px; align-items: center; font-size: .9rem; color: var(--muted); }
 
-/* channels */
-.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; align-items: end; }
-.ch-grid label { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; color: var(--muted); }
-.ch-grid input, .ch-grid select { min-width: 0; width: 100%; padding: 3px 6px; }
-.ch-grid .wide { grid-column: span 2; }
-.ch-grid .wider { grid-column: span 4; }
-.ch-card { margin-bottom: 10px; }
-.ch-card.dirty { border-color: var(--acc); }
-.ch-merge { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; margin-top: 8px; }
-.ch-merge table { border-collapse: collapse; font-size: .85rem; }
-.ch-merge td, .ch-merge th { padding: 2px 8px; text-align: left; border-bottom: 1px solid var(--line); }
-
 /* wizard */
 .wz-preview canvas#wz-canvas { width: 100%; background: var(--canvas); border-radius: 8px; display: block; }
 .wz-preview input[type=text] { flex: 1; min-width: 120px; }
@@ -108,5 +96,4 @@ dialog.help-pic::backdrop { background: rgba(0,0,0,.6); }
 .wz-chart { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
 .wz-pals { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
 .wz-pal { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; }
-.wz-ask { border: 1px solid var(--warn); border-radius: 8px; padding: 8px; margin-top: 8px; }
 @media (max-width: 899px) { .wz-preview canvas#wz-canvas { max-height: 38vh; width: auto; max-width: 100%; margin: 0 auto; } }

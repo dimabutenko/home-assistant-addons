@@ -982,18 +982,6 @@ function usableOf(a, dk) {
   return n;
 }
 
-// Share of the lit pixels (a channel more than 60 above the dark photo) of a photo that are clipped (a channel at 250 or more): clipped LEDs
-// turn white and lose their colour.
-function clipOf(a, dk) {
-  let lit = 0, clip = 0;
-  for (let i = 0; i < a.data.length; i++) {
-    const r = a.rgb[0][i], g = a.rgb[1][i], b = a.rgb[2][i];
-    if (Math.max(r - dk.rgb[0][i], g - dk.rgb[1][i], b - dk.rgb[2][i]) <= 60) continue;
-    lit++; if (Math.max(r, g, b) >= 250) clip++;
-  }
-  return lit ? clip / lit : 0;
-}
-
 // Strongest channel (or luma) of a photo minus the dark one, 99.9th percentile: tells whether the camera is dazzled.
 function peakOf(a, dk, colour) {
   let pk = 0;
@@ -1014,15 +1002,6 @@ function peakOf(a, dk, colour) {
 // one) and against the noise of the still frames; on real scans a change from one code pattern to the next is 0.05 to 0.17 of the full light and the noise
 // of a still picture 0.001 to 0.03. The segments found must be exactly the patterns that were sent, otherwise the photos are taken one by one.
 const VIDEO = { slotMs: 400, leadMs: 700, baselineMs: 350, change: 0.025, settle: 0.012 };
-
-// Colour sums of a coarse grid (40 x 22 cells, every third pixel): the signature of a frame, to find the start and to check the slots.
-function thumbOfPlanes(rgb, w, h) {
-  const GX = 40, GY = 22, o = new Float32Array(GX * GY * 3);
-  for (let y = 0; y < h; y += 3) { const cy = Math.min(GY - 1, Math.floor(y * GY / h)); for (let x = 0; x < w; x += 3) { const i = y * w + x, c = (cy * GX + Math.min(GX - 1, Math.floor(x * GX / w))) * 3; o[c] += rgb[0][i]; o[c + 1] += rgb[1][i]; o[c + 2] += rgb[2][i]; } }
-  return o;
-}
-const thumbSum = t => { let s = 0; for (let i = 0; i < t.length; i++) s += t[i]; return s; };
-const thumbDiff = (a, b) => { let d = 0, s = 0; for (let i = 0; i < a.length; i++) { d += Math.abs(a[i] - b[i]); s += a[i] + b[i]; } return d / (s + 1); };
 
 // The next frame of the live picture: { t (ms), w, h, thumb, rgb: [R, G, B] planes (made only when asked for) }. A function declaration so that tests can replace it.
 const frameCv = document.createElement('canvas');
@@ -1047,7 +1026,6 @@ function nextVideoFrame() {
 // Films a sequence of patterns that the add-on plays by itself. The garland has to be dark when this is called. Returns
 // { dark, shots: [one photo per step, null where a segment had too few frames], info } or null when the recording failed (the caller then takes the
 // photos one by one). A photo is { w, h, rgb: [R, G, B], data: luma }.
-const thumbL1 = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d; };
 // How the sequence is cut into photos (learned on a real garland: it shows a new frame only about every 100 ms, so a change appears 0 to 100 ms late and
 // differently for every pattern; cutting by the jumps of the picture lost most of the code patterns, 12 segments of 19). The sequence starts with PRE flashes
 // all on / all dark: their changes are big and unmistakable. From their times the page learns when, inside a slot of the add-on's timer, the changes of the

@@ -1,5 +1,5 @@
 """The palette "theme" of a formula (the colours a layer passes in) and the choice of the effects of a `random` round.
-Run from twinkly_garland/: python tests/test_theme.py"""
+Run from twinkly_garland/: python tests/test_rounds.py"""
 import random
 import sys
 
@@ -13,7 +13,7 @@ lay = layouts()["wall"]
 def one(code, theme=None):
     fn = formula.compile_formula(code)
     prep = formula.Prepared(lay)
-    return [formula.eval_frame(fn, prep, (f * 0.137) % 1.0, 2.0 + f * 0.5, 1.0, [], 0.9, None, 1.0, theme) for f in range(N_FRAMES)]
+    return [formula.eval_frame(fn, prep, (f * 0.137) % 1.0, 2.0 + f * 0.5, 1.0, [], 0.9, None, theme) for f in range(N_FRAMES)]
 
 
 # 1. palette("theme") is the palette that is passed in, cpalette too, rainbow without one; the hidden name stays hidden

@@ -126,7 +126,7 @@ WATCHER = Watcher()
 
 def read_input(inp: dict):
     """(raw, normalized) for an input binding; (None, None) when the value is not available."""
-    if not inp.get("entity"):  # a channel that is not bound to an entity
+    if not inp.get("entity"):  # no entity
         return None, None
     st = WATCHER.get(inp["entity"])
     raw = raw_value(st, inp.get("attribute", ""), inp.get("on_states", []))

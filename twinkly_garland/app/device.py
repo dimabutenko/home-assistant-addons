@@ -148,10 +148,6 @@ def save_device_settings(name: str, **changes) -> None:
     _settings_path().write_text(json.dumps(st, indent=1))
 
 
-def save_device_aspect(name: str, aspect) -> None:
-    save_device_settings(name, aspect=aspect)
-
-
 def physical(layout: list, aspect=None) -> list:
     """Layout in 'height units': y in [0, 1], x centred with the real width/height ratio.
     Twinkly stretches a scan to x -1..1, y 0..1, which squeezes circles into ovals on a wall

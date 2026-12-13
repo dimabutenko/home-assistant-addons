@@ -71,7 +71,7 @@ class InputTracker:
             self.raw = inp["min"] + target * (inp["max"] - inp["min"])
             a = 1.0 if inp["smooth"] <= 0.01 else 1 - math.exp(-dt / inp["smooth"])
             self.value += (target - self.value) * a
-        elif raw is None:  # the channel is not bound or its entity is not available: the default value of the channel
+        elif raw is None:  # no entity or it is not available: the default value of the sensor
             self.raw = None
             a = 1.0 if inp["smooth"] <= 0.01 else 1 - math.exp(-dt / inp["smooth"])
             self.value += (float(inp["default"]) - self.value) * a

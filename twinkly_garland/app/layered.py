@@ -9,12 +9,12 @@ The item the wizard works with:
      colors: {mode: fixed|blend|steps, palettes: [name or ["#rrggbb", ...]], at: [0..1, ...]},
      layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{},
               readings: [{id, level, x, y}] (a "readings" layer only)}],
-     bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, channel, from, to,
+     bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, from, to,
                    jump: ring|flash|brighten|push (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it,
                    push: slot of the slider it pushes, push_to: the value the slider jumps to before it glides back}}}
 A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "<layer>.<reading id>", "colors", "event" or
 "jump1".."jump8" (a sensor only for a jump: it drives nothing). A slider takes one sensor: its own or one that pushes it.
-In DATA_DIR/wizard.json a binding keeps only the channel id (and from / to, jump, color): the sensor settings live in the channel.
+DATA_DIR/wizard.json keeps every binding with its own sensor settings (app/sensors.py).
 """
 import colorsys
 import json
@@ -27,7 +27,7 @@ import time
 
 import numpy as np
 
-from . import channels, compose, device, formula, hadata, jumps, palettes, particles, readings, sims
+from . import compose, device, formula, hadata, jumps, palettes, particles, readings, sensors, sims
 from .live import MAX_SLEW, InputTracker
 from .sims import _extra
 
@@ -41,9 +41,6 @@ COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a `random` round may give the effect to
-SENSOR_FIELDS = ("entity", "attribute", "min", "max", "smooth", "kick", "auto")  # what the wizard edits
-
-
 def _p(key, label, lo, hi, step, default):
     return {"key": key, "label": label, "min": lo, "max": hi, "step": step, "default": default}
 
@@ -327,8 +324,8 @@ def _palette_spec(spec, default: str):
 
 
 def sensor_clean(d: dict) -> dict:
-    """The settings of a sensor as a channel has them (channels.clean): the wizard edits SENSOR_FIELDS."""
-    s = channels.clean(d or {})
+    """The settings of a sensor (sensors.clean); an entity is required."""
+    s = sensors.clean(d or {})
     if not s["entity"]:
         raise ValueError("pick a sensor")
     return s
@@ -432,12 +429,10 @@ def clean(item: dict) -> dict:
         if slot not in known:  # a removed layer, or colours that do not follow a sensor any more
             continue
         lo, hi = known[slot]
-        out = {"sensor": sensor_clean(b.get("sensor")), "channel": str(b.get("channel") or "")}
+        out = {"sensor": sensor_clean(b.get("sensor"))}
         if lo is not None:
             out["from"] = _clamp(b.get("from"), lo, hi, lo)
             out["to"] = _clamp(b.get("to"), lo, hi, hi)
-        if b.get("apply") in ("everywhere", "here"):
-            out["apply"] = b["apply"]
         if b.get("jump") in jumps.ACTIONS and slot != "event":  # the event sensor has the action of the effect
             out["jump"] = b["jump"]
         if slot in JUMP_SLOTS:
@@ -477,7 +472,7 @@ def _read() -> dict:
 
 
 def stored() -> list:
-    """The saved effects as they are on disk (bindings: channel, from, to)."""
+    """The saved effects as they are on disk."""
     return _read().get("items", [])
 
 
@@ -489,99 +484,30 @@ def _write(items: list, seeded: list | None = None) -> None:
     os.replace(tmp, _path())
 
 
-def hydrate(item: dict) -> dict:
-    """A saved effect with the settings of its channels filled in (a channel that is gone drops the binding)."""
-    bind = {}
-    for slot, b in item.get("bind", {}).items():
-        c = channels.get(b["channel"])
-        if c is None:
-            log.warning("effect %s: the channel %s of %s does not exist any more", item.get("name"), b["channel"], slot)
-            continue
-        bind[slot] = {**b, "sensor": {k: c[k] for k in channels.FIELDS}}
-    return {**item, "bind": bind}
-
-
 def load() -> list:
-    return [clean(hydrate(i)) for i in stored()]
+    return [clean(i) for i in stored()]
 
 
 def get(name: str) -> dict | None:
     it = next((i for i in stored() if i["name"] == name), None)
-    return None if it is None else clean(hydrate(it))
+    return None if it is None else clean(it)
 
 
 def names() -> list:
     return [i["name"] for i in stored()]
 
 
-def channel_users() -> dict:
-    """{channel id: [effect names]}: keeps the channels of the effects from being deleted."""
-    out: dict = {}
-    for it in stored():
-        for b in it.get("bind", {}).values():
-            if it["name"] not in out.setdefault(b["channel"], []):
-                out[b["channel"]].append(it["name"])
-    return out
-
-
-def move_channel(src: str, dst: str) -> None:
-    """Two channels were merged."""
-    items = stored()
-    for it in items:
-        for b in it.get("bind", {}).values():
-            if b["channel"] == src:
-                b["channel"] = dst
-    if items:
-        _write(items)
-
-
 def delete(name: str) -> None:
     _write([i for i in stored() if i["name"] != name])
 
 
-def _same(cur: dict, sensor: dict) -> bool:
-    return channels.merge_key(cur) == channels.merge_key(sensor)
-
-
-def save(item: dict, orig: str | None, users: dict) -> dict:
-    """Save one effect (replacing `orig`) and put every sensor into a channel behind the scenes.
-    A changed scale or reaction of a channel that others read needs a decision: {"ask": [...]} is returned and nothing is
-    changed; the binding then carries "apply": "everywhere" or "here". `users` = who reads every channel."""
-    item = clean(item)
-    if not item["name"]:
+def save(item: dict, orig: str | None) -> dict:
+    """Save one effect (replacing `orig`). Returns the effect as saved."""
+    record = clean(item)
+    if not record["name"]:
         raise ValueError("give the effect a name")
-    if item["name"] != orig and item["name"] in names():
-        raise ValueError(f"an effect named {item['name']!r} already exists")
-    plan, ask = [], []
-    for slot, b in item["bind"].items():
-        s, cur = b["sensor"], channels.get(b["channel"]) if b["channel"] else None
-        if cur is not None:
-            s = {**s, **{k: cur[k] for k in ("default", "span", "on_states")}}  # not edited by the wizard
-        if cur is not None and _same(cur, s):
-            plan.append((b, "keep", cur["id"], s))
-        elif cur is None or (cur["entity"], cur["attribute"]) != (s["entity"], s["attribute"]):
-            plan.append((b, "new", None, s))
-        else:
-            u = users.get(cur["id"], {"scenes": []})
-            others = sorted({n for n in u["scenes"] if n != orig})
-            # another slider of this effect that still reads the old settings
-            own = any(o is not b and o["channel"] == cur["id"] and _same(cur, o["sensor"]) for o in item["bind"].values())
-            if others and not b.get("apply"):
-                ask.append({"slot": slot, "channel": cur["name"], "used_by": others})
-            elif own or (others and b["apply"] == "here"):
-                plan.append((b, "new", None, s))
-            else:
-                plan.append((b, "update", cur["id"], s))
-    if ask:
-        return {"ask": ask}
-    for b, action, cid, s in plan:
-        if action == "new":
-            cid = channels.ensure(s)
-        elif action == "update":
-            channels.update(cid, {k: s[k] for k in SENSOR_FIELDS})
-        b["channel"] = cid
-    keep = ("channel", "from", "to", "jump", "color", "push", "push_to")
-    record = {**item, "bind": {slot: {k: v for k, v in b.items() if k in keep} for slot, b in item["bind"].items()}}
+    if record["name"] != orig and record["name"] in names():
+        raise ValueError(f"an effect named {record['name']!r} already exists")
     items = stored()
     at = next((i for i, it in enumerate(items) if it["name"] == orig), None)
     if at is None:
@@ -589,14 +515,14 @@ def save(item: dict, orig: str | None, users: dict) -> dict:
     else:
         items[at] = record
     _write(items)
-    return {"item": clean(hydrate(record))}
+    return clean(record)
 
 
 # ---- ready effects ------------------------------------------------------------------------------------------
 
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up.
-    Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. The file is copied to wizard.json.bak before the first change. Returns the added names."""
+    Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. Returns the added names."""
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
@@ -609,14 +535,11 @@ def seed_ready() -> list:
         if name not in used:
             items.append(clean(default_item(kind, name)))
             added.append(name)
-    bak = _path().with_name("wizard.json.bak")
-    if _path().exists() and not bak.exists():
-        bak.write_bytes(_path().read_bytes())
     _write(items, done + new)
     return added
 
 
-# ---- upgrades -----------------------------------------------------------------------------------------------
+# ---- palettes -----------------------------------------------------------------------------------------------
 
 def rename_palette(old: str, new: str) -> None:
     items = stored()
@@ -628,41 +551,6 @@ def rename_palette(old: str, new: str) -> None:
                 ly["palette"] = new
     if json.dumps(items) != before:
         _write(items)
-
-
-def adopt_particles(found: list) -> list:
-    """The particle effects of 0.30 and earlier (particles.validate_item) as effects with one "balls" layer. Their
-    sensors stay on the same channels. Safe to repeat. Returns the added names."""
-    items = stored()
-    added = []
-    for p in found:
-        def usable(cid):
-            c = channels.get(cid) if cid else None
-            return c is not None and bool(c.get("entity"))
-
-        base = re.sub(r"[^A-Za-z0-9 _-]", "_", p["name"]).strip() or "Balls"
-        item = default_item("balls", base)
-        item["brightness"] = 1.0
-        ly = item["layers"][0]
-        ly["params"].update({k: p["params"][k] for k in ly["params"]})
-        item["colors"]["palettes"] = [p["params"]["palette"]]
-        bind = {f"l1.{k}": dict(b) for k, b in p["bind"].items() if usable(b["channel"])}
-        if usable(p["kick"]):
-            item["event"] = "throw"
-            bind["event"] = {"channel": p["kick"]}
-        record = {**clean({**item, "bind": {}}), "bind": bind}
-        name, n = base, 2
-        while any(i["name"] == name and {**i, "name": ""} != {**record, "name": ""} for i in items):
-            name, n = f"{base[:29]} {n}", n + 1
-        if not any(i["name"] == name for i in items):
-            items.append({**record, "name": name})
-            added.append(name)
-    if added:
-        bak = _path().with_name("wizard.json.bak-particles")
-        if _path().exists() and not bak.exists():
-            bak.write_bytes(_path().read_bytes())
-        _write(items)
-    return added
 
 
 # ---- variations ---------------------------------------------------------------------------------------------
@@ -730,7 +618,7 @@ class _Pattern:
             self.move2 += values["inner"] * dt
             args.append(self.move2)
         out = formula.eval_frame(self.fn, self.prep, (el / 10.0) % 1.0, el, 1.0, args,
-                                 1.0, self.prevfn, 1.0, pal)
+                                 1.0, self.prevfn, pal)
         a = np.frombuffer(out, dtype=np.uint8).astype(np.float64)
         if self.prev is not None:  # no strobing
             lim = max(1.0, MAX_SLEW * dt)

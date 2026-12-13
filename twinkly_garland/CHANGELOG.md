@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.40.0
+
+- Channels are gone, with the Channels tab and the "change everywhere / only here" question: every slider, reading and
+  colour choice of an effect keeps its own sensor settings. Stored channels move into the effects on the first start
+  (`wizard.json` and `channels.json` are kept as `*.bak-channels`); frames do not change.
+- Removed API: `api/channels*`, `api/ha/status`, `api/ha/read`, `api/ha/history`, `api/live/status`, `GET api/devices`,
+  `api/devices/<name>/layout/refresh`, `api/scan/state`, `GET api/scan/dump/<id>/<file>` (the zip stays).
+- Deleted from `/data` at start-up: the formula effects and their backups, the backups of older upgrades.
+- Removed: the upgrades from 0.33 and earlier (stored effects, particle effects, erasing movies on the garlands), the
+  unused options `auto_ensure`, `ensure_interval_min`, `scan_lights`, and dead code.
+
 ## 0.39.0
 - **Formula effects are removed:** the Formulas tab, the saved formulas, "Show the formula" / "Copy to the Formulas tab" and
   their API (`api/formulas*`, `api/live/preview/start`, `api/channels/adopt`, `api/wizard/formula`). Everything is made in the

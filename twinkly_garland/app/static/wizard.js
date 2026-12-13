@@ -3,7 +3,7 @@
 
 const WZ = {
   data: null, item: null, orig: null, isNew: false, step: 0, reached: 0,
-  live: null, timer: null, open: null, sensor: null, variations: null, ask: null, dirty: false,
+  live: null, timer: null, open: null, sensor: null, variations: null, dirty: false,
   clips: new Map(), pending: [],
 };
 const WZ_STEPS = ['Colours', 'Pattern', 'Tune', 'Sensors'];
@@ -131,14 +131,14 @@ function wzEdit(item, isNew, base) {
   WZ.item = clone(item); WZ.isNew = isNew; WZ.orig = isNew ? null : item.name;
   if (isNew) WZ.item.name = wzFreeName(base);
   WZ.step = 0; WZ.reached = isNew && base === 'effect' ? 0 : WZ_STEPS.length - 1;
-  WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.ask = null; WZ.dirty = isNew;
+  WZ.open = null; WZ.sensor = null; WZ.variations = null; WZ.dirty = isNew;
 }
 
 function wzBack() { showTab('library'); }  // unsaved changes stay: "Continue editing" in the library
 
 // a setting changed: the preview takes it, the page is redrawn if asked
 function wzChanged(redraw = true) {
-  WZ.dirty = true; WZ.ask = null;
+  WZ.dirty = true;
   if (redraw) wzRender();
   clearTimeout(WZ.timer); WZ.timer = setTimeout(wzUpdate, 250);
 }
@@ -228,15 +228,9 @@ async function wzSave() {
   WZ.item.name = WZ.item.name.trim();
   let r;
   try { r = await send('api/wizard', { item: WZ.item, orig: WZ.orig }, 'PUT'); } catch (e) { toast(e.message, true, 9000); return false; }
-  if (r.ask) { WZ.ask = r.ask; wzRender(); return false; }
-  WZ.item = r.item; WZ.orig = r.item.name; WZ.isNew = false; WZ.reached = WZ_STEPS.length - 1; WZ.dirty = false; WZ.ask = null;
+  WZ.item = r.item; WZ.orig = r.item.name; WZ.isNew = false; WZ.reached = WZ_STEPS.length - 1; WZ.dirty = false;
   await wzLoad(); wzRender(); wzUpdate(); toast('Saved.');
   return true;
-}
-
-function wzDecide(how) {
-  for (const a of WZ.ask) WZ.item.bind[a.slot].apply = how;
-  WZ.ask = null; wzSave();
 }
 
 async function wzDelete() {
@@ -330,7 +324,7 @@ async function wzPickEntity(slot, e, attribute = '') {
     if (!binary && lo !== null && lo !== undefined) { s.min = wzRound(lo); s.max = wzRound(hi > lo ? hi : lo + Math.max(1, Math.abs(lo) * 0.1)); }
     if (s.max === s.min) s.max = s.min + 1;
   }
-  const bind = { sensor: s, channel: old ? old.channel : '' };
+  const bind = { sensor: s };
   for (const k of ['jump', 'color', 'push', 'push_to']) if (old && old[k] !== undefined) bind[k] = old[k];
   if (wzIsJump(slot) && !bind.jump) bind.jump = 'ring';
   const slider = wzSliderOf(slot);
@@ -699,12 +693,6 @@ function wzEditor() {
         h('button', { onclick: wzSave }, 'Save'),
         h('button', { class: 'primary', onclick: wzPlay }, 'Save and play on the garland'),
         h('button', { onclick: wzStopGarland }, 'Stop')),
-      WZ.ask ? h('div', { class: 'wz-ask' },
-        WZ.ask.map(a => h('div', {}, `The sensor settings "${a.channel}" are also used by: ${a.used_by.join(', ')}.`)),
-        h('div', { class: 'row', style: 'margin-top:6px' },
-          h('button', { onclick: () => wzDecide('everywhere') }, 'Change everywhere'),
-          h('button', { onclick: () => wzDecide('here') }, 'Only here'),
-          h('button', { onclick: () => { WZ.ask = null; wzRender(); } }, 'Cancel'))) : null,
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('button', { onclick: wzBack }, '← All effects'),
         h('button', { onclick: wzVariations }, '6 random variations'),

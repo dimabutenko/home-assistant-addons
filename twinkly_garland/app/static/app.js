@@ -86,7 +86,7 @@ function showTab(t) {
   S.tab = t;
   const tab = t === 'wizard' ? 'library' : t;  // the editor of the library effects has no tab of its own
   for (const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab === tab);
-  for (const v of ['library', 'wizard', 'garlands', 'palettes', 'channels', 'scan']) $('#view-' + v).hidden = v !== t;
+  for (const v of ['library', 'wizard', 'garlands', 'palettes', 'scan']) $('#view-' + v).hidden = v !== t;
   if (t !== 'scan' && typeof scanStopCamera === 'function' && !SC.running) scanStopCamera();
   if (t !== 'wizard' && typeof wzStop === 'function') wzStop();
   if (t !== 'garlands') glStop();
@@ -95,7 +95,6 @@ function showTab(t) {
   if (t === 'garlands') { GL.views.clear(); renderGarlands(); loadStatus(); glStart(); }
   if (t === 'palettes') renderPalettes();
   if (t === 'scan') renderScan();
-  if (t === 'channels') { CH.loaded = false; renderChannels(); }  // always fresh: the counts follow the effects
 }
 for (const b of document.querySelectorAll('.tab')) b.onclick = () => showTab(b.dataset.tab);
 

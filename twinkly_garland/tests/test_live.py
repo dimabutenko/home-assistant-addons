@@ -1,13 +1,13 @@
 """What an effect knows about a sensor (InputTracker), and the line numbers of a formula mistake. No HA needed."""
 import sys
 from harness import *  # noqa
-from app import channels, formula, live
+from app import formula, live, sensors
 
 bad = []
 
 
 def tracker(**kw):
-    return live.InputTracker(channels.clean({"entity": "sensor.x", "min": 0, "max": 100, "smooth": 0, "kick": 0.2, **kw}), 0.0)
+    return live.InputTracker(sensors.clean({"entity": "sensor.x", "min": 0, "max": 100, "smooth": 0, "kick": 0.2, **kw}), 0.0)
 
 
 def feed(t, raw, start: int, n: int):

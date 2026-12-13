@@ -6,14 +6,13 @@ layered.LayeredScene (frame(), values()), so live.LiveStream can stream it uncha
 
 Units: the lit area is 1 high and `width` wide (the real proportions), speeds are in heights per second.
 """
-import json
 import math
 import random
 import time
 
 import numpy as np
 
-from . import channels, device, formula, hadata, palettes
+from . import formula, hadata, palettes
 from .live import InputTracker
 
 SUBSTEP_S = 0.01  # the longest physics step: a fast ball must not jump through another one
@@ -51,73 +50,9 @@ SCHEMA = [
 ON_HIT = ["none", "spark", "swap"]
 
 
-def validate_item(item: dict) -> dict:
-    """A saved particle effect: {name, params, bind: {param: {channel, from, to}}, kick: channel id or ""}."""
-    name = str(item.get("name", "")).strip()
-    if not name or len(name) > 32 or ":" in name:
-        raise ValueError("the name must be 1 to 32 characters without ':'")
-    src = item.get("params") or {}
-    params = {}
-    for key, _label, lo, hi, _step, _bindable in SCHEMA:
-        params[key] = min(hi, max(lo, float(src.get(key, DEFAULTS[key]))))
-    params["count"] = int(params["count"])
-    params["on_hit"] = src.get("on_hit") if src.get("on_hit") in ON_HIT else DEFAULTS["on_hit"]
-    params["palette"] = str(src.get("palette") or DEFAULTS["palette"])
-    bindable = {s[0]: (s[2], s[3]) for s in SCHEMA if s[5]}
-    bind = {}
-    for key, b in (item.get("bind") or {}).items():
-        if key in bindable and b.get("channel"):
-            lo, hi = bindable[key]
-            bind[key] = {"channel": str(b["channel"]), "from": min(hi, max(lo, float(b.get("from", lo)))),
-                         "to": min(hi, max(lo, float(b.get("to", hi))))}
-    return {"name": name, "params": params, "bind": bind, "kick": str(item.get("kick") or "")}
-
-
-def defaults() -> list:
-    return [validate_item({"name": "Billiard balls", "params": PRESETS["billiards"]}),
-            validate_item({"name": "Falling balls", "params": PRESETS["drop"]})]
-
-
-def _path():
-    return device.DATA_DIR / "particles.json"
-
-
-def load() -> list:
-    try:
-        return [validate_item(i) for i in json.loads(_path().read_text())]
-    except FileNotFoundError:
-        return defaults()
-
-
-def save(items: list) -> list:
-    clean = [validate_item(i) for i in items]
-    if len({i["name"] for i in clean}) != len(clean):
-        raise ValueError("two particle effects have the same name")
-    _path().parent.mkdir(parents=True, exist_ok=True)
-    _path().write_text(json.dumps(clean, indent=1))
-    return clean
-
-
-def get(name: str) -> dict | None:
-    return next((i for i in load() if i["name"] == name), None)
-
-
-def channel_ids(item: dict) -> set:
-    return {b["channel"] for b in item["bind"].values()} | ({item["kick"]} if item["kick"] else set())
-
-
-def build(item: dict, layout: list, source=None, history=None) -> "ParticleScene":
-    """A scene from a saved effect: every channel it uses becomes an input (named by the channel id)."""
-    item = validate_item(item)
-    inputs = channels.expand([{"name": cid, "channel": cid} for cid in sorted(channel_ids(item))])
-    return ParticleScene({"params": item["params"], "inputs": inputs, "kick": item["kick"] or None,
-                          "bind": {k: (b["channel"], b["from"], b["to"]) for k, b in item["bind"].items()}},
-                         layout, source=source, history=history)
-
-
 class ParticleScene:
     def __init__(self, spec: dict, layout: list, source=None, history=None, seed: int | None = None):
-        """spec: {"params": {...see DEFAULTS}, "inputs": [...as channels.expand gives them], "bind": {param: (input, at_0, at_1)},
+        """spec: {"params": {...see DEFAULTS}, "inputs": [...the sensors, each with a name], "bind": {param: (input, at_0, at_1)},
         "kick": input name whose jump throws the balls up}"""
         self.p = {**DEFAULTS, **spec.get("params", {})}
         self.bind = spec.get("bind", {})

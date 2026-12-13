@@ -27,7 +27,7 @@ from . import palettes, vformula
 TAU = 2 * math.pi
 MAX_SRC, MAX_NODES, MAX_LINES = 4000, 900, 60
 NAME_RE = re.compile(r"^[A-Za-z0-9 _-]{1,32}$")  # the name of an effect
-BASE_VARS = ["x", "y", "u", "v", "r", "a", "i", "n", "t", "w", "h", "seed", "now", "pace"]
+BASE_VARS = ["x", "y", "u", "v", "r", "a", "i", "n", "t", "w", "h", "seed", "now"]
 CONSTS = ["tau", "pi"]
 DEFAULT_PALETTE = "rainbow"  # palette("theme", v) when the caller passes none
 
@@ -66,8 +66,8 @@ FUNCS = {
     'tnoise': (4, 4, 'tnoise(x, y, t, k): noise that evolves over the loop and repeats exactly (k = whole cycles, 1..16)'),
     'rise': (4, 4, 'rise(x, y, t, k): noise drifting upward |k| cells per loop (negative k: down), exactly looping'),
     'hash': (1, 2, 'hash(a, b): fixed random number 0..1 for the pair, e.g. hash(i, seed) per LED'),
-    'palette': (2, 2, 'palette("name", v): colour at v (0..1) of a palette, clamped; palette("theme", v) takes the palette of the round'),
-    'cpalette': (2, 2, 'cpalette("name", v): the same but v wraps around (for cycling colours); cpalette("theme", v) takes the palette of the round'),
+    'palette': (2, 2, 'palette("name", v): colour at v (0..1) of a palette, clamped; palette("theme", v) takes the palette of the layer'),
+    'cpalette': (2, 2, 'cpalette("name", v): the same but v wraps around (for cycling colours); cpalette("theme", v) takes the palette of the layer'),
     'hsv': (3, 3, 'hsv(h, s, v): colour from hue, saturation, value (0..1)'),
     'rgb': (3, 3, 'rgb(r, g, b): colour, 0..1 each'),
     'gray': (1, 1, 'gray(a): grey colour'),
@@ -84,7 +84,7 @@ PALETTE_FUNCS = {"palette", "cpalette"}
 
 class _Ops(ast.NodeTransformer):
     """/, % and ** go through safe helpers (no division by zero, no huge numbers); the palette "theme" becomes the
-    hidden argument _theme (the palette name of the scene's round)."""
+    hidden argument _theme (the palette of the layer)."""
     def visit_Call(self, node):
         self.generic_visit(node)
         if (isinstance(node.func, ast.Name) and node.func.id in PALETTE_FUNCS and node.args
@@ -157,7 +157,7 @@ def _check(node, scope):
 _compiled: dict = {}
 
 def compile_formula(src: str, param_names: tuple = ()):
-    """Validate and compile; returns the array function f(x, y, u, v, r, a, i, n, t, w, h, seed, now, pace, prev, _theme, *params)."""
+    """Validate and compile; returns the array function f(x, y, u, v, r, a, i, n, t, w, h, seed, now, prev, _theme, *params)."""
     key = (src, param_names, palettes.VERSION)
     if key in _compiled:
         return _compiled[key]
@@ -245,13 +245,13 @@ def apply_shade(buf: bytes, weights: list) -> bytes:
 
 
 def eval_frame(fn, prep: Prepared, t: float, now: float, seed: float, vals: list, k: float, prevfn=None,
-               pace: float = 1.0, theme: str | None = None) -> bytes:
+               theme: str | None = None) -> bytes:
     """One frame: the formula for all LEDs at once. Raises FormulaError for mistakes in the formula
     (with the line the user wrote when the error comes from a line of the formula)."""
     n, w, h = prep.n, prep.w, prep.h
     try:
         with np.errstate(all="ignore"):
-            res = fn(*prep.arrays, n, t, w, h, seed, now, pace, prevfn or vformula.prev_unbound, theme or DEFAULT_PALETTE, *vals)
+            res = fn(*prep.arrays, n, t, w, h, seed, now, prevfn or vformula.prev_unbound, theme or DEFAULT_PALETTE, *vals)
             return vformula.frame_bytes(res, n, k)
     except FormulaError:
         raise

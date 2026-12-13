@@ -1,20 +1,24 @@
-# Handoff 2026-12-13: 0.39.0 (formula effects removed) pushed; next: clean-up
+# Handoff 2026-12-13: 0.40.0 (clean-up) committed and pushed; not installed
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
 ## Status
-- 0.39.0, the removal of the formula effects and of the round theme: **tested on the PC, committed and pushed on
-  2026-12-13; image build and installation not checked**. Any further commit or push needs a new ok.
-- Run: all `tests/test_*.py` pass (golden frames: 558 of 564 byte-identical, worst 2 steps, as before the change); a local UI
-  run with Playwright on 0.38-style data and a fake garland (tabs, Play, Next effect, garland card, editor steps, Channels;
-  only error: the missing favicon.ico). The upgrade moved `formulas.json` and the theme channels aside as written.
-- Home Assistant checked read-only on 2026-12-13: 57 automations and 14 scripts read, none names a `live:` effect; the one
-  garland automation asks for `random`. Installed there: 0.38.0.
-- Library on the real add-on: 60 effects, 53 channels (includes the six saved on 2026-12-13; the data before that save:
-  `C:\temp\tw038\backup\`). The user had no remarks on those six; not reported as checked on a garland.
-- After the update: channels that only formulas used show "not used" on the Channels tab; delete them only if the user asks.
-- Kept although no UI calls them now: `GET api/ha/status`, `POST api/ha/history`, `GET api/live/status` (not in the plan).
-- `.claude/rules/twinkly-garland.md` (repo root) still names `formulas.json`; not edited (outside this folder).
+- 0.40.0 (clean-up, list approved by the user on 2026-12-13): **committed and pushed with the user's ok, not
+  installed**. Channels are gone (settings inside each binding, `app/sensors.py`), unused API, one-time upgrades from
+  0.33 and earlier, dead code and unused options removed; `app/cleanup.py` deletes the old files in `/data`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; frames of the 60 real effects (88 bindings) are byte-identical
+  before and after the move (copy of the real data, fake sensor values); a local UI run with the real sensors (tabs,
+  editor, sensor chart, save). Not run: the Docker image, the real add-on, a garland.
+- On the real add-on on 2026-12-13: 0.38.0 installed (0.39.0 image built after that check, never checked there).
+  `rest_command` in the Home Assistant YAML was not checked (SSH: host key verification failed); automations and scripts
+  only ask for `random`.
+- Kept copies of the upgrade in `/data`: `wizard.json.bak-channels`, `channels.json.bak-channels`.
+- PC copies of the data before 0.39.0: `C:\temp\tw038\` (the formulas included; delete when 0.40.0 is checked).
+
+## Next
+1. Check that the image build succeeded.
+2. After the update check read-only: version, `api/status`, `api/wizard` (60 effects, their sensors present); ask the
+   user to look at a garland.
 
 ## Decisions of the user, 2026-12-13
 - The old formulas are deleted together with the Formulas tab.
@@ -37,18 +41,6 @@ This repository is public: no IP addresses, tokens or personal data in this file
 - Third colour: the middle of the palette. Rungs only with 2 strands, white. "6 random variations" skip the new sliders.
 - "Fatter on a jump" (helix) and "brighten on a jump" (candy) need no new setting: 0.34.0 push / brighten do it.
 - No new ready or saved effects were created and no sensor bound: see the open question.
-
-## Next task: clean up after 0.39.0 (asked by the user on 2026-12-13, not started)
-Tidy everything up and put it in order:
-1. **Channels:** what is not used is cut out. The user's words: "if we do not use channels, they must be removed". Library
-   sensors are stored as channels, so first establish what is used (records without users, the Channels tab, its API, the
-   "apply everywhere / here" question in the editor) and ask if the scope is unclear.
-2. **API:** remove the endpoints that are not needed any more (known without a UI caller: `GET api/ha/status`,
-   `POST api/ha/history`, `GET api/live/status`; check all the others too), with their code, tests and README lines.
-3. **`formulas.json`:** if it is not needed, delete it too: the file, its `.bak-*` copies in `/data` and the code that
-   handles them. Deleting in `/data` is irreversible and is done by the add-on itself: list the files first.
-4. **Leftovers:** dead code, stale names and texts ("scene", "theme", "formula" where no longer true), unused options,
-   `.claude/rules/twinkly-garland.md` (still names `formulas.json`), tests, README, CHANGELOG.
 
 ## Blockers / open questions
 - None.
@@ -93,13 +85,12 @@ Tidy everything up and put it in order:
 - Tree: preview on the real scanned layout, mapping choice (front / from the tip / cone / wrapped). The first real tree
   scan had errors, a re-scan may be needed.
 - Sensor picker: one scale in real units, "follow the last 30 minutes", chart with jump marks, reaction, jump
-  sensitivity; channels are created and reused behind the scenes.
+  sensitivity; no channels (removed in 0.40.0 at the user's request).
 - UI mockups: a private design canvas of the user (link not kept in the repository).
 
 ## Choices made while building before 0.31.0 (change on request)
 - Colours belong to the effect; a layer may override them. A jump action is one per effect. Mask edges have no sensor.
-- Channels without users are not deleted.
-- Default jump sensitivity of a new binding is 0.25 (channels default 0.12).
+- Default jump sensitivity of a new binding is 0.25.
 
 ## Environment notes
 - The PC has Python 3.13 with the add-on packages and Playwright (Edge channel).
@@ -118,10 +109,7 @@ Tidy everything up and put it in order:
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
 
-0.39.0 (formula effects removed) is pushed. First check it read-only on the real add-on (version, api/status,
-api/wizard, api/channels).
-Then do "Next task: clean up after 0.39.0" of the handoff: clean everything up and put it in order; cut out channels
-if we do not use them; remove the API endpoints that are no longer needed; delete formulas.json (and its backups) if
-it is not needed. Show me the list of what will be removed before removing it.
+0.40.0 (clean-up, channels removed) is pushed. If it is
+and installed, check it read-only on the real add-on (version, api/status, api/wizard: 60 effects with their sensors).
 No commit or push without my explicit ok.
 ```

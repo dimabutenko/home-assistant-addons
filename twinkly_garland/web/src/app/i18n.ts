@@ -12,7 +12,7 @@ const OWN_RU: Record<string, string> = {
   'Effect': 'Эффект',
   'Theme': 'Тема',
   'Density': 'Плотность',
-  'Light background': 'Светлый фон',
+  'Background colour of the preview': 'Цвет фона превью',
   'color azure': 'Лазурная',
   'color blue': 'Синяя',
   'color violet': 'Фиолетовая',
@@ -52,6 +52,15 @@ const OWN_RU: Record<string, string> = {
   'Close': 'Закрыть',
   'Discard': 'Отбросить',
   'Follow the sensor': 'Следовать за сенсором',
+  'do nothing': 'ничего не делать',
+  'the slider shows the real sensor: move it to try the effect': 'ползунок показывает настоящий сенсор: сдвиньте его, чтобы проверить эффект',
+  'by hand, instead of the sensor: {value} {unit}': 'вручную вместо сенсора: {value} {unit}',
+  'use the real sensor again': 'снова брать значение сенсора',
+  'nothing to test: choose above what happens on a jump': 'проверять нечего: выберите выше, что делать при скачке',
+  'now {value}': 'сейчас {value}',
+  'from {from} to {to}': 'от {from} до {to}',
+  'on a jump: {action}': 'при скачке: {action}',
+  'on a jump: "{slider}" goes to {value}': 'при скачке: «{slider}» → {value}',
   'No effects yet: make one on the old page.': 'Эффектов пока нет: создайте на старой странице.',
 };
 
@@ -73,16 +82,20 @@ export function setLang(l: 'en' | 'ru') {
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 const fill = (s: string, vars?: Record<string, unknown>) => vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 
+// Every text of the screen starts with a capital letter, in every language; low() is for a text put inside another one.
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 export function t(s: string, vars?: Record<string, unknown>): string {
-  if (lang() !== 'ru') return fill(has(OWN_EN, s) ? OWN_EN[s] : s, vars);
+  if (lang() !== 'ru') return fill(cap(has(OWN_EN, s) ? OWN_EN[s] : s), vars);
   const ru = has(OWN_RU, s) ? OWN_RU[s] : typeof RU !== 'undefined' && has(RU, s) ? RU[s] : s;
-  return fill(ru, vars);
+  return fill(cap(ru), vars);
 }
 
 /** A message of the add-on (it answers in English). */
 export function tServer(msg: string): string {
   if (lang() !== 'ru') return msg;
-  if (typeof RU_SERVER !== 'undefined' && has(RU_SERVER, msg)) return RU_SERVER[msg];
+  if (typeof RU_SERVER !== 'undefined' && has(RU_SERVER, msg)) return cap(RU_SERVER[msg]);
   if (typeof RU_PATTERNS !== 'undefined') {
     for (const [re, out] of RU_PATTERNS) {
       const m = re.exec(msg);

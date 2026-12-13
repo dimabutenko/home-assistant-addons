@@ -1,7 +1,7 @@
 // The state of the editor: the effect being edited, the garland of the preview and the live preview session.
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Bind, Item, Layer, Wizard, api, bytes } from './api';
+import { Bind, Entity, Item, Layer, Wizard, api, bytes } from './api';
 import { t, tServer } from './i18n';
 
 export interface SliderSpec { value: number; lo: number; hi: number; step: number; reading?: boolean }
@@ -27,6 +27,12 @@ export class Store {
   readonly frame = signal<Uint8Array>(new Uint8Array());
   readonly seen = signal<number | null>(null);  // what the effect reads from the open sensor, percent
   readonly jumped = signal(false);
+  /** What the preview reads from every bound slot, 0..1. */
+  readonly values = signal<Record<string, { value: number; kick: number }>>({});
+  /** The sensor value set by hand in the preview, 0..1; null: the sensor itself. */
+  readonly hand = signal<number | null>(null);
+  /** All entities of Home Assistant by id, in the order of their names. */
+  readonly entities = signal<ReadonlyMap<string, Entity>>(new Map());
   readonly tree = computed(() => this.data()?.shapes[this.device()] === 'tree');
 
   private sid: string | null = null;
@@ -37,7 +43,21 @@ export class Store {
   say(msg: string, ms = 4000) { this.snack.open(msg, t('Close'), { duration: ms }); }
   fail(e: unknown) { this.say(tServer((e as Error).message), 8000); }
 
+  async loadEntities() {
+    try {
+      const list = await api<Entity[]>('ha/entities?limit=0');
+      list.sort((a, b) => (a.name || a.entity_id).localeCompare(b.name || b.entity_id));
+      this.entities.set(new Map(list.map(e => [e.entity_id, e])));
+    } catch (e) { this.fail(e); }
+  }
+
+  /** The friendly name; until it is known, the id as words. */
+  entityName(id: string): string {
+    return this.entities().get(id)?.name || (id.split('.')[1] ?? id).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  }
+
   async load() {
+    void this.loadEntities();
     try {
       this.data.set(await api<Wizard>('wizard'));
       const status = await api<{ name: string }[]>('status');
@@ -89,6 +109,8 @@ export class Store {
     clearTimeout(this.updateTimer);
     if (this.sid) void api(`live/preview/${this.sid}/stop`, undefined, 'POST').catch(() => {});
     this.sid = null;
+    this.values.set({});
+    this.hand.set(null);
   }
 
   private async startPreview() {
@@ -120,6 +142,7 @@ export class Store {
         const r = await api<{ frame: string; values: Record<string, { value: number; kick: number }> }>(`live/preview/${this.sid}/frame`);
         if (run !== this.run) return;
         this.frame.set(bytes(r.frame));
+        this.values.set(r.values);
         const v = r.values[this.open() ?? ''];
         this.seen.set(v ? Math.round(v.value * 100) : null);
         this.jumped.set(!!v && v.kick > 0.05);
@@ -133,9 +156,10 @@ export class Store {
     this.frameTimer = setTimeout(() => void this.tick(run), wait);
   }
 
-  async manual(body: { value?: number | null; kick?: boolean }) {
+  async manual(slot: string, body: { value?: number | null; kick?: boolean }) {
     if (!this.sid) return;
-    try { await api(`live/preview/${this.sid}/manual`, { name: this.open(), ...body }); } catch (e) { this.fail(e); }
+    if (body.value !== undefined) this.hand.set(body.value);
+    try { await api(`live/preview/${this.sid}/manual`, { name: slot, ...body }); } catch (e) { this.fail(e); }
   }
 
   // -- saving and the garland -------------------------------------------------------------------------------

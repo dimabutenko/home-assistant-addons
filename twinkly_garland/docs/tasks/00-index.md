@@ -16,6 +16,8 @@
 | 12 | [Angular: Garlands and Palettes](12-angular-garlands-palettes.md) | both screens | TODO |
 | 13 | [Angular: Scan](13-angular-scan.md) | a real scan | TODO |
 | 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | TODO |
+| 15 | [Page "Sensors": which entities the add-on uses](15-sensor-selection.md) (after 10) | the picking, on a phone too | TODO |
+| 16 | [Templates apart from effects](16-templates.md) (after 10) | the three groups, an effect from a template | TODO |
 
 One task per session, in this order; each ends with a release (version, CHANGELOG) after the user's ok to push.
 

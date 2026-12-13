@@ -3,9 +3,10 @@ import { Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSliderModule } from '@angular/material/slider';
+import { ACTIONS } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
-import { t } from './i18n';
+import { low, t } from './i18n';
 import { Store } from './store';
 
 @Component({
@@ -20,7 +21,13 @@ import { Store } from './store';
               [attr.aria-label]="t('Sensor') + ': ' + label()"><mat-icon>sensors</mat-icon></button>
     </div>
     @if (bind(); as b) {
-      <button matButton="tonal" type="button" class="bound" (click)="open()">{{ sensorName() }}: {{ b.from }} → {{ b.to }}</button>
+      <button matButton="tonal" type="button" class="bound" (click)="open()">
+        <span class="lines">
+          <span class="name">{{ sensorName() }}</span>
+          <span>@if (current() !== null) { {{ t('now {value}', { value: current() }) }} · {{ low(range()) }} } @else { {{ range() }} }</span>
+          @if (jump(); as j) { <span>{{ j }}</span> }
+        </span>
+      </button>
     } @else if (spec(); as s) {
       <mat-slider class="full" [min]="s.lo" [max]="s.hi" [step]="s.step" discrete [displayWith]="short">
         <input matSliderThumb appFine [value]="s.value" (valueChange)="set($event)" [attr.aria-label]="label()">
@@ -34,7 +41,11 @@ import { Store } from './store';
     .label { min-width: 0; }
     .value { margin-right: 4px; font: var(--mat-sys-label-large); }
     .on { color: var(--mat-sys-primary); }
-    .bound { max-width: 100%; margin-bottom: 8px; }`,
+    .bound { width: 100%; height: auto; min-height: 40px; margin-bottom: 8px; padding-block: 8px;
+      border-radius: var(--mat-sys-corner-large); justify-content: flex-start; text-align: left; }
+    .lines { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .lines span { font: var(--mat-sys-body-medium); }
+    .lines .name { font: var(--mat-sys-title-small); }`,
 })
 export class Setting {
   private store = inject(Store);
@@ -42,17 +53,34 @@ export class Setting {
   readonly label = input.required<string>();
   readonly help = input.required<string | string[]>();
   protected readonly t = t;
+  protected readonly low = low;
   protected readonly short = shortValue;
 
   readonly spec = computed(() => this.store.slider(this.slot()));
   readonly shown = computed(() => String(+Number(this.spec()?.value ?? 0).toFixed(3)));
   readonly bind = computed(() => this.store.item()!.bind[this.slot()]);
-  readonly sensorName = computed(() => this.bind()?.sensor.entity.split('.')[1].replace(/_/g, ' ').slice(0, 28) ?? '');
+  readonly sensorName = computed(() => {
+    const s = this.bind()?.sensor;
+    if (!s) return '';
+    return this.store.entityName(s.entity) + (s.attribute ? ' · ' + s.attribute : '');
+  });
+  /** The value of the setting that the sensor gives at this moment (as app/layered.py counts it). */
+  readonly current = computed(() => {
+    const b = this.bind(), v = this.store.values()[this.slot()];
+    return b?.from === undefined || !v ? null : +(b.from + (b.to! - b.from) * v.value).toFixed(2);
+  });
+  readonly range = computed(() => t('from {from} to {to}', { from: this.bind()?.from, to: this.bind()?.to }));
+  readonly jump = computed(() => {
+    const b = this.bind();
+    if (!b?.jump) return '';
+    if (b.jump !== 'push') return t('on a jump: {action}', { action: low(t(ACTIONS.find(a => a[0] === b.jump)?.[1] ?? b.jump)) });
+    return b.push ? t('on a jump: "{slider}" goes to {value}', { slider: this.store.slotLabel(b.push), value: b.push_to }) : '';
+  });
   readonly pushed = computed(() => {
     const p = this.store.pusher(this.slot());
     if (!p) return '';
     const b = this.store.item()!.bind[p];
-    return t('jumps to {value} when {entity} jumps', { value: b.push_to, entity: b.sensor.entity });
+    return t('jumps to {value} when {entity} jumps', { value: b.push_to, entity: this.store.entityName(b.sensor.entity) });
   });
 
   open() { this.store.open.set(this.slot()); }

@@ -9,7 +9,8 @@ const keep = (key: string, value: string) => { try { localStorage.setItem(key, v
 
 export const palette = signal(PALETTES.find(p => p === load('palette')) ?? PALETTES[0]);
 export const density = signal(DENSITIES.find(d => String(d) === load('density')) ?? 0);
-export const lightPreview = signal(load('preview') === 'light');
+/** The background of the preview, #rrggbb. Dark in both themes until the user picks another: LEDs are lights. */
+export const previewColor = signal(/^#[0-9a-f]{6}$/i.exec(load('preview-color') ?? '')?.[0] ?? '#0e0e11');
 
 /** The classes of styles.scss. */
 function apply() {
@@ -21,4 +22,4 @@ apply();
 
 export function setPalette(p: string) { palette.set(p); keep('palette', p); apply(); }
 export function setDensity(d: number) { density.set(d); keep('density', String(d)); apply(); }
-export function toggleLightPreview() { lightPreview.update(v => !v); keep('preview', lightPreview() ? 'light' : 'dark'); }
+export function setPreviewColor(c: string) { previewColor.set(c); keep('preview-color', c); }

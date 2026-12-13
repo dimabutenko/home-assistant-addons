@@ -20,6 +20,9 @@ export interface SensorInfo { value: number | null; unit: string; points: number
 export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }
 export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
 
+export const ACTIONS: [string, string][] = [['', 'do nothing'], ['ring', 'ring at a random place'], ['flash', 'flash'],
+  ['burst', 'burst of blinks'], ['comet', 'shooting star'], ['brighten', 'brighten'], ['push', 'push a slider']];
+
 export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
   const r = await fetch('../api/' + path, body === undefined ? { method: method ?? 'GET' }
     : { method: method ?? 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

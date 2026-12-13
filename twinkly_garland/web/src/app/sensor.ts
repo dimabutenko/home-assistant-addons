@@ -1,6 +1,6 @@
 // The sensor of one slider, a card for each group: sensor / scale / reaction / on a jump / test.
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { MatAutocomplete, MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,14 +10,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
-import { Bind, Entity, Sensor, SensorInfo, api } from './api';
+import { ACTIONS, Bind, Entity, Sensor, SensorInfo, api } from './api';
 import { Fine, shortValue } from './fine';
 import { Help } from './help';
-import { t, tServer } from './i18n';
+import { low, t, tServer } from './i18n';
 import { Store, round3 } from './store';
 
-const ACTIONS: [string, string][] = [['', 'nothing of its own'], ['ring', 'ring at a random place'], ['flash', 'flash'],
-  ['burst', 'burst of blinks'], ['comet', 'shooting star'], ['brighten', 'brighten'], ['push', 'push a slider']];
+const PAGE = 100;  // options drawn at once, more on scroll: a home has well over a thousand entities
 
 @Component({
   selector: 'app-sensor',
@@ -37,12 +36,15 @@ const ACTIONS: [string, string][] = [['', 'nothing of its own'], ['ring', 'ring 
     svg { display: block; width: 100%; height: 110px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     polyline { fill: none; stroke: var(--mat-sys-primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
     line { stroke: var(--mat-sys-tertiary); stroke-width: 1; vector-effect: non-scaling-stroke; }
-    input[type=color] { width: 48px; height: 32px; }`,
+    input[type=color] { width: 48px; height: 32px; }
+    .entity { display: block; overflow-wrap: anywhere; line-height: 1.4; }
+    mat-option { padding-block: 4px; }`,
 })
 export class SensorPanel {
   protected store = inject(Store);
   readonly slot = input.required<string>();
   protected readonly t = t;
+  protected readonly low = low;
   protected readonly short = shortValue;
   protected readonly tServer = tServer;
   protected readonly round = round3;
@@ -50,14 +52,33 @@ export class SensorPanel {
   readonly bind = computed<Bind | undefined>(() => this.store.item()!.bind[this.slot()]);
   readonly spec = computed(() => this.store.slider(this.slot()));
   readonly info = signal<SensorInfo | null>(null);
-  readonly results = signal<Entity[]>([]);
-  readonly entity = signal<Entity | null>(null);
-  private searchTimer?: ReturnType<typeof setTimeout>;
+  readonly query = signal('');
+  private readonly limit = signal(PAGE);
+  readonly results = computed(() => {
+    const q = this.query().trim().toLowerCase(), out: Entity[] = [], max = this.limit();
+    for (const e of this.store.entities().values()) {
+      if (out.length >= max) break;
+      if (!q || e.entity_id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)) out.push(e);
+    }
+    return out;
+  });
+  readonly entity = computed(() => this.store.entities().get(this.bind()?.sensor.entity ?? '') ?? null);
   private asked = '';
 
   readonly actions = computed(() => ACTIONS.map(([v, label]) => [v, t(label)]));
   readonly attributes = computed(() => [...new Set([...(this.entity()?.attributes ?? []), this.bind()?.sensor.attribute ?? ''].filter(Boolean))]);
   readonly sense = computed(() => Math.round(1 + (0.5 - (this.bind()?.sensor.kick ?? 0.25)) / 0.48 * 9));
+  /** Where the test slider stands: set by hand, else what the preview reads from the sensor. */
+  readonly testValue = computed(() => this.store.hand() ?? this.store.values()[this.slot()]?.value ?? 0.5);
+  /** The value set by hand in the units of the sensor. */
+  readonly byHand = computed(() => {
+    const v = this.store.hand(), s = this.bind()?.sensor, i = this.info();
+    if (v === null || !s) return '';
+    const [lo, hi] = s.auto && i ? [i.lo, i.hi] : [s.min, s.max];
+    return t('by hand, instead of the sensor: {value} {unit}', { value: round3(lo + (hi - lo) * v), unit: i?.unit ?? '' });
+  });
+  /** A jump does something only with an action picked. */
+  readonly jumpDoes = computed(() => { const b = this.bind(); return !!b?.jump && (b.jump !== 'push' || !!b.push); });
   readonly pushTargets = computed(() => {
     const item = this.store.item()!, slot = this.slot();
     return this.store.sliderSlots(item)
@@ -78,6 +99,10 @@ export class SensorPanel {
   ] as const;
 
   constructor() {
+    // the value set by hand does not outlive the panel it was set in
+    inject(DestroyRef).onDestroy(() => {
+      if (this.store.hand() !== null) void this.store.manual(this.slot(), { value: null });
+    });
     // the history of the sensor: again when the entity, the attribute or a setting of the sensor changes
     effect(() => {
       const s = this.bind()?.sensor;
@@ -94,18 +119,24 @@ export class SensorPanel {
       const info = await api<SensorInfo>('wizard/sensor', { sensor: s });
       if (key !== this.asked) return;
       this.info.set(info);
-      if (this.entity()?.entity_id !== s.entity) {
-        const list = await api<Entity[]>('ha/entities?q=' + encodeURIComponent(s.entity));
-        this.entity.set(list.find(e => e.entity_id === s.entity) ?? null);
-      }
     } catch (e) { this.store.fail(e); }
   }
 
   search(q: string) {
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(async () => {
-      try { this.results.set(q ? await api<Entity[]>('ha/entities?q=' + encodeURIComponent(q)) : []); } catch (e) { this.store.fail(e); }
-    }, 300);
+    this.query.set(q);
+    this.limit.set(PAGE);
+  }
+
+  /** The list opens with everything in it; the next part is drawn when the scroll nears the end. */
+  opened(auto: MatAutocomplete) {
+    setTimeout(() => {
+      const panel: HTMLElement | undefined = auto.panel?.nativeElement;
+      if (panel) panel.onscroll = () => {
+        if (panel.scrollTop + panel.clientHeight > panel.scrollHeight - 200 && this.results().length === this.limit()) {
+          this.limit.update(n => n + PAGE);
+        }
+      };
+    });
   }
 
   /** Bind the slider to an entity; the scale starts as the range of the last half hour. */
@@ -122,8 +153,7 @@ export class SensorPanel {
       }
       if (s.max === s.min) s.max = s.min + 1;
     } catch (e) { this.store.fail(e); }
-    this.entity.set(entity);
-    this.results.set([]);
+    this.search('');
     const pusher = this.store.pusher(slot);
     if (pusher) {  // one sensor on a slider: its own one replaces the push of another
       this.store.say(t('"{slider}" is not pushed by {entity} any more: a slider takes one sensor.',

@@ -369,4 +369,4 @@ def search(q: str, limit: int = 30) -> list:
     return [{"entity_id": e, "name": n, "state": str(s.get("state"))[:24],
              "unit": s.get("attributes", {}).get("unit_of_measurement", ""),
              "attributes": [a for a, v in s.get("attributes", {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool)][:10]}
-            for _, e, n, s in out[:limit]]
+            for _, e, n, s in out[:limit or None]]

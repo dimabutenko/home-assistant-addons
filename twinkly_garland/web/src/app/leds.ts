@@ -3,14 +3,14 @@ import { Component, ElementRef, computed, effect, input, viewChild } from '@angu
 
 @Component({
   selector: 'app-leds',
-  template: `<div class="box" [class.light]="light()" [style.--ratio]="size().ratio"><canvas #c></canvas><ng-content /></div>`,
-  // dark in both themes unless asked otherwise: LEDs are lights. The box is as wide as the garland, in the middle.
+  template: `<div class="box" [class.light]="light()" [style.background]="background() || null" [style.--ratio]="size().ratio"><canvas #c></canvas><ng-content /></div>`,
+  // dark in both themes unless given another background: LEDs are lights. The box is as wide as the garland, in the middle.
   styles: `
     :host { display: block; }
     .box { position: relative; box-sizing: border-box; margin: 0 auto; padding: 4px; color-scheme: dark;
       width: min(100%, calc(var(--leds-max, 42vh) * var(--ratio) + 8px)); min-width: min(100%, 128px);
       background: var(--mat-sys-surface-container-lowest); border-radius: var(--mat-sys-corner-medium); }
-    .box.light { color-scheme: light; background: #d6d6d6; }
+    .box.light { color-scheme: light; }
     canvas { display: block; width: 100%; max-height: var(--leds-max, 42vh); object-fit: contain; }`,
 })
 export class Leds {
@@ -19,7 +19,12 @@ export class Leds {
   readonly fps = input(12);
   readonly width = input(480);
   readonly radius = input(2.6);
-  readonly light = input(false);
+  /** #rrggbb, empty: the dark surface of the theme. */
+  readonly background = input('');
+  protected readonly light = computed(() => {
+    const n = parseInt(this.background().slice(1) || '0', 16);
+    return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 110;
+  });
   private canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
 
   protected readonly size = computed(() => {

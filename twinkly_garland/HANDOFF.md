@@ -1,3 +1,27 @@
+# Handoff 2026-12-13: task 09, 0.57.0 written, not committed; the tree check of 06 is open
+
+## Task 09, seventh round
+- The user's asks: spec, "Sixth round". Done: the button of a bound setting is full width (name, value now, range, jump;
+  `setting.ts`); friendly names everywhere (`store.ts` `entityName`); the sensor field opens a list of all entities,
+  100 rows drawn and more on scroll (`sensor.ts`); `GET /api/ha/entities` got `limit` (0: all), a small addition to the API.
+- Then: capital first letter for every text (`i18n.ts` `cap`, `low`); the "Test" card reworked (`sensor.html`).
+- Preview background: a colour picker instead of the light / dark switch (`preview.html`, `leds.ts`, `theme.ts`).
+- New task 15 (page "Sensors": only picked entities are used), after task 10; questions are in its spec.
+- New task 16 (templates apart from effects), after task 10. The option "nothing of its own" is now "do nothing".
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; local add-on with real HA sensors (about 1500 entities),
+  Edge, 1280 and 390, ru, dark: button, list, scroll, search, pick. Not run: English, light theme, a binding with a jump
+  action or an attribute on the button, Docker, ingress, a real phone, a garland.
+- Open: the tree (task 06, `renders/ready/CHECK.ru.md`).
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09: 0.57.0 is written. Check `git status`, ask me what I think of it and what I saw on the tree (task 06,
+renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 09, 0.56.0 pushed; the tree check of 06 is open
 
 ## Task 09, sixth round

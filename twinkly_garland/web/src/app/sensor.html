@@ -3,21 +3,26 @@
 <div class="group-title">{{ t('Sensor') }} <app-help keys="sensor" title="Sensor" /></div>
 @if (bind(); as b) {
   <div class="row">
-    <b>{{ entity()?.name || b.sensor.entity }}</b>
+    <b>{{ store.entityName(b.sensor.entity) }}</b>
     <span class="muted">
       @if (info(); as i) { {{ i.value === null ? t('not available now') : t('now {value} {unit}', { value: round(i.value), unit: i.unit }) }} }
       @else { {{ t('reading...') }} }
-      @if (store.seen() !== null) { · {{ t('the effect sees {n} %', { n: store.seen() }) }} }
-      @if (store.jumped()) { · {{ t('jump!') }} }
+      @if (store.seen() !== null) { · {{ low(t('the effect sees {n} %', { n: store.seen() })) }} }
+      @if (store.jumped()) { · {{ low(t('jump!')) }} }
     </span>
   </div>
 }
 <mat-form-field class="full" subscriptSizing="dynamic">
   <mat-label>{{ bind() ? t('another sensor...') : t('search a sensor...') }}</mat-label>
-  <input matInput #q [matAutocomplete]="auto" (input)="search(q.value)">
-  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event.option.value); q.value = ''">
+  <input matInput #q [matAutocomplete]="auto" (input)="search(q.value)" (focus)="store.loadEntities()">
+  <mat-icon matSuffix>arrow_drop_down</mat-icon>
+  <mat-autocomplete #auto="matAutocomplete" (opened)="opened(auto)" (closed)="search('')"
+                    (optionSelected)="pick($event.option.value); q.value = ''">
     @for (e of results(); track e.entity_id) {
-      <mat-option [value]="e">{{ e.name || e.entity_id }} <span class="muted">· {{ e.entity_id }} · {{ e.state }} {{ e.unit }}</span></mat-option>
+      <mat-option [value]="e">
+        <span class="entity">{{ e.name || e.entity_id }}</span>
+        <span class="entity muted">{{ e.state }} {{ e.unit }} · {{ e.entity_id }}</span>
+      </mat-option>
     }
   </mat-autocomplete>
 </mat-form-field>
@@ -149,11 +154,19 @@
 <mat-card-content>
   <div class="group-title">{{ t('Test') }} <app-help keys="manual" title="Try by hand" /></div>
   <mat-slider class="full" min="0" max="1" step="0.01" discrete [displayWith]="short">
-    <input matSliderThumb appFine value="0.5" (valueChange)="store.manual({ value: $event })" [attr.aria-label]="t('try by hand')">
+    <input matSliderThumb appFine #test [value]="testValue()" (input)="store.manual(slot(), { value: +test.value })" [attr.aria-label]="t('try by hand')">
   </mat-slider>
+  @if (byHand()) {
+    <div class="muted">{{ byHand() }}</div>
+    <div class="row">
+      <button matButton="outlined" type="button" (click)="store.manual(slot(), { value: null })">{{ t('use the real sensor again') }}</button>
+    </div>
+  } @else {
+    <div class="muted">{{ t('the slider shows the real sensor: move it to try the effect') }}</div>
+  }
   <div class="row">
-    <button matButton="outlined" type="button" (click)="store.manual({ value: null })">{{ t('back to the sensor') }}</button>
-    <button matButton="outlined" type="button" (click)="store.manual({ kick: true })">{{ t('test a jump') }}</button>
+    <button matButton="outlined" type="button" [disabled]="!jumpDoes()" (click)="store.manual(slot(), { kick: true })">{{ t('test a jump') }}</button>
+    @if (!jumpDoes()) { <span class="muted">{{ t('nothing to test: choose above what happens on a jump') }}</span> }
   </div>
 </mat-card-content>
 </mat-card>

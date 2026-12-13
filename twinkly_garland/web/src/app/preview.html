@@ -1,6 +1,7 @@
-<app-leds [layout]="store.layout()" [frames]="frames()" [light]="light()">
-  <button matIconButton class="bg" type="button" (click)="toggle()" [attr.aria-pressed]="light()"
-          [attr.aria-label]="t('Light background')" [title]="t('Light background')">
-    <mat-icon>{{ light() ? 'dark_mode' : 'light_mode' }}</mat-icon>
+<app-leds [layout]="store.layout()" [frames]="frames()" [background]="color()">
+  <input #picker class="picker" type="color" tabindex="-1" aria-hidden="true" [value]="color()" (input)="setColor(picker.value)">
+  <button matIconButton class="bg" type="button" (click)="picker.click()"
+          [attr.aria-label]="t('Background colour of the preview')" [title]="t('Background colour of the preview')">
+    <mat-icon>format_color_fill</mat-icon>
   </button>
 </app-leds>

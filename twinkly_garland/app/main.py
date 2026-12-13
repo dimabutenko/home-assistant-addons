@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -141,9 +141,9 @@ if WEB.is_dir():
 # ---- API: Home Assistant data and live scenes -------------------------------------------------
 
 @app.get("/api/ha/entities")
-def api_ha_entities(q: str = ""):
+def api_ha_entities(q: str = "", limit: int = Query(30, ge=0)):  # 0: all
     try:
-        return hadata.search(q)
+        return hadata.search(q, limit)
     except hadata.HAError as exc:
         raise HTTPException(502, str(exc))
 

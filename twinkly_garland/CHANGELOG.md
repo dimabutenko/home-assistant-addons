@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.57.0
+
+**New editor (prototype).**
+- The button of a setting with a sensor takes the whole width and shows the name of the sensor, the value of the setting
+  now, its range and what a jump does.
+- The sensor field opens a list of all entities, to scroll through or to search.
+- The background of the preview is any colour, picked with a button on it (it replaces the light / dark switch).
+- Every button, option and label starts with a capital letter, in English and Russian.
+- "Test" of a sensor says what it does: the slider follows the real sensor until moved, then shows the value set by hand
+  and a button back to the sensor; "Test a jump" is off while nothing is set to happen on a jump.
+
 ## 0.56.0
 
 **New editor (prototype).**

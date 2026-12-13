@@ -47,6 +47,14 @@ The user accepts the desktop layout, with these changes (they replace the lines 
 - Theme palette and density are chosen in the menu. The user dislikes orange; the default is azure.
 - Preview: a switch between a dark and a light background; the card is as wide as the garland and centred.
 
+## Sixth round (user, 2026-12-13)
+- The button of a setting with a sensor: full width, with useful facts: the jump, the range, the value of the setting now.
+- Sensor names with capitals (the friendly name).
+- "Another sensor" opens a list to pick from, with search.
+- "Test": it was not clear what the slider, "back to the sensor" and "test a jump" do.
+- Buttons and every other text start with a capital letter, in every language.
+- The preview background is a colour picker, not a dark / light switch (dim LEDs looked wrong on the light one).
+
 ## Constraints
 - Components and theme of the library as they are: no restyling of their insides. Own elements (preview canvas, sensor
   chart) use the theme colours and type.

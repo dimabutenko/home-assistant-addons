@@ -14,7 +14,7 @@ from app import layered, palettes  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
 APP = STATIC.parent
-CODE = ("app.js", "wizard.js", "scan.js", "i18n.js")
+CODE = ("app.js", "wizard.js", "scan.js", "scanlib.js", "i18n.js")
 
 
 def read(name: str) -> str:

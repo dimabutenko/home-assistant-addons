@@ -75,6 +75,8 @@ function helpBtn(keys, title) {
 
 // ---- animated dots on canvas ------------------------------------------------
 const anims = new Set();
+// only the canvases that can be seen are drawn: a library of 50 moving pictures is too much for a phone
+const inView = window.IntersectionObserver ? new IntersectionObserver(entries => { for (const e of entries) e.target.seen = e.isIntersecting; }, { rootMargin: '100px' }) : null;
 function decode(frames) { return frames.map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0))); }
 
 function drawFrame(a, idx) {
@@ -100,7 +102,11 @@ function makeAnim(canvas, layout, frames, fps, radius) {
 function stopAnim(a) { if (a) anims.delete(a); }
 function tick(now) {
   for (const a of anims) {
-    if (!a.canvas.isConnected) { anims.delete(a); continue; }
+    if (!a.canvas.isConnected) { anims.delete(a); if (inView) { inView.unobserve(a.canvas); a.canvas.watched = false; } continue; }
+    if (inView) {
+      if (!a.canvas.watched) { inView.observe(a.canvas); a.canvas.watched = true; }
+      if (!a.canvas.seen) continue;
+    }
     const idx = Math.floor((now - a.t0) / 1000 * a.fps) % a.frames.length;
     if (idx === a.last) continue;
     a.last = idx;
@@ -187,6 +193,7 @@ function glStart() {
       if (!document.hidden) {
         const frames = await api('api/live/frames');
         if (GL.run !== mine) return;
+        if (!Object.keys(frames).length) wait = 1000;  // nothing plays: look now and then
         for (const [name, f] of Object.entries(frames)) {
           const v = GL.views.get(name);
           if (!v || !v.anim) continue;

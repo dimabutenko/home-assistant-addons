@@ -186,6 +186,7 @@ async function wzUpdate() {
 
 async function wzTick(mine) {
   if (WZ.live !== mine) return;
+  if (document.hidden) { mine.timer = setTimeout(() => wzTick(mine), 1000); return; }  // nobody looks: no frames
   try {
     const r = await api(`api/live/preview/${mine.id}/frame`);
     if (WZ.live !== mine) return;

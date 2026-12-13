@@ -1,7 +1,7 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Tasks 07 and 08 DONE in the fork, **not pushed, not released**. The reader needs one plugin reinstall after the next add-on release. Next: push + release + check on the reader, or task 09 (spec not written yet); the user decides.
+Tasks 07 and 08 DONE in the fork, pushed, **not released**. The reader needs one plugin reinstall after the next add-on release. Next: push + release + check on the reader, or task 09 (spec not written yet); the user decides.
 On Home Assistant: add-on 0.3.0, image `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0` (workflow run 49118047063). Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
 
 ## Task 08 (fork `master`)

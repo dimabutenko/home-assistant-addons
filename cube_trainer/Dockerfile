@@ -5,6 +5,10 @@ RUN npm ci
 COPY app/ ./
 RUN npm run build
 
-FROM nginx:1.28-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /src/dist /usr/share/nginx/html
+FROM node:24-alpine
+WORKDIR /opt/cube
+COPY app/package.json app/server.js ./
+COPY app/src/cube.js ./src/
+COPY --from=build /src/dist ./dist
+EXPOSE 8099
+CMD ["node", "server.js"]

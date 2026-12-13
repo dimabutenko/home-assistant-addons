@@ -1,29 +1,27 @@
 # Cube Trainer: handoff
 
 ## Status
-Task 01 (prototype) is IN_PROGRESS: written, not yet tried with the real cube.
+Task 01 is IN_PROGRESS: works on the PC with the real cube, phones and ingress not tried.
 
 ## Done
-Add-on skeleton (config, Dockerfile, nginx), page in `app/`, docs.
+Add-on skeleton, page, Node server with saved cube address, docs.
 
 ## Verification
-- `npm test`: 4 passed. `npm run build`: OK. Page rendered in headless Edge through `npm run serve`.
+- `npm test`: passed. `npm run build`: OK.
+- PC (localhost) with GAN 12 ui FreePlay: connected with a typed address, moves shown (user report).
 - NOT run: Docker image build (no Docker on this PC), the add-on in Home Assistant, ingress,
-  any Bluetooth connection.
+  Android, iPhone.
 
 ## Decisions
 See `ARCHITECTURE.md`. New dependencies: `gan-web-bluetooth` 3.0.2, `esbuild` 0.28.2 (dev),
 images `node:24-alpine` and `nginx:1.28-alpine`. No extra add-on privileges.
 
 ## Open questions
-- First PC try: "Unable to determine cube MAC address" (no typed value, automatic detection failed).
-  The user expects no manual entry. Per https://gist.github.com/afedotov/52057533a8b27a0277598160c384ae71
-  Cubeast brute-forces the address for some GAN cubes with a small range. Next: get the address of the
-  user's cube once (commit at most the 3-byte vendor prefix), then try the candidates against a received
-  packet. Not designed or tested yet.
-- Does the cube connect, and is automatic MAC detection available in each browser?
 - Is Web Bluetooth allowed inside the Home Assistant ingress frame?
 - iPhone with Bluefy is untested.
+- Brute-forcing the address (as Cubeast does for some GAN cubes) was considered and dropped:
+  one user, one cube, saving the typed address is enough.
+- Push to GitHub needs the user's approval.
 
 ## Next session prompt
 ```

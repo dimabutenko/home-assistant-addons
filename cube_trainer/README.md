@@ -13,9 +13,10 @@ Version 0.1.0 is a prototype: it connects the cube, shows its state and lists th
   The Home Assistant companion app, Safari and Firefox are not expected to work.
 
 ## Cube MAC address
-The cube data is encrypted with its MAC address. Chrome can detect it automatically when
-`chrome://flags/#enable-experimental-web-platform-features` is enabled. Otherwise type it under
-"Cube MAC address". It is remembered by that browser.
+The cube data is encrypted with its MAC address. You can read it in `chrome://bluetooth-internals/#devices`. Chrome can also detect it itself when
+`chrome://flags/#enable-experimental-web-platform-features` is enabled. Type it under
+"Cube MAC address". The add-on saves it after the first successful
+connection, so other browsers and phones get it without typing.
 
 ## Development
 In `app/`: `npm ci`, `npm test`, `npm run serve` (then open http://localhost:8099).

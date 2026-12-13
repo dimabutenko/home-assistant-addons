@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test",
-    "serve": "node build.mjs --serve"
+    "serve": "node build.mjs && node server.js --dev"
   },
   "dependencies": {
     "gan-web-bluetooth": "3.0.2"

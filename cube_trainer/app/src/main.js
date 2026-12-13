@@ -1,7 +1,6 @@
 import { connectGanCube } from 'gan-web-bluetooth';
 import { isValidState, normalizeMac } from './cube.js';
 
-const MAC_KEY = 'cubeTrainer.mac';
 const MAX_SHOWN_MOVES = 60;
 const STATE_TIMEOUT_MS = 4000;
 
@@ -83,7 +82,7 @@ function onCubeEvent(event) {
                 clearTimeout(stateTimer);
                 stateTimer = null;
                 ui.mac.value = connection.deviceMAC;
-                localStorage.setItem(MAC_KEY, connection.deviceMAC);
+                rememberMac(connection.deviceMAC);
                 ui.status.textContent = `Connected: ${connection.deviceName}`;
                 ui.reset.disabled = false;
                 warn('');
@@ -96,6 +95,21 @@ function onCubeEvent(event) {
         case 'DISCONNECT':
             onDisconnected();
             break;
+    }
+}
+
+/** Kept by the add-on, so every phone and computer gets it. The URL is relative for ingress. */
+function rememberMac(mac) {
+    fetch('api/cube', { method: 'PUT', body: JSON.stringify({ mac }) })
+        .catch((error) => console.warn('Saving the cube address failed', error));
+}
+
+async function loadMac() {
+    try {
+        const { mac } = await (await fetch('api/cube')).json();
+        if (mac && !ui.mac.value) ui.mac.value = mac;
+    } catch (error) {
+        console.warn('Loading the cube address failed', error);
     }
 }
 
@@ -129,7 +143,6 @@ async function connect() {
         ui.connect.textContent = 'Disconnect';
         ui.status.textContent = 'Reading the cube state...';
         stateTimer = setTimeout(async () => {
-            localStorage.removeItem(MAC_KEY);
             await cube.disconnect();
             onDisconnected('Not connected');
             warn('The cube sent no readable data. The MAC address is probably wrong.');
@@ -165,7 +178,7 @@ ui.reset.addEventListener('click', () => {
     send('REQUEST_FACELETS');
 });
 
-ui.mac.value = localStorage.getItem(MAC_KEY) ?? '';
+loadMac();
 
 const problem = bluetoothProblem();
 if (problem) {

@@ -1,5 +1,4 @@
-// Bundles the page into dist/. With --serve, also serves it on http://localhost:8099
-// (localhost counts as a secure context, so Web Bluetooth works there).
+// Bundles the page into dist/.
 import * as esbuild from 'esbuild';
 import { cp, mkdir } from 'node:fs/promises';
 
@@ -15,11 +14,4 @@ const options = {
     outfile: 'dist/app.js',
 };
 
-if (process.argv.includes('--serve')) {
-    const context = await esbuild.context(options);
-    await context.rebuild();
-    await context.serve({ servedir: 'dist', host: '127.0.0.1', port: 8099 });
-    console.log('Serving on http://localhost:8099');
-} else {
-    await esbuild.build({ ...options, minify: true });
-}
+await esbuild.build({ ...options, minify: true });

@@ -1,33 +1,31 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 02 IN_PROGRESS: fork commit `a30ac24` and tag `0.3.0-baseline` are pushed, but **no workflow run started**: the user has to enable workflows on the fork's Actions tab. Task 01 done (`docs/fork-features.md`); **waiting for the user to choose features** (not part of the first version).
+Task 02 DONE: `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0-baseline` (fork commit `a30ac24`, arm64) is published and publicly readable. The add-on still uses `v0.2.3`. Next: task 03 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
 
-## Verification so far
-- Ran, outside Docker (Node 22 on Windows, the runtime-stage layout recreated by hand): without the fix the server fails with `Cannot find module '@koinsight/common/utils/ranges'`; with it `/`, `/api/books`, `/api/stats`, `/api/devices`, `/api/plugin/download` answer 200.
-- Not run: the Docker build and the release workflow (no Docker on this PC).
-
-## Remaining for task 02
-1. User action: enable workflows on the fork's Actions tab. Then, with approval, delete the remote tag `0.3.0-baseline` and push it again (an earlier push does not trigger a run). `ci.yaml` runs from the next push to `master`.
-2. Watch `ci.yaml` and `release.yaml` (`gh run watch`).
-3. User action: make the GHCR package `ha-addon-koinsight` public; then check that its manifest is readable without logging in.
+## Verification
+- Release run 49103916147 passed: Docker build and start-up smoke test on an arm64 runner; the manifest is readable anonymously.
+- Local, Node 22: without the fix the server fails with `Cannot find module '@koinsight/common/utils/ranges'`; tests 163 passed, 1 skipped.
+- Not run: `ci.yaml` (master was pushed before workflows were enabled; it runs on the next push); the image on Home Assistant (task 06).
 
 ## Artifacts
-- Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream` added): `Dockerfile` and `.github/workflows/release.yaml` changed.
-- `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/00-index.md`, `01-fork-feature-catalogue.md`, `02-fork-baseline-image.md`.
+- Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream` added): `Dockerfile`, `.github/workflows/release.yaml`.
+- `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/`.
+- The fork has no `CLAUDE.md`: add a short one (build/test commands, git rules, pointer to these specs; public repo, nothing about the installation) before the code tasks.
 
 ## Facts not to re-check
 - Upstream requires plugin version exactly `0.3.0`.
 - Frozen image `v0.2.3` (Grype, arm64): 271 matches, 12 critical, 145 high; many are build tools/npm. Reachability not analysed. Grype is installed (winget `Anchore.Grype`).
-- GitHub Actions is enabled on the fork.
+- Workflows are enabled on the fork.
 - The fork's `tag-release.sh` still names the upstream image and adds `v` tags (which no longer trigger a release): do not use it.
 - `better-sqlite3` 12.6.0 has no prebuild for the PC's Node 26; to run the server locally use `npx -y node@22`.
 - The installed add-on is running; take a backup before switching its image.
 
 ## Blockers
-Pushing either repository needs the user's approval.
+None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
+A new chat is cheaper: task 03 is application code.
 ```
-Repository e:\src\home-assistant-addons, add-on koinsight. Read the root CLAUDE.md, koinsight/CLAUDE.md, koinsight/ARCHITECTURE.md, koinsight/HANDOFF.md and koinsight/docs/tasks/02-fork-baseline-image.md, then finish task 02. Chat in Russian. Do not touch other add-ons.
+Task 03 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Code lives in the fork E:\src\KoInsight: if it has no CLAUDE.md, add a short one first (see HANDOFF). Write the spec docs/tasks/03-koreader-password.md (password for the KOReader endpoints, CORS removed), then do task 03. Chat in Russian. Do not touch other add-ons.
 ```

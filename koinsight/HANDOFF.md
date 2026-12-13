@@ -1,21 +1,22 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 03 DONE: password for the KOReader endpoints and CORS removal are pushed to the fork, **not released**. The add-on still uses `v0.2.3`. Next: task 04 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
+Task 04 DONE: two listeners and path prefix are committed in the fork (`3232e26`). Tasks 03 and 04 are **not pushed, not released**; the add-on still uses `v0.2.3`. Next: task 05 (write its spec first). **Waiting for the user to choose features** of `docs/fork-features.md` (not part of the first version).
 
-## Verification (task 03)
-- Local, Node 22: server build passes; tests 177 passed, 1 skipped (run from `E:\...`; from a lower-case `e:\...` path two test files report "No test suite found"). One `stats-service` test failed once before the change on colliding random factory data.
-- Built server over HTTP: 401 without the password, 200 with it (header or URL credentials), registration 402/201, no CORS header.
-- Plugin: LuaJIT syntax check and the header function with stubbed KOReader modules. **Not verified on a reader**, including the password field of the settings dialog.
-- `ci.yaml` passed on `8892ef6` (run 49105424404).
-- Not run: Docker build, anything on Home Assistant.
+## Verification (task 04)
+- Local, Node 22: build passes; 187 tests passed, 1 skipped. Two upstream test files contain no tests and make `npm test` exit 1.
+- Built server behind a local proxy that adds a prefix, headless Edge: `/`, `/books/1`, `/syncs` render, assets and API load from under the prefix, nothing is requested outside it.
+- Not run: clicking through the UI, upload through the prefix, Docker build, the new ingress smoke test in `release.yaml`, anything on Home Assistant.
+- Task 03: the plugin is **not verified on a reader**.
 
 ## Artifacts
 - Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream`), `CLAUDE.md` with the commands.
 - Here: `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/`.
 
 ## Notes for task 06
+- Add `ingress`, `ingress_port: 8099`, `ingress_stream: true`, `INGRESS_PORT: "8099"`; remove `webui` and `map`. Without `INGRESS_PORT` the whole UI stays on port 3000.
 - Add the `password` option (schema, translations, DOCS). The image already reads it from `/data/options.json`.
+- Verify on Home Assistant: UI through ingress, upload of `statistics.sqlite`, port 3000 returns 404 for the UI.
 - Reinstall the plugin on the reader to get the password field (an old plugin works with `http://user:password@host`, password without `@ : / ? #` or `%`).
 - Existing sync accounts keep working; new ones must use the add-on password.
 
@@ -33,7 +34,7 @@ Task 03 DONE: password for the KOReader endpoints and CORS removal are pushed to
 None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
-A new chat is cheaper: task 04 is a different part of the code (web app and listeners).
+A new chat is cheaper: task 05 (dependencies, base image) does not reuse the ingress code.
 ```
-Task 04 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Write the spec docs/tasks/04-ingress.md (two listeners, path prefix), then do task 04. Chat in Russian. Do not touch other add-ons.
+Task 05 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Write the spec docs/tasks/05-dependencies.md (dependency and base image update, runtime image without build tools), then do task 05. Chat in Russian. Do not touch other add-ons.
 ```

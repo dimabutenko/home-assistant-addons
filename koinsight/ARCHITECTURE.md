@@ -12,19 +12,18 @@
 - Node 22, Express, Knex + SQLite, React + Vite (turbo monorepo); KOReader plugin in `plugins/koinsight.koplugin` (Lua).
 - Upstream problems: no authentication on the web UI and API (including delete and upload), CORS `*`, frontend paths bound to `/`, frozen dependencies and base image.
 
-## Design (published: unchanged baseline `0.3.0-baseline`; password and CORS removal are committed in the fork, not released; the rest is not built)
+## Design (published: unchanged baseline `0.3.0-baseline`; password, CORS removal, two listeners and path prefix are committed in the fork, not released; the manifest still has no ingress)
 - **Image:** built by GitHub Actions in the fork, `ghcr.io/dimabutenko/ha-addon-koinsight`, `linux/arm64`. Add-on version from `0.3.0` without a `v` prefix. The workflow (`release.yaml` of the fork) runs on tags that start with a digit and pushes only after a start-up smoke test.
-- **Two listeners:**
+- **Two listeners** (when `INGRESS_PORT` is set, which the manifest does; without it one listener serves everything, for development and plain Docker):
   - ingress port: full web UI and API, accepts only the Supervisor (`172.30.32.2`); Home Assistant login is the authentication;
   - port 3000 (published): only what KOReader needs (kosync routes, `/api/plugin`), protected as described under **Password**.
 - This removes the web UI from the published port and needs no login page.
 - **Password** (task 03): `KOINSIGHT_PASSWORD`, else `password` in `/data/options.json`; empty leaves the endpoints open with a warning. `/api/plugin/*` uses HTTP Basic (any user; the plugin has a password field), except the public plugin download. A kosync account can be created only with the add-on password as its password (stock KOReader sends its MD5); sign-in and progress keep kosync's own authentication.
-- **Path prefix:** Vite relative `base`, router `basename` and API URL from the `X-Ingress-Path` header.
+- **Path prefix:** Vite relative `base`; the server writes `X-Ingress-Path` into `<base href>` of `index.html`; router `basename` and API URL come from it.
+- **Manifest for ingress** (task 06): `ingress: true`, `ingress_port: 8099`, `INGRESS_PORT: "8099"` in `environment`, `ingress_stream: true`. Without streaming the Supervisor reads the body into memory with a 16 MiB limit (`supervisor/api/__init__.py`), too little for an uploaded `statistics.sqlite`.
 - **CORS:** removed (the UI is same-origin).
 - **`map: data:rw`:** remove; Supervisor always mounts `/data`, the key only changes the target path.
 
 ## Open questions (answer in the task that needs them)
 - Should the add-on require a password (task 06)? Today an empty one leaves the endpoints open.
-- `GET /syncs/progress` returns all progress without authentication (used by the web UI): keep it off port 3000 (task 04).
-- Upload of a large `statistics.sqlite` through ingress: is `ingress_stream` needed?
-- Without ingress or outside Home Assistant the web UI is not served on port 3000: acceptable, or behind a flag?
+- The `webui` link points to port 3000, which no longer serves the UI: remove it (task 06).

@@ -8,7 +8,14 @@ Task 11 (F15) released as **0.6.0** (tag on fork `fbabd48`, workflow run 4913554
 Tasks 12 and 13 released as **0.6.1** (tag on fork `f848b1f`, workflow run 49137508274: build, smoke tests and push passed). The add-on manifest says 0.6.1. **Not checked:** the update on Home Assistant, a real phone. Upstream issues: `docs/upstream-issues.md`.
 
 Tasks 14-17 are committed on the fork (`49b9363`, `9c3469f`, `67ae1a0`, `c6c3c02`), **not pushed, not released**.
-Tasks 18 and 19 are committed on the fork (`4196485` and the commit after it), **not pushed, not released**. The add-on `CHANGELOG.md` has an "Unreleased" entry for them only: at release rename it to the version and add tasks 14-17.
+Tasks 18-21 are committed on the fork (`4196485`, `0893838`, `68e1997`, `9893a1e`), **not pushed, not released**. All chosen tasks are done. The add-on `CHANGELOG.md` has an "Unreleased" entry for 18-21 only: at release rename it to the version and add tasks 14-17. The plugin changed (task 21): the user has to reinstall it after the update.
+
+## Verification (tasks 20 and 21, Windows, Node 26)
+- `npm run build`, server tests from `E:\`: 287 passed, 1 skipped (4 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors, server clean.
+- Built server with test data, headless Edge at 390 px, 360 px dark and 1400 px: no highlights, another one, a long quote folded and unfolded, hide, reload, show again; no page errors, no horizontal overflow from the block.
+- Plugin: the real `cover_sync.lua` with stubbed KOReader modules (`lupa`): custom cover set later, broken and replaced, entry left by the old plugin, suspend sync, two copies of a book.
+- `DocSettings:findCustomCoverFile` read in KOReader `master`; the version on the user's reader was not checked.
+- **Not run:** a reader, Docker build, a real phone, ingress, anything on Home Assistant.
 
 ## Verification (tasks 18 and 19, Windows, Node 26)
 - `npm run build`, server tests: 283 passed, 1 skipped (19 new; `npm ci` not repeated, no dependency change); type check of `apps/web`: the same 14 older errors.
@@ -73,7 +80,7 @@ Tasks 18 and 19 are committed on the fork (`4196485` and the commit after it), *
 
 ## Earlier releases
 Tasks 07 and 08 released as **0.3.1** (tag on fork `a757a9d`, workflow run 49126080892). Add-on updated and plugin reinstalled by the user; checked on Home Assistant: version 0.3.1 running, 15 cover uploads answered 200, no error lines, 17 of 22 books have a cover. Why the other 5 have none was not checked on the reader. 
-Known limit: a book once found without a cover is remembered on the reader (`settings/koinsight_no_cover.lua`), so a custom cover set for it later is not sent until that file is deleted. Fix with the next plugin change.
+Known limit: a book once found without a cover is remembered on the reader (`settings/koinsight_no_cover.lua`), so a custom cover set for it later is not sent until that file is deleted. Fixed by task 21, not released yet.
 Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
 
 ## Task 08 (fork `master`)
@@ -139,10 +146,10 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Chosen next (user, 2026-12-13)
-From the upstream issues: tasks 14-17, done. Also chosen: tasks 18-21; 18 and 19 done, 20 (random highlight) and 21 (late custom cover, plugin) remain. Not chosen: Home Assistant sensors. Everything else is declined. Do at most 1-2 tasks per chat; release when the user asks.
+From the upstream issues: tasks 14-21, all done. Not chosen: Home Assistant sensors. Everything else is declined. Release when the user asks.
 
 ## Next session prompt
-A new chat is cheaper: this one holds the diffs and screenshots of tasks 18 and 19.
+No further task is planned. For the release, in a new chat:
 ```
-KoInsight add-on, tasks 20 and 21. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, 20-random-highlight.md, 21-late-cover.md. Do them in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, release of tasks 14-21. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, CHANGELOG.md. The fork is E:\src\KoInsight. Back up the add-on before the update. Chat in Russian. Do not touch other add-ons.
 ```

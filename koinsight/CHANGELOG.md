@@ -6,7 +6,9 @@
   needs that backup.
 - Daily reading goal: set it on the books page; a ring shows today's reading time of all devices.
 - The book page of a book being read shows the expected finish date.
-- The KOReader plugin does not need to be reinstalled.
+- The books page shows a random highlight; it can be hidden.
+- A custom cover set in KOReader for a book that had none is now sent. Reinstall the KOReader
+  plugin to get this; everything else works with the old plugin.
 
 ## 0.6.1
 

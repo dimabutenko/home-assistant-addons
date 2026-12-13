@@ -32,6 +32,8 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - The plugin asks `POST /api/plugin/covers/wanted` which of its md5s need a cover, then sends each to `POST /api/plugin/covers/<md5>` (image body, version in the query, same password).
 - The server never overwrites a stored cover, so a cover chosen in the web UI stays.
 - Plugin version stays `0.3.0`: the endpoints are additive, old plugin and old server keep working.
+- The reader remembers books without a cover (`settings/koinsight_no_cover.lua`) together with the
+  custom cover seen then; setting or replacing one makes the book be tried again (task 21).
 
 ## Reading progress and status (task 09)
 - Progress is the position of the latest reading session of any device: `page / total_pages` of that session, scaled to the page count of the book (reference pages, else the largest device). Page numbers of different devices are never compared directly.
@@ -69,6 +71,10 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
   time of visible books since then; the browser sends the start of its day. `PUT /api/goal`.
   Ingress listener only.
 - The migration `20261213000000_create_reading_goal_table` means a return to 0.6.1 needs the add-on backup.
+
+## Random highlight (task 20)
+- `GET /api/highlights/random?except=<id>`, ingress listener only: a highlight or note with text of a
+  visible book. Whether the block is shown is kept in the browser.
 
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

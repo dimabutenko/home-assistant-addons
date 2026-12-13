@@ -21,7 +21,7 @@
 | 17 | [Reading streaks and pages per period](17-streaks-and-pages.md) | DONE |
 | 18 | [Expected finish date](18-finish-forecast.md) | DONE |
 | 19 | [Daily reading goal](19-daily-goal.md) | DONE |
-| 20 | [Random highlight](20-random-highlight.md) | TODO |
-| 21 | [Late custom cover (plugin)](21-late-cover.md) | TODO |
+| 20 | [Random highlight](20-random-highlight.md) | DONE |
+| 21 | [Late custom cover (plugin)](21-late-cover.md) | DONE |
 
 Each spec is written before its task is started.

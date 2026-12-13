@@ -1,4 +1,4 @@
-# Handoff 2026-12-13: 0.58.0 written (centre height of round effects), not committed; the user's questions are open
+# Handoff 2026-12-13: 0.58.0 pushed; waiting for the user's look (tasks 09 and 17)
 
 ## Centre of every layer (task 17; user: on the balcony the centre is not in the middle vertically)
 - Seen on the real layout (read-only): a few LEDs hang below the rest, and ripple / pinwheel / radar defaulted to 0.4.

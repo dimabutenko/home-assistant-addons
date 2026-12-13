@@ -28,5 +28,10 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - **CORS:** removed (the UI is same-origin).
 - **No `map` key:** Supervisor always mounts `/data`.
 
+## Covers from the reader (task 08)
+- The plugin asks `POST /api/plugin/covers/wanted` which of its md5s need a cover, then sends each to `POST /api/plugin/covers/<md5>` (image body, version in the query, same password).
+- The server never overwrites a stored cover, so a cover chosen in the web UI stays.
+- Plugin version stays `0.3.0`: the endpoints are additive, old plugin and old server keep working.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

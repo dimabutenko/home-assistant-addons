@@ -1,8 +1,18 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 07 DONE in the fork, **not pushed, not released** (the reader needs one plugin reinstall after task 08). Next: task 08 (spec not written yet).
+Tasks 07 and 08 DONE in the fork, **not pushed, not released**. The reader needs one plugin reinstall after the next add-on release. Next: push + release + check on the reader, or task 09 (spec not written yet); the user decides.
 On Home Assistant: add-on 0.3.0, image `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0` (workflow run 49118047063). Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0".
+
+## Task 08 (fork `master`)
+- `4dfd78c` server: `covers/wanted` and `covers/<md5>`; `a757a9d` plugin: `cover_sync.lua`, README.
+- Smaller hand port of guerrerotook F13 (see the spec for what was left out). Plugin version unchanged.
+- KOReader API (`BookInfo:getCoverImage`, `writeToFile`, `scaleBlitBuffer`) read in KOReader `master`; the version on the user's reader was not checked.
+
+## Verification (task 08, Windows, Node 26)
+- `npm ci` not repeated (no dependency change); `npm run build`, server tests: 210 passed, 1 skipped.
+- Real plugin Lua (lupa, KOReader modules stubbed) against the built server with a password: full sync, second sync, suspend sync, wrong password behaved as specified.
+- **Not run:** anything on a reader, covers in a browser, the new plugin against the old server, a Docker build.
 
 ## Task 07 (fork `master`)
 - `73966a9` F6: hours are no longer rolled into days in `HH:MM` (dannoh `91d7527`, duration part, original author kept). mdavilag `ab46e2c` not needed: same fix.
@@ -59,5 +69,5 @@ None. Pushing either repository needs the user's approval.
 ## Next session prompt
 A new chat is cheaper.
 ```
-KoInsight add-on, task 08 (F13: the reader sends the cover from the book file). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/08-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, task 09 (F3: several devices, same progress everywhere, reading/read status). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/09-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
 ```

@@ -1,4 +1,20 @@
-# Handoff 2026-12-13: task 07 done; Angular Material move planned (09-14) after 02-06
+# Handoff 2026-12-13: task 02 done (0.46.0, layer "Sparks"), committed, not pushed
+
+## Task 02
+- `app/sparks.py` (new type "sparks", blend `over` by default), `layered.py` (registration, the picture of the layer below
+  is passed to it), `wizard.js` (settings with `show` rules are hidden, choices first), help and Russian texts,
+  DOCS, CHANGELOG, version 0.46.0, `tests/test_sparks.py`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; local UI run in Edge (ru desktop dark, en phone light: pick the
+  layer, settings shown per variant, save with a sensor on a slider; only a favicon 404). A frame of 600 LEDs takes
+  0.1..0.2 ms, the first one up to 15 ms.
+- **Not run:** a garland, the Docker image, the real add-on.
+- Choices made (change on request): "Follow the layer below" reads the pattern before its base brightness and does
+  nothing under an even pattern; a jump with the action of the layer lights about 10 % more; "Share of LEDs lit" goes to
+  0.6; "never side by side" fits only about a fifth of the LEDs; a ready effect "Sparks" appears once (sparks on black,
+  so it also joins `random`).
+- The contrast of 0.44.0 is still not checked on the tree (asked at the start of this session).
+
+## Before: task 07 done; Angular Material move planned (09-14) after 02-06
 
 ## Tasks 07 and 08
 - **07 DONE (0.45.0), committed, not pushed:** the pattern list folds after a choice (`WZ.picking`, layer ids, page only).
@@ -19,7 +35,7 @@
 - The contrast on the tree is not checked yet (daylight); the user will look later.
 - Tasks 07 (fold the pattern list) and 08 (harmonious UI, smaller "?") added at the user's request; they do not depend
   on 02-06.
-- Next: task 02, in a new chat.
+- Next: task 03, in a new chat.
 
 ## Before that: 0.43.0 (performance) pushed, image built, not installed
 
@@ -157,7 +173,7 @@ This repository is public: no IP addresses, tokens or personal data in this file
 ```
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
-and docs/tasks/02-sparks-layer.md. There is no ARCHITECTURE.md.
-Do task 02; first ask me how the contrast of 0.44.0 looks on the tree.
+and docs/tasks/03-sparks-motion.md. There is no ARCHITECTURE.md.
+Do task 03; first ask me how the sparks of 0.46.0 and the contrast over a base look on the tree.
 No commit or push without my explicit ok.
 ```

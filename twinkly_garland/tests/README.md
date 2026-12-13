@@ -9,6 +9,8 @@ Run from `twinkly_garland/`: every `python tests/test_*.py` (numpy, fastapi deps
 - `test_upgrade.py`: the changes of `/data` at start-up (channels into the effects, old files deleted) and the effect
   names of `api/play`.
 - `test_rounds.py`: the palette of a layer inside a pattern and the choice of the effects of a `random` round.
+- `test_sparks.py`: every variant of the "Sparks" layer (same seed, same frames), the share of lit LEDs, "never side by
+  side", no jump from dark to full, following the layer below.
 - `test_ui_texts.py`: every setting has a "?" text (`app/static/help.js`, `ru-help.js`) and every text of the page a
   Russian one (`ru.js`); a new text of the page is wrapped in `T('...')` or, in a constant, `N('...')`.
 - The tests use a temporary `DATA_DIR` and delete it on exit.

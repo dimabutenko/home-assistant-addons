@@ -2,7 +2,7 @@
 masks of compose.py, with sensors on any slider, on the colours and on events.
 
 A pattern is a ready formula of the formula engine (formula.py). Balls are the particle engine of particles.py; the other particles and
-the simulations are in sims.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
+the simulations are in sims.py, the sparks in sparks.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
     {name, mapping, brightness, event: none|flash|ring|throw,
@@ -31,7 +31,7 @@ from collections import OrderedDict
 
 import numpy as np
 
-from . import compose, device, formula, hadata, jumps, palettes, particles, readings, sensors, sims
+from . import compose, device, formula, hadata, jumps, palettes, particles, readings, sensors, sims, sparks
 from .live import MAX_SLEW, InputTracker
 from .sims import _extra
 
@@ -291,6 +291,9 @@ TYPES = {
     "balls": {"title": "Balls", "kind": "particles", "palette": "rainbow", "params": _ball_params(), "jump": "the balls fly up", "warmup": 1.0,
               "choices": {"on_hit": {"label": "When two balls hit", "options": particles.ON_HIT, "default": particles.DEFAULTS["on_hit"]}}},
     **{k: {**{f: v[f] for f in ("title", "kind", "palette", "params", "jump", "warmup")}, "choices": {}} for k, v in sims.TYPES.items()},
+    # mixed "on top" from the start: it is made to sit over a calm layer
+    "sparks": {"title": "Sparks", "kind": "particles", "palette": "starlight", "params": sparks.PARAMS, "choices": sparks.CHOICES,
+               "jump": "a burst of sparks", "warmup": 1.0, "blend": "over"},
     "readings": {"title": "Readings", "kind": "readings", "palette": "rainbow", "params": readings.PARAMS, "jump": None, "warmup": 1.0,
                  "choices": {"look": {"label": "Shown as", "options": readings.LOOKS, "default": readings.LOOKS[0]}},
                  "readings": readings.DEFAULTS, "max_readings": readings.MAX_READINGS},
@@ -329,7 +332,7 @@ def default_layer(kind: str, lid: str) -> dict:
     t = TYPES[kind]
     params = {p["key"]: p["default"] for p in t["params"]}
     params.update({k: c["default"] for k, c in t["choices"].items()})
-    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": "screen", "opacity": 1.0, "base": 0.0,
+    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": t.get("blend", "screen"), "opacity": 1.0, "base": 0.0,
              "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
     if "readings" in t:
         layer["readings"] = [dict(r) for r in t["readings"]]
@@ -824,6 +827,7 @@ class LayeredScene:
             self.jumps.start(fired, self._jump_color("event", colors))
         el = now - self.t0
         out = np.zeros((self.prep.n, 3))
+        under = None  # the picture of the layer below as it was rendered, for the sparks that follow it
         for n, ly in enumerate(self.item["layers"]):
             lid, kind = ly["id"], ly["type"]
             values = {p["key"]: self._value(f"{lid}.{p['key']}", ly["params"][p["key"]]) for p in TYPES[kind]["params"]}
@@ -834,6 +838,8 @@ class LayeredScene:
             if state is None:
                 if kind == "balls":
                     state = _Balls(self.layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
+                elif kind == "sparks":
+                    state = sparks.Sparks(self.layout, self.seed)
                 elif kind == "readings":
                     state = readings.Readings(self.layout, self.seed)
                 elif kind in sims.TYPES:
@@ -843,7 +849,9 @@ class LayeredScene:
                 self.states[lid] = (kind, state)
             if kind == "readings":
                 values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
-            src = state.render(values, ly["params"], pal, el, dt, thrown)
+            if kind == "sparks":
+                state.below = under
+            src = under = state.render(values, ly["params"], pal, el, dt, thrown)
             level = self._value(f"{lid}.base", ly["base"])
             if level > 0:  # an even base under the layers above
                 src = compose.even(src, level, pal.at(0.5))

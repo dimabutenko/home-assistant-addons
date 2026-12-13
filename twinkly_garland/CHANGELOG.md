@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.46.0
+
+A new layer, **Sparks**: lights that stay in place, built from independent settings. Saved effects look as before.
+
+- **What they do:** sparks that come and go, filling up and leaving one by one, stars at dusk (bright first), rain drops.
+- **Where they are born:** anywhere, never side by side, in flocks, round a moving height; they can follow the pattern of
+  the layer below.
+- **Rhythm:** each swells and dies on its own, a new set several times a second, or own clocks (random, golden ratio,
+  falling into step).
+- How many (steady or a slow wave), strength (equal, spread, rare bright), twinkle, colours; every slider can follow a
+  sensor, settings without use for the chosen variant are hidden.
+- The layer is mixed "on top" from the start. A ready effect "Sparks" appears in the Library (once).
+
 ## 0.45.0
 
 A shorter "Pattern" step in the editor. Effects and pictures are the same.

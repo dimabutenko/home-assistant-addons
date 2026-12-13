@@ -129,7 +129,7 @@ function wzLayer(kind, id) {
   const t = wzType(kind);
   const params = Object.fromEntries(t.params.map(p => [p.key, p.default]));
   for (const [k, c] of Object.entries(t.choices)) params[k] = c.default;
-  const layer = { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, base: 0, mask: { type: 'none', from: 0, to: 1, invert: false } };
+  const layer = { id, type: kind, params, palette: null, blend: t.blend || 'screen', opacity: 1, base: 0, mask: { type: 'none', from: 0, to: 1, invert: false } };
   if (t.readings) layer.readings = clone(t.readings);
   return layer;
 }
@@ -563,7 +563,7 @@ function wzPattern() {
   const list = (ly, n) => h('div', { class: 'wz-types' }, Object.keys(WZ.data.types).map(kind => thumb(ly, kind, () => {
     WZ.picking.delete(ly.id);
     if (kind === ly.type) return wzRender();
-    layers[n] = { ...wzLayer(kind, ly.id), blend: ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
+    layers[n] = { ...wzLayer(kind, ly.id), blend: wzType(kind).blend || ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
     wzDropBinds(ly.id); wzChanged();
   }, kind === ly.type)));
   const chosen = ly => {
@@ -611,15 +611,23 @@ function wzReadings(ly) {
 }
 
 // -- step 3: tune ------------------------------------------------------------------------------------------
+// a setting with `show` rules is there only when all choices of one of them match
+const wzShown = (ly, o) => !o.show || o.show.some(c => Object.entries(c).every(([k, v]) => v.includes(ly.params[k])));
+
 function wzTune() {
   const it = WZ.item;
+  const wzSettings = (ly, t) => {
+    const sliders = t.params.filter(p => wzShown(ly, p)).map(p => wzSlider({ slot: `${ly.id}.${p.key}`, label: T(p.label), help: [`param.${ly.type}.${p.key}`, `param.${p.key}`], lo: p.min, hi: p.max, step: p.step, value: ly.params[p.key], set: v => { ly.params[p.key] = v; } }));
+    const choices = Object.entries(t.choices).filter(([, c]) => wzShown(ly, c)).map(([k, c]) => h('div', { class: 'row wz-row' }, T(c.label), helpBtn(`param.${ly.type}.${k}`, c.label),
+      wzSelect(Object.fromEntries(c.options.map(o => [o, o])), ly.params[k], v => { ly.params[k] = v; wzChanged(); })));
+    // choices that decide which sliders there are come first
+    return Object.values(t.choices).some(c => c.show) ? [choices, sliders] : [sliders, choices];
+  };
   const layer = (ly, n) => {
     const t = wzType(ly.type), m = ly.mask;
     return h('div', { class: 'card layer' }, h('h3', {}, T('Layer {n}: {title}', { n: n + 1, title: T(t.title) })),
       ly.readings ? wzReadings(ly) : null,
-      t.params.map(p => wzSlider({ slot: `${ly.id}.${p.key}`, label: T(p.label), help: [`param.${ly.type}.${p.key}`, `param.${p.key}`], lo: p.min, hi: p.max, step: p.step, value: ly.params[p.key], set: v => { ly.params[p.key] = v; } })),
-      Object.entries(t.choices).map(([k, c]) => h('div', { class: 'row wz-row' }, T(c.label), helpBtn(`param.${ly.type}.${k}`, c.label),
-        wzSelect(Object.fromEntries(c.options.map(o => [o, o])), ly.params[k], v => { ly.params[k] = v; wzChanged(); }))),
+      wzSettings(ly, t),
       h('div', { class: 'row wz-row' }, T('Colours of this layer'), helpBtn('layer_palette', N('Colours of this layer')),
         wzSelect({ '': N('as the effect'), ...Object.fromEntries(WZ.data.palettes.map(p => [p.name, palTitle(p)])), ...(Array.isArray(ly.palette) ? { own: N('own colours') } : {}) },
           Array.isArray(ly.palette) ? 'own' : ly.palette || '', v => { if (v !== 'own') { ly.palette = v || null; wzChanged(); } })),

@@ -129,12 +129,12 @@ function wzLayer(kind, id) {
   const t = wzType(kind);
   const params = Object.fromEntries(t.params.map(p => [p.key, p.default]));
   for (const [k, c] of Object.entries(t.choices)) params[k] = c.default;
-  const layer = { id, type: kind, params, palette: null, blend: t.blend || 'screen', opacity: 1, base: 0, mask: { type: 'none', from: 0, to: 1, invert: false } };
+  const layer = { id, type: kind, mapping: 'plane', params, palette: null, blend: t.blend || 'screen', opacity: 1, base: 0, mask: { type: 'none', from: 0, to: 1, invert: false } };
   if (t.readings) layer.readings = clone(t.readings);
   return layer;
 }
 const wzReading = (ly, key) => (ly.readings || []).findIndex(r => r.id === key);
-const wzTemplate = kind => ({ name: '', mapping: 'plane', shape: 'any', brightness: 0.9, event: 'none',
+const wzTemplate = kind => ({ name: '', shape: 'any', brightness: 0.9, event: 'none',
   colors: { mode: 'fixed', palettes: [wzType(kind).palette], at: [] }, layers: [wzLayer(kind, 'l1')], bind: {} });
 
 function wzFreeName(base) {
@@ -221,7 +221,7 @@ async function wzManual(body) {
 // -- thumbnails: short loops rendered by the add-on, fetched in one request after the page is drawn ------------------
 function wzThumb(item, onclick, caption, selected) {
   const canvas = h('canvas', { width: 220 });
-  const key = JSON.stringify([wzDevice(), item.layers, item.colors, item.mapping, item.brightness, item.bind]);
+  const key = JSON.stringify([wzDevice(), item.layers, item.colors, item.brightness, item.bind]);
   const c = WZ.clips.get(key);
   if (c) makeAnim(canvas, c.layout, c.frames, c.fps, 1.7);
   else WZ.pending.push({ key, item, canvas });
@@ -557,13 +557,13 @@ function wzDropBinds(id) {
 function wzPattern() {
   const layers = WZ.item.layers;
   const thumb = (ly, kind, onclick, selected) => {
-    const sample = { ...wzTemplate(kind), mapping: WZ.item.mapping, colors: { mode: 'fixed', palettes: [ly.palette || WZ.item.colors.palettes[0]], at: [] } };
+    const sample = { ...wzTemplate(kind), layers: [{ ...wzLayer(kind, 'l1'), mapping: ly.mapping }], colors: { mode: 'fixed', palettes: [ly.palette || WZ.item.colors.palettes[0]], at: [] } };
     return wzThumb(sample, onclick, T(wzType(kind).title), selected);
   };
   const list = (ly, n) => h('div', { class: 'wz-types' }, Object.keys(WZ.data.types).map(kind => thumb(ly, kind, () => {
     WZ.picking.delete(ly.id);
     if (kind === ly.type) return wzRender();
-    layers[n] = { ...wzLayer(kind, ly.id), blend: wzType(kind).blend || ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
+    layers[n] = { ...wzLayer(kind, ly.id), blend: wzType(kind).blend || ly.blend, mapping: ly.mapping, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
     wzDropBinds(ly.id); wzChanged();
   }, kind === ly.type)));
   const chosen = ly => {
@@ -626,6 +626,10 @@ function wzTune() {
   const layer = (ly, n) => {
     const t = wzType(ly.type), m = ly.mask;
     return h('div', { class: 'card layer' }, h('h3', {}, T('Layer {n}: {title}', { n: n + 1, title: T(t.title) })),
+      WZ.data.shapes[wzDevice()] === 'tree' || ly.mapping !== 'plane'
+        ? h('div', { class: 'row wz-row' }, T('On a tree'),
+          wzSeg(Object.entries(WZ_MAPPINGS), ly.mapping, v => { ly.mapping = v; wzChanged(); }), treeHelp())
+        : null,
       ly.readings ? wzReadings(ly) : null,
       wzSettings(ly, t),
       h('div', { class: 'row wz-row' }, T('Colours of this layer'), helpBtn('layer_palette', N('Colours of this layer')),
@@ -721,10 +725,9 @@ function wzEditor() {
     h('div', { class: 'card sticky wz-preview' },
       names.length > 1 ? h('div', { class: 'row', style: 'margin-bottom:8px' }, wzSeg(names.map(n => [n, `${n} (${T(WZ.data.shapes[n])})`]), wzDevice(), n => { setPreviewDevice(n); })) : null,
       canvas,
-      WZ.data.shapes[wzDevice()] === 'tree' || it.mapping !== 'plane'
-        ? h('div', { class: 'row', style: 'margin-top:8px' }, T('On a tree'),
-          wzSeg(Object.entries(WZ_MAPPINGS), it.mapping, v => { it.mapping = v; wzChanged(false); wzRender(); wzStart(); }), treeHelp())
-        : h('div', { class: 'muted', style: 'margin-top:8px' }, T('For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay an effect on it appear here.') + ' ', treeHelp()),
+      WZ.data.shapes[wzDevice()] === 'tree' || it.layers.some(l => l.mapping !== 'plane')
+        ? null
+        : h('div', { class: 'muted', style: 'margin-top:8px' }, T('For a tree: set the shape of the garland to "tree" on the Garlands tab, the ways to lay a layer on it appear in Tune.') + ' ', treeHelp()),
       h('div', { class: 'row', style: 'margin-top:8px' }, T('Meant for'), helpBtn('meant_for', N('Meant for')),
         wzSeg(Object.entries(WZ_SHAPES), it.shape || 'any', v => { it.shape = v; WZ.dirty = true; wzRender(); })),
       h('div', { class: 'row', style: 'margin-top:8px' },

@@ -248,7 +248,7 @@ const RU = {
 "On a tree": "На ёлке",
 "The same effects on a wall and on the front of a tree:": "Одни и те же эффекты на стене и на ёлке спереди:",
 "Stripes and rings on a wall and on a tree: front view, from the tip, around the cone, wrapped": "Полосы и кольца на стене и на ёлке: вид спереди, от верхушки, вокруг конуса, в обхват",
-"For a tree: set the shape of the garland to \"tree\" on the Garlands tab, the ways to lay an effect on it appear here.": "Для ёлки: задайте гирлянде форму «ёлка» на вкладке «Гирлянды», и здесь появятся способы наложить эффект.",
+"For a tree: set the shape of the garland to \"tree\" on the Garlands tab, the ways to lay a layer on it appear in Tune.": "Для ёлки: задайте гирлянде форму «ёлка» на вкладке «Гирлянды», и в «Настройке» появятся способы наложить слой.",
 "Meant for": "Для какой формы",
 "Save and play on the garland": "Сохранить и включить на гирлянде",
 "Stop": "Стоп",

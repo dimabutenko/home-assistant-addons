@@ -1,3 +1,30 @@
+# Handoff 2026-12-13: task 05 done (0.49.0, tree mapping per layer), committed and pushed
+
+## Task 05
+- `device.py`: `Layout.back`, `mapped(layout, mapping)`; `render_layout(dev)` gives the physical layout.
+- `layered.py`: `mapping` is a layer key (`clean` takes the old effect key too), `migrate_mapping()` at start (backup
+  `wizard.json.before-0.49`), `LayeredScene` takes the physical layout and maps it per layer (patterns, sims, masks).
+- `main.py`, `wizard.js` ("On a tree" in every layer card of Tune), help / Russian texts, DOCS, CHANGELOG, version 0.49.0,
+  `tests/test_layered.py`.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; old and new code give identical frames for every kind of layer in
+  all four mappings on a tree layout (with a mask and a sparks layer, no sensors); local UI run in Edge (ru desktop dark,
+  en phone light: migration at start, a second layer set to "from the tip" and saved; only a favicon 404).
+- **Not run:** a garland, the Docker image, the real add-on.
+- Differs from "migrated effects give identical frames": the spec also puts jumps on the physical layout, and before they
+  were drawn on the mapped one. Effects with a non-front mapping and a jump action look different there (in CHANGELOG).
+- **Open, asked at the start, the user has not looked yet:** the sparks of 0.46.0..0.48.0 and the contrast over a base
+  on the tree.
+- Next: task 06 (`docs/tasks/06-ready-effects.md`) in a new chat.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
+and docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Do task 06; first ask me how the sparks of 0.46.0..0.48.0, the contrast over a base and the per-layer mappings of 0.49.0
+look on the tree. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 04 done (0.48.0, sparks after nature), committed and pushed
 
 ## Task 04

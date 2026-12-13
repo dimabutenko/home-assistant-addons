@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.49.0
+
+**"On a tree" is set for every layer** (in Tune), so a base can wrap round the tree while the layer above spreads from the
+tip. Saved effects keep their way in every layer (a copy of the file as it was: `/data/wizard.json.before-0.49`).
+
+- Rings, shooting stars and the other answers to a sensor jump now go over the LEDs where they really hang. Before, an
+  effect laid "from the tip", "around the cone" or "wrapped" drew them in that laid-out picture, so they look different
+  there; everything else looks as before.
+
 ## 0.48.0
 
 Sparks **after nature** (new choices in "What the sparks do"). Saved effects look as before.

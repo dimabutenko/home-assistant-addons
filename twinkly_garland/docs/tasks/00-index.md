@@ -6,7 +6,7 @@
 | 02 | [Layer "Sparks": standing sparks](02-sparks-layer.md) | the first behaviours live | DONE |
 | 03 | [Sparks: moving and reacting](03-sparks-motion.md) | motion on the tree | DONE |
 | 04 | [Sparks: natural phenomena](04-sparks-nature.md) | natural scenes on the tree | DONE |
-| 05 | [Tree mapping per layer](05-mapping-per-layer.md) | mixes of mappings | TODO |
+| 05 | [Tree mapping per layer](05-mapping-per-layer.md) | mixes of mappings | DONE |
 | 06 | [Ready two-layer effects](06-ready-effects.md) | the Library | TODO |
 | 07 | [Pattern step: fold the list after a choice](07-collapse-pattern-picker.md) | the editor on the phone | DONE |
 | 08 | [Harmonious UI: grouping and "?" buttons](08-ui-harmony.md) | the look of every screen | BLOCKED (replaced by 09-14) |

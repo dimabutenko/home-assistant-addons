@@ -5,9 +5,10 @@ A pattern is a ready formula of the formula engine (formula.py). Balls are the p
 the simulations are in sims.py, the sparks in sparks.py, the readings layer in readings.py. A new kind of layer is one more entry of sims.TYPES and one more class with `render`.
 
 The item the wizard works with:
-    {name, mapping, brightness, event: none|flash|ring|throw,
+    {name, brightness, event: none|flash|ring|throw,
      colors: {mode: fixed|blend|steps, palettes: [name or ["#rrggbb", ...]], at: [0..1, ...]},
-     layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, mask{},
+     layers: [{id, type, params{}, palette: null (the colours of the effect)|name|[...], blend, opacity, base, mask{},
+              mapping: plane|apex|cone|wrap (how this layer lies on a tree, device.MAPPINGS),
               readings: [{id, level, x, y}] (a "readings" layer only)}],
      bind: {slot: {sensor{entity, attribute, min, max, smooth, kick, auto, ...}, from, to,
                    jump: ring|flash|brighten|push (what this sensor does when it jumps, jumps.py), color: "#rrggbb" of it,
@@ -332,7 +333,7 @@ def default_layer(kind: str, lid: str) -> dict:
     t = TYPES[kind]
     params = {p["key"]: p["default"] for p in t["params"]}
     params.update({k: c["default"] for k, c in t["choices"].items()})
-    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": t.get("blend", "screen"), "opacity": 1.0, "base": 0.0,
+    layer = {"id": lid, "type": kind, "mapping": "plane", "params": params, "palette": None, "blend": t.get("blend", "screen"), "opacity": 1.0, "base": 0.0,
              "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
     if "readings" in t:
         layer["readings"] = [dict(r) for r in t["readings"]]
@@ -340,7 +341,7 @@ def default_layer(kind: str, lid: str) -> dict:
 
 
 def default_item(kind: str, name: str = "") -> dict:
-    return {"name": name, "mapping": "plane", "brightness": 0.9, "event": "none",
+    return {"name": name, "brightness": 0.9, "event": "none",
             "colors": {"mode": "fixed", "palettes": [TYPES[kind]["palette"]], "at": []},
             "layers": [default_layer(kind, "l1")], "bind": {}}
 
@@ -392,6 +393,8 @@ def clean(item: dict) -> dict:
             raise ValueError("bad layer id")
         ids.add(lid)
         base = default_layer(kind, lid)
+        mapping = ly.get("mapping", item.get("mapping"))  # up to 0.48 the effect had one mapping for all its layers
+        base["mapping"] = mapping if mapping in device.MAPPINGS else "plane"
         given = ly.get("params") or {}
         for p in TYPES[kind]["params"]:
             base["params"][p["key"]] = _clamp(given.get(p["key"]), p["min"], p["max"], p["default"])
@@ -450,7 +453,7 @@ def clean(item: dict) -> dict:
             continue
         taken.add(target)
         bind[slot].update(push=target, push_to=_clamp(to, lo, hi, hi))
-    return {"name": name, "mapping": item.get("mapping") if item.get("mapping") in device.MAPPINGS else "plane",
+    return {"name": name,
             "shape": item.get("shape") if item.get("shape") in SHAPES else "any",
             "brightness": _clamp(item.get("brightness"), 0.05, 1.0, 0.9),
             "event": item.get("event") if item.get("event") in EVENTS else "none",
@@ -539,10 +542,29 @@ def drop_removed() -> list:
     return changed
 
 
+def migrate_mapping() -> list:
+    """Up to 0.48 a saved effect had one mapping for all its layers; every layer gets its own copy, keeping a copy of
+    the file. Returns the names of the changed effects."""
+    data = _read()
+    items, changed = [], []
+    for it in data.get("items", []):
+        if "mapping" in it:
+            changed.append(it["name"])
+            old = it["mapping"]
+            it = {k: v for k, v in it.items() if k != "mapping"}
+            it["layers"] = [{"mapping": old, **ly} for ly in it["layers"]]
+        items.append(it)
+    if changed:
+        shutil.copy2(_path(), _path().with_name("wizard.json.before-0.49"))
+        _write(items, data.get("seeded", []))
+    return changed
+
+
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up.
     Every kind is offered once: a deleted one does not come back. A name that is in use is left alone. Returns the added names."""
     drop_removed()
+    migrate_mapping()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done and k != "readings"]  # nothing to show without sensors picked
@@ -676,9 +698,10 @@ class LayeredScene:
     """The face live.LiveStream and the browser preview use: frame, values, set_manual, fire, trk."""
 
     def __init__(self, item: dict, layout: list, source=None, history=None, seed: int | None = None):
-        self.layout = layout
+        self.layout = layout  # where the LEDs really are (device.render_layout without a mapping)
         self.shade = getattr(layout, "shade", None)
-        self.prep = formula.Prepared(layout)
+        self.n = len(layout)
+        self._mapped: dict = {}  # mapping -> (layout, formula.Prepared)
         self.source = source or hadata.read_input
         self.live = source is None  # reads the subscription of hadata.WATCHER
         self.prefetch = history is None and hadata.available()
@@ -689,7 +712,7 @@ class LayeredScene:
         self.t0 = time.time()
         self.last = None
         self.trk: dict = {}
-        self.states: dict = {}  # layer id -> (type, the object that renders the layer, or None)
+        self.states: dict = {}  # layer id -> (type, the object that renders the layer, or None, mapping)
         self.col_fade = None    # [progress, step, palette shown] of the colour steps
         self._col_cache: dict = {}
         self.kicks_seen = 0
@@ -700,7 +723,7 @@ class LayeredScene:
     def apply(self, item: dict) -> None:
         """New settings while the scene runs: sensors and layers that stay keep their state."""
         item = clean(item)
-        masks = {ly["id"]: np.array(compose.mask_values(self.layout, ly["mask"]))[:, None] for ly in item["layers"]}
+        masks = {ly["id"]: np.array(compose.mask_values(self._on(ly["mapping"])[0], ly["mask"]))[:, None] for ly in item["layers"]}
         if self.live:
             hadata.WATCHER.prime({b["sensor"]["entity"] for b in item["bind"].values()})
         if self.prefetch:  # one request for all the sensors instead of one each
@@ -726,13 +749,20 @@ class LayeredScene:
         states = {}
         for ly in item["layers"]:
             old = self.states.get(ly["id"])
-            states[ly["id"]] = old if old and old[0] == ly["type"] else (ly["type"], None)
+            states[ly["id"]] = old if old and old[0] == ly["type"] and old[2] == ly["mapping"] else (ly["type"], None, ly["mapping"])
         self.masks, self.trk, self.states, self.item = masks, trk, states, item
         self._col_cache, self.col_fade = {}, None
         self._turn_cache: dict = {}  # layer id -> (palette, shift, the turned palette)
         self.pushes = {}
         self.kicks_seen = trk["event"].count if "event" in trk else 0
         self.jumps_seen = {slot: trk[slot].count for slot, b in item["bind"].items() if "jump" in b}
+
+    def _on(self, mapping: str) -> tuple:
+        """(layout, formula.Prepared) of the garland laid out by `mapping`."""
+        if mapping not in self._mapped:
+            lay = device.mapped(self.layout, mapping)
+            self._mapped[mapping] = (lay, formula.Prepared(lay))
+        return self._mapped[mapping]
 
     def _value(self, slot: str, fixed: float) -> float:
         b = self.item["bind"].get(slot)
@@ -826,7 +856,7 @@ class LayeredScene:
         if fired in ("ring", "comet"):
             self.jumps.start(fired, self._jump_color("event", colors))
         el = now - self.t0
-        out = np.zeros((self.prep.n, 3))
+        out = np.zeros((self.n, 3))
         under = None  # the picture of the layer below as it was rendered, for the sparks that follow it
         for n, ly in enumerate(self.item["layers"]):
             lid, kind = ly["id"], ly["type"]
@@ -836,17 +866,18 @@ class LayeredScene:
                 pal = self._shifted(lid, pal, values["shift"])
             state = self.states[lid][1]
             if state is None:
+                layout, prep = self._on(ly["mapping"])
                 if kind == "balls":
-                    state = _Balls(self.layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
+                    state = _Balls(layout, {**values, "on_hit": ly["params"]["on_hit"]}, self.seed)
                 elif kind == "sparks":
-                    state = sparks.Sparks(self.layout, self.seed)
+                    state = sparks.Sparks(layout, self.seed)
                 elif kind == "readings":
-                    state = readings.Readings(self.layout, self.seed)
+                    state = readings.Readings(layout, self.seed)
                 elif kind in sims.TYPES:
-                    state = sims.TYPES[kind]["cls"](self.layout, self.seed)
+                    state = sims.TYPES[kind]["cls"](layout, self.seed)
                 else:
-                    state = _Pattern(kind, self.prep)
-                self.states[lid] = (kind, state)
+                    state = _Pattern(kind, prep)
+                self.states[lid] = (kind, state, ly["mapping"])
             if kind == "readings":
                 values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
             if kind == "sparks":
@@ -900,7 +931,7 @@ _clips_lock = threading.Lock()
 def clip_cached(item: dict, layout: list) -> list:
     """`clip`, remembered for the same effect on the same layout and palettes (a page load asks for every thumbnail)."""
     shape = [[p["x"], p["y"]] for p in layout]
-    key = hashlib.sha1(json.dumps([item, shape, getattr(layout, "shade", None), getattr(layout, "box", None), palettes.VERSION],
+    key = hashlib.sha1(json.dumps([item, shape, getattr(layout, "shade", None), getattr(layout, "back", None), palettes.VERSION],
                                   sort_keys=True).encode()).hexdigest()
     with _clips_lock:
         hit = _clips.get(key)

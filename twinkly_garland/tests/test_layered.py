@@ -8,7 +8,7 @@ import numpy as np
 from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import compose, formula, layered, readings, rounds, sims
+from app import compose, device, formula, layered, readings, rounds, sims
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -470,6 +470,54 @@ def test_removed_kinds():
     assert layered._path().with_name("wizard.json.before-0.42").exists()
     assert layered.drop_removed() == []
     layered._write([], [])
+
+
+def test_mapping_migration():
+    old = layered.default_item("wave", "Old")
+    old["layers"] = [{k: v for k, v in ly.items() if k != "mapping"} for ly in old["layers"]]
+    old["layers"].append({"id": "l2", "type": "twinkle"})
+    old["mapping"] = "wrap"
+    new = layered.default_item("wave", "New")
+    new["layers"][0]["mapping"] = "apex"
+    assert [ly["mapping"] for ly in layered.clean(old)["layers"]] == ["wrap", "wrap"]  # also without the migration
+    assert "mapping" not in layered.clean(old)
+    layered._write([old, new], ["wave"])
+    assert layered.migrate_mapping() == ["Old"]
+    items = layered.stored()
+    assert [ly["mapping"] for ly in items[0]["layers"]] == ["wrap", "wrap"] and "mapping" not in items[0]
+    assert items[1] == new and layered._read()["seeded"] == ["wave"]
+    backup = layered._path().with_name("wizard.json.before-0.49")
+    assert json.loads(backup.read_text())["items"][0]["mapping"] == "wrap"
+    before = layered._path().read_bytes()
+    assert layered.migrate_mapping() == [] and layered._path().read_bytes() == before  # safe to repeat
+    layered._write([], [])
+
+
+def test_mapping_per_layer():
+    tree = device.Layout(LAYOUT)
+    tree.back = []
+    item = layered.default_item("stripes")
+    item["layers"].append(layered.default_layer("rings", "l2"))
+
+    def frames(base, top):
+        item["layers"][0]["mapping"], item["layers"][1]["mapping"] = base, top
+        return run(layered.LayeredScene(item, tree, **NO_HA))
+
+    assert frames("wrap", "apex") != frames("wrap", "wrap") != frames("apex", "apex")
+    assert frames("wrap", "apex") != frames("plane", "apex")
+    # a wall has nothing to lay out: every mapping is the picture as it is
+    wall = run(layered.LayeredScene(item, LAYOUT, **NO_HA))
+    item["layers"][0]["mapping"] = "plane"
+    item["layers"][1]["mapping"] = "plane"
+    assert run(layered.LayeredScene(item, LAYOUT, **NO_HA)) == wall
+    # a new mapping while the scene runs takes effect, the other layer keeps its state
+    scene = layered.LayeredScene(item, tree, **NO_HA)
+    scene.frame(1.0)
+    kept, changed = scene.states["l1"][1], scene.states["l2"][1]
+    item["layers"][1]["mapping"] = "cone"
+    scene.apply(item)
+    scene.frame(1.1)
+    assert scene.states["l1"][1] is kept and scene.states["l2"][1] is not changed
 
 
 def test_colour_per_arm_and_beat():

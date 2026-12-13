@@ -32,8 +32,9 @@ in new sets or by own clocks; a Sparks layer starts mixed "on top"), **Tune**
 ring at a random place, flash, burst of blinks or shooting star along the wire in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
 be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Readings can take their colour from the value, flicker when weak and show small sharp stars; Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the settings belong to
-that slider of that effect. For a garland set as a tree (Garlands tab) the choice how the effect lies on it
-(front view, from the tip, around the cone, wrapped) is under the preview, as is "Meant for" (any / wall / tree). Saved in
+that slider of that effect. For a garland set as a tree (Garlands tab) every layer has its own choice
+in Tune of how it lies on the tree (front view, from the tip, around the cone, wrapped); what a sensor jump adds and the dimmer
+back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under the preview. Saved in
 `/data/wizard.json`. Every kind of layer except Readings is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 

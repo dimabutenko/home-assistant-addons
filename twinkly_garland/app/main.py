@@ -201,7 +201,7 @@ def start_live(effect: str, names: list, fps: float | None = None, restart: bool
                     out.append({"device": n, "live": effect, "fps": running.fps, "kept": True})
                     continue
                 # built first (it fetches history), while the old effect keeps playing
-                scene = layered.LayeredScene(item, device.render_layout(dev, item["mapping"]))
+                scene = layered.LayeredScene(item, device.render_layout(dev))
                 stream = live.LiveStream(dev, scene, effect, dev_fps, in_round)
                 stream.start()
                 out.append({"device": n, "live": effect, "fps": stream.fps})
@@ -366,11 +366,9 @@ def api_wizard_delete(name: str):
 @app.post("/api/wizard/preview/start")
 def api_wizard_preview_start(req: WizardItem):
     dev = find_device(req.device)
-    mapping = str(req.item.get("mapping", "plane"))
-    layout = device.render_layout(dev, mapping)  # what the effect is computed on
-    shown = device.render_layout(dev)            # where the LEDs really are
+    layout = device.render_layout(dev)  # where the LEDs really are; the scene maps it for every layer
     scene = _wizard_call(layered.LayeredScene, req.item, layout)
-    return {"id": _new_session(scene), "layout": [[p["x"], p["y"]] for p in shown]}
+    return {"id": _new_session(scene), "layout": [[p["x"], p["y"]] for p in layout]}
 
 
 @app.post("/api/wizard/preview/{sid}/update")
@@ -395,12 +393,11 @@ def api_wizard_clips(req: WizardClips):
     if len(req.items) > 24:
         raise HTTPException(400, "at most 24 thumbnails at a time")
     dev = find_device(req.device)
-    shown = device.render_layout(dev)
+    layout = device.render_layout(dev)
     clips = []
     for item in req.items:
-        layout = device.render_layout(dev, str(item.get("mapping", "plane")))
         clips.append(_b64(_wizard_call(layered.clip_cached, item, layout)))
-    return {"layout": [[p["x"], p["y"]] for p in shown], "fps": 10, "clips": clips}
+    return {"layout": [[p["x"], p["y"]] for p in layout], "fps": 10, "clips": clips}
 
 
 @app.post("/api/wizard/variations")

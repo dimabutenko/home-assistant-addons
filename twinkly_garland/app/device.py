@@ -172,6 +172,7 @@ class Layout(list):
     otherwise. The disk the tip mapping lays a tree on has its centre (the tip) at (0, 0.5) whatever the LEDs fill of it."""
     box = None
     shade = None   # one brightness factor (0..1) per LED, applied to every picture drawn on this layout (the far side of a tree is dimmer)
+    back = None    # of a tree: the LEDs on its far side, what `mapped` needs; None = not a tree, mappings change nothing
 
 
 def tree_polar(layout: list, back=()) -> tuple:
@@ -278,10 +279,21 @@ def render_layout(dev: dict, mapping: str = "plane") -> list:
     lay = physical(get_layout(dev), device_aspect(dev["name"]))
     if device_shape(dev["name"]) != "tree" or len(lay) < 3:
         return lay
-    back = device_settings(dev["name"]).get("back", [])
-    out = {"apex": apex_layout, "cone": cone_layout, "wrap": wrap_layout}[mapping](lay, back) if mapping in MAPPINGS and mapping != "plane" else Layout(lay)
+    out = Layout(lay)
+    out.back = device_settings(dev["name"]).get("back", [])
     strength = device_shade(dev["name"])
     if strength > 0:
-        out.shade = tree_shade(lay, back, strength)
+        out.shade = tree_shade(lay, out.back, strength)
+    return mapped(out, mapping)
+
+
+def mapped(layout: list, mapping: str) -> list:
+    """The physical layout of a tree laid out another way (MAPPINGS); any other layout, and "plane", as it is.
+    The far side stays dimmer: the shade belongs to the LEDs, not to the picture."""
+    back = getattr(layout, "back", None)
+    if back is None or mapping not in MAPPINGS or mapping == "plane":
+        return layout
+    out = {"apex": apex_layout, "cone": cone_layout, "wrap": wrap_layout}[mapping](layout, back)
+    out.shade, out.back = layout.shade, back
     return out
 

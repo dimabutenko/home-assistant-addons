@@ -45,5 +45,10 @@ F6, F32, F13, F3 (includes F4), F25, F15, in this order (`docs/fork-features.md`
 - `/api/books/:id/notes`, ingress listener only, like the rest of the web API.
 - The migration `20260924000000_create_book_note_table` means a return to 0.4.0 needs the add-on backup.
 
+## Phone layout (task 11)
+- One breakpoint, Mantine `md` (62em): `useIsMobile` in code, `$mantine-breakpoint-md` in CSS. Desktop layout is not changed.
+- On a phone a calendar day is a dot and its details open in a bottom drawer.
+- Ported by hand from mdavilag, without their login work and swipe gesture.
+
 ## Password is optional (user, 2026-12-13)
 Schema `password?`, default empty: the KOReader endpoints stay open and the server logs a warning.

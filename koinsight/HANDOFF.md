@@ -3,7 +3,15 @@
 ## Status (2026-12-13)
 Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879894: arm64 build and smoke tests passed, image pushed). The add-on manifest says 0.4.0. Updated by the user and checked on Home Assistant (read-only, ingress API and log): 0.4.0 started, migration passed, no error lines (only 404 for books without a cover), progress in the list, on the book page and in the total matches the reading statistics. Not checked: the new controls clicked on the instance, a book read on two devices (there is none yet). Going back to 0.3.1 needs the backup taken before the update.
 Task 10 (F25) released as **0.5.0** (tag on fork `0dab69a`, workflow run 49132570025 passed, image pushed). The add-on manifest says 0.5.0. Updated by the user and checked on Home Assistant (read-only, log and ingress API): 0.5.0 started, migration passed, no error lines (only 404 for books without a cover), the notes endpoint answers for every book and returns a stored note. Not checked: clicks in the UI on the instance, a plugin sync after the update. No Supervisor backup taken before 0.4.0 or 0.5.0 was found (the latest KoInsight one is from before 0.3.0).
-Next: task 11 (F15 phone layout, spec not written yet).
+Task 11 (F15) done in the fork `master` (`2f2cff9` `7c9ce6c` `dfce4e9` `fbabd48`), **not pushed, not released**. All chosen features (tasks 07-11) are implemented; no further task is planned.
+Next: with the user's approval push the fork and tag `0.6.0`, then set the add-on version and CHANGELOG; the user updates the add-on and tries it on a phone.
+
+## Verification (task 11, Windows, Node 26)
+- `npm run build`, server tests: 240 passed, 1 skipped (`npm ci` not repeated, no dependency change).
+- `tsc --noEmit` of `apps/web`: same older errors as before the change.
+- Built server with test data, headless Edge at 390 px light, 360 px dark and 1400 px: all pages and book tabs, menu, day drawer, cover and upload dialogs; no horizontal overflow on a phone, no page errors.
+- **Not run:** a real phone, the Home Assistant app, touch tooltips, Docker build.
+- Older issues seen, not fixed: "Average pages per day" shows `NaN` for a week without reading; on desktop a very long unbroken title widens the books table.
 
 ## Task 10 (fork `master`)
 - `9da5be9` BeInLife `a74d362`, author kept, AI trailer removed, no conflicts. `0dab69a` ours: see the spec.
@@ -93,7 +101,7 @@ F6, F32, F13, F3, F25, F15 (tasks 07-11). The books have covers on the reader th
 None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
-A new chat is cheaper.
+The release is short and can be done in this chat. In a new one:
 ```
-KoInsight add-on, task 11 (F15: phone layout). Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/fork-features.md. Write docs/tasks/11-*.md first, then do it in E:\src\KoInsight. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on: release 0.6.0 (phone layout). Read E:\src\home-assistant-addons\CLAUDE.md and koinsight/HANDOFF.md. Fork E:\src\KoInsight master is committed, not pushed. Chat in Russian. Do not touch other add-ons.
 ```

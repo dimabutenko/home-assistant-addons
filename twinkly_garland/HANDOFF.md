@@ -1,4 +1,4 @@
-# Handoff 2026-12-13: 0.43.0 (performance) committed, not pushed
+# Handoff 2026-12-13: 0.43.0 (performance) pushed, image built, not installed
 
 This repository is public: no IP addresses, tokens or personal data in this file.
 
@@ -31,7 +31,7 @@ This repository is public: no IP addresses, tokens or personal data in this file
 - Effect and garland names are never translated (user). The add-on log stays English.
 
 ## Next
-1. Push with the user's ok, check that the image build succeeded.
+1. The user installs the update (image build of 0.43.0 succeeded).
 2. After the update check read-only: version, `api/status` (live fps, sensor `values` with `raw` not null), `api/wizard`.
    If every `raw` is null, the websocket URL through the Supervisor is the suspect.
 3. The user looks at a garland, the Library on the phone, and the Scan tab at the next real scan.
@@ -135,6 +135,6 @@ This repository is public: no IP addresses, tokens or personal data in this file
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: twinkly_garland/HANDOFF.md, the repository CLAUDE.md, twinkly_garland/README.md.
 
-0.43.0 (performance, sensors over websocket) is committed. If it is pushed and installed, check it read-only on the
+0.43.0 (performance, sensors over websocket) is pushed and built. If it is installed, check it read-only on the
 real add-on (version, api/status with sensor values, api/wizard). No commit or push without my explicit ok.
 ```

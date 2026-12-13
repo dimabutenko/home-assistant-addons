@@ -2,7 +2,7 @@
 
 | # | Task | Release check by the user | Status |
 |---|------|---------------------------|--------|
-| 01 | [Mixing "over" and base brightness](01-over-blend-base-level.md) | contrast of base and top on the tree | TODO |
+| 01 | [Mixing "over" and base brightness](01-over-blend-base-level.md) | contrast of base and top on the tree | DONE |
 | 02 | [Layer "Sparks": standing sparks](02-sparks-layer.md) | the first behaviours live | TODO |
 | 03 | [Sparks: moving and reacting](03-sparks-motion.md) | motion on the tree | TODO |
 | 04 | [Sparks: natural phenomena](04-sparks-nature.md) | natural scenes on the tree | TODO |

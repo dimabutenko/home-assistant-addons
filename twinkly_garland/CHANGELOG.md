@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.0
+
+First step towards effects of two layers: a calm base and sparks on it. Saved effects look as before.
+
+- **Mixing "on top":** a lit LED of the layer replaces the one below by as much as it is lit, a dark one leaves it, so
+  bright points keep their colour over a base.
+- **Base brightness** (every layer, off by default, can follow a sensor): all LEDs of the layer at one brightness, set as
+  the eye sees it, in the colours of the layer; dark places get the middle colour of the palette.
+
 ## 0.43.0
 
 Speed and smoothness; the pictures on the garlands are the same.

@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-BLENDS = ("normal", "add", "screen", "multiply", "max")
+BLENDS = ("normal", "add", "screen", "multiply", "max", "over")
 MASKS = ("none", "x", "y", "radial")
 
 
@@ -46,4 +46,14 @@ def blend_np(mode: str, b, s):
         return b * s / 255
     if mode == "max":
         return np.maximum(b, s)
+    if mode == "over":  # a lit LED of the top layer replaces the one below by as much as it is lit, a dark one leaves it
+        return b * (1 - s.max(axis=-1, keepdims=True) / 255) + s
     return s
+
+
+def even(src, level: float, fill):
+    """Every LED at the same brightness, `level` 0..1 as the eye sees it (LEDs are linear: seen ^ 2.2). The hue stays;
+    a dark LED fades into the colour `fill`, so none is left out."""
+    col = src + np.asarray(fill, dtype=np.float64) * np.clip(1 - src.max(axis=1) / 24, 0, 1)[:, None]
+    top = col.max(axis=1, keepdims=True)
+    return col * (np.where(top > 0, 255.0 / np.maximum(top, 1e-9), 0.0) * level ** 2.2)

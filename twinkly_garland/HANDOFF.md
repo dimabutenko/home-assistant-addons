@@ -1,13 +1,16 @@
 # Handoff 2026-12-13: two-layer "sparks" effects specified (docs/tasks), nothing built
 
 ## Active: sparks editor (asked by the user, 2026-12-13)
-- Status: plan agreed in substance, tasks 01-06 in `docs/tasks/00-index.md`, all TODO. No add-on code changed.
-- Done: previews only (`renders/`, `network_glitter.gif`, untracked; never commit the GIFs). The task specs rely on the
-  preview scripts `renders/*.py`, which exist only on this PC until committed.
-- Decisions and the list of liked / dropped previews: top of `docs/tasks/00-index.md`.
-- Blockers: none. On 2026-12-13 the installed add-on reported 0.41.0: 0.42.0 and 0.43.0 are still to be installed,
-  best before the first release of this plan.
-- Next: task 01, in a new chat.
+- **Task 01 DONE (0.44.0), not committed, not pushed:** blend `over`, per-layer "Base brightness" (slot `<layer>.base`,
+  0 = off). `compose.even`, `layered.py`, `wizard.js`, texts, README, CHANGELOG.
+- Run: all `tests/test_*.py` and `edge_cases.py` pass; local UI run in Edge (both settings shown, Russian texts).
+- **Not checked:** on a garland; the Docker image; a base driven by a sensor in the UI.
+- Seen in the UI run: the preview draws raw LED values, so a base of 35 % looks very dark on screen (25 of 255). The
+  setting assumes LEDs are linear (seen ^ 2.2), which is not verified for Twinkly. Open: the user's look at the tree;
+  whether the preview should be gamma-corrected (not done, it changes every preview).
+- Liked / dropped previews and the plan: `docs/tasks/00-index.md`. Preview scripts are committed, the GIFs never.
+- The installed add-on reported 0.41.0 on 2026-12-13: 0.42.0 and 0.43.0 are still to be installed.
+- Next: task 02, in a new chat.
 
 ## Before that: 0.43.0 (performance) pushed, image built, not installed
 
@@ -145,6 +148,6 @@ This repository is public: no IP addresses, tokens or personal data in this file
 ```
 Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
 Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), twinkly_garland/docs/tasks/00-index.md
-and docs/tasks/01-over-blend-base-level.md. There is no ARCHITECTURE.md.
-Do task 01. No commit or push without my explicit ok.
+and docs/tasks/02-sparks-layer.md. There is no ARCHITECTURE.md.
+Do task 02. First ask me how the contrast of 0.44.0 looks on the tree. No commit or push without my explicit ok.
 ```

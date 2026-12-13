@@ -7,7 +7,7 @@ const WZ = {
   clips: new Map(), pending: [],
 };
 const WZ_STEPS = [N('Colours'), N('Pattern'), N('Tune'), N('Sensors')];
-const WZ_BLENDS = { normal: N('cover'), add: N('add light'), screen: N('add softly'), multiply: N('tint'), max: N('brightest wins') };
+const WZ_BLENDS = { normal: N('cover'), add: N('add light'), screen: N('add softly'), multiply: N('tint'), max: N('brightest wins'), over: N('on top') };
 const WZ_MASKS = { none: N('everywhere'), x: N('left to right'), y: N('bottom to top'), radial: N('from the centre') };
 const WZ_MAPPINGS = { plane: N('front view'), apex: N('from the tip'), cone: N('around the cone'), wrap: N('wrapped') };
 const WZ_REACTION = [[N('instant'), 0], [N('smooth'), 2], [N('very smooth'), 15]];
@@ -128,7 +128,7 @@ function wzLayer(kind, id) {
   const t = wzType(kind);
   const params = Object.fromEntries(t.params.map(p => [p.key, p.default]));
   for (const [k, c] of Object.entries(t.choices)) params[k] = c.default;
-  const layer = { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, mask: { type: 'none', from: 0, to: 1, invert: false } };
+  const layer = { id, type: kind, params, palette: null, blend: 'screen', opacity: 1, base: 0, mask: { type: 'none', from: 0, to: 1, invert: false } };
   if (t.readings) layer.readings = clone(t.readings);
   return layer;
 }
@@ -386,7 +386,7 @@ function wzCleanPushes() {
   for (const b of Object.values(WZ.item.bind)) if (b.push && !wzSliderSlots().includes(b.push)) b.push = '';
 }
 function wzSliderSlots() {
-  return ['brightness', ...WZ.item.layers.flatMap(l => [...wzType(l.type).params.map(p => p.key), ...(l.readings || []).map(r => r.id), 'opacity'].map(k => `${l.id}.${k}`))];
+  return ['brightness', ...WZ.item.layers.flatMap(l => [...wzType(l.type).params.map(p => p.key), ...(l.readings || []).map(r => r.id), 'opacity', 'base'].map(k => `${l.id}.${k}`))];
 }
 
 // {value, lo, hi} of the slider behind a slot, null for the slots without one (colours, event, jump)
@@ -395,7 +395,7 @@ function wzSliderOf(slot) {
   const [id, key] = slot.split('.');
   const ly = WZ.item.layers.find(l => l.id === id);
   if (!ly || !key) return null;
-  if (key === 'opacity') return { value: ly.opacity, lo: 0, hi: 1, step: 0.05 };
+  if (key === 'opacity' || key === 'base') return { value: ly[key], lo: 0, hi: 1, step: 0.05 };
   const r = wzReading(ly, key);
   if (r >= 0) return { value: ly.readings[r].level, lo: 0, hi: 1, step: 0.05, reading: true };
   const p = wzType(ly.type).params.find(x => x.key === key);
@@ -561,7 +561,7 @@ function wzPattern() {
       const sample = { ...wzTemplate(kind), mapping: WZ.item.mapping, colors: { mode: 'fixed', palettes: [ly.palette || WZ.item.colors.palettes[0]], at: [] } };
       return wzThumb(sample, () => {
         if (kind === ly.type) return;
-        layers[n] = { ...wzLayer(kind, ly.id), blend: ly.blend, opacity: ly.opacity, mask: ly.mask, palette: ly.palette };
+        layers[n] = { ...wzLayer(kind, ly.id), blend: ly.blend, opacity: ly.opacity, base: ly.base, mask: ly.mask, palette: ly.palette };
         wzDropBinds(ly.id); wzChanged();
       }, T(t.title), kind === ly.type);
     })));
@@ -614,6 +614,7 @@ function wzTune() {
         wzSelect({ '': N('as the effect'), ...Object.fromEntries(WZ.data.palettes.map(p => [p.name, palTitle(p)])), ...(Array.isArray(ly.palette) ? { own: N('own colours') } : {}) },
           Array.isArray(ly.palette) ? 'own' : ly.palette || '', v => { if (v !== 'own') { ly.palette = v || null; wzChanged(); } })),
       wzSlider({ slot: `${ly.id}.opacity`, label: T('Opacity'), help: 'opacity', lo: 0, hi: 1, step: 0.05, value: ly.opacity, set: v => { ly.opacity = v; } }),
+      wzSlider({ slot: `${ly.id}.base`, label: T('Base brightness'), help: 'base', lo: 0, hi: 1, step: 0.05, value: ly.base, set: v => { ly.base = v; } }),
       n ? h('div', { class: 'row wz-row' }, T('Mixed with the layers below:'), helpBtn('blend', N('Mixing')), wzSelect(WZ_BLENDS, ly.blend, v => { ly.blend = v; wzChanged(); })) : null,
       h('div', { class: 'row wz-row' }, T('Shown'), helpBtn('mask', N('Shown')), wzSelect(WZ_MASKS, m.type, v => { m.type = v; wzChanged(); })),
       m.type === 'none' ? null : [
@@ -639,7 +640,7 @@ function wzSlotLabel(slot) {
   if (n < 0) return slot;
   const t = wzType(WZ.item.layers[n].type);
   const r = wzReading(WZ.item.layers[n], key);
-  const label = key === 'opacity' ? T('Opacity') : r >= 0 ? T('Reading {n}', { n: r + 1 }) : T(t.params.find(p => p.key === key).label);
+  const label = key === 'opacity' ? T('Opacity') : key === 'base' ? T('Base brightness') : r >= 0 ? T('Reading {n}', { n: r + 1 }) : T(t.params.find(p => p.key === key).label);
   return T('Layer {n} ({title}): {label}', { n: n + 1, title: T(t.title), label });
 }
 

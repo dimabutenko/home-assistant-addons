@@ -31,8 +31,29 @@ def test_blend_modes():
     b, s = rnd.integers(0, 256, 200).astype(float), rnd.integers(0, 256, 200).astype(float)
     for mode in compose.BLENDS:
         want = {"normal": s, "add": np.minimum(255, b + s), "screen": 255 - (255 - b) * (255 - s) / 255,
-                "multiply": b * s / 255, "max": np.maximum(b, s)}[mode]
-        assert np.allclose(compose.blend_np(mode, b, s), want), mode
+                "multiply": b * s / 255, "max": np.maximum(b, s), "over": None}[mode]
+        if want is not None:
+            assert np.allclose(compose.blend_np(mode, b, s), want), mode
+
+
+def test_over_and_base_brightness():
+    below = np.array([[0.0, 0, 100], [0, 0, 100], [0, 0, 100]])
+    top = np.array([[0.0, 0, 0], [255, 200, 0], [51, 0, 0]])
+    assert np.allclose(compose.blend_np("over", below, top), [[0, 0, 100], [255, 200, 0], [51, 0, 80]])
+
+    src = np.array([[0.0, 0, 0], [200, 100, 0], [2, 1, 0]])
+    out = compose.even(src, 0.5, (0, 0, 200))
+    assert np.allclose(out.max(axis=1), 255 * 0.5 ** 2.2)  # all alike, black and nearly black too
+    assert np.allclose(out[1] / out[1].max(), [1, 0.5, 0]) and out[0].argmax() == 2  # the hue stays; black takes the fill
+    assert not compose.even(np.zeros((1, 3)), 0.5, (0, 0, 0)).any()
+
+    item = layered.default_item("glitter")
+    assert item["layers"][0]["base"] == 0 and "l1.base" in layered.slots(item["layers"], "fixed")
+    off = run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1]
+    assert (pixels(off).max(axis=1) == 0).any()
+    item["layers"][0]["base"] = 0.5
+    on = pixels(run(layered.LayeredScene(item, LAYOUT, **NO_HA))[-1])
+    assert (on.max(axis=1) > 0).all() and np.ptp(on.max(axis=1)) <= 1
 
 
 def test_every_type_gives_a_moving_picture():

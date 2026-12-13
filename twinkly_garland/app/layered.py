@@ -329,7 +329,7 @@ def default_layer(kind: str, lid: str) -> dict:
     t = TYPES[kind]
     params = {p["key"]: p["default"] for p in t["params"]}
     params.update({k: c["default"] for k, c in t["choices"].items()})
-    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": "screen", "opacity": 1.0,
+    layer = {"id": lid, "type": kind, "params": params, "palette": None, "blend": "screen", "opacity": 1.0, "base": 0.0,
              "mask": {"type": "none", "from": 0.0, "to": 1.0, "invert": False}}
     if "readings" in t:
         layer["readings"] = [dict(r) for r in t["readings"]]
@@ -349,6 +349,7 @@ def slots(layers: list, mode: str) -> dict:
         out["colors"] = (None, None)
     for ly in layers:
         out[f"{ly['id']}.opacity"] = (0.0, 1.0)
+        out[f"{ly['id']}.base"] = (0.0, 1.0)
         for p in TYPES[ly["type"]]["params"]:
             out[f"{ly['id']}.{p['key']}"] = (p["min"], p["max"])
         for r in ly.get("readings", ()):
@@ -396,6 +397,7 @@ def clean(item: dict) -> dict:
         base["palette"] = None if not ly.get("palette") else _palette_spec(ly["palette"], "rainbow")
         base["blend"] = ly.get("blend") if ly.get("blend") in compose.BLENDS else "screen"
         base["opacity"] = _clamp(ly.get("opacity"), 0.0, 1.0, 1.0)
+        base["base"] = _clamp(ly.get("base"), 0.0, 1.0, 0.0)
         m = ly.get("mask") or {}
         base["mask"] = {"type": m.get("type") if m.get("type") in compose.MASKS else "none",
                         "from": _clamp(m.get("from"), 0.0, 1.0, 0.0), "to": _clamp(m.get("to"), 0.0, 1.0, 1.0),
@@ -842,6 +844,9 @@ class LayeredScene:
             if kind == "readings":
                 values["readings"] = [(self._value(f"{lid}.{r['id']}", r["level"]), r["x"], r["y"]) for r in ly["readings"]]
             src = state.render(values, ly["params"], pal, el, dt, thrown)
+            level = self._value(f"{lid}.base", ly["base"])
+            if level > 0:  # an even base under the layers above
+                src = compose.even(src, level, pal.at(0.5))
             alpha = self.masks[lid] * self._value(f"{lid}.opacity", ly["opacity"])
             out += (compose.blend_np("normal" if n == 0 else ly["blend"], out, src) - out) * alpha
         flare = [self.trk[slot].kick for slot, b in self.item["bind"].items() if b.get("jump") == "brighten"]

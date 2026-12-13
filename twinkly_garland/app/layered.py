@@ -79,11 +79,14 @@ ring = smoothstep(width, width * 0.3, abs(fract(q) - 0.5) * 2)
 palette("theme", 0.35 + 0.65 * fract(floor(q) * 0.381)) * ring"""},
     "spiral": {"title": "Spiral", "palette": "aurora", "params": [
         _p("arms", "Arms", 1, 8, 1, 3), _p("twist", "Twist", -3, 3, 0.1, 1.0),
-        _p("speed", "Speed", -2, 2, 0.05, 0.3), _p("width", "Width", 0.15, 1, 0.05, 0.7)],
+        _p("speed", "Speed", -2, 2, 0.05, 0.3), _p("width", "Width", 0.15, 1, 0.05, 0.7),
+        _extra("per_arm", "Own colour per arm", 0, 1, 1, 0)],
         "code": _HEAD + """d = dist(px, py, 0, 0)
 q = atan2(py, px) / tau * floor(arms + 0.5) + d * twist * 2 - move
 arm = smoothstep(width, width * 0.3, abs(fract(q) - 0.5) * 2)
-palette("theme", 0.35 + 0.65 * sat(d * 1.4)) * arm"""},
+own = cpalette("theme", floor(q) / floor(arms + 0.5))
+plain = palette("theme", 0.35 + 0.65 * sat(d * 1.4))
+(own if per_arm > 0.5 else plain) * arm"""},
     "flame": {"title": "Flame", "palette": "fire", "params": [
         _p("speed", "Speed", 0.1, 3, 0.05, 0.8), _p("height", "Height", 0.2, 1.6, 0.05, 0.95),
         _p("contrast", "Contrast", 1, 3, 0.1, 1.9), _p("detail", "Tongues", 2, 10, 0.5, 5)],
@@ -249,12 +252,14 @@ palette("theme", q)"""},
 s = max(1 - f / tail, 0)
 palette("theme", 0.25 + 0.75 * s * s) * (s * s)"""},
     "pulse": {"title": "Heartbeat", "palette": "lava", "params": [
-        _p("speed", "Beats a second", 0.05, 3, 0.05, 0.5), _p("spread", "Wave spread", 0, 2, 0.1, 0.6)],
-        "code": _HEAD + """tt = fract(move - spread * dist(px, py, 0, -0.1) * 0.5)
+        _p("speed", "Beats a second", 0.05, 3, 0.05, 0.5), _p("spread", "Wave spread", 0, 2, 0.1, 0.6),
+        _extra("beats", "New colour every beat", 0, 1, 1, 0)],
+        "code": _HEAD + """beat = move - spread * dist(px, py, 0, -0.1) * 0.5
+tt = fract(beat)
 p1 = (tt - 0.1) / 0.09
 p2 = (tt - 0.3) / 0.1
 g = min(exp(-p1 * p1) + 0.7 * exp(-p2 * p2), 1)
-palette("theme", g) * (0.08 + 0.92 * g)"""},
+(cpalette("theme", floor(beat) * 0.382) if beats > 0.5 else palette("theme", g)) * (0.08 + 0.92 * g)"""},
     "kaleidoscope": {"title": "Kaleidoscope", "palette": "rainbow", "warmup": 1.0, "params": [
         _p("mirrors", "Mirrors", 2, 12, 1, 6), _p("detail", "Detail", 1, 8, 0.5, 3.5),
         _p("speed", "Speed", -1, 1, 0.01, 0.15), _p("trail", "Trail", 0, 0.95, 0.05, 0.4)],

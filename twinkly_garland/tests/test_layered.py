@@ -497,6 +497,16 @@ def test_burst_and_comet():
         assert layered.clean(item)["event"] == action
 
 
+def test_colour_per_arm_and_beat():
+    for kind, key in (("spiral", "per_arm"), ("pulse", "beats")):
+        a, b = one(kind, LAYOUT), one(kind, LAYOUT, **{key: 1})
+        assert run(a, 40)[-1] != run(b, 40)[-1], kind
+        item = layered.default_item(kind)
+        item["layers"][0]["params"][key] = 1
+        f = layered.to_formula(item, 0)
+        formula.compile_formula(f["code"], tuple(p["name"] for p in f["params"]))
+
+
 def test_next_effect():
     scenes = [{"name": n, "code": "gray(1)"} for n in ("A", "B", "C")]
     shapes, running = {"wall": "wall", "tree": "tree"}, {"wall": "A", "tree": "B"}

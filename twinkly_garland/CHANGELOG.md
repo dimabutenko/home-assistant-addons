@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0
+- **Spiral:** new slider "Own colour per arm".
+- **Heartbeat:** new slider "New colour every beat".
+- Effects without these settings look as before.
+
 ## 0.36.0
 - **Mandala:** new sliders "Inner flower, own speed", "Inner flower brightness" and "Flower size". For flowers that breathe on a jump, push "Flower size".
 - **Two new actions on a jump:** **burst of blinks** (LEDs all over the garland blink quickly) and **shooting star** (it runs along the wire). Both are also in "When a sensor jumps".

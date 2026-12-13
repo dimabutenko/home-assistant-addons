@@ -1,14 +1,18 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 06 IN_PROGRESS. Written, not committed and not released: manifest 0.3.0, translations, DOCS, README, CHANGELOG, spec. YAML parses, options match the schema, version matches the CHANGELOG. Nothing changed on Home Assistant.
+Task 06: released and installed, waiting for the user's checks. Image `ghcr.io/dimabutenko/ha-addon-koinsight:0.3.0` (workflow run 49118047063), add-on 0.3.0 on Home Assistant. Backup of `v0.2.3` on the instance: "KoInsight v0.2.3 before 0.3.0" (database, covers, options; contents listed before the update).
 
-Remaining, in order (needs the user's approval):
-1. Tag `0.3.0` on the fork `master` (`caab3cd`), push the tag, check the workflow and that the image is publicly pullable.
-2. Commit the files of this folder, push `main` of the add-on repository (stage only `koinsight/`: `twinkly_garland` has unrelated uncommitted work).
-3. Home Assistant: partial backup of the add-on, reload the store, update, run the checks of the spec.
+## Verification (task 06, on Home Assistant)
+- Started, migrations passed, no error lines in the log of the start.
+- Books, devices and sync progress counts equal those before the update.
+- Through ingress: API, plugin zip, `<base href>`; headless Edge renders `/`, `/stats`, `/syncs`. The only failed requests are 404 for books without a chosen cover.
+- Host port: `/`, `/api/books`, `/syncs/progress` answer 404, the plugin download 200.
+- **Not run:** upload of `statistics.sqlite` through ingress; the password (none is set, so no 401 check); the plugin on the reader; clicking through the UI from the Home Assistant frontend.
 
-Record counts of the running `v0.2.3` were read before the update (books, devices, sync progress) and are kept out of the repository; if the chat is gone, read them again before updating. The installation maps container port 3000 to a non-default host port (from the add-on info).
+## Remaining (user)
+1. Open the web UI from Home Assistant, upload `statistics.sqlite`.
+2. Optionally set the password, restart, reinstall the plugin on the reader, sync. Then check that `/api/plugin/device` answers 401 without it.
 
 ## Verification (task 05, Windows, Node 26)
 - `npm ci`, build and server tests pass (204 passed, 1 skipped). `stats-service.test.ts` "most pages in a day" fails now and then: random page numbers in the factory collide; not fixed.
@@ -26,13 +30,6 @@ Record counts of the running `v0.2.3` were read before the update (books, device
 - Fork `dimabutenko/KoInsight`, clone `E:\src\KoInsight` (remote `upstream`), `CLAUDE.md` with the commands.
 - Here: `CLAUDE.md`, `ARCHITECTURE.md`, `docs/fork-features.md`, `docs/tasks/`.
 
-## Notes for task 06
-- Add `ingress`, `ingress_port: 8099`, `ingress_stream: true`, `INGRESS_PORT: "8099"`; remove `webui` and `map`. Without `INGRESS_PORT` the whole UI stays on port 3000.
-- Add the `password` option (schema, translations, DOCS). The image already reads it from `/data/options.json`.
-- Verify on Home Assistant: UI through ingress, upload of `statistics.sqlite`, port 3000 returns 404 for the UI.
-- Reinstall the plugin on the reader to get the password field (an old plugin works with `http://user:password@host`, password without `@ : / ? #` or `%`).
-- Existing sync accounts keep working; new ones must use the add-on password.
-
 ## Facts not to re-check
 - Upstream requires plugin version exactly `0.3.0`.
 - Frozen image `v0.2.3` (Grype, arm64): 271 matches, 12 critical, 145 high; many are build tools/npm. Reachability not analysed. Grype is installed (winget `Anchore.Grype`).
@@ -41,13 +38,13 @@ Record counts of the running `v0.2.3` were read before the update (books, device
 - The fork's `tag-release.sh` still names the upstream image and adds `v` tags (which no longer trigger a release): do not use it.
 - To run the built server locally, `@koinsight/common` must first be compiled to CommonJS as the `Dockerfile` does.
 - `lupa` (pip) is installed for Lua checks.
-- The installed add-on is running; take a backup before switching its image.
+- The installation maps container port 3000 to a non-default host port (read it from the add-on info).
 
 ## Blockers
 None. Pushing either repository needs the user's approval.
 
 ## Next session prompt
-A new chat is cheaper: this one is full of package and scan output.
+A new chat is cheaper.
 ```
-Task 06 of the KoInsight add-on. Read E:\src\home-assistant-addons\CLAUDE.md, E:\src\KoInsight\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md. Write the spec docs/tasks/06-switch-image.md (switch the add-on to our image, ingress, password option, docs, release, verify on Home Assistant with a backup) and do it. Chat in Russian. Do not touch other add-ons.
+KoInsight add-on, after task 06. Read E:\src\home-assistant-addons\CLAUDE.md, and in E:\src\home-assistant-addons\koinsight: CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, docs/tasks/00-index.md, docs/tasks/06-switch-image.md. Record the results of my checks (upload, password, reader) and close task 06; then help me choose features from docs/fork-features.md. Chat in Russian. Do not touch other add-ons.
 ```

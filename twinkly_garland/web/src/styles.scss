@@ -1,0 +1,26 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((
+    color: mat.$orange-palette,
+    typography: Roboto,
+    density: 0,
+  ));
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+// layout of our own blocks; the insides of the Material components stay as they are
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+.row.nowrap { flex-wrap: nowrap; }
+.muted { color: var(--mat-sys-on-surface-variant); }
+.block-title { display: flex; align-items: center; gap: 4px; margin: 16px 0 4px; font: var(--mat-sys-title-small); }
+.full { width: 100%; }
+mat-slider.full { width: calc(100% - 16px); margin: 0 8px; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.52.0
+
+**Prototype of a new editor** in Angular Material (Material 3): link "New editor (prototype)" in the header of the page.
+One screen: an effect of the Library with its live preview, the panel under it, the settings of a layer and the panel of
+a sensor, in English and Russian, light and dark. The old page stays the main one; effects saved in the prototype are
+the same effects. The image is now built in two stages (the front end with Node, only the built files are kept).
+
 ## 0.51.0
 
 **12 more ready effects**, denser and sharper than those of 0.50.0: Neon static, Crackling hearth, Champagne, Crests,

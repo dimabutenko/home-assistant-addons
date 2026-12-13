@@ -1,0 +1,37 @@
+// The API of the add-on, as the old page uses it. All URLs are relative (HA ingress); this page lives in next/.
+export interface Param { key: string; label: string; min: number; max: number; step: number; default: number; show?: Record<string, string[]>[] }
+export interface Choice { label: string; options: string[]; default: string; show?: Record<string, string[]>[] }
+export interface LayerType { title: string; params: Param[]; choices: Record<string, Choice>; palette: string; jump?: string; max_readings?: number }
+export interface Reading { id: string; level: number; x: number; y: number }
+export interface Layer {
+  id: string; type: string; mapping: string; params: Record<string, any>; palette: string | string[] | null; blend: string;
+  opacity: number; base: number; mask: { type: string; from: number; to: number; invert: boolean }; readings?: Reading[];
+}
+export interface Sensor { entity: string; attribute: string; min: number; max: number; smooth: number; kick: number; auto: boolean }
+export interface Bind { sensor: Sensor; from?: number; to?: number; jump?: string; color?: string; push?: string; push_to?: number }
+export interface Item {
+  name: string; shape: string; brightness: number; event: string; colors: unknown; layers: Layer[]; bind: Record<string, Bind>;
+}
+export interface Wizard {
+  items: Item[]; types: Record<string, LayerType>; palettes: { name: string; builtin?: boolean }[];
+  shapes: Record<string, string>;
+}
+export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }
+export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[] }
+export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
+
+export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
+  const r = await fetch('../api/' + path, body === undefined ? { method: method ?? 'GET' }
+    : { method: method ?? 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const text = await r.text();
+  let json: any;
+  try { json = JSON.parse(text); } catch { json = text; }
+  if (!r.ok) {
+    const d = typeof json === 'object' && json ? json.detail : json;
+    if (Array.isArray(d) && d.every(o => o?.error)) throw new Error(d.map(o => `${o.device}: ${o.error}`).join('\n'));
+    throw new Error(typeof d === 'string' ? d : JSON.stringify(d));
+  }
+  return json as T;
+}
+
+export const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));

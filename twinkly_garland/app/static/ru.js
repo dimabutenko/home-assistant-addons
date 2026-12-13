@@ -3,6 +3,7 @@
 'use strict';
 const RU = {
 "Preview on": "Предпросмотр на",
+"New editor (prototype)": "Новый редактор (прототип)",
 "Next effect": "Следующий эффект",
 "Every garland that is playing gets another random effect": "Каждая играющая гирлянда получает другой случайный эффект",
 "Library": "Библиотека",

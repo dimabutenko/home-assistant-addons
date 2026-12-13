@@ -1,0 +1,6 @@
+web/node_modules
+web/.angular
+app/web
+tests
+renders
+**/__pycache__

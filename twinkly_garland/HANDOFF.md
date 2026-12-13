@@ -1,3 +1,33 @@
+# Handoff 2026-12-13: task 09 prototype written (0.52.0), committed and pushed; 06 and 09 wait for the user's check
+
+## Task 09 (the user postponed the check of 06 to the evening and said to go on)
+- `web/` (new): Angular 22.3 + Angular Material 22.3 (M3, orange palette, light and dark by the system), zoneless,
+  TypeScript 6.0; fonts and icons from npm (`@fontsource/roboto` 5.3.0, `material-icons` 1.13.14), no CDN. Texts and "?"
+  come from `app/static/ru.js`, `help.js`, `ru-help.js` as scripts; the few new texts are in `web/src/app/i18n.ts`.
+- Build: `cd web; npm ci; npx ng build` -> `app/web/` (ignored). Served at `next/` (`app/main.py`), linked from the old
+  header. `Dockerfile` has a Node 24 stage on `$BUILDPLATFORM`.
+- One screen: effect select, preview with placement / name / garland / other (Delete apart), the card of one layer (tabs
+  for more), the sensor panel: sensor / scale as a table / reaction / on a jump / test.
+- Differences from the old page: the tree mapping is a select (the toggle row broke on a phone); "Brightness · The whole
+  effect" closes the layer card. Not in the prototype: colours, pattern, the event and jump-only sensors, editing own
+  layer colours (the old page has them).
+- Run: build; all `tests/test_*.py` and `edge_cases.py`; local add-on with sensors of the real HA and made-up garlands,
+  Edge, ru dark and en light, 1280 and 390 px wide: load, variations, "?" dialog, new sensor binding, push on a jump,
+  Save (temporary data). Only a favicon 404.
+- **Not run:** the Docker image (no Docker here), ingress, the real add-on, a garland, "Save and play", Delete.
+- Seen: a new sensor on a slider that stands at its maximum (Opacity 1) gets the scale 1 -> 1 (the old page does the
+  same). Not changed.
+- Next: the user looks at the prototype and accepts the look (then 10), and checks 06.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/HANDOFF.md (top section), docs/tasks/09-angular-prototype.md and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Task 09 prototype is written and pushed (0.52.0). Ask me what I think of it and what I saw on the tree (task 06,
+renders/ready/CHECK.ru.md), apply the changes. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 06 part B done (0.51.0), committed and pushed, waiting for the user's check
 
 ## Task 06, part B (the user said "do all 12"; names and sensors from the list shown in chat)

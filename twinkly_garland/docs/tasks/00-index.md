@@ -10,7 +10,7 @@
 | 06 | [Ready two-layer effects](06-ready-effects.md) | the Library | IN_PROGRESS |
 | 07 | [Pattern step: fold the list after a choice](07-collapse-pattern-picker.md) | the editor on the phone | DONE |
 | 08 | [Harmonious UI: grouping and "?" buttons](08-ui-harmony.md) | the look of every screen | BLOCKED (replaced by 09-14) |
-| 09 | [Angular Material: prototype of the editor](09-angular-prototype.md) | the look, before the rest | TODO |
+| 09 | [Angular Material: prototype of the editor](09-angular-prototype.md) | the look, before the rest | IN_PROGRESS |
 | 10 | [Angular: page shell and Library](10-angular-library.md) | the Library | TODO |
 | 11 | [Angular: the whole editor](11-angular-editor.md) | making an effect | TODO |
 | 12 | [Angular: Garlands and Palettes](12-angular-garlands-palettes.md) | both screens | TODO |

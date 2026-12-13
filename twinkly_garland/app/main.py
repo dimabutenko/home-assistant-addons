@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -130,6 +130,12 @@ async def lifespan(_app):
 
 app = FastAPI(title="Twinkly Garland", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+WEB = Path(__file__).parent / "web"  # the new front end (web/), built into the image
+if WEB.is_dir():
+    @app.get("/next")
+    def next_page():
+        return RedirectResponse("next/")  # relative: ingress serves the add-on under a path prefix
+    app.mount("/next", StaticFiles(directory=WEB, html=True), name="web")
 
 
 # ---- API: Home Assistant data and live scenes -------------------------------------------------

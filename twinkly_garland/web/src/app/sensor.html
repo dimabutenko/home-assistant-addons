@@ -1,0 +1,146 @@
+<div class="block-title">{{ t('Sensor') }} <app-help keys="sensor" title="Sensor" /></div>
+@if (bind(); as b) {
+  <div class="row">
+    <b>{{ entity()?.name || b.sensor.entity }}</b>
+    <span class="muted">
+      @if (info(); as i) { {{ i.value === null ? t('not available now') : t('now {value} {unit}', { value: round(i.value), unit: i.unit }) }} }
+      @else { {{ t('reading...') }} }
+      @if (store.seen() !== null) { · {{ t('the effect sees {n} %', { n: store.seen() }) }} }
+      @if (store.jumped()) { · {{ t('jump!') }} }
+    </span>
+  </div>
+}
+<mat-form-field class="full" subscriptSizing="dynamic">
+  <mat-label>{{ bind() ? t('another sensor...') : t('search a sensor...') }}</mat-label>
+  <input matInput #q [matAutocomplete]="auto" (input)="search(q.value)">
+  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event.option.value); q.value = ''">
+    @for (e of results(); track e.entity_id) {
+      <mat-option [value]="e">{{ e.name || e.entity_id }} <span class="muted">· {{ e.entity_id }} · {{ e.state }} {{ e.unit }}</span></mat-option>
+    }
+  </mat-autocomplete>
+</mat-form-field>
+
+@if (bind(); as b) {
+  @if (attributes().length) {
+    <div class="row">
+      <mat-form-field class="grow" subscriptSizing="dynamic">
+        <mat-label>{{ t('value') }}</mat-label>
+        <mat-select [value]="b.sensor.attribute" (valueChange)="entity() && pick(entity()!, $event)">
+          <mat-option value="">{{ t('state') }}</mat-option>
+          @for (a of attributes(); track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <app-help keys="attribute" title="Value" />
+    </div>
+  }
+  @if (info(); as i) {
+    @if (i.points.length) {
+      <svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" [attr.aria-label]="t('Chart')">
+        @for (j of i.jumps; track $index) { <svg:line [attr.x1]="j * 600" [attr.x2]="j * 600" y1="0" y2="110" /> }
+        <polyline [attr.points]="points()" />
+      </svg>
+      <div class="row muted">
+        <span class="grow">{{ t('last 30 minutes: {lo} to {hi} {unit} · jumps: {n} (vertical marks)', { lo: round(i.lo), hi: round(i.hi), unit: i.unit, n: i.jumps.length }) }}</span>
+        <app-help keys="chart" title="Chart" />
+      </div>
+    }
+    @if (i.note) { <div class="muted">{{ tServer(i.note) }}</div> }
+  }
+
+  <mat-divider />
+  <div class="block-title">{{ t('Scale') }} <app-help keys="scale" title="Scale" /></div>
+  <table>
+    <tr><th>{{ t('Sensor reads') }}@if (info()?.unit) {, {{ info()!.unit }}}</th><th class="arrow"></th><th>{{ spec() ? t('Setting') : '' }}</th></tr>
+    @for (row of rows; track row.key) {
+      <tr>
+        <td>
+          @if (b.sensor.auto) { {{ t(row.text) }} }
+          @else {
+            <mat-form-field subscriptSizing="dynamic">
+              <input matInput type="number" step="any" [value]="b.sensor[row.key]" [attr.aria-label]="t('Sensor reads')"
+                     #v (change)="setScale(row.key, v.value)">
+            </mat-form-field>
+          }
+        </td>
+        <td><mat-icon>arrow_forward</mat-icon></td>
+        <td>
+          @if (spec()) {
+            <mat-form-field subscriptSizing="dynamic">
+              <input matInput type="number" step="any" [value]="b[row.end]" [attr.aria-label]="t('Setting')"
+                     #to (change)="setEnd(row.end, to.value)">
+            </mat-form-field>
+          } @else { {{ t(row.plain) }} }
+        </td>
+      </tr>
+    }
+  </table>
+  <div class="row nowrap">
+    <mat-checkbox [checked]="b.sensor.auto" (change)="setSensor('auto', $event.checked)">{{ t('follow the last 30 minutes') }}</mat-checkbox>
+    <app-help keys="auto" title="Follow the last 30 minutes" />
+  </div>
+
+  <mat-divider />
+  <div class="block-title">{{ t('Reaction') }} <app-help keys="reaction" title="Reaction" /></div>
+  <mat-button-toggle-group [value]="b.sensor.smooth" (change)="setSensor('smooth', $event.value)" [attr.aria-label]="t('Reaction')">
+    <mat-button-toggle [value]="0">{{ t('instant') }}</mat-button-toggle>
+    <mat-button-toggle [value]="2">{{ t('smooth') }}</mat-button-toggle>
+    <mat-button-toggle [value]="15">{{ t('very smooth') }}</mat-button-toggle>
+  </mat-button-toggle-group>
+  <div class="row">
+    <span>{{ t('jump sensitivity') }}</span> <app-help keys="sensitivity" title="Jump sensitivity" />
+    <mat-slider class="grow" min="1" max="10" step="1" discrete>
+      <input matSliderThumb #sn [value]="sense()" (change)="setSense(+sn.value)" [attr.aria-label]="t('jump sensitivity')">
+    </mat-slider>
+  </div>
+
+  <mat-divider />
+  <div class="block-title">{{ t('On a jump') }} <app-help keys="jump_action" title="On a jump" /></div>
+  <mat-form-field class="full" subscriptSizing="dynamic">
+    <mat-label>{{ t('on a jump') }}</mat-label>
+    <mat-select [value]="b.jump ?? ''" (valueChange)="setBind('jump', $event)">
+      @for (a of actions(); track a[0]) { <mat-option [value]="a[0]">{{ a[1] }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  @if (b.jump === 'push') {
+    <div class="row">
+      <mat-form-field class="grow" subscriptSizing="dynamic">
+        <mat-label>{{ t('push') }}</mat-label>
+        <mat-select [value]="b.push ?? ''" (valueChange)="pushTo($event)">
+          <mat-option value="">{{ t('pick a slider...') }}</mat-option>
+          @for (o of pushTargets(); track o[0]) { <mat-option [value]="o[0]">{{ o[1] }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <app-help keys="push" title="Push a slider" />
+    </div>
+    @if (pushSpec(); as p) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ t('to') }}</mat-label>
+        <input matInput type="number" step="any" [value]="b.push_to" #pv (change)="setPushValue(pv.value)">
+      </mat-form-field>
+      <div class="muted">{{ t('({lo} to {hi}), then it glides back', { lo: p.lo, hi: p.hi }) }}</div>
+    }
+  }
+  @if (b.jump === 'ring' || b.jump === 'flash' || b.jump === 'burst' || b.jump === 'comet') {
+    <div class="row">
+      <span>{{ t('in') }}</span>
+      <mat-button-toggle-group [value]="b.color ? 'own' : 'auto'" (change)="setBind('color', $event.value === 'own' ? b.color || '#ffffff' : '')">
+        <mat-button-toggle value="auto">{{ t('its colour') }}</mat-button-toggle>
+        <mat-button-toggle value="own">{{ t('own colour') }}</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (b.color) { <input type="color" [value]="b.color" #cp (change)="setBind('color', cp.value)" [attr.aria-label]="t('own colour')"> }
+      <app-help keys="jump_color" title="Colour of the jump" />
+    </div>
+  }
+
+  <mat-divider />
+  <div class="block-title">{{ t('Test') }} <app-help keys="manual" title="Try by hand" /></div>
+  <mat-slider class="full" min="0" max="1" step="0.01">
+    <input matSliderThumb value="0.5" (valueChange)="store.manual({ value: $event })" [attr.aria-label]="t('try by hand')">
+  </mat-slider>
+  <div class="row">
+    <button matButton="outlined" type="button" (click)="store.manual({ value: null })">{{ t('back to the sensor') }}</button>
+    <button matButton="outlined" type="button" (click)="store.manual({ kick: true })">{{ t('test a jump') }}</button>
+    <span class="grow"></span>
+    <button matButton type="button" (click)="remove()"><mat-icon>delete</mat-icon> {{ t('Remove the sensor') }}</button>
+  </div>
+}

@@ -1,0 +1,92 @@
+<mat-card appearance="outlined">
+  @if (layers().length > 1) {
+    <mat-tab-group [selectedIndex]="index()" (selectedIndexChange)="index.set($event); store.open.set(null)">
+      @for (l of layers(); track l.id; let n = $index) { <mat-tab [label]="title(l, n)" /> }
+    </mat-tab-group>
+  } @else {
+    <mat-card-header><mat-card-title>{{ title(layer(), 0) }}</mat-card-title></mat-card-header>
+  }
+  <mat-card-content>
+    <br>
+    @if (store.tree() || layer().mapping !== 'plane') {
+      <div class="choice">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('On a tree') }}</mat-label>
+          <mat-select [value]="layer().mapping" (valueChange)="edit(setMapping($event))">
+            @for (m of mappings; track m[0]) { <mat-option [value]="m[0]">{{ t(m[1]) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <app-help keys="mapping" title="On a tree" image="../static/tree-mappings.png" />
+      </div>
+    }
+
+    @for (c of choices(); track layer().id + c[0]) {
+      <div class="choice">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t(c[1].label) }}</mat-label>
+          <mat-select [value]="layer().params[c[0]]" (valueChange)="edit(setChoice(c[0], $event))">
+            @for (o of c[1].options; track o) { <mat-option [value]="o">{{ t(o) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <app-help [keys]="'param.' + layer().type + '.' + c[0]" [title]="c[1].label" />
+      </div>
+    }
+
+    @for (r of layer().readings ?? []; track layer().id + r.id; let n = $index) {
+      <app-setting [slot]="layer().id + '.' + r.id" [label]="t('Reading {n}', { n: n + 1 })" help="reading" />
+    }
+    @for (p of params(); track layer().id + p.key) {
+      <app-setting [slot]="layer().id + '.' + p.key" [label]="t(p.label)" [help]="['param.' + layer().type + '.' + p.key, 'param.' + p.key]" />
+    }
+
+    <div class="choice">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ t('Colours of this layer') }}</mat-label>
+        <mat-select [value]="ownPalette() ? 'own' : (layer().palette ?? '')" (valueChange)="edit(setPalette($event))">
+          <mat-option value="">{{ t('as the effect') }}</mat-option>
+          @for (p of store.data()!.palettes; track p.name) { <mat-option [value]="p.name">{{ palTitle(p) }}</mat-option> }
+          @if (ownPalette()) { <mat-option value="own">{{ t('own colours') }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <app-help keys="layer_palette" title="Colours of this layer" />
+    </div>
+    <app-setting [slot]="layer().id + '.opacity'" [label]="t('Opacity')" help="opacity" />
+    <app-setting [slot]="layer().id + '.base'" [label]="t('Base brightness')" help="base" />
+
+    @if (index() > 0) {
+      <div class="choice">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ t('Mixed with the layers below:') }}</mat-label>
+          <mat-select [value]="layer().blend" (valueChange)="edit(setBlend($event))">
+            @for (b of blends; track b[0]) { <mat-option [value]="b[0]">{{ t(b[1]) }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <app-help keys="blend" title="Mixing" />
+      </div>
+    }
+    <div class="choice">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ t('Shown') }}</mat-label>
+        <mat-select [value]="layer().mask.type" (valueChange)="edit(setMask('type', $event))">
+          @for (m of masks; track m[0]) { <mat-option [value]="m[0]">{{ t(m[1]) }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <app-help keys="mask" title="Shown" />
+    </div>
+    @if (layer().mask.type !== 'none') {
+      <div class="row">{{ t('fades in from') }} <app-help keys="mask_from" title="Fades in from" /></div>
+      <mat-slider class="full" min="0" max="1" step="0.05" discrete>
+        <input matSliderThumb [value]="layer().mask.from" (valueChange)="edit(setMask('from', $event))" [attr.aria-label]="t('fades in from')">
+      </mat-slider>
+      <div class="row">{{ t('to') }} <app-help keys="mask_to" title="Fades in to" /></div>
+      <mat-slider class="full" min="0" max="1" step="0.05" discrete>
+        <input matSliderThumb [value]="layer().mask.to" (valueChange)="edit(setMask('to', $event))" [attr.aria-label]="t('to')">
+      </mat-slider>
+      <div class="row nowrap">
+        <mat-checkbox [checked]="layer().mask.invert" (change)="edit(setMask('invert', $event.checked))">{{ t('the other way round') }}</mat-checkbox>
+        <app-help keys="mask_invert" title="The other way round" />
+      </div>
+    }
+    <app-setting slot="brightness" [label]="t('Brightness') + ' · ' + t('The whole effect')" help="brightness" />
+  </mat-card-content>
+</mat-card>

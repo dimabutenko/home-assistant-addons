@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **Back up the add-on before updating:** the database gets a new table, and going back to 0.6.1
   needs that backup.
+- Progress sync records can be deleted in the web interface.
+- The title, authors and series of a book can be edited.
+- Highlights and book notes can be exported to Markdown, for one book or for all books.
+- The statistics page shows reading streaks, pages per day and pages per month.
 - Daily reading goal: set it on the books page; a ring shows today's reading time of all devices.
 - The book page of a book being read shows the expected finish date.
 - The books page shows a random highlight; it can be hidden.

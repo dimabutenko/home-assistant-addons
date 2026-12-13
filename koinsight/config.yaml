@@ -1,7 +1,7 @@
 name: KoInsight
 url: "https://github.com/dimabutenko/KoInsight"
 image: "ghcr.io/dimabutenko/ha-addon-koinsight"
-version: "0.6.1"
+version: "0.7.0"
 slug: koinsight
 init: false
 description: "Dashboard for KOReader reading statistics with a progress sync server"

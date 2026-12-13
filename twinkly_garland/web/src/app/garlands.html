@@ -30,8 +30,10 @@
             @else { <mat-spinner diameter="32" /> }
           </div>
           <div class="row">
-            <button matButton="filled" type="button" (click)="edit(live.scene)"><mat-icon>edit</mat-icon> {{ t('Edit this effect') }}</button>
-            <button matButton="outlined" type="button" (click)="stop(c.d.name)"><mat-icon>stop</mat-icon> {{ t('Stop live effect') }}</button>
+            <button matIconButton="filled" type="button" (click)="edit(live.scene)" [attr.aria-label]="t('Edit this effect')"
+                    [matTooltip]="t('Edit this effect')"><mat-icon>edit</mat-icon></button>
+            <button matIconButton="outlined" type="button" (click)="stop(c.d.name)" [attr.aria-label]="t('Stop live effect')"
+                    [matTooltip]="t('Stop live effect')"><mat-icon>stop</mat-icon></button>
           </div>
         } @else {
           <div class="title">{{ c.d.mode === 'off' ? t('Off') : t('On (mode: {mode})', { mode: c.d.mode }) }}</div>

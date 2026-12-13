@@ -15,7 +15,8 @@ The Garlands and Palettes screens work in the new front end.
 ## Definition of Done
 - Both screens do what the old ones do; index and `HANDOFF.md` updated.
 
-## Done in 0.64.0 (2026-12-13), waiting for the user's look
+## Done in 0.64.0 (2026-12-13), accepted at 0.64.1
+- The user (2026-12-13): the two buttons of a playing garland are icons in one row; built-in palettes stay read-only.
 - `garlands.*`: a card per garland; frames a second and back dimming are sliders, shape a select, saved on change.
 - `palettes.*`: list and editor side by side from 840 px; below that the editor is `#/palettes/edit`. Additions to the old
   page: "Save" only while the palette differs, a question before unsaved changes are dropped.

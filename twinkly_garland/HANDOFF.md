@@ -1,3 +1,19 @@
+# Handoff 2026-12-13: task 12 DONE (accepted, 0.64.1); next is task 13 (Scan)
+
+- The user accepted both screens; built-in palettes stay read-only (asked and declined).
+- 0.64.1 (icon buttons): `ng build`, `test_web_texts.py`; not looked at in a browser. Committed and pushed with the user's ok.
+- `renders/ready/` stays untracked.
+- The chat with task 12 got heavy: task 13 starts in a new one.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/13-angular-scan.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 13.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 12 written and run locally (0.64.0), pushed; waiting for the user's look
 
 - Spec: "Done in 0.64.0". No API change, no new dependencies. Task 18 is 8ebbbf6, pushed with this one.
@@ -6,6 +22,8 @@
   both screens, new / save / rename / taken name / delete a palette, unsaved-changes question, a rename followed by the
   open effect, frames a second, shape, size, stop, "Edit this effect".
 - Not run: ingress, Docker, a real phone, a garland, the back dimming slider, "back" keeping the scroll of the list.
+- 0.64.1 (not committed): the two buttons of a playing garland are icons with tooltips. Run: `ng build`,
+  `test_web_texts.py`; not looked at in a browser.
 - `renders/ready/` stays untracked, not part of this task.
 - If accepted: mark 12 DONE, do task 13. Commit and push need the user's ok.
 

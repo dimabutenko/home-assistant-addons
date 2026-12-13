@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { Status, api, bytes } from './api';
 import { Fine } from './fine';
@@ -26,7 +27,7 @@ interface Settings { live_fps?: number; shape?: string; shade?: number; aspect?:
 @Component({
   selector: 'app-garlands',
   imports: [Fine, Help, Leds, MatButtonModule, MatCardModule, MatDividerModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, MatSelectModule, MatSliderModule],
+    MatProgressSpinnerModule, MatSelectModule, MatSliderModule, MatTooltipModule],
   templateUrl: './garlands.html',
   styleUrl: './garlands.scss',
 })

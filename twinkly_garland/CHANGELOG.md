@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.64.1
+
+- **New page, "Garlands":** "Edit this effect" and "Stop live effect" are two icon buttons in one row, the text is in the
+  tooltip.
+
 ## 0.64.0
 
 - **New page:** "Garlands" and "Palettes". Garlands: state, the live picture, "Edit this effect", stop, frames a second,

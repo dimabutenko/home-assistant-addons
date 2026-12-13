@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- **Back up the add-on before updating:** the database gets a new column, and going back to 0.3.1
+  needs that backup.
+- The books list, the book page and the statistics show the same progress: the position of the
+  latest reading on any device, also when devices have different page counts.
+- Books are marked "Reading" or "Read". The status can be set by hand, and the list can be filtered
+  and sorted by it.
+- "Total pages read" and the calendar page ranges are corrected.
+- The KOReader plugin does not need to be reinstalled.
+
 ## 0.3.1
 
 - The KOReader plugin sends book covers to KoInsight. A cover chosen in the web interface is kept.

@@ -1,8 +1,7 @@
 # koinsight handoff
 
 ## Status (2026-12-13)
-Task 09 (F3) is done in the fork `master`, pushed, **not released**. On Home Assistant: add-on 0.3.1.
-Release (next version 0.3.2 or 0.4.0): tag the fork, then add-on `config.yaml`/CHANGELOG. **Take an add-on backup before the update**: 0.3.2+ adds a database column and 0.3.1 will not start on the migrated database without restoring it. The plugin does not need reinstalling for task 09.
+Task 09 (F3) released as **0.4.0** (tag on fork `d7384c9`, workflow run 49128879894: arm64 build and smoke tests passed, image pushed). The add-on manifest says 0.4.0. **Not yet checked on Home Assistant**: the user updates the add-on, **after taking a backup** (new database column; 0.3.1 will not start on the migrated database). The plugin does not need reinstalling.
 Next: task 10 (F25 book notes, spec not written yet).
 
 ## Task 09 (fork `master`)

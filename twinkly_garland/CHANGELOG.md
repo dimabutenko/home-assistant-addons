@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.5
+
+- **The preview in the editor is smooth, also away from home.** It runs at the "Live frames a second" of the garland
+  (before: at most about 10, and slower on a distant connection).
+
 ## 1.6.4
 
 - **Random variants appear more than twice sooner.** The same request may give another set than before.

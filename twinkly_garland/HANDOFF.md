@@ -1,3 +1,20 @@
+# Handoff 2026-12-14: task 31 written and run locally (1.6.5), committed and pushed; next is 32
+
+- Spec 31, "Done in 1.6.5": the editor preview is one stream of frames at the `live_fps` of the garland.
+- After the push and the update: measure the preview's frame rate through ingress (at home and away) and write it into
+  spec 31; check the add-on stops and updates with the editor open.
+- Not run: 1.6.5 on Home Assistant, ingress, a phone, the Docker image build.
+- `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.
+- Context: a new chat for 32.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/32-first-load.md. There is no ARCHITECTURE.md. Check `git status`. Do task 32.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: 1.6.4 is on Home Assistant and measured; next is 31
 
 - Pushed; the add-on runs 1.6.4. Times through ingress are in specs 26, 29 and 30.

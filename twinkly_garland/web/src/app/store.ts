@@ -1,7 +1,7 @@
 // The state of the editor: the effect being edited, the garland of the preview and the live preview session.
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Bind, Entity, Item, Layer, Status, Wizard, api, bytes } from './api';
+import { Bind, Entity, Item, Layer, Status, Wizard, api, bytes, stream } from './api';
 import { t, tServer } from './i18n';
 import { TryOn } from './tryon';
 
@@ -56,6 +56,7 @@ export class Store {
   private sid: string | null = null;
   private run = 0;
   private frameTimer?: ReturnType<typeof setTimeout>;
+  private frames?: AbortController;
   private updateTimer?: ReturnType<typeof setTimeout>;
 
   say(msg: string, ms = 4000) { this.snack.open(msg, t('Close'), { duration: ms }); }
@@ -302,6 +303,7 @@ export class Store {
   stopPreview() {
     this.run++;
     clearTimeout(this.frameTimer);
+    this.frames?.abort();
     clearTimeout(this.updateTimer);
     if (this.sid) void api(`live/preview/${this.sid}/stop`, undefined, 'POST').catch(() => {});
     this.sid = null;
@@ -320,7 +322,7 @@ export class Store {
       this.sid = r.id;
       this.frame.set(new Uint8Array(3 * r.layout.length));
       this.layout.set(r.layout);
-      void this.tick(run);
+      void this.watch(run);
     } catch (e) { if (run === this.run) this.fail(e); }
   }
 
@@ -331,26 +333,33 @@ export class Store {
     }
   }
 
-  private async tick(run: number) {
+  /** Shows the frames the add-on sends while the page is seen; a lost connection is opened again. */
+  private async watch(run: number) {
     if (run !== this.run) return;
-    let wait = 1000;
     if (!document.hidden) {
+      type Line = { frame: string; values: Record<string, { value: number; kick: number }>; error?: string };
       try {
-        const r = await api<{ frame: string; values: Record<string, { value: number; kick: number }> }>(`live/preview/${this.sid}/frame`);
-        if (run !== this.run) return;
-        this.frame.set(bytes(r.frame));
-        this.values.set(r.values);
-        const v = r.values[this.open() ?? ''];
-        this.seen.set(v ? Math.round(v.value * 100) : null);
-        this.jumped.set(!!v && v.kick > 0.05);
-        wait = 80;
+        for await (const lines of stream<Line>(`live/preview/${this.sid}/stream`, this.frames = new AbortController())) {
+          if (run !== this.run || document.hidden) break;
+          const r = lines[lines.length - 1];  // after a hiccup of the network only the newest is worth drawing
+          if (r.error !== undefined) throw new Error(r.error);
+          this.frame.set(bytes(r.frame));
+          this.values.set(r.values);
+          const v = r.values[this.open() ?? ''];
+          this.seen.set(v ? Math.round(v.value * 100) : null);
+          this.jumped.set(!!v && v.kick > 0.05);
+        }
       } catch (e) {
         if (run !== this.run) return;
-        if (/expired/.test((e as Error).message)) void this.startPreview(); else this.fail(e);
-        return;
+        const lost = e instanceof TypeError || (e as Error).name === 'AbortError';  // the network, or silence
+        if (!lost) {
+          if (/expired/.test((e as Error).message)) void this.startPreview(); else this.fail(e);
+          return;
+        }
       }
+      if (run !== this.run) return;
     }
-    this.frameTimer = setTimeout(() => void this.tick(run), wait);
+    this.frameTimer = setTimeout(() => void this.watch(run), 1000);
   }
 
   async manual(slot: string, body: { value?: number | null; kick?: boolean }) {

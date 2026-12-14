@@ -295,7 +295,7 @@ def test_api_and_play():
         assert out[0]["live"] == "Wizard spiral"
         start = main.api_wizard_preview_start(main.WizardItem(device="Balcony", item=saved))
         main.api_wizard_preview_update(start["id"], saved)
-        assert main.api_live_preview_frame(start["id"])["frame"]
+        assert main._preview_line(main._live[start["id"]])
         try:
             main.api_live_next()
             raise AssertionError("next without a playing garland")

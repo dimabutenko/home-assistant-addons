@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -312,18 +312,43 @@ _live_lock = threading.Lock()
 LIVE_IDLE_S = 30
 
 
-@app.get("/api/live/preview/{sid}/frame")
-def api_live_preview_frame(sid: str):
+def _preview_line(s: dict) -> str:
+    """The next frame of a preview, one line of JSON."""
+    with s["lock"]:
+        frame = s["scene"].frame()
+        return json.dumps({"frame": base64.b64encode(frame).decode(), "values": s["scene"].values()}) + "\n"
+
+
+@app.get("/api/live/preview/{sid}/stream")
+async def api_live_preview_stream(sid: str):
+    """The frames of a preview as they are made, at the frame rate of the garland: one long answer, so the rate does not
+    depend on how far away the browser is. Nothing is made ahead: a change of the settings shows in the next frame."""
     s = _live.get(sid)
     if s is None:
         raise HTTPException(404, "the live preview expired")
-    s["touched"] = time.time()
-    with s["lock"]:
-        try:
-            frame = s["scene"].frame()
-        except formula.FormulaError as exc:
-            raise HTTPException(400, str(exc))
-        return {"frame": base64.b64encode(frame).decode(), "values": s["scene"].values()}
+    mine = s["stream"] = object()  # a newer stream of the same preview takes over
+
+    async def lines():
+        clock = asyncio.get_running_loop().time
+        due = clock()
+        while _live.get(sid) is s and s["stream"] is mine:
+            s["touched"] = time.time()
+            try:
+                line = await asyncio.to_thread(_preview_line, s)
+            except formula.FormulaError as exc:
+                yield json.dumps({"error": str(exc)}) + "\n"
+                return
+            except Exception as exc:  # said to the page, not only to the log
+                log.exception("the live preview failed")
+                yield json.dumps({"error": f"the effect failed: {exc}"}) + "\n"
+                return
+            yield line
+            due = max(due + 1 / s["fps"], clock())  # by a schedule; after a stall start anew
+            await asyncio.sleep(due - clock())
+
+    # not a type that Home Assistant ingress compresses: compression would hold the frames back
+    return StreamingResponse(lines(), media_type="application/octet-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 class LiveManual(BaseModel):
@@ -356,13 +381,13 @@ def api_live_preview_stop(sid: str):
     return {"stopped": True}
 
 
-def _new_session(scene) -> str:
+def _new_session(scene, fps: float) -> str:
     """A browser preview: the frames, manual values and stop go through the api/live/preview calls."""
     sid = uuid.uuid4().hex[:12]
     with _live_lock:
         for k in [k for k, v in _live.items() if time.time() - v["touched"] > LIVE_IDLE_S]:
             _live.pop(k, None)
-        _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock()}
+        _live[sid] = {"scene": scene, "fps": fps, "stream": None, "touched": time.time(), "lock": threading.Lock()}
     return sid
 
 
@@ -485,7 +510,7 @@ def api_wizard_preview_start(req: WizardItem):
     dev = find_device(req.device)
     layout = device.render_layout(dev)  # where the LEDs really are; the scene maps it for every layer
     scene = _wizard_call(layered.LayeredScene, req.item, layout)
-    return {"id": _new_session(scene), "layout": [[p["x"], p["y"]] for p in layout]}
+    return {"id": _new_session(scene, device.device_live_fps(dev["name"])), "layout": [[p["x"], p["y"]] for p in layout]}
 
 
 @app.post("/api/wizard/preview/{sid}/update")

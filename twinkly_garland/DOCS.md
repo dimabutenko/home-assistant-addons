@@ -158,7 +158,7 @@ says in the result what it could lock.
 ## HTTP API (also usable from HA `rest_command`)
 
 - `POST api/play` with `{"effect": "random" | "live:<name>", "devices": ["<name>", ...]}` (empty list = all devices). Returns 502 if no device could play it, 404 for another effect name.
-- `GET api/ha/entities`, `GET|POST api/sensors/picked`, `GET api/sensors/stats`, `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/frame`, `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
+- `GET api/ha/entities`, `GET|POST api/sensors/picked`, `GET api/sensors/stats`, `GET|PUT api/wizard`, `DELETE api/wizard/<name>`, `POST api/live/play|stop|next`, `POST api/wizard/preview/start|<id>/update`, `GET api/live/preview/<id>/stream` (frames as they are made, a JSON a line), `POST api/live/preview/<id>/manual|stop`, `GET|PUT api/palettes`, `GET api/status`, `POST api/scan/start|pattern|stop|apply`, `GET api/devices`
 
 ## Known issues / tech debt
 

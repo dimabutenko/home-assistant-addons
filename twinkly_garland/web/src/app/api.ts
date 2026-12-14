@@ -54,6 +54,34 @@ export async function api<T>(path: string, body?: unknown, method?: string): Pro
   return json as T;
 }
 
+/** An answer that does not end: a JSON a line. Each time gives the lines that have come; a silent connection is given up. */
+export async function* stream<T>(path: string, stop: AbortController): AsyncGenerator<T[]> {
+  let watchdog = setTimeout(() => stop.abort(), 10000);
+  try {
+    const r = await fetch('api/' + path, { signal: stop.signal });
+    if (!r.ok) {
+      const text = await r.text();
+      let detail: unknown;
+      try { detail = JSON.parse(text).detail; } catch { /* not from the add-on */ }
+      throw new Error(typeof detail === 'string' ? detail : text);
+    }
+    const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => stop.abort(), 10000);
+      const lines = (rest + value).split('\n');
+      rest = lines.pop()!;
+      if (lines.length) yield lines.map(l => JSON.parse(l) as T);
+    }
+  } finally {
+    clearTimeout(watchdog);
+    stop.abort();  // whoever stops reading closes the connection
+  }
+}
+
 export const stopsCss = (stops: [number, string][]) =>
   `linear-gradient(90deg, ${stops.map(s => `${s[1]} ${(s[0] * 100).toFixed(0)}%`).join(', ')})`;
 

@@ -18,4 +18,4 @@ COPY --from=web /build/app/web/ /opt/twinkly/app/web/
 
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8099
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8099", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8099", "--no-access-log", "--timeout-graceful-shutdown", "2"]

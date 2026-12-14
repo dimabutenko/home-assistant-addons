@@ -32,7 +32,7 @@
 | 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | DONE |
 | 29 | [Thumbnails computed ahead](29-clip-precompute.md) | the first opening | DONE |
 | 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | DONE |
-| 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | TODO |
+| 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | DONE |
 | 32 | [The first load of the page](32-first-load.md) | nothing to see | TODO |
 
 One task per session, in this order (19 to 25, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.

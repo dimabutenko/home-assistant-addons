@@ -19,7 +19,7 @@ import { SensorScreen } from './sensor-screen';
 import { Store } from './store';
 import { Tune } from './tune';
 import { chooseGarlands } from './tryon-dialog';
-import { Variations } from './variations';
+import { Variants, Variations } from './variations';
 
 @Component({
   selector: 'app-editor',
@@ -35,15 +35,16 @@ export class Editor {
   private dialog = inject(MatDialog);
   private router = inject(Router);
   protected readonly t = t;
-  /** A wide screen: the sensor is a panel beside the page, not a screen of its own. */
+  /** A wide screen: the sensor and the variants are a panel beside the page, not a screen of its own. */
   protected readonly wide = signal(false);
   /** Room for two columns (less with the panel open): the preview on the left, the settings on the right. */
   protected readonly columns = signal(false);
   private main = viewChild.required<ElementRef<HTMLElement>>('main');
   private side = viewChild<ElementRef<HTMLElement>>('side');
-  private sensor?: MatBottomSheetRef<SensorScreen>;
   private sheet = inject(MatBottomSheet);
-  protected readonly variations = viewChild(Variations);
+  /** The sheet of a narrow screen and what it holds. */
+  private shown?: { ref: MatBottomSheetRef; what: 'sensor' | 'variants' };
+  protected variants = inject(Variants);
   /** The other actions are unfolded above the main button. */
   protected readonly dial = signal(false);
 
@@ -57,9 +58,8 @@ export class Editor {
     addEventListener('pagehide', leave);
     inject(DestroyRef).onDestroy(() => {
       removeEventListener('pagehide', leave);
-      const ref = this.sensor;
-      this.sensor = undefined;
-      ref?.dismiss();
+      this.closeSheet();
+      this.variants.close();
       this.store.open.set(null);
       this.tryOn.stop();
       this.store.hidePreview();
@@ -80,36 +80,50 @@ export class Editor {
       observer.observe(side);
       onCleanup(() => observer.disconnect());
     });
-    // the sensor follows store.open: a sheet from the bottom on a phone, the side panel on a wide screen
+    // the sensor of a setting takes the place of the variants
     effect(() => {
-      const slot = this.store.open(), wide = this.wide();
+      if (this.store.open() !== null) untracked(() => this.variants.close());
+    });
+    // the sensor follows store.open, the variants their panel: a sheet from the bottom on a phone, the side panel on a wide screen
+    effect(() => {
+      const slot = this.store.open(), varying = this.variants.open(), wide = this.wide();
+      const what = wide ? null : slot !== null ? 'sensor' : varying ? 'variants' : null;
       untracked(() => {
-        if (slot === null || wide) {
-          const ref = this.sensor;
-          this.sensor = undefined;
-          ref?.dismiss();
-          return;
-        }
-        if (!this.sensor) this.openSheet();
+        if (this.shown?.what === (what ?? undefined)) return;
+        this.closeSheet();
+        if (what) this.openSheet(what);
       });
     });
   }
 
-  /** The sheet ends where the preview does, so that "try by hand" is seen. */
-  private openSheet() {
-    const stage = this.main().nativeElement.querySelector<HTMLElement>('.stage')!;
+  private closeSheet() {
+    const shown = this.shown;
+    this.shown = undefined;
+    this.main().nativeElement.classList.remove('under-sheet');
+    shown?.ref.dismiss();
+  }
+
+  /** The sheet ends where the preview does, so that "try by hand" and the variant taken are seen. */
+  private openSheet(what: 'sensor' | 'variants') {
+    const main = this.main().nativeElement;
+    const stage = main.querySelector<HTMLElement>('.stage')!;
     const preview = stage.querySelector<HTMLElement>('app-preview')!;
     const bar = document.querySelector<HTMLElement>('.bar')!.offsetHeight;
+    // in two columns the preview is as tall as the window: smaller, to leave room for the variants
+    if (what === 'variants') main.classList.add('under-sheet');
     scrollTo({ top: Math.max(scrollY, stage.getBoundingClientRect().top + scrollY - bar) });
     const height = `${Math.round(Math.max(innerHeight - preview.getBoundingClientRect().bottom, innerHeight / 2))}px`;
-    // no scroll blocking: it would move the preview, which sticks to the page
-    const ref = this.sheet.open(SensorScreen, { height, maxHeight: height, autoFocus: 'dialog',
-      backdropClass: 'cdk-overlay-transparent-backdrop', scrollStrategy: createNoopScrollStrategy() });
-    this.sensor = ref;
+    // no scroll blocking: it would move the preview, which sticks to the page. The variants have no backdrop:
+    // a tap beside them must not throw the sets away, and try-on can be turned on and off meanwhile.
+    const config = { height, maxHeight: height, autoFocus: 'dialog', scrollStrategy: createNoopScrollStrategy() };
+    const ref: MatBottomSheetRef = what === 'sensor'
+      ? this.sheet.open(SensorScreen, { ...config, backdropClass: 'cdk-overlay-transparent-backdrop' })
+      : this.sheet.open(Variations, { ...config, hasBackdrop: false });
+    this.shown = { ref, what };
     ref.afterDismissed().subscribe(() => {
-      if (this.sensor !== ref) return;
-      this.sensor = undefined;
-      this.store.open.set(null);
+      if (this.shown?.ref !== ref) return;
+      this.closeSheet();
+      if (what === 'sensor') this.store.open.set(null); else this.variants.close();
     });
   }
 

@@ -42,10 +42,14 @@ back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under 
 `/data/wizard.json`. Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
 
-**Random variations** (`app/variations.py`) come at three levels: *tweak* (settings near the present ones, close hues),
-*remix* (settings, the choices of the layers, mixing, tree mapping, palettes; the one the editor uses now) and *new* (also
-other patterns: a calm base and a bright top). Colours, speed and single layers can be locked, and sensors stay. Variants
-that are dull, glaring, flashing, nearly still or whose top cannot be told from the base are left out.
+**Random variants** (the dice button of the editor, `app/variations.py`): a panel beside the page on a wide screen, a sheet
+under the preview on a phone, with six moving pictures. A tap shows a variant in the preview (and on the garlands in
+try-on); nothing is saved without **Save**. Three levels: *Tweak* (settings near the present ones, close hues), *Remix*
+(settings, the choices of the layers, mixing, tree mapping, palettes) and *Anew* (also other patterns: a calm base and a
+bright top). **Keep** holds the colours, the speed or single layers as the garland shows them; sensors always stay.
+**Again** gives six others from the same effect, **More like this** six around the one taken, the arrows go back to
+earlier sets, **As it was** brings back the effect the panel was opened with. Variants that are dull, glaring, flashing,
+nearly still or whose top cannot be told from the base are left out.
 
 **Ready two-layer effects** (`app/ready.py`): a calm base that lights every LED and a bright top, each following a sensor:
 12 mixes (Neon snow, Glowing embers, Golden ratio, Interference, Fireflies in step, RGB dice, Pendulums, Northern lights,

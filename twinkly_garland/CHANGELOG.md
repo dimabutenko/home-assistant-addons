@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+- **Random variants have their own panel** (the dice button in the editor): beside the page on a wide screen, a sheet
+  under the preview on a phone. Six moving pictures; a tap shows one in the preview (and on the garlands in try-on).
+  Nothing is saved until you press Save.
+- **How much to change:** *Tweak* (settings a little, close shades), *Remix* (settings, colours, behaviour and mixing
+  of the layers) or *Anew* (other patterns too: a calm base and a bright top).
+- **Keep** what you like: the colours, the speed, any layer. Sensors always stay.
+- **Again** makes six others, **More like this** six around the one you took, arrows go back to earlier sets, and
+  **As it was** brings back the effect you opened the panel with.
+- Better variants: dull, glaring, flashing and nearly still ones are left out, and the six shown differ from each other.
+- **Shooting star** on a sensor jump now falls from above, each with its own angle and speed.
+
 ## 1.5.0
 
 - **Try on:** a new button in the editor plays the effect you are editing on one, several or all garlands, live. Changes,

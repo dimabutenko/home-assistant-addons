@@ -16,7 +16,8 @@ import { previewColor, setPreviewColor } from './theme';
     app-leds { --leds-max: 26vh; }
     .bg { position: absolute; top: 0; right: 0; }
     .picker { position: absolute; top: 40px; right: 8px; width: 0; height: 0; opacity: 0; border: 0; padding: 0; }
-    :host-context(main.columns) app-leds { --leds-max: calc(100dvh - 180px); }`,
+    :host-context(main.columns) app-leds { --leds-max: calc(100dvh - 180px); }
+    :host-context(main.columns.under-sheet) app-leds { --leds-max: 34dvh; }`,
 })
 export class Preview {
   protected store = inject(Store);

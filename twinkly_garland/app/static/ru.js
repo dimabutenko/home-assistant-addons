@@ -211,7 +211,6 @@ const RU = {
 "On a tree": "На ёлке",
 "For a tree: set the shape of the garland to \"tree\" on the Garlands tab, the ways to lay a layer on it appear in Tune.": "Для ёлки: задайте гирлянде форму «ёлка» на вкладке «Гирлянды», и в «Настройке» появятся способы наложить слой.",
 "Meant for": "Для какой формы",
-"6 random variations": "6 случайных вариантов",
 
 "Stripes": "Полосы",
 "Angle, turns": "Угол, обороты",

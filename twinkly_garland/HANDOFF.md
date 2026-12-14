@@ -1,3 +1,22 @@
+# Handoff 2026-12-14: task 24 written and run locally (1.6.0), pushed; waiting for the user's try
+
+- Spec 24, "Done in 1.6.0": what was built, decided, run and not run. Index: 24 IN_PROGRESS.
+- To do: the user updates the add-on and tries the panel
+  through ingress, on a phone too, also with "Try on". Then time one request on the computer of Home Assistant
+  (`POST api/wizard/variations`, task 23) and write it into spec 23. If accepted: mark 24 DONE; next is 25, then 06.
+- Local run: `python -m uvicorn app.main:app` with `DATA_DIR` and `OPTIONS_PATH` in a temp folder (fake garlands with
+  `layouts/<name>.json`), driven by Playwright (`channel="msedge"`). The editor is reached from the Library.
+- `renders/jumps/` and `renders/ready/` stay untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/24-generator-panel.md and docs/tasks/25-gemini-trial.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how the panel of 1.6.0 works; if I accept it, mark task 24 DONE, time one variations request
+on Home Assistant (spec 23) and do task 25. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 22 closed, task 23 DONE, committed, not pushed; next is 24
 
 - 22 is DONE without the user's look: they check try-on together with task 06 (noted there).

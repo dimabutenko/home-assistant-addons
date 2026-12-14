@@ -24,3 +24,16 @@ The generator of task 23 is used from a panel of the editor. Release 1.6.0.
 
 ## Definition of Done
 - The user tries it through ingress, on a phone too; CHANGELOG, version, DOCS, index, `HANDOFF.md`.
+
+## Done in 1.6.0 (2026-12-14, waiting for the user's try)
+- `web/src/app/variations.ts`: the panel (service `Variants` and one component for the side of the page and the sheet).
+- Decided while doing it: "Again" starts from the same effect as the set shown; with a lock it starts from the effect now
+  shown, so that what is kept is what is seen. "More like this" is on once a variant of the set is shown. The arrows
+  browse the sets both ways. The sheet has no backdrop (a tap beside it does not throw the sets away); the close button
+  and Escape close it. In two columns (900 to 1199 px) the preview gets smaller while the sheet is open. Opening a sensor
+  closes the panel. The middle level is named "Anew" ("Заново").
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py`; the local add-on with two fake garlands in headless Edge at
+  1280 (en), 390 (ru) and 1000 px (en): levels, locks, taps, "More like this", sets back, "As it was", no saving request,
+  width changes with the panel open, a sensor after it, "?" and Escape, leaving the editor. A first set took 0.8 s.
+- Not run: try-on with the panel (no real garland), a real phone, ingress, the time of a request on the computer of
+  Home Assistant.

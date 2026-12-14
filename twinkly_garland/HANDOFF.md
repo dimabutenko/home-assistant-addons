@@ -1,10 +1,9 @@
 # Handoff 2026-12-14: tasks 21 and 22 (try-on) specified, not started
 
 - The user asked for a try-on mode in the editor (specs 21 and 22, release 1.5.0) and for a better random generator
-  (specs 23 and 24, release 1.6.0). Order: 21, 22, 23, 24, then 06.
+  (specs 23 and 24, release 1.6.0). Order: 21, 22, 23, 24, 25, then 06.
 - Task 20 still waits for the user's look at 1.4.0 on the garland.
-- Later, not specified: a try with Gemini through Home Assistant (`ai_task.generate_data`, check that it is there),
-  first without a page: a few descriptions, rendered previews, the user judges.
+- Then task 25, a trial of Gemini through Home Assistant (`docs/tasks/25-gemini-trial.md`), before 06 (the user).
 - The choice of sensors on a desktop stays as it is (the user).
 - `renders/ready/` stays untracked.
 

@@ -1,3 +1,13 @@
+# Handoff 2026-12-14: performance scan (nothing changed in code); the user picks what to fix
+
+Measured on 1.6.0 through ingress from the PC on the LAN (2 garlands, 600 LEDs, 84 effects, 38 templates):
+- Thumbnails of all effects: 9.2 s cold, 0.7 s from the server cache, 3.1 MB on the wire either way. Second garland
+  (tree): 10.5 s cold. Templates 2.7 s. Variations 3.3 s + 0.8 s for their clips. Preview frame request 17 ms.
+- Causes: server clips expire after 600 s (`CLIP_KEEP_S`), live only in memory, `CLIP_MAX` 200 < 2 x 122; the page
+  keeps clips only until reload; `Library.fetch` asks in saved order, so the user's 15 effects (shown first) are at
+  positions 31-45; a spinner per waiting card; editor preview is about 10 fps (80 ms pause + request).
+- Not measured: a phone, remote access, the browser's drawing cost, the effect of clip computing on the live streams.
+
 # Handoff 2026-12-14: tasks 24 and 25 closed; next is 06
 
 - 24 is DONE without the user's look (their choice): the panel is checked with task 06 (noted there).

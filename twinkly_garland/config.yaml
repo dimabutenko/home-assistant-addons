@@ -13,6 +13,10 @@ ingress_port: 8099
 panel_icon: mdi:string-lights
 panel_title: Garland
 homeassistant_api: true
+# thumbnails: computed again after a restore
+backup_exclude:
+  - clips
+  - "clips/*"
 watchdog: "http://[HOST]:[PORT:8099]/api/health"
 options:
   devices: []

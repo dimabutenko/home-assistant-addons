@@ -27,7 +27,9 @@ import re
 import shutil
 import threading
 import time
+import zlib
 from collections import OrderedDict
+from pathlib import Path
 
 import numpy as np
 
@@ -1040,29 +1042,90 @@ def clip(item: dict, layout: list, seconds: float = 4.0, fps: int = 10, source=N
     return [scene.frame(scene.t0 + warmup + k / fps) for k in range(int(seconds * fps))]
 
 
-CLIP_KEEP_S = 600.0  # a thumbnail shows the values of the sensors at the time it was made
-CLIP_MAX = 200       # about 14 MB for 600 LEDs
-_clips: OrderedDict = OrderedDict()  # key -> (time, frames)
+# ---- thumbnails that are kept ---------------------------------------------------------------------------------
+# A clip is computed once: again only when what it shows changes (the effect, the layout, its palettes) or the code that
+# draws it. It keeps the sensor values of the time it was made.
+
+CLIP_DISK_MAX = 600  # files in DATA_DIR/clips, left out of backups; about 20 MB for 600 LEDs
+CLIP_MEM_MAX = 300
+_clips: OrderedDict = OrderedDict()  # key -> frames
 _clips_lock = threading.Lock()
+# the modules that have no say in how a clip looks; every other one is part of the key, so an update draws anew
+_NOT_DRAWING = {"__init__", "cleanup", "live", "main", "mqtt_bridge", "picked", "ready", "rounds", "scan", "tryon", "variations"}
+_CODE = hashlib.sha1(b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py"))
+                              if p.stem not in _NOT_DRAWING)).hexdigest()
 
 
-def clip_cached(item: dict, layout: list) -> list:
-    """`clip`, remembered for the same effect on the same layout and palettes (a page load asks for every thumbnail)."""
+def _clips_dir() -> Path:
+    return device.DATA_DIR / "clips"
+
+
+def layout_key(layout: list) -> str:
     shape = [[p["x"], p["y"]] for p in layout]
-    key = hashlib.sha1(json.dumps([item, shape, getattr(layout, "shade", None), getattr(layout, "back", None), palettes.VERSION],
-                                  sort_keys=True).encode()).hexdigest()
+    return hashlib.sha1(json.dumps([_CODE, shape, getattr(layout, "shade", None), getattr(layout, "back", None)]).encode()).hexdigest()
+
+
+def clip_key(item: dict, base: str) -> str:
+    """`base` is layout_key of the garland. The name of an effect and where it is from do not change the picture."""
+    shown = {k: v for k, v in item.items() if k not in ("name", "origin")}
+    # the browser writes 1.0 as 1: the same effect from the page and from the file must have one key
+    shown = json.loads(json.dumps(shown), parse_float=lambda s: int(float(s)) if float(s).is_integer() else float(s))
+    refs = [r for r in (item.get("colors") or {}).get("palettes", []) + [ly.get("palette") for ly in item.get("layers", [])]
+            if isinstance(r, str)]
+    own = sorted((p["name"], p["stops"]) for p in palettes.custom() if p["name"] in refs)
+    return hashlib.sha1(json.dumps([base, shown, own], sort_keys=True).encode()).hexdigest()
+
+
+def _clip_read(key: str) -> list | None:
+    path = _clips_dir() / key
+    try:
+        data = path.read_bytes()
+        size, raw = int.from_bytes(data[:4], "big"), zlib.decompress(data[4:])
+        os.utime(path)
+        return [raw[i:i + size] for i in range(0, len(raw), size)]
+    except (OSError, ValueError, zlib.error):
+        return None
+
+
+def _clip_write(key: str, frames: list) -> None:
+    folder = _clips_dir()
+    tmp = folder / f"{key}.{threading.get_ident()}.tmp"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(len(frames[0]).to_bytes(4, "big") + zlib.compress(b"".join(frames), 1))
+        os.replace(tmp, folder / key)
+        files = list(folder.iterdir())
+        if len(files) > CLIP_DISK_MAX:
+            for old in sorted(files, key=lambda f: f.stat().st_mtime)[:len(files) - CLIP_DISK_MAX]:
+                old.unlink(missing_ok=True)
+    except OSError as exc:
+        log.warning("a thumbnail could not be kept: %s", exc)
+
+
+def clip_cached(item: dict, layout: list, base: str | None = None) -> tuple:
+    """(frames, key) of `clip`; the key is None when the picture must not be kept: the sensors could not be read."""
+    key = clip_key(item, base or layout_key(layout))
     with _clips_lock:
-        hit = _clips.get(key)
-        if hit and time.time() - hit[0] < CLIP_KEEP_S:
-            _clips.move_to_end(key)
-            return hit[1]
-    frames = clip(item, layout)
+        frames = _clips.get(key)
+    if frames is None:
+        frames = _clip_read(key)
+    else:
+        try:
+            os.utime(_clips_dir() / key)
+        except OSError:
+            pass
+    if frames is None:
+        source = hadata.snapshot_source()
+        frames = clip(item, layout, source=source)
+        if getattr(source, "failed", False):
+            return frames, None
+        _clip_write(key, frames)
     with _clips_lock:
-        _clips[key] = (time.time(), frames)
+        _clips[key] = frames
         _clips.move_to_end(key)
-        while len(_clips) > CLIP_MAX:
+        while len(_clips) > CLIP_MEM_MAX:
             _clips.popitem(last=False)
-    return frames
+    return frames, key
 
 
 # ---- the chart of the sensor picker --------------------------------------------------------------------------

@@ -93,18 +93,40 @@ def test_no_connection():
 
 
 def test_clip_cache():
-    made = []
-    real = layered.clip
-    layered.clip = lambda item, layout: made.append(1) or [b"x"]
+    made, broken = [], []
+    real = layered.clip, hadata.snapshot_source, layered.CLIP_DISK_MAX
+
+    def fake(item, layout, source=None):
+        made.append(1)
+        source({"entity": "sensor.x", "min": 0, "max": 1})
+        return [bytes(3 * len(layout))] * 2
+
+    def source():
+        def read(inp):
+            if broken:
+                read.failed = True
+            return None, None
+        return read
+    layered.clip, hadata.snapshot_source = fake, source
     try:
         layout = [{"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 1.0}]
-        for _ in range(3):
-            layered.clip_cached({"name": "a"}, layout)
-        layered.clip_cached({"name": "b"}, layout)
-        layered.clip_cached({"name": "a"}, layout[:1])
+        item = {"name": "a", "brightness": 1.0, "colors": {"palettes": ["ocean"]}, "layers": []}
+        frames, key = layered.clip_cached(item, layout)
+        # another name, a whole number as the browser writes it: the same picture
+        assert layered.clip_cached({**item, "name": "b", "brightness": 1, "origin": "user"}, layout) == (frames, key)
+        layered._clips.clear()  # a restart of the add-on: the picture is on the disk
+        assert layered.clip_cached(item, layout) == (frames, key) and len(made) == 1
+        assert layered.clip_cached({**item, "brightness": 0.5}, layout)[1] != key
+        assert layered.clip_cached(item, layout[:1])[1] != key and len(made) == 3
+        broken.append(1)  # Home Assistant cannot be read: shown, not kept
+        other = {**item, "brightness": 0.2}
+        assert layered.clip_cached(other, layout)[1] is None and layered.clip_cached(other, layout)[1] is None and len(made) == 5
+        broken.clear()
+        layered.CLIP_DISK_MAX = 2
+        layered.clip_cached({**item, "brightness": 0.3}, layout)
+        assert len(list(layered._clips_dir().iterdir())) == 2
     finally:
-        layered.clip = real
-    assert len(made) == 3
+        layered.clip, hadata.snapshot_source, layered.CLIP_DISK_MAX = real
 
 
 def test_availability_published_once():

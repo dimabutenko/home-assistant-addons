@@ -27,8 +27,17 @@
 | 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks (not yet looked at: with 06) | DONE |
 | 25 | [A trial of effects by Gemini](25-gemini-trial.md) (after 24) | the previews: are they good enough | DONE (rejected by the user: no Gemini feature) |
 | 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 25) | the effects and a moved centre on the garland | IN_PROGRESS |
+| 26 | [Thumbnails: the server keeps them](26-clip-cache-server.md) | with 27 | IN_PROGRESS |
+| 27 | [Thumbnails: the page keeps them](27-clip-cache-page.md) | the Library opened again | TODO |
+| 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | TODO |
+| 29 | [Thumbnails computed ahead](29-clip-precompute.md) | the first opening | TODO |
+| 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | TODO |
+| 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | TODO |
+| 32 | [The first load of the page](32-first-load.md) | nothing to see | TODO |
 
 One task per session, in this order (19 to 25, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
+
+26 to 32 are the fixes of the performance scan (the user took all of it, 2026-12-14), in this order, before 06.
 
 ## What was agreed (2026-12-13)
 - **Base** = every LED lit, calm, slow, even, dimmer than the top (about 25..40 % of the *seen* brightness, linear =

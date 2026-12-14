@@ -277,6 +277,7 @@ def snapshot_source():
                 box["by_id"] = _all["by_id"]
             except HAError:
                 box["by_id"] = {}
+                read.failed = True  # a picture made now must not be kept
         return _read(inp, box["by_id"].get(inp["entity"]))
     return read
 

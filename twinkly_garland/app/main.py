@@ -501,17 +501,32 @@ class WizardClips(BaseModel):
     items: list[dict]
 
 
+def _clip_base(name: str) -> tuple:
+    layout = device.render_layout(find_device(name))
+    return layout, layered.layout_key(layout), [[p["x"], p["y"]] for p in layout]
+
+
 @app.post("/api/wizard/clips")
 def api_wizard_clips(req: WizardClips):
     """Short loops for the thumbnails (the gallery, the random variations)."""
     if len(req.items) > 24:
         raise HTTPException(400, "at most 24 thumbnails at a time")
-    dev = find_device(req.device)
-    layout = device.render_layout(dev)
-    clips = []
+    layout, base, points = _clip_base(req.device)
+    clips, keys = [], []
     for item in req.items:
-        clips.append(_b64(_wizard_call(layered.clip_cached, item, layout)))
-    return {"layout": [[p["x"], p["y"]] for p in layout], "fps": 10, "clips": clips}
+        frames, key = _wizard_call(layered.clip_cached, item, layout, base)
+        clips.append(_b64(frames))
+        keys.append(key)
+    return {"layout": points, "fps": 10, "clips": clips, "keys": keys}
+
+
+@app.post("/api/wizard/clips/keys")
+def api_wizard_clip_keys(req: WizardClips):
+    """What the page needs to find the thumbnails it has kept: nothing is computed."""
+    if len(req.items) > layered.CLIP_DISK_MAX:
+        raise HTTPException(400, "too many effects at once")
+    _layout, base, points = _clip_base(req.device)
+    return {"layout": points, "fps": 10, "keys": [_wizard_call(layered.clip_key, item, base) for item in req.items]}
 
 
 class WizardVariations(BaseModel):

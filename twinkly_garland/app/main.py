@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon, variations
+from . import ahead, cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon, variations
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -94,7 +94,8 @@ bridge = None
 
 
 def _changed():
-    """Effects or devices changed: the MQTT discovery (effect list) is republished."""
+    """Effects or devices changed: the MQTT discovery (effect list) is republished, missing thumbnails are made."""
+    ahead.poke()
     if bridge is not None:
         bridge.changed()
 
@@ -116,6 +117,7 @@ async def lifespan(_app):
     except Exception:
         log.exception("the list of picked sensors could not be made")
     task = asyncio.create_task(asyncio.to_thread(_recover_rt))
+    ahead.start(devices)
     opts = options()
     if opts.get("mqtt_host"):
         try:
@@ -128,6 +130,7 @@ async def lifespan(_app):
         log.info("MQTT is off (no mqtt_host in the options): the garlands are not shown in Home Assistant")
     yield
     task.cancel()
+    await asyncio.to_thread(ahead.stop)
     await asyncio.to_thread(tryon.stop)  # the garlands get back what they did before
     if bridge is not None:
         bridge.stop()
@@ -583,6 +586,7 @@ def api_save_palettes(items: list[PaletteIn], renamed_from: str = "", renamed_to
         raise HTTPException(400, str(exc))
     if renamed_from and renamed_to and renamed_from != renamed_to:  # the wizard effects keep their colours
         layered.rename_palette(renamed_from, renamed_to)
+    ahead.poke()
     return {"saved": len(items)}
 
 
@@ -701,6 +705,7 @@ def api_device_settings(name: str, req: DevSettings):
             raise HTTPException(400, "frames a second must be between 2 and 25")
         changes["live_fps"] = req.live_fps
     device.save_device_settings(name, **changes)
+    ahead.poke()
     st = device.live_hosts.get(find_device(name)["host"])
     if st is not None and "live_fps" in changes:
         st.set_fps(changes["live_fps"])  # a running scene takes the new rate at once
@@ -865,7 +870,9 @@ class ScanRestore(BaseModel):
 @app.post("/api/scan/restore")
 def api_scan_restore(req: ScanRestore):
     try:
-        return scan.restore_layout(find_device(req.device), req.backup)
+        done = scan.restore_layout(find_device(req.device), req.backup)
+        ahead.poke()
+        return done
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:
@@ -893,7 +900,9 @@ class ScanApply(BaseModel):
 @app.post("/api/scan/apply")
 def api_scan_apply(req: ScanApply):
     try:
-        return scan.apply_layout(find_device(req.device), req.coordinates, req.scan_type, req.hidden)
+        done = scan.apply_layout(find_device(req.device), req.coordinates, req.scan_type, req.hidden)
+        ahead.poke()
+        return done
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(400, str(exc))
     except Exception as exc:

@@ -1034,13 +1034,19 @@ class LayeredScene:
         return np.clip(out, 0, 255).astype(np.uint8).tobytes()
 
 
-def clip(item: dict, layout: list, seconds: float = 4.0, fps: int = 10, source=None) -> list:
+def clip(item: dict, layout: list, seconds: float = 4.0, fps: int = 10, source=None, pause=None) -> list:
     """A short loop for a thumbnail: frames with the current values of the sensors (no history, a fixed start)."""
     scene = LayeredScene(item, layout, source=source or hadata.snapshot_source(), history=lambda i: [], seed=1)
     warmup = max(TYPES[ly["type"]]["warmup"] for ly in scene.item["layers"])  # unseen: balls spread, snow and waves get going
-    for k in range(int(warmup * fps)):
-        scene.frame(scene.t0 + k / fps)
-    return [scene.frame(scene.t0 + warmup + k / fps) for k in range(int(seconds * fps))]
+    frames, unseen = [], int(warmup * fps)
+    for k in range(unseen + int(seconds * fps)):
+        t0 = time.perf_counter()
+        frame = scene.frame(scene.t0 + (k / fps if k < unseen else warmup + (k - unseen) / fps))
+        if k >= unseen:
+            frames.append(frame)
+        if pause:
+            pause(time.perf_counter() - t0)  # for the background: gives the streams their turn
+    return frames
 
 
 # ---- thumbnails that are kept ---------------------------------------------------------------------------------
@@ -1052,12 +1058,12 @@ CLIP_MEM_MAX = 300
 _clips: OrderedDict = OrderedDict()  # key -> frames
 _clips_lock = threading.Lock()
 # the modules that have no say in how a clip looks; every other one is part of the key, so an update draws anew
-_NOT_DRAWING = {"__init__", "cleanup", "live", "main", "mqtt_bridge", "picked", "ready", "rounds", "scan", "tryon", "variations"}
+_NOT_DRAWING = {"__init__", "ahead", "cleanup", "live", "main", "mqtt_bridge", "picked", "ready", "rounds", "scan", "tryon", "variations"}
 _CODE = hashlib.sha1(b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py"))
                               if p.stem not in _NOT_DRAWING)).hexdigest()
 
 
-def _clips_dir() -> Path:
+def clips_dir() -> Path:
     return device.DATA_DIR / "clips"
 
 
@@ -1078,7 +1084,7 @@ def clip_key(item: dict, base: str) -> str:
 
 
 def _clip_read(key: str) -> list | None:
-    path = _clips_dir() / key
+    path = clips_dir() / key
     try:
         data = path.read_bytes()
         size, raw = int.from_bytes(data[:4], "big"), zlib.decompress(data[4:])
@@ -1089,7 +1095,7 @@ def _clip_read(key: str) -> list | None:
 
 
 def _clip_write(key: str, frames: list) -> None:
-    folder = _clips_dir()
+    folder = clips_dir()
     tmp = folder / f"{key}.{threading.get_ident()}.tmp"
     try:
         folder.mkdir(parents=True, exist_ok=True)
@@ -1112,7 +1118,7 @@ def clip_cached(item: dict, layout: list, base: str | None = None) -> tuple:
         frames = _clip_read(key)
     else:
         try:
-            os.utime(_clips_dir() / key)
+            os.utime(clips_dir() / key)
         except OSError:
             pass
     if frames is None:
@@ -1127,6 +1133,16 @@ def clip_cached(item: dict, layout: list, base: str | None = None) -> tuple:
         while len(_clips) > CLIP_MEM_MAX:
             _clips.popitem(last=False)
     return frames, key
+
+
+def clip_ahead(item: dict, layout: list, key: str, pause) -> bool:
+    """Computes one clip and keeps it on the disk only; False when it must not be kept (the sensors could not be read)."""
+    source = hadata.snapshot_source()
+    frames = clip(item, layout, source=source, pause=pause)
+    if getattr(source, "failed", False):
+        return False
+    _clip_write(key, frames)
+    return True
 
 
 # How a thumbnail is sent. For every channel of every LED: its values over the loop in 32 shades, each as the change from

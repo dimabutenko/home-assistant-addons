@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3
+
+- **The first opening of the Library and Templates is quicker.** The add-on draws the missing pictures ahead: after its
+  start and after you change an effect, a palette, a garland setting or a layout. It works slowly, and slower still
+  while an effect plays, so that the garlands keep their pace. All pictures are drawn once again after the update.
+
 ## 1.6.2
 
 - **The pictures in the Library, Templates and random variants are more than twice lighter to load.** They look and

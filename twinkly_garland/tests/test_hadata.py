@@ -128,7 +128,7 @@ def test_clip_cache():
         broken.clear()
         layered.CLIP_DISK_MAX = 2
         layered.clip_cached({**item, "brightness": 0.3}, layout)
-        assert len(list(layered._clips_dir().iterdir())) == 2
+        assert len(list(layered.clips_dir().iterdir())) == 2
     finally:
         layered.clip, hadata.snapshot_source, layered.CLIP_DISK_MAX = real
 

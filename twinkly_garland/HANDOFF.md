@@ -1,7 +1,24 @@
+# Handoff 2026-12-14: task 29 written and run locally (1.6.3), not committed; next is 30
+
+- Spec 29, "Done in 1.6.3": thumbnails are computed ahead (`app/ahead.py`); measured on the dev PC only.
+- After the push and the update: check `compute_ms` and fps of a playing garland in the status while the log says
+  thumbnails are computed, and time the thumbnails through ingress (write into specs 29 and 26).
+- Not run: 1.6.2 and 1.6.3 on Home Assistant, ingress, a phone.
+- `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.
+- Context: a new chat for 30.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/30-faster-variations.md. There is no ARCHITECTURE.md. Check `git status`. Do task 30.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 28 DONE (1.6.2, committed); next is 29
 
 - Spec 28, "Done in 1.6.2": thumbnails are sent packed, nothing is thinned. The user accepted the look.
-- 1.6.1 is pushed; 1.6.2 is committed, not pushed. On 2026-12-14 Home Assistant still ran 1.6.0.
+- 1.6.1 and 1.6.2 are pushed, the image of 1.6.2 is built. On 2026-12-14 Home Assistant still ran 1.6.0.
 - After the push and the update: time the thumbnails through ingress and write it into spec 26.
 - Not run: 1.6.2 on Home Assistant, ingress, a phone.
 - `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.

@@ -8,6 +8,7 @@ Run from `twinkly_garland/`: every `python tests/test_*.py` (numpy, fastapi deps
 - Adding a construct to the language: add it to `edge_cases.py` and extend the golden file only from a reference that is not the code under test (the scalar engine no longer exists: use the previous release or a hand-checked formula).
 - `test_upgrade.py`: the changes of `/data` at start-up (channels into the effects, old files deleted) and the effect
   names of `api/play`.
+- `test_ahead.py`: thumbnails computed ahead: only what is missing, a change stops the pass.
 - `test_rounds.py`: the palette of a layer inside a pattern and the choice of the effects of a `random` round.
 - `test_sparks.py`: every variant of the "Sparks" layer (same seed, same frames), the share of lit LEDs, "never side by
   side", no jump from dark to full, following the layer below.

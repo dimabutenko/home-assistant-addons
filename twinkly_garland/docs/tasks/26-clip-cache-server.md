@@ -23,3 +23,7 @@ Tests pass; CHANGELOG. Released with task 27 as 1.6.1.
 - Disk format: 4 bytes of frame size, then zlib. The code part of the key is a hash of `app/*.py` without the modules
   that do not draw. A palette counts by its colours. `clip_cached` returns `(frames, key or None)`.
 - Run: all tests. Not run: the add-on on Home Assistant, the times through ingress.
+
+## Through ingress (2026-12-14, 1.6.4)
+- 122 thumbnails computed before (task 29), 12 a request, from this PC: 1.1 to 1.2 s a garland, the first 12 in 0.1 s,
+  2.6 MB of answers uncompressed; their keys alone 0.1 s or less.

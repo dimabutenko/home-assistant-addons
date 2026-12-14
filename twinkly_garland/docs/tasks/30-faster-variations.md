@@ -27,3 +27,8 @@ Tests pass; CHANGELOG.
 - Tiles as they come: not done, not needed by these numbers; to be decided after the time on Home Assistant.
 - The same seed gives the same result (checked); it differs from 1.6.3.
 - Run: all `tests/test_*.py` and `edge_cases.py`. Not run: the page in a browser, the add-on, a garland.
+
+## On Home Assistant (2026-12-14, 1.6.4, through ingress)
+- One two-layer effect ("Runners"), both garlands (600 LEDs on one), 6 variants, two requests a case: tweak 1.0 to 1.1 s,
+  remix 1.2 to 1.5 s, new 1.4 to 1.7 s (1.6.0: 3.4 to 6.8 s). Tiles as they come: not done for the variants.
+- The pictures of 6 new variants then take 2.1 to 2.3 s: the larger part of the wait for the panel is now there.

@@ -1,3 +1,11 @@
+# Handoff 2026-12-14: 1.6.4 is on Home Assistant and measured; next is 31
+
+- Pushed; the add-on runs 1.6.4. Times through ingress are in specs 26, 29 and 30.
+- Not checked: the page in a browser and on a phone after the update (the user's look), the add-on log.
+- The user is fully satisfied with the speed (2026-12-14): no further work on the pictures of the variants.
+- `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.
+- Context: a new chat for 31 (the prompt below).
+
 # Handoff 2026-12-14: task 30 written and run locally (1.6.4), committed, not pushed; next is 31
 
 - Spec 30, "Done in 1.6.4": variants are computed about twice as fast on the dev PC. 1.6.3 (task 29) is committed, not

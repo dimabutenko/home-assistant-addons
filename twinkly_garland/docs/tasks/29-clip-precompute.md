@@ -36,3 +36,8 @@ Tests pass, no visible harm to the streams; CHANGELOG.
   some may still be unavailable.
 - Run: all tests; the start-up of the app in a temp folder (73 computed, a saved effect 1 more).
 - Not run: the add-on on Home Assistant, the measurement on its computer, a real garland.
+
+## On Home Assistant (2026-12-14, 1.6.4, through ingress)
+- Both garlands playing: 18 frames a second of 18, `compute_ms` 3.2 and 3.7 about 4 minutes after the start. Whether
+  thumbnails were being computed at that moment is not known (the add-on log was not read).
+- A first request for all 122 thumbnails from the script: 1.1 to 1.2 s a garland, so they had been computed.

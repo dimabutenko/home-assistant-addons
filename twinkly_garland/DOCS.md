@@ -74,7 +74,7 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 `effect: "live:<name>"` / `"random"`.
 
 - It never loops (no seam), the sensors are smoothed and every colour channel is limited in how fast it may change (no strobing).
-- **Stop:** the Stop button or `POST api/live/stop`. The garland returns to what it was doing before (usually off).
+- **Stop:** the Stop button on the page Garlands, or `POST api/live/stop`. The garland returns to what it was doing before (usually off).
 - If somebody else changes the mode of the device (Home Assistant turns the light off, the phone app), the stream ends at once.
 - The device keeps ONE login token and the Home Assistant Twinkly integration logs in about every 30 s, so a live stream sees a re-login
   every half minute or so (shown in the device card). The stream recovers on its next HTTP ping; if it is visible as a hiccup, switch off
@@ -82,7 +82,11 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 - If the add-on stops while streaming, the garland is left in real-time mode; at its next start the add-on begins a new
   `random` round on it.
 
-## Try-on (server part; the button of the editor comes with the next release)
+## Try-on
+
+In the editor, **Try on** plays the effect as it is being edited on the chosen garlands (all or some; one being scanned
+cannot be taken). Edits, the value set by hand and "test a jump" go to them as to the preview. **Turn off**, leaving the
+editor or closing the page ends it. The screen is kept awake only where the browser allows it (https or localhost).
 
 The effect of the editor plays on chosen garlands, each on its own LED layout, and nothing from outside switches them
 meanwhile (`app/tryon.py`). One try-on at a time: a second start takes it over, a garland left out of it is released.

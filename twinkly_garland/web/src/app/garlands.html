@@ -37,6 +37,9 @@
           <div class="error">{{ t('Offline ({error})', { error: c.d.error ? tServer(c.d.error) : t('no answer') }) }}</div>
         } @else if (c.d.scanning) {
           <div>{{ t('A position scan is running.') }}</div>
+        } @else if (c.d.tryon) {
+          <div class="title">{{ t('Try-on') }}</div>
+          <div class="muted">{{ t('The editor plays its effect on this garland. What comes from outside is carried out when try-on is turned off.') }}</div>
         } @else if (c.d.live; as live) {
           <div class="title">{{ t('Live effect: {name}', { name: live.scene }) }}</div>
           <div class="muted">{{ t('{fps} fps · {s} s · frame {ms} ms', { fps: live.fps, s: live.seconds, ms: live.compute_ms }) }}</div>

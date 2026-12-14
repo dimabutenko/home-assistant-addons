@@ -4,8 +4,21 @@
         @if (store.item(); as item) {
           <h1 class="name">{{ item.name }}
             <button matIconButton type="button" (click)="rename()" [attr.aria-label]="t('Rename')" [title]="t('Rename')"><mat-icon>edit</mat-icon></button>
+            @if (!tryOn.on()) {
+              <button matButton="outlined" type="button" class="try" [disabled]="tryOn.busy()" (click)="chooseGarlands()">
+                <mat-icon>lightbulb</mat-icon> {{ t('Try on') }}</button>
+            }
           </h1>
           <div class="stage">
+            @if (tryOn.on()) {
+              <div class="trying" role="status">
+                <mat-icon>lightbulb</mat-icon>
+                <span class="who">{{ t('Try-on: {names}', { names: tryOn.held().join(', ') }) }}</span>
+                <button matIconButton type="button" [disabled]="tryOn.busy()" (click)="chooseGarlands()" [attr.aria-label]="t('Choose the garlands')"
+                        [matTooltip]="t('Choose the garlands')"><mat-icon>checklist</mat-icon></button>
+                <button matButton="filled" type="button" (click)="tryOn.stop()">{{ t('Turn off') }}</button>
+              </div>
+            }
             <app-preview />
             @if (!columns()) { <ng-container [ngTemplateOutlet]="tabs" /> }
           </div>

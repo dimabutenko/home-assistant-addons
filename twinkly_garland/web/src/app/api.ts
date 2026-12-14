@@ -27,7 +27,7 @@ export interface Wizard {
 export interface Palette { name: string; builtin?: boolean; stops: [number, string][] }
 export interface Status {
   name: string; host: string; online: boolean; error?: string; scanning?: boolean; mode?: string; firmware?: string;
-  aspect?: number | null; shape: string; shade: number; live_fps: number;
+  aspect?: number | null; shape: string; shade: number; live_fps: number; tryon?: boolean;
   live?: { scene: string; fps: number; seconds: number; compute_ms: number; relogins?: number } | null;
 }
 export interface SensorInfo { value: number | null; unit: string; points: number[]; lo: number; hi: number; jumps: number[]; note?: string }

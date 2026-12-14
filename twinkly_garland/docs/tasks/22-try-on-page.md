@@ -22,3 +22,14 @@ The try-on of task 21 is turned on and off in the editor. Release 1.5.0.
 
 ## Definition of Done
 - The user tries it on the garlands through ingress, on a phone too; CHANGELOG, version, DOCS, index, `HANDOFF.md`.
+
+## Done in 1.5.0 (waits for the user's look on the garlands)
+- `web/src/app/tryon.ts` (state, heartbeat, wake lock), `tryon-dialog.ts`, the button and the bar in the editor.
+- Decided while doing it: the dialog starts with the garland of the preview; the buttons "Save and play" and "Stop" of
+  the editor are removed (user, 2026-12-14: not needed with try-on); the page Garlands shows "Try-on" without buttons for a held garland.
+- Run: `ng build`; all `tests/test_*.py` and `edge_cases.py` (before the last text changes, after them `test_web_texts.py`
+  and `test_ui_texts.py`); the local add-on with two fake garlands in headless Edge, 1280 (en) and 390 px (ru): start,
+  edit, by hand, jump, heartbeat, ended by the add-on, turn off, back, menu, page left, tab closed, a scanned garland.
+- Not run: ingress, a real phone, a real garland, Docker, the wake lock. The heading of the dialog was shortened after the
+  browser run and not looked at again.
+- After the browser run the two buttons of the editor were removed: only `ng build` and the text tests were run for it.

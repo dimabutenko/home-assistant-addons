@@ -18,6 +18,7 @@ import { SensorPanel } from './sensor';
 import { SensorScreen } from './sensor-screen';
 import { Store } from './store';
 import { Tune } from './tune';
+import { chooseGarlands } from './tryon-dialog';
 import { Variations } from './variations';
 
 @Component({
@@ -30,6 +31,7 @@ import { Variations } from './variations';
 })
 export class Editor {
   protected store = inject(Store);
+  protected tryOn = this.store.tryOn;
   private dialog = inject(MatDialog);
   private router = inject(Router);
   protected readonly t = t;
@@ -50,7 +52,8 @@ export class Editor {
     const query = matchMedia('(min-width: 1200px)');
     this.wide.set(query.matches);
     query.addEventListener('change', e => this.wide.set(e.matches));
-    const leave = () => this.store.stopPreview();
+    // a closed tab, another page and "back" all end the try-on
+    const leave = () => { this.tryOn.stop(); this.store.stopPreview(); };
     addEventListener('pagehide', leave);
     inject(DestroyRef).onDestroy(() => {
       removeEventListener('pagehide', leave);
@@ -58,7 +61,12 @@ export class Editor {
       this.sensor = undefined;
       ref?.dismiss();
       this.store.open.set(null);
+      this.tryOn.stop();
       this.store.hidePreview();
+    });
+    effect(() => {
+      const item = this.store.item();
+      if (item) untracked(() => this.tryOn.change(item));
     });
     effect(onCleanup => {
       const observer = new ResizeObserver(([e]) => this.columns.set(e.contentRect.width >= 700));
@@ -121,6 +129,14 @@ export class Editor {
   /** A press outside of the buttons folds them. */
   protected fold(e: Event) {
     if (!(e.target as HTMLElement).closest('.fabs')) this.dial.set(false);
+  }
+
+  async chooseGarlands() {
+    const on = this.tryOn.on();
+    const names = await chooseGarlands(this.dialog, { on, chosen: on ? this.tryOn.held() : [this.store.device()] });
+    const item = this.store.item();
+    // not after the editor was left
+    if (names && item && this.main().nativeElement.isConnected) await this.tryOn.start(names, item);
   }
 
   async remove() {

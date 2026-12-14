@@ -10,6 +10,12 @@
 .name { display: flex; align-items: center; gap: 4px; margin: 0; padding: 8px 8px 0; font: var(--mat-sys-title-large); overflow-wrap: anywhere; }
 .stage { position: sticky; top: var(--bar); z-index: 2; padding-top: 8px; background: var(--mat-sys-surface); }
 .settings { min-width: 0; }
+.try { flex: none; margin-left: auto; }
+.trying { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-bottom: 8px; padding: 4px 8px 4px 12px;
+  border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container);
+  mat-icon { flex: none; }
+  .who { flex: 1 1 90px; min-width: 0; font: var(--mat-sys-title-small); overflow-wrap: anywhere; }
+}
 mat-tab-nav-panel { display: block; padding-top: 12px; }
 .layer-name { margin: 0; padding: 0 8px 12px; font: var(--mat-sys-title-large); }
 .main.columns {

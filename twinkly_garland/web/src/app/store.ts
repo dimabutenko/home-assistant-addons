@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Bind, Entity, Item, Layer, Status, Wizard, api, bytes } from './api';
 import { t, tServer } from './i18n';
+import { TryOn } from './tryon';
 
 export interface SliderSpec { value: number; lo: number; hi: number; step: number }
 
@@ -18,6 +19,7 @@ const text = (v: unknown) => JSON.stringify(v, (_, x) =>
 @Injectable({ providedIn: 'root' })
 export class Store {
   private snack = inject(MatSnackBar);
+  readonly tryOn = inject(TryOn);
 
   readonly data = signal<Wizard | null>(null);
   readonly item = signal<Item | null>(null);
@@ -305,6 +307,7 @@ export class Store {
     this.sid = null;
     this.values.set({});
     this.hand.set(null);
+    this.tryOn.resetHand();
   }
 
   private async startPreview() {
@@ -351,6 +354,7 @@ export class Store {
   }
 
   async manual(slot: string, body: { value?: number | null; kick?: boolean }) {
+    this.tryOn.manual(slot, body);  // the garlands of a try-on get it as the preview does
     if (!this.sid) return;
     if (body.value !== undefined) this.hand.set(body.value);
     try { await api(`live/preview/${this.sid}/manual`, { name: slot, ...body }); } catch (e) { this.fail(e); }
@@ -372,18 +376,6 @@ export class Store {
     this.say(t('Saved.'));
     void this.updatePreview();
     return true;
-  }
-
-  async play() {
-    if (!await this.save()) return;
-    try {
-      await api('live/play', { scene: this.orig(), devices: [this.device()], restart: true });
-      this.say(t('Saved and playing on {dev}.', { dev: this.device() }));
-    } catch (e) { this.fail(e); }
-  }
-
-  async stopGarland() {
-    try { await api('live/stop', { devices: [this.device()] }); this.say(t('Stopped.')); } catch (e) { this.fail(e); }
   }
 
   async remove(name: string): Promise<boolean> {

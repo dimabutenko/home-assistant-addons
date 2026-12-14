@@ -1,3 +1,20 @@
+# Handoff 2026-12-14: task 22 written and run locally (1.5.0); waiting for the user's look
+
+- Spec 22, "Done in 1.5.0": what was built, what was run and what not. Index: 22 IN_PROGRESS.
+- "Save and play" and "Stop" of the editor removed (the user). Committed and pushed with the user's ok.
+- To do: the user updates the add-on (CI builds the image) and tries "Try on" on the
+  garlands through ingress, on a phone too. If accepted: mark 22 DONE; next is 23 with 24 (random variants).
+- Order after that: 23, 24, 25, then 06. `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/22-try-on-page.md and docs/tasks/23-generator-core.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how try-on of 1.5.0 works; if I accept it, mark task 22 DONE and do task 23.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 21 DONE (server part of try-on), committed, not pushed; next is 22
 
 - Spec 21, "Done": what was decided, what was run and what not. Not released: version stays 1.4.0, release in task 22.

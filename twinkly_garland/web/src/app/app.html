@@ -53,14 +53,7 @@
           @if (store.data()) { <app-garland /> }
           <app-help keys="preview_device" title="Preview on" />
         </div>
-        @if (editing()) {
-          @if (store.item()) {
-            <button matIconButton="filled" type="button" (click)="store.play()" [attr.aria-label]="t('Save and play on the garland')"
-                    [matTooltip]="t('Save and play on the garland')"><mat-icon>play_arrow</mat-icon></button>
-            <button matIconButton="outlined" type="button" (click)="store.stopGarland()" [attr.aria-label]="t('Stop')"
-                    [matTooltip]="t('Stop')"><mat-icon>stop</mat-icon></button>
-          }
-        } @else {
+        @if (!editing()) {
           <button matIconButton type="button" [disabled]="busy()" (click)="next()" [attr.aria-label]="t('Next effect')"
                   [matTooltip]="t('Every garland that is playing gets another random effect')"><mat-icon>skip_next</mat-icon></button>
         }

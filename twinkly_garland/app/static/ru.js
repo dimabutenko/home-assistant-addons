@@ -113,7 +113,6 @@ const RU = {
 "the effect sees {n} %": "эффект видит {n} %",
 "jump!": "скачок!",
 "Saved.": "Сохранено.",
-"Stopped.": "Остановлено.",
 "jumps to {value} when {entity} jumps": "прыгает до {value}, когда скачет {entity}",
 "Nothing found.": "Ничего не найдено.",
 "\"{slider}\" is not pushed by {entity} any more: a slider takes one sensor.": "{entity} больше не толкает «{slider}»: у ползунка может быть только один сенсор.",
@@ -212,8 +211,6 @@ const RU = {
 "On a tree": "На ёлке",
 "For a tree: set the shape of the garland to \"tree\" on the Garlands tab, the ways to lay a layer on it appear in Tune.": "Для ёлки: задайте гирлянде форму «ёлка» на вкладке «Гирлянды», и в «Настройке» появятся способы наложить слой.",
 "Meant for": "Для какой формы",
-"Save and play on the garland": "Сохранить и включить на гирлянде",
-"Stop": "Стоп",
 "6 random variations": "6 случайных вариантов",
 
 "Stripes": "Полосы",
@@ -619,6 +616,7 @@ const RU_SERVER = {
 
 // messages with a name or a number in them: $1, $2 are the groups of the pattern (translated if they are a message too)
 const RU_PATTERNS = [
+  [/^cannot try the effect on: (.*)$/s, 'не удалось включить примерку: $1'],
   [/^cannot reach Home Assistant: (.*)$/s, 'нет связи с Home Assistant: $1'],
   [/^Home Assistant answered HTTP (\d+)$/, 'Home Assistant ответил HTTP $1'],
   [/^unknown device (.*)$/, 'неизвестное устройство $1'],

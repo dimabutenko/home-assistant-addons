@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0
+
+- **Try on:** a new button in the editor plays the effect you are editing on one, several or all garlands, live. Changes,
+  "try by hand" and "test a jump" are seen on them at once, nothing has to be saved.
+- While it is on, automations, Home Assistant and the other buttons do not switch these garlands; the last command that
+  came is carried out when try-on ends. Without one a garland goes back to what it did before.
+- It ends with "Turn off", when you leave the editor or close the page, and by itself 2 minutes after the page is gone
+  (no connection, a sleeping phone). The screen is kept on where the browser allows it (over https).
+- The editor has no "Save and play" and "Stop" buttons any more: try an effect with "Try on", save it with the Save
+  button, play it from the Library.
+
 ## 1.4.0
 
 - **One effect flows into the next one.** On a garland that is playing, the old picture now fades into the new one: a new

@@ -22,8 +22,8 @@ delete, and the names of the garlands an effect is playing on. They come in two 
 **My effects** (a person: made from a template, from scratch or as a copy, and every renamed one) and **Effects of the add-on**
 (a puzzle piece: the ones it put there). An effect of the add-on cannot be changed or renamed: "edit" opens a copy, which is
 saved as yours. It can be deleted, and a deleted one does not come back. The page **Templates** has one plain layer of every
-pattern, without sensors: not played, changed or deleted, only new effects are made from them. **Create effect** opens the
-editor **from scratch**, leads to the page of templates or opens an unsaved copy of an **existing** effect. Every effect is in `random` on the garlands it is meant for. The editor builds an
+pattern, without sensors: not played, changed or deleted, only new effects are made from them. In the Library **+** opens the
+editor with a new effect from scratch; the small **⋯** above it unfolds **From a template**, which leads to that page. Every effect is in `random` on the garlands it is meant for. The editor builds an
 effect from 1 to 4 layers, one tab each, without writing code (`app/layered.py`; every pattern is a formula of the small engine in
 `app/formula.py`): **colours** (a palette or own colours; fixed, blended or
 stepped by a sensor), a **pattern** for every layer (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,
@@ -56,6 +56,10 @@ now; garlands share an effect where that allows it, and one that asks within 2 m
 it again is safe: the effect that is already chosen is not restarted.
 
 **Next effect** (top of the page) starts a new random round on every garland that is playing, with other effects than the ones shown.
+
+**Smooth change of effects** (Garlands page, one setting for all garlands, 0 to 10 seconds, 3 by default): when a garland
+that is playing gets another effect (or the same one again after saving), the old picture flows into the new one. 0 = at
+once. Turning on and off and the preview on the page are not affected.
 
 ## Garlands
 

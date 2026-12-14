@@ -6,13 +6,11 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { Clips, Item, api, bytes } from './api';
 import { confirm } from './confirm';
 import { Help } from './help';
@@ -45,38 +43,13 @@ export async function openEffect(store: Store, dialog: MatDialog, router: Router
   await router.navigate(['/library/edit']);
 }
 
-/** "Create effect": from scratch (null), the page of templates or a copy of an effect; closed without a choice: nothing or ''. */
-@Component({
-  selector: 'app-create',
-  imports: [Help, MatButtonModule, MatDialogModule, MatIconModule, MatListModule],
-  template: `
-    <h2 mat-dialog-title>{{ t('Create effect') }} <app-help keys="new_effect" title="Create effect" /></h2>
-    <mat-dialog-content>
-      <div class="row">
-        <button matButton="filled" type="button" cdkFocusInitial [mat-dialog-close]="null"><mat-icon>add</mat-icon> {{ t('From scratch') }}</button>
-        <button matButton="outlined" type="button" mat-dialog-close="templates"><mat-icon>dashboard</mat-icon> {{ t('From a template') }}</button>
-      </div>
-      @if (items.length) {
-        <p class="muted">{{ t('or from an existing effect:') }}</p>
-        <mat-action-list>
-          @for (i of items; track i.name) { <button mat-list-item type="button" [mat-dialog-close]="i">{{ i.name }}</button> }
-        </mat-action-list>
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end"><button matButton mat-dialog-close="">{{ t('Cancel') }}</button></mat-dialog-actions>`,
-})
-export class Create {
-  protected readonly t = t;
-  private store = inject(Store);
-  readonly items = this.store.sorted(stored() ?? 'saved');
-}
-
 @Component({
   selector: 'app-library',
   imports: [Help, Leds, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
     MatProgressSpinnerModule, MatRippleModule, MatTooltipModule],
   templateUrl: './library.html',
   styleUrl: './library.scss',
+  host: { '(document:click)': 'fold($event)', '(document:keydown.escape)': 'dial.set(false)' },
 })
 export class Library {
   protected store = inject(Store);
@@ -91,6 +64,8 @@ export class Library {
   protected readonly sortName = computed(() => SORTS.find(s => s[0] === this.sort())![1]);
   private readonly loaded = signal(0);  // thumbnails arrived
   private run = 0;
+  /** The small button "From a template" is unfolded. */
+  protected readonly dial = signal(false);
 
   /** The groups of the page that have something to show. */
   protected readonly groups = computed(() => {
@@ -152,13 +127,12 @@ export class Library {
 
   edit(item: Item) { void openEffect(this.store, this.dialog, this.router, item); }
 
-  async create() {
-    const source: Item | 'templates' | null | '' | undefined = await firstValueFrom(
-      this.dialog.open(Create, { width: '420px', maxWidth: '95vw' }).afterClosed());
-    if (source === undefined || source === '') return;
-    if (source === 'templates') await this.router.navigate(['/templates']);
-    else await this.make(source);
+  /** A press outside of the buttons folds them. */
+  protected fold(e: Event) {
+    if (!(e.target as HTMLElement).closest('.fabs')) this.dial.set(false);
   }
+
+  toTemplates() { void this.router.navigate(['/templates']); }
 
   /** To the editor with a new effect made from `source`. */
   async make(source: Item | null) {

@@ -4,6 +4,23 @@
   <mat-spinner diameter="32" />
 }
 
+@if (crossfade() !== null) {
+  <mat-card appearance="outlined" class="common">
+    <mat-card-content>
+      <div class="setting">
+        <div class="row nowrap">
+          <span>{{ t('Smooth change of effects, seconds') }}</span> <app-help keys="crossfade" title="Smooth change of effects" />
+          <span class="grow"></span> <span class="value">{{ crossfade() || t('off') }}</span>
+        </div>
+        <mat-slider class="full" [min]="0" [max]="10" [step]="1" discrete>
+          <input matSliderThumb appFine [value]="crossfade()!" [attr.aria-label]="t('Smooth change of effects, seconds')"
+                 (change)="setCrossfade($any($event.target).value)">
+        </mat-slider>
+      </div>
+    </mat-card-content>
+  </mat-card>
+}
+
 <div class="cards">
   @for (c of cards(); track c.d.name) {
     <mat-card appearance="outlined">

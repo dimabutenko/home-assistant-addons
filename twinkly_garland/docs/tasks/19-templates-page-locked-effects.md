@@ -48,3 +48,8 @@ Candy stripes, Slow stars, Glitter, Rain, Double helix): deleted or renamed, unk
 - Run: all `tests/test_*.py` and `edge_cases.py` (refused saves, the migration twice); `ng build`; local add-on in
   headless Edge at 1280 (English) and 390 px (Russian), a made-up garland and `wizard.json`, no Home Assistant.
 - Not run: ingress, Docker, a real phone, the real `/data`, a garland.
+
+## Accepted (2026-12-14)
+The user accepted 1.3.0 except the "Create effect" window (a long list of effects). In 1.4.0 it is gone: "+" makes an
+effect from scratch, a small "..." above it unfolds "From a template". A copy of the user's own effect can no longer
+be made (told to the user).

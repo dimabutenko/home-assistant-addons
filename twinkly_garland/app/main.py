@@ -546,6 +546,24 @@ def api_device_view(name: str):
     return [[p["x"], p["y"]] for p in pts]
 
 
+class CommonSettings(BaseModel):
+    crossfade: float  # seconds one live effect flows into the next one, 0..10
+
+
+@app.get("/api/settings")
+def api_settings():
+    """What is set for all garlands at once."""
+    return {"crossfade": device.crossfade_seconds()}
+
+
+@app.put("/api/settings")
+def api_save_settings(req: CommonSettings):
+    if not 0 <= req.crossfade <= device.CROSSFADE_MAX:
+        raise HTTPException(400, "the change of effects must take between 0 and 10 seconds")
+    device.save_crossfade(req.crossfade)
+    return api_settings()
+
+
 class DevSettings(BaseModel):
     aspect: float | None = None  # real width / height of the area the garland covers
     shape: str | None = None     # "wall" or "tree"

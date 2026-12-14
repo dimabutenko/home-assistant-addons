@@ -2,10 +2,16 @@
 .tools { margin-bottom: 12px; gap: 12px; }
 .filter { flex: 1 1 120px; max-width: 320px; }
 .sort { display: flex; align-items: center; gap: 4px; }
-.fab { position: fixed; right: 16px; bottom: 16px; z-index: 3; transition: transform .2s; }
-@media (min-width: 600px) { .fab { right: 24px; bottom: 24px; } }
-// the message at the bottom must not hide under the button
-@media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fab { transform: translateY(-88px); } }
+.fabs { position: fixed; right: 16px; bottom: 16px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 16px; transition: transform .2s; }
+// the small buttons stand over the middle of the big one (56 px against 40 px)
+.fabs > button.mat-mdc-mini-fab { margin-right: 8px; }
+.action { animation: unfold .15s ease-out backwards; }
+@keyframes unfold { from { opacity: 0; transform: translateY(16px) scale(.6); } }
+// the last cards can be scrolled above the buttons
+.room { height: 48px; }
+@media (min-width: 600px) { .fabs { right: 24px; bottom: 24px; } }
+// the message at the bottom must not hide under the buttons
+@media (max-width: 599px) { :host-context(body:has(mat-snack-bar-container)) .fabs { transform: translateY(-88px); } }
 .group { margin: 20px 0 8px; font: var(--mat-sys-title-large); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
 @media (min-width: 600px) { .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }

@@ -74,6 +74,15 @@
 }
 
 @if (!templates) {
-  <button matFab class="fab" type="button" (click)="create()" [attr.aria-label]="t('Create effect')"
-          [matTooltip]="t('Create effect')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>
+  <div class="room"></div>
+  <div class="fabs">
+    @if (dial()) {
+      <button matMiniFab type="button" class="action" (click)="toTemplates()" [attr.aria-label]="t('From a template')"
+              [matTooltip]="t('From a template')" matTooltipPosition="left"><mat-icon>dashboard</mat-icon></button>
+    }
+    <button matMiniFab type="button" class="more" (click)="dial.set(!dial())" [attr.aria-expanded]="dial()" [attr.aria-label]="t('Actions')"
+            [matTooltip]="t('Actions')" matTooltipPosition="left"><mat-icon>{{ dial() ? 'close' : 'more_horiz' }}</mat-icon></button>
+    <button matFab type="button" (click)="make(null)" [attr.aria-label]="t('Create effect')"
+            [matTooltip]="t('Create effect')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>
+  </div>
 }

@@ -51,12 +51,16 @@ export class Garlands {
     return { d, layout, frames: layout ? this.frames().get(d.name) ?? [new Uint8Array(3 * layout.length)] : [] };
   }));
 
+  /** Seconds one effect flows into the next one; null until the add-on has said. */
+  protected readonly crossfade = signal<number | null>(null);
+
   private gone = false;
   private frameTimer?: ReturnType<typeof setTimeout>;
   private refreshed = 0;
 
   constructor() {
     void this.store.loadStatus();
+    api<{ crossfade: number }>('settings').then(s => this.crossfade.set(s.crossfade), e => this.store.fail(e));
     const timer = setInterval(() => { if (!document.hidden) void this.store.loadStatus(false); }, 45000);
     inject(DestroyRef).onDestroy(() => {
       this.gone = true;
@@ -114,6 +118,18 @@ export class Garlands {
       this.store.say(t('Live effect stopped.'));
     } catch (e) { this.store.fail(e); }
     void this.store.loadStatus();
+  }
+
+  protected async setCrossfade(value: string) {
+    const seconds = Number(value);
+    try {
+      await api('settings', { crossfade: seconds }, 'PUT');
+    } catch (e) {
+      this.store.say(t('Not saved: {error}', { error: tServer((e as Error).message) }), 8000);
+      return;
+    }
+    this.crossfade.set(seconds);
+    this.store.say(seconds ? t('One effect now flows into the next one in {n} s.', { n: seconds }) : t('Effects now change at once.'));
   }
 
   private async put(name: string, settings: Settings, done: string) {

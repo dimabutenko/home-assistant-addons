@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- **One effect flows into the next one.** On a garland that is playing, the old picture now fades into the new one: a new
+  choice, "random", "Next effect", Home Assistant, MQTT, a restart after saving. The time is set on the page Garlands
+  ("Smooth change of effects", 0 to 10 seconds, **3 by default**; 0 = at once, as before).
+- **No more "Create effect" window.** **+** in the Library makes a new effect from scratch at once; the small **⋯** above it
+  unfolds **From a template**. A copy of an effect of the add-on is still made by "edit"; a copy of your own effect can no longer be made.
+
 ## 1.3.0
 
 - **Templates have their own page** in the menu; the Library keeps My effects and Effects of the add-on. **Create effect**

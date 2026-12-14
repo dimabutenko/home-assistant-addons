@@ -5,6 +5,8 @@ import math
 import threading
 import time
 
+import numpy as np
+
 from . import device, formula
 
 log = logging.getLogger("twinkly.live")
@@ -127,6 +129,35 @@ _relogins = _Relogins()
 logging.getLogger("xled.auth").addHandler(_relogins)
 
 
+class Crossfade:
+    """The picture before flows into the new scene. The bytes of a frame are linear light (see compose.even), so their
+    weighted mean keeps the brightness: no dip in the middle. The old side is the old scene, still moving, or, without
+    one, the last frame it gave."""
+
+    def __init__(self, seconds: float, frame: bytes, scene=None):
+        self.seconds, self.old, self.scene = seconds, frame, scene
+        self.start = None
+        self.done = False
+
+    def mix(self, new: bytes, now: float) -> bytes:
+        if self.start is None:
+            self.start = now
+        x = (now - self.start) / self.seconds
+        if self.scene is not None and x < 1:
+            try:
+                self.old = self.scene.frame()
+            except Exception as exc:  # it must never stop the new one: its last frame stands in
+                log.warning("the old effect failed during the change: %s", exc)
+                self.scene = None
+        if x >= 1 or len(self.old) != len(new):
+            self.done, self.scene = True, None
+            return new
+        w = x * x * (3 - 2 * x)  # starts and ends gently
+        a = np.frombuffer(self.old, dtype=np.uint8).astype(np.float64)
+        b = np.frombuffer(new, dtype=np.uint8).astype(np.float64)
+        return (a + (b - a) * w + 0.5).astype(np.uint8).tobytes()
+
+
 class LiveStream:
     """Streams the frames of a scene (layered.LayeredScene, particles.ParticleScene) to a garland in real-time mode (UDP), and puts the garland back
     the way it was when the stream ends. If somebody else changes the mode of the device (Home Assistant
@@ -150,6 +181,7 @@ class LiveStream:
         self.ended = None          # why the stream ended, if it did
         self.frames = 0
         self.last_frame: bytes | None = None  # the bytes of the last packet given to the device, for the page
+        self.fade: Crossfade | None = None    # while the stream before this one is still seen
         self.fps_actual = 0.0
         self.compute_ms = 0.0
         self.ping_ms = 0.0
@@ -167,7 +199,8 @@ class LiveStream:
     # -- control ------------------------------------------------------------------------------------------
     def start(self):
         """Replaces the stream that is running on the device, if any: the device is already streaming then, so the scene
-        changes without leaving real-time mode in between, and the mode from before the first stream is what is restored."""
+        changes without leaving real-time mode in between, and the mode from before the first stream is what is restored.
+        The old picture flows into the new one (the setting "crossfade")."""
         host = self.dev["host"]
         with device.control_lock(host):
             with device.lock_for(host):
@@ -176,8 +209,11 @@ class LiveStream:
                 self.ci = device.connect(host)  # before the old stream stops: an unreachable garland changes nothing
             old, inherit = device.live_hosts.get(host), None
             if old is not None:
-                inherit = old.prev_mode if old.thread.is_alive() else None
+                running = old.thread.is_alive()
+                inherit = old.prev_mode if running else None
                 old.stop(restore=False)
+                if running:
+                    self.fade = self._fade_from(old)
             with device.lock_for(host):
                 if inherit is not None:
                     self.prev_mode = inherit
@@ -189,6 +225,17 @@ class LiveStream:
             self.started = time.time()
             self.thread.start()
             self.ping_thread.start()
+
+    @staticmethod
+    def _fade_from(old) -> "Crossfade | None":
+        seconds = device.crossfade_seconds()
+        if seconds <= 0:
+            return None
+        if old.last_frame is None:  # replaced before its first frame: its own change has not begun
+            return old.fade
+        # never more than two scenes: a change during a change starts from the picture as it is, standing still
+        scene = old.scene if old.fade is None and not old.thread.is_alive() else None
+        return Crossfade(seconds, old.last_frame, scene)
 
     def stop(self, restore: bool = True):
         self.restore = self.restore and restore
@@ -216,6 +263,10 @@ class LiveStream:
                 except formula.FormulaError as exc:
                     self.ended = f"the effect failed: {exc}"
                     break
+                if self.fade is not None:
+                    frame = self.fade.mix(frame, time.monotonic())
+                    if self.fade.done:
+                        self.fade = None
                 self.compute_ms = self.compute_ms * 0.9 + (time.time() - t0) * 1000 * 0.1
                 try:
                     self.ci.set_rt_frame_socket(io.BytesIO(frame), 3)  # no HTTP lock: the token is only read

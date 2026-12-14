@@ -105,6 +105,25 @@ def load_settings() -> dict:
         return {}
 
 
+CROSSFADE_DEFAULT = 3.0  # seconds one live effect flows into the next one
+CROSSFADE_MAX = 10.0
+
+
+def crossfade_seconds() -> float:
+    """One setting for all garlands; 0 = effects change at once."""
+    try:
+        v = float(load_settings().get("crossfade", CROSSFADE_DEFAULT))
+    except (TypeError, ValueError):
+        return CROSSFADE_DEFAULT
+    return max(0.0, min(CROSSFADE_MAX, v))
+
+
+def save_crossfade(seconds: float) -> None:
+    st = load_settings()
+    st["crossfade"] = seconds
+    _settings_path().write_text(json.dumps(st, indent=1))
+
+
 def device_settings(name: str) -> dict:
     return load_settings().get("devices", {}).get(name, {})
 

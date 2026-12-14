@@ -1,3 +1,22 @@
+# Handoff 2026-12-14: task 19 DONE; task 20 written and run locally (1.4.0); waiting for the user's look
+
+- Spec 20: "Done in 1.4.0" (what was run and what was not). 1.4.0 also replaces the "Create effect" window by "+" and a
+  small "..." with "From a template" (spec 19, "Accepted").
+- To do: commit and push on the user's ok; the user updates the add-on (CI builds the image), looks at the buttons of the
+  Library and at a change of effects on the garland, and sets the time. If accepted: mark 20 DONE; next is 06 with 17 in
+  it (checklist `renders/ready/CHECK.ru.md`).
+- Open: offer a "copy" button for the user's own effects (no way to copy one now).
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/20-crossfade.md and docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how 1.4.0 works; if I accept it, mark task 20 DONE and continue with task 06.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 19 written and run locally (1.3.0), pushed; waiting for the user's look
 
 - Spec 19: "Done in 1.3.0" (what was run and what was not).

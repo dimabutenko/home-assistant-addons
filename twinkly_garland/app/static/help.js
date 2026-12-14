@@ -4,7 +4,6 @@
 const HELP_EN = {
 "preview_device": "All previews are drawn on the LED positions of this garland, and Play / Save and play go to it.\nExample: pick the tree to see how an effect lies on it before you play it there.",
 "sort": "The order of the effects on this page (and in the list of effects to copy from).\n\"As saved\": the order in which they were made.\n\"By name\": A to Z.\n\"By base pattern\": effects whose first layer is of the same kind stand together (all Flame, then all Rings...), by name inside a group.",
-"new_effect": "\"From scratch\" starts with one layer of stripes. \"From a template\" opens the page of templates: a tap there gives a new effect with one layer of that pattern and no sensors. A button with an effect name opens an unsaved copy of that effect: the original is not changed.",
 
 "mapping": "How the flat picture of this layer is put on a tree; every layer has its own way. It changes nothing on a garland of shape \"wall\".\n\"Front view\": as you see the tree from the front, like on a wall.\n\"From the tip\": the centre of the picture is the top of the tree; rings then run down the tree.\n\"Around the cone\": the side of the cone unrolled; shapes keep their form, a diagonal stripe becomes a spiral.\n\"Wrapped\": left-right goes round the trunk and up-down is the height; good for stripes and waves that should close without a seam.",
 "meant_for": "Which garlands the \"random\" command may give this effect to. Saved with the effect. Play and Edit work on every garland anyway.\nExample: an effect made for the tree gets \"tree\", so \"random\" never puts it on the window.",
@@ -41,6 +40,7 @@ const HELP_EN = {
 "jump_only": "A sensor that drives no setting and is only watched for jumps. Up to 8, each with its own action and colour.\nExample: one for the doorbell (flash), one for the washing machine (shooting star).",
 
 
+"crossfade": "How long one live effect flows into the next one on a garland, for all garlands: a choice of another effect, \"random\", \"Next effect\" and a restart after saving. 0 = they change at once. Turning a garland on or off and the preview on this page are not affected. During the change both effects are computed.",
 "live_fps": "Frames a second of a live effect on this garland (2 to 25). More is smoother, but the garland and the Wi-Fi have to keep up; a running effect takes the new value at once.\nExample: 12 is usually enough, lower it if the picture stutters.",
 "device_shape": "\"Tree (cone)\": effects can be put on it from the tip, around the cone or wrapped, and the back is dimmed. Enter the width of the tree at its base and its height as the real size.",
 "shade": "Only for a tree: the LEDs on the far side shine through it, this much dimmer. 0 = as bright as the front, 100 = dark. It gives the picture a body.",

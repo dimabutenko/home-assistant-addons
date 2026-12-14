@@ -18,3 +18,8 @@ Tests of the key, the disk cache, the pruning; all tests. Time through ingress a
 
 ## Definition of Done
 Tests pass; CHANGELOG. Released with task 27 as 1.6.1.
+
+## Done (2026-12-14, released with 27 as 1.6.1)
+- Disk format: 4 bytes of frame size, then zlib. The code part of the key is a hash of `app/*.py` without the modules
+  that do not draw. A palette counts by its colours. `clip_cached` returns `(frames, key or None)`.
+- Run: all tests. Not run: the add-on on Home Assistant, the times through ingress.

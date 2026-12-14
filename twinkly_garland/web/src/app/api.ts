@@ -34,7 +34,8 @@ export interface SensorInfo { value: number | null; unit: string; points: number
 export interface Entity { entity_id: string; name: string; state: string; unit: string; attributes: string[]; area: string }
 /** How the state of an entity moved during the last 24 hours. */
 export interface Stats { changes: number; values: number; lo: number | null; hi: number | null; peaks: number; chart: [number, number][] }
-export interface Clips { layout: [number, number][]; fps: number; clips: string[][] }
+export interface ClipKeys { layout: [number, number][]; fps: number; keys: string[] }
+export interface Clips { layout: [number, number][]; fps: number; clips: string[][]; keys: (string | null)[] }
 
 export const ACTIONS: [string, string][] = [['', n('do nothing')], ['ring', n('ring at a random place')], ['flash', n('flash')],
   ['burst', n('burst of blinks')], ['comet', n('shooting star')], ['brighten', n('brighten')], ['push', n('push a slider')]];

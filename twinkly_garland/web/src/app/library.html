@@ -40,7 +40,7 @@
         <button type="button" class="thumb" matRipple (click)="c.template ? make(c.item) : edit(c.item)"
                 [attr.aria-label]="(c.template ? t('New effect from this template') : c.edit) + ': ' + c.item.name">
           @if (c.clip; as clip) { <app-leds [layout]="clip.layout" [frames]="clip.frames" [fps]="clip.fps" [width]="220" [radius]="1.7" /> }
-          @else if (store.device()) { <mat-spinner diameter="32" /> }
+          @else if (store.device()) { <span class="wait" aria-hidden="true"></span> }
         </button>
         <mat-card-content>
           <div class="name">

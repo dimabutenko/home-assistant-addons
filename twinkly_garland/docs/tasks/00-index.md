@@ -27,8 +27,8 @@
 | 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks (not yet looked at: with 06) | DONE |
 | 25 | [A trial of effects by Gemini](25-gemini-trial.md) (after 24) | the previews: are they good enough | DONE (rejected by the user: no Gemini feature) |
 | 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 25) | the effects and a moved centre on the garland | IN_PROGRESS |
-| 26 | [Thumbnails: the server keeps them](26-clip-cache-server.md) | with 27 | IN_PROGRESS |
-| 27 | [Thumbnails: the page keeps them](27-clip-cache-page.md) | the Library opened again | TODO |
+| 26 | [Thumbnails: the server keeps them](26-clip-cache-server.md) | with 27 | DONE |
+| 27 | [Thumbnails: the page keeps them](27-clip-cache-page.md) | the Library opened again | DONE |
 | 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | TODO |
 | 29 | [Thumbnails computed ahead](29-clip-precompute.md) | the first opening | TODO |
 | 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | TODO |

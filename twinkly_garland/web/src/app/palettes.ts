@@ -18,7 +18,6 @@ import { confirm } from './confirm';
 import { Fine } from './fine';
 import { Help } from './help';
 import { t, tServer } from './i18n';
-import { clearClips } from './library';
 import { scrolled, wide } from './nav';
 import { Store } from './store';
 
@@ -133,7 +132,6 @@ export class Palettes {
     }
     if (renamed) this.store.renamePalette(renamed, name);
     await this.store.refresh();
-    clearClips();
     const next = { orig: name, builtin: false, name, stops };
     draft.set(next);
     saved.set(text(next));
@@ -145,7 +143,6 @@ export class Palettes {
     if (!await confirm(this.dialog, t('Delete palette "{name}"? Effects that use it fall back to rainbow.', { name }), t('Delete'))) return;
     try { await api('palettes', this.others(name), 'PUT'); } catch (e) { this.store.fail(e); return; }
     await this.store.refresh();
-    clearClips();
     draft.set(null);
     if (!wide()) void this.router.navigate(['/palettes']);
   }

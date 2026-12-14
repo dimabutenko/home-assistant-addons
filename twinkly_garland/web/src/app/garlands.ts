@@ -17,7 +17,7 @@ import { Fine } from './fine';
 import { Help } from './help';
 import { n, t, tServer } from './i18n';
 import { Leds } from './leds';
-import { clearClips, openEffect } from './library';
+import { openEffect } from './library';
 import { Store } from './store';
 
 const SHAPES: [string, string][] = [['wall', n('wall / window')], ['tree', n('tree (cone)')]];
@@ -143,7 +143,6 @@ export class Garlands {
     this.store.status.update(list => list.map(d => d.name === name ? { ...d, ...settings } as Status : d));
     // the layout, shape or colours changed: every picture is drawn again
     if (settings.live_fps === undefined) {
-      clearClips();
       this.layouts.set(new Map());
       await this.store.refresh();
     }

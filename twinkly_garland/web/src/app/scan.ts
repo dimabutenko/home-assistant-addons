@@ -15,7 +15,6 @@ import { api } from './api';
 import { confirm } from './confirm';
 import { Help } from './help';
 import { fill, lang, n, t, tServer } from './i18n';
-import { clearClips } from './library';
 import { Store } from './store';
 
 declare const RU: Record<string, string> | undefined;
@@ -267,7 +266,6 @@ export class Scan {
   private async written(device: string) {
     if (SC.result?.device === device) SC.oldLayout = await api(`devices/${encodeURIComponent(device)}/layout`);
     changed();
-    clearClips();
     await this.store.refresh();
     await this.loadBackups(this.store.device());
   }

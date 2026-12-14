@@ -1,12 +1,21 @@
-# Handoff 2026-12-14: performance scan (nothing changed in code); the user picks what to fix
+# Handoff 2026-12-14: tasks 26 and 27 done (1.6.1, committed, not pushed); next is 28
 
-Measured on 1.6.0 through ingress from the PC on the LAN (2 garlands, 600 LEDs, 84 effects, 38 templates):
-- Thumbnails of all effects: 9.2 s cold, 0.7 s from the server cache, 3.1 MB on the wire either way. Second garland
-  (tree): 10.5 s cold. Templates 2.7 s. Variations 3.3 s + 0.8 s for their clips. Preview frame request 17 ms.
-- Causes: server clips expire after 600 s (`CLIP_KEEP_S`), live only in memory, `CLIP_MAX` 200 < 2 x 122; the page
-  keeps clips only until reload; `Library.fetch` asks in saved order, so the user's 15 effects (shown first) are at
-  positions 31-45; a spinner per waiting card; editor preview is about 10 fps (80 ms pause + request).
-- Not measured: a phone, remote access, the browser's drawing cost, the effect of clip computing on the live streams.
+- Performance scan of 1.6.0 (the user took all 10 items): tasks 26-32 in `docs/tasks/`, in this order, before 06.
+  Numbers then: 84 thumbnails 9.2 s cold, 3.1 MB on every opening; variations 3.3 s + 0.8 s; editor preview 10 fps.
+- 26 and 27 are done (their specs, "Done"). Not run: the add-on on Home Assistant, ingress, a phone.
+- After the push and the update: time the thumbnails through ingress and write it into spec 26.
+- 28 needs the user's eyes: keep the full clips behind one switch so that it can be turned back.
+- Local browser check: `uvicorn app.main:app` with `DATA_DIR` and `OPTIONS_PATH` in a temp folder and
+  `hadata.all_states` stubbed (without Home Assistant, pictures of effects with sensors are not kept), Playwright
+  `channel="msedge"`. Port 8765 is taken on this PC.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/28-light-clips.md. There is no ARCHITECTURE.md. Check `git status`. Do task 28.
+No commit or push without my explicit ok.
+```
 
 # Handoff 2026-12-14: tasks 24 and 25 closed; next is 06
 

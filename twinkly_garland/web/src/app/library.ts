@@ -8,10 +8,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Clips, Item, api, bytes } from './api';
+import { ClipKeys, Clips, Item, api, bytes } from './api';
+import { keepClips, recallClips } from './clipstore';
 import { confirm } from './confirm';
 import { Help } from './help';
 import { low, n, t } from './i18n';
@@ -21,14 +21,12 @@ import { Store } from './store';
 
 const SORTS: [string, string][] = [['saved', n('as saved')], ['name', n('by name')], ['pattern', n('by base pattern')]];
 
-interface Clip { layout: [number, number][]; fps: number; frames: Uint8Array[] }
-// kept while the page is open: coming back from the editor draws at once
+// id: the key of the add-on; null: not to be kept, asked again next time
+interface Clip { layout: [number, number][]; fps: number; frames: Uint8Array[]; id: string | null }
+// kept while the page is open: coming back from the editor draws at once; clipstore.ts keeps them for the next visit
 const clips = new Map<string, Clip>();
 const key = (device: string, i: Item) => JSON.stringify([device, i.layers, i.colors, i.brightness, i.bind]);
 const stored = () => { try { return localStorage.getItem('library-sort'); } catch { return null; } };
-
-/** The pictures of the effects are drawn again: a layout, a shape or a palette changed. */
-export const clearClips = () => clips.clear();
 
 const discard = async (store: Store, dialog: MatDialog) =>
   !store.dirty() || store.untouched() || await confirm(dialog, t('Drop the unsaved changes of "{name}"?', { name: store.item()!.name }), t('Discard'));
@@ -46,7 +44,7 @@ export async function openEffect(store: Store, dialog: MatDialog, router: Router
 @Component({
   selector: 'app-library',
   imports: [Help, Leds, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
-    MatProgressSpinnerModule, MatRippleModule, MatTooltipModule],
+    MatRippleModule, MatTooltipModule],
   templateUrl: './library.html',
   styleUrl: './library.scss',
   host: { '(document:click)': 'fold($event)', '(document:keydown.escape)': 'dial.set(false)' },
@@ -103,19 +101,47 @@ export class Library {
     afterNextRender(() => scrollTo(0, scrolled[this.templates ? '/templates' : '/library'] ?? 0));
   }
 
+  /** The thumbnails of `items`: the kept ones first, then the missing ones, what is shown on top of the page first. */
   private async fetch(items: Item[], device: string) {
     const run = ++this.run;
-    if (!device) return;
-    const todo = items.filter(i => !clips.has(key(device, i)));
-    for (let from = 0; from < todo.length && run === this.run; from += 12) {
-      const part = todo.slice(from, from + 12);
-      try {
-        const r = await api<Clips>('wizard/clips', { device, items: part });
-        part.forEach((i, k) => clips.set(key(device, i), { layout: r.layout, fps: r.fps, frames: r.clips[k].map(bytes) }));
-      } catch (e) { this.store.fail(e); return; }
+    if (!device || !items.length) return;
+    try {
+      // cheap: tells which pictures are still right after a change of a layout, a shape or a palette
+      const k = await api<ClipKeys>('wizard/clips/keys', { device, items });
+      if (run !== this.run) return;
+      const id = new Map(items.map((i, at) => [i, k.keys[at]]));
+      const stale = items.filter(i => clips.get(key(device, i))?.id !== id.get(i));
+      const kept = await recallClips(stale.map(i => id.get(i)!));
+      if (run !== this.run) return;
+      const todo = new Set<Item>();
+      for (const i of stale) {
+        const frames = kept.get(id.get(i)!);
+        if (frames) clips.set(key(device, i), { layout: k.layout, fps: k.fps, frames, id: id.get(i)! });
+        else todo.add(i);
+      }
       this.loaded.update(v => v + 1);
-    }
-    while (clips.size > 240) clips.delete(clips.keys().next().value!);
+      while (todo.size && run === this.run) {
+        const part = this.shownFirst(items).filter(i => todo.has(i)).slice(0, 12);
+        const r = await api<Clips>('wizard/clips', { device, items: part });
+        const fresh: [string, Uint8Array[]][] = [];
+        part.forEach((i, at) => {
+          const clip = { layout: r.layout, fps: r.fps, frames: r.clips[at].map(bytes), id: r.keys[at] };
+          clips.set(key(device, i), clip);
+          if (clip.id) fresh.push([clip.id, clip.frames]);
+          todo.delete(i);
+        });
+        void keepClips(fresh);
+        this.loaded.update(v => v + 1);
+      }
+    } catch (e) { this.store.fail(e); return; }
+    while (clips.size > 600) clips.delete(clips.keys().next().value!);
+  }
+
+  /** In the order of the page: what the filter lets through, the user's effects, then those of the add-on, both sorted. */
+  private shownFirst(items: Item[]): Item[] {
+    const q = this.filter().toLowerCase();
+    const rank = (i: Item) => (i.name.toLowerCase().includes(q) ? 0 : 2) + (i.origin === 'addon' ? 1 : 0);
+    return [...this.store.sorted(this.sort(), items)].sort((a, b) => rank(a) - rank(b));
   }
 
   setSort(v: string) {

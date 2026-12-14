@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+
+- **The pictures in the Library and Templates no longer load again and again.** The add-on keeps them on disk (not in
+  the backups) and your browser keeps them too; a picture is drawn again only when the effect, the layout, its palette
+  or the way of drawing changes. A picture of an effect with sensors shows their values of the time it was drawn.
+- Your effects are loaded first, then what follows on the page; a waiting card is still, without a spinner.
+
 ## 1.6.0
 
 - **Random variants have their own panel** (the dice button in the editor): beside the page on a wide screen, a sheet

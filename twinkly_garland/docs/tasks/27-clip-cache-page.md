@@ -17,3 +17,10 @@ A page opened again shows the pictures at once. Items 2, 3, 5 and 9 of the scan.
 
 ## Definition of Done
 Tests pass, the browser run done; CHANGELOG, version 1.6.1.
+
+## Done (2026-12-14, 1.6.1)
+- `web/src/app/clipstore.ts` (IndexedDB, 600, the longest kept go); the page asks for the keys first and then only for
+  what is missing. `clearClips` is gone: the keys tell what changed.
+- Run: `ng build`, tests; Edge headless, local server, 2 made-up garlands of 600 LEDs: first opening 2.2 s, reload
+  0.2 s without a `wizard/clips` request; the user's effect asked first; a change of the aspect asked for all again.
+- Not run: ingress, a phone.

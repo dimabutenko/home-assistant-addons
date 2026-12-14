@@ -49,6 +49,11 @@ Written and released in 0.58.0 (spec `17-layer-centre.md`): "Centre, across" and
 left is the user's look on the garland, together with the ready effects: move the centre of a few layers and see that the
 picture follows.
 
+## Try-on, checked here (user, 2026-12-14)
+Task 22 (1.5.0) was closed without the user's look. Check it with this task: "Try on" on the garlands through ingress, on
+a phone too; edits, the value by hand and the test jump reach the garlands; it ends on "back", another page and a closed
+tab.
+
 ## Verification
 - Every seeded effect renders; renders shown to the user; then the user's check on the garland.
 

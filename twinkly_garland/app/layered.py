@@ -23,7 +23,6 @@ import json
 import logging
 import math
 import os
-import random
 import re
 import shutil
 import threading
@@ -732,28 +731,6 @@ def rename_palette(old: str, new: str) -> None:
                 ly["palette"] = new
     if json.dumps(items) != before:
         _write(items)
-
-
-# ---- variations ---------------------------------------------------------------------------------------------
-
-def variations(item: dict, n: int = 6, rng=None) -> list:
-    """Random settings and colours of the same layers (sensors, masks and names stay)."""
-    rng = rng or random.Random()
-    item = clean(item)
-    out = []
-    for _ in range(n):
-        v = json.loads(json.dumps(item))
-        for ly in v["layers"]:
-            for p in TYPES[ly["type"]]["params"]:
-                if p is SHIFT or p.get("extra") or f"{ly['id']}.{p['key']}" in v["bind"]:
-                    continue
-                lo, hi = p["min"], p["max"]
-                x = rng.uniform(lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.2)
-                ly["params"][p["key"]] = round(min(hi, max(lo, lo + round((x - lo) / p["step"]) * p["step"])), 4)
-        if v["colors"]["mode"] == "fixed":
-            v["colors"]["palettes"] = [rng.choice(palettes.theme_names() + ["fire", "lava"])]
-        out.append(clean(v))
-    return out
 
 
 # ---- the live scene -----------------------------------------------------------------------------------------

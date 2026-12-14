@@ -13,7 +13,7 @@ import { SensorButton } from './sensor-button';
 import { Store, isJumpSlot } from './store';
 
 const EVENTS = [['none', n('nothing happens')], ['flash', n('a flash of light')], ['ring', n('a ring at a random place')],
-  ['burst', n('a burst of quick blinks')], ['comet', n('a shooting star along the wire')], ['brighten', n('the picture brightens')]];
+  ['burst', n('a burst of quick blinks')], ['comet', n('a shooting star from above')], ['brighten', n('the picture brightens')]];
 const ON_JUMP: Record<string, string> = { ring: n('ring at a random place'), flash: n('flash'), burst: n('burst of blinks'),
   comet: n('shooting star'), brighten: n('brighten') };
 

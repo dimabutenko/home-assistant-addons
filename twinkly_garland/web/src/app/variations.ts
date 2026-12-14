@@ -50,7 +50,7 @@ export class Variations {
 
   async make() {
     try {
-      const { items } = await api<{ items: Item[] }>('wizard/variations', this.store.item());
+      const { items } = await api<{ items: Item[] }>('wizard/variations', { item: this.store.item(), device: this.store.device() });
       const r = await api<Clips>('wizard/clips', { device: this.store.device(), items });
       this.layout.set(r.layout);
       this.fps.set(r.fps);

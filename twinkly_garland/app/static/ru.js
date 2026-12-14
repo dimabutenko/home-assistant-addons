@@ -201,7 +201,7 @@ const RU = {
 "a flash of light": "вспышка света",
 "a ring at a random place": "кольцо в случайном месте",
 "a burst of quick blinks": "россыпь быстрых мерцаний",
-"a shooting star along the wire": "падающая звезда вдоль провода",
+"a shooting star from above": "падающая звезда сверху",
 "the picture brightens": "картинка вспыхивает ярче",
 "nothing in these layers reacts": "в этих слоях ничего не реагирует",
 "A sensor of a slider can also have its own action: open it and choose \"on a jump\".": "У сенсора настройки тоже может быть своё действие: откройте его и выберите «при скачке».",

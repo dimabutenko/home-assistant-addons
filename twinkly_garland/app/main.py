@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon
+from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon, variations
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -514,9 +514,19 @@ def api_wizard_clips(req: WizardClips):
     return {"layout": [[p["x"], p["y"]] for p in layout], "fps": 10, "clips": clips}
 
 
+class WizardVariations(BaseModel):
+    item: dict
+    device: str | None = None
+    level: str = "remix"
+    locks: list[str] = []
+    seed: int | None = None
+
+
 @app.post("/api/wizard/variations")
-def api_wizard_variations(item: dict):
-    return {"items": _wizard_call(layered.variations, item)}
+def api_wizard_variations(req: WizardVariations):
+    """Random variants of an effect; "more like this" is the same request with a variant as the item."""
+    layout = device.render_layout(find_device(req.device)) if req.device else None
+    return {"items": _wizard_call(variations.variations, req.item, level=req.level, locks=req.locks, seed=req.seed, layout=layout)}
 
 
 class SensorReq(BaseModel):

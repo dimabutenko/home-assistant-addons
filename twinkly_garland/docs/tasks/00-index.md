@@ -22,8 +22,8 @@
 | 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | BLOCKED (merged into 06) |
 | 20 | [A smooth change of effects](20-crossfade.md) (after 19) | the change on the garland, the setting | DONE |
 | 21 | [Try-on: the server](21-try-on-server.md) (after 20) | with task 22 | DONE |
-| 22 | [Try-on: the editor](22-try-on-page.md) (after 21) | the effect of the editor on the garlands | IN_PROGRESS |
-| 23 | [Random variants: the generator](23-generator-core.md) (after 22) | with task 24 | TODO |
+| 22 | [Try-on: the editor](22-try-on-page.md) (after 21) | the effect of the editor on the garlands (not yet looked at: with 06) | DONE |
+| 23 | [Random variants: the generator](23-generator-core.md) (after 22) | with task 24 | DONE |
 | 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks | TODO |
 | 25 | [A trial of effects by Gemini](25-gemini-trial.md) (after 24) | the previews: are they good enough | TODO |
 | 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 25) | the effects and a moved centre on the garland | IN_PROGRESS |

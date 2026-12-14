@@ -35,3 +35,14 @@ bound ones and not the "extra" ones), one random theme palette when the colours 
 
 ## Definition of Done
 - Tests pass, times recorded here; DOCS and index updated. The release is in task 24.
+
+## Done (2026-12-14, not released: the release is task 24)
+- `app/variations.py` (the old `layered.variations` removed); the API takes `{item, device, level, locks, seed}`, default
+  level `remix`; the present card of the editor sends the new request. Tests: `tests/test_variations.py`.
+- Decided while doing it: candidates are played on about 150 LEDs of the garland (8 s, 5 frames a second); "nearly black"
+  became "the brightest 2 % of LEDs are below half" (dull variants passed otherwise); a locked layer that shows the
+  colours of the effect keeps those colours; when a lock makes every candidate fail, the least bad ones fill the set.
+- Time of one request for 6 variants, 600 LEDs, this PC: 0.1 to 0.6 s (two-layer effect and templates, three levels).
+  Not measured on the computer of Home Assistant (moved to task 24).
+- Run: all `tests/test_*.py` and `edge_cases.py`, `ng build`, the API function called directly; a sheet of pictures of
+  the variants looked at. Not run: the page in a browser, the add-on, a garland.

@@ -1,5 +1,5 @@
 """What one sensor of an effect does when it jumps: a ring at a random place, a flash, a burst of quick blinks or a
-shooting star along the wire in the colour of that sensor, the picture brightens, or a slider is pushed (the value jumps
+shooting star that falls from above, in the colour of that sensor, the picture brightens, or a slider is pushed (the value jumps
 and glides back).
 
 All but the push are painted over the finished picture of layered.py, so the layers do not know about them; a push
@@ -14,9 +14,11 @@ COLOURED = ("ring", "flash", "burst", "comet")  # the actions painted in the col
 RING_S = 2.0       # how long a ring lives
 RING_SPEED = 0.6   # heights of the lit area per second
 RING_WIDTH = 0.05  # half of the line: more than the distance between two LEDs
-COMET_S = 3.5      # how long a shooting star lives
-COMET_SPEED = 120  # LEDs a second, in the order of the wire
-COMET_TAIL = 16.0  # LEDs over which the tail fades to a third
+# a shooting star: every one has its own way; distances in heights of the lit area
+STAR_SPEED = (0.5, 1.6)     # a second
+STAR_PATH = (0.6, 1.3)      # how far it flies before it burns out
+STAR_ANGLE = (10.0, 55.0)   # degrees from straight down
+STAR_WIDTH = 0.035          # half of the line
 BURST_HZ = 7       # new blinking LEDs a second
 
 
@@ -24,7 +26,7 @@ class Jumps(_Sim):
     def __init__(self, layout: list, seed=None):
         super().__init__(layout, seed)
         self.rings: list = []   # [x, y, age, colour]
-        self.comets: list = []  # [first LED, age, colour]
+        self.comets: list = []  # [x, y, step x, step y, speed, path, age, colour]
         self.clock = 0.0
         self.sparks = (None, None)  # (number of the blink, how strongly every LED takes part)
 
@@ -39,8 +41,17 @@ class Jumps(_Sim):
         """A ring or a shooting star: it lives on after the jump."""
         if action == "ring":
             self.ring(color)
-        else:  # from the first 40 % of the wire, so most of its way is on the garland
-            self.comets.append([int(self.rng.integers(max(1, int(self.n * 0.4)))), 0.0, color])
+        else:
+            self.shoot(color)
+
+    def shoot(self, color: np.ndarray) -> None:
+        """A star from the upper part of the garland, falling to the side that has more room, never the same way twice."""
+        high = np.flatnonzero(self.y >= self.y.max() - 0.4 * np.ptp(self.y))
+        i = int(self.rng.choice(high))  # the place of an LED: never beside a tree
+        angle = np.radians(self.rng.uniform(*STAR_ANGLE))
+        side = 1.0 if self.x[i] < self.width / 2 else -1.0
+        self.comets.append([self.x[i], self.y[i], side * np.sin(angle), -np.cos(angle), self.rng.uniform(*STAR_SPEED),
+                            self.rng.uniform(*STAR_PATH), 0.0, color])
 
     def burst(self, out: np.ndarray, color: np.ndarray, kick: float) -> None:
         k = int(self.clock * BURST_HZ)
@@ -63,11 +74,19 @@ class Jumps(_Sim):
             r[2] = age + dt
         self.rings = [r for r in self.rings if r[2] < RING_S]
         for c in self.comets:
-            first, age, color = c
-            behind = first + COMET_SPEED * age - np.arange(self.n)
-            fade = min(1.0, (COMET_S - age) / 0.5)
-            cover = np.where(behind >= 0, np.exp(-np.maximum(behind, 0) / COMET_TAIL), 0.0) * fade
-            out += (color * bright - out) * cover[:, None]
-            c[1] = age + dt
-        self.comets = [c for c in self.comets if c[1] < COMET_S]
+            x, y, dx, dy, speed, path, age, color = c
+            gone = speed * age
+            px, py = self.x - x - dx * gone, self.y - y - dy * gone  # seen from the head
+            behind, aside = -(px * dx + py * dy), np.abs(px * dy - py * dx)
+            tail = 0.06 + 0.15 * speed  # the faster, the longer
+            trail = np.where((behind >= 0) & (behind <= gone), np.exp(-np.maximum(behind, 0) / tail), 0.0)
+            trail *= np.clip(1.5 - aside / STAR_WIDTH, 0.0, 1.0)
+            head = np.clip(1.5 - np.hypot(px, py) / STAR_WIDTH, 0.0, 1.0)
+            left = path - gone  # it flares up at once and dies away over the last 40 % of its way
+            glow = min(1.0, 0.6 + 2 * age) * min(1.0, max(0.0, left / (0.4 * path)))
+            cover = np.maximum(trail, head) * glow
+            white = 0.7 * np.exp(-np.hypot(px, py) / 0.06)  # the head is nearly white
+            out += ((color + (255 - color) * white[:, None]) * bright - out) * cover[:, None]
+            c[6] = age + dt
+        self.comets = [c for c in self.comets if c[4] * c[6] < c[5]]
         self.clock += dt

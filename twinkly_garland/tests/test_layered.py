@@ -8,8 +8,8 @@ import numpy as np
 from fastapi import HTTPException
 
 import harness  # noqa: F401  (test data directory and import path)
-from app import compose, device, formula, layered, rounds, sims
-from app import ready
+from app import compose, device, formula, jumps, layered, rounds, sims
+from app import ready, variations
 
 LAYOUT = harness.layouts()["wall"]
 NO_HA = {"source": lambda inp: (None, None), "history": lambda inp: [], "seed": 3}
@@ -312,7 +312,7 @@ def test_api_and_play():
             device.live_hosts.pop("test")
             main.devices = real_devices
         main.api_wizard_delete(second)
-        clips = main.api_wizard_clips(main.WizardClips(device="Balcony", items=[saved] + layered.variations(saved, 2)))
+        clips = main.api_wizard_clips(main.WizardClips(device="Balcony", items=[saved] + variations.variations(saved, 2, seed=1)))
         assert len(clips["clips"]) == 3 and len(clips["clips"][0]) == 40
     finally:
         live.LiveStream, device.render_layout, main.find_device = real
@@ -333,7 +333,7 @@ def test_colour_shift():
     turned = layered._turned(layered._palette_of(["#ff0000", "#ffffff"]), 1 / 3)
     assert np.allclose(turned.lut[0], (0, 255, 0)) and np.allclose(turned.lut[-1], (255, 255, 255))
     assert all(("shift" in [p["key"] for p in t["params"]]) == (t["kind"] == "pattern") for t in layered.TYPES.values())
-    assert all(v["layers"][0]["params"]["shift"] == 0.33 for v in layered.variations(item, 3))
+    assert all(v["layers"][0]["params"]["shift"] == 0.33 for v in variations.variations(item, 3, seed=1))
 
 
 def test_brighten_push_and_jump_only():
@@ -416,7 +416,7 @@ def test_helix_strands_rungs_and_glow():
     item = layered.default_item("helix")
     item["layers"][0]["params"].update(strands=3, rungs=0.5, glow=0.2)
     assert all(v["layers"][0]["params"][k] == item["layers"][0]["params"][k]
-               for v in layered.variations(item, 3) for k in ("strands", "rungs", "glow"))
+               for v in variations.variations(item, 3, seed=1) for k in ("strands", "rungs", "glow"))
 
 
 def test_mandala_inner_flower_and_size():
@@ -443,6 +443,19 @@ def test_burst_and_comet():
         assert np.abs(pixels(a) - pixels(b)).max() <= 2, action  # it is over
         item = {**layered.default_item("wave"), "event": action, "bind": {"event": {"sensor": sensor()}}}
         assert layered.clean(item)["event"] == action
+
+
+def test_shooting_stars_fall_each_its_own_way():
+    flying = jumps.Jumps(LAYOUT, seed=1)
+    for _ in range(20):
+        flying.shoot(np.array([255.0, 255, 255]))
+    _x, _y, dx, dy, speed, path, _age, _color = map(np.array, zip(*flying.comets))
+    assert (dy < 0).all() and (dx > 0).any() and (dx < 0).any()  # downwards, to both sides
+    assert len(set(np.round(dx, 3))) > 10 and speed.max() > 1.5 * speed.min()
+    out = np.zeros((len(LAYOUT), 3))
+    for _ in range(int(path.max() / speed.min() / 0.1) + 2):
+        flying.paint(out, 0.1, 1.0)
+    assert out.max() > 0 and not flying.comets
 
 
 def test_removed_kinds():

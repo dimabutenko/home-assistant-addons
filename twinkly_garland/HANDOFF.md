@@ -1,3 +1,21 @@
+# Handoff 2026-12-14: task 22 closed, task 23 DONE, committed, not pushed; next is 24
+
+- 22 is DONE without the user's look: they check try-on together with task 06 (noted there).
+- Spec 23, "Done": the new generator `app/variations.py`. Version stays 1.5.0, the release (1.6.0) is task 24.
+- Do not push before 24: a push builds the image and would put unreleased code under 1.5.0.
+- The shooting star rewritten (user, 2026-12-14): falls from above, own angle and speed (`app/jumps.py`); the other
+  jump actions stay as they are. Release it with 24 (CHANGELOG). Accepted by the user on the GIF; not seen on a garland.
+- GIFs of the jump reactions, made for the user: `renders/jumps/` (untracked, like `renders/ready/`; never commit).
+- Order after that: 24, 25, then 06.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/24-generator-panel.md and the "Done" part of docs/tasks/23-generator-core.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 24. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 22 written and run locally (1.5.0); waiting for the user's look
 
 - Spec 22, "Done in 1.5.0": what was built, what was run and what not. Index: 22 IN_PROGRESS.

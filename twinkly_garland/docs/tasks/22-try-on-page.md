@@ -23,7 +23,9 @@ The try-on of task 21 is turned on and off in the editor. Release 1.5.0.
 ## Definition of Done
 - The user tries it on the garlands through ingress, on a phone too; CHANGELOG, version, DOCS, index, `HANDOFF.md`.
 
-## Done in 1.5.0 (waits for the user's look on the garlands)
+## Done in 1.5.0
+Closed on 2026-12-14 without the user's look (their choice): it is checked together with task 06.
+
 - `web/src/app/tryon.ts` (state, heartbeat, wake lock), `tryon-dialog.ts`, the button and the bar in the editor.
 - Decided while doing it: the dialog starts with the garland of the preview; the buttons "Save and play" and "Stop" of
   the editor are removed (user, 2026-12-14: not needed with try-on); the page Garlands shows "Try-on" without buttons for a held garland.

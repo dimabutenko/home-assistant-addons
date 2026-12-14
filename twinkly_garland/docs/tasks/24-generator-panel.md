@@ -12,11 +12,15 @@ The generator of task 23 is used from a panel of the editor. Release 1.6.0.
 - On a phone: compact settings above, the tiles scroll.
 - English and Russian texts, "?" texts.
 
+- The API is ready: `POST api/wizard/variations` with `{item, device, level: tweak|remix|new, locks: ["colors", "speed",
+  layer ids], seed}`; "More like this" sends the chosen variant as `item`.
+
 ## Constraints
 - Angular Material, no new dependencies. The sensor screen stays as it is (the user, 2026-12-14).
 
 ## Verification
 - `ng build`, all tests; the local add-on in headless Edge at 1280 and 390 px.
+- From task 23: the time of one request on the computer of Home Assistant, after the release.
 
 ## Definition of Done
 - The user tries it through ingress, on a phone too; CHANGELOG, version, DOCS, index, `HANDOFF.md`.

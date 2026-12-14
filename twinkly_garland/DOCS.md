@@ -33,7 +33,7 @@ Fireworks, Meteors, Fireflies, Confetti; simulations: Rain on water, Lava lamp, 
 anywhere, never side by side, in flocks, round a moving height or after the pattern of the layer below, each with its own life,
 in new sets or by own clocks; a Sparks layer starts mixed "on top"), the
 **settings** of every layer (sliders, opacity, base brightness (the layer as an even base of all LEDs), mixing ("on top": lit LEDs replace the base) and mask) and under **Whole effect** the sensors (what follows a sensor, what a jump does: one action for the whole effect, and for every sensor its own
-ring at a random place, flash, burst of blinks or shooting star along the wire in its colour, a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
+ring at a random place, flash, burst of blinks or shooting star from above in its colour (each with its own angle and speed), a brighter picture or a push of a slider, `app/jumps.py`; up to 8 sensors can
 be only for a jump). Every pattern layer has a "Colour shift" slider that turns its hues. Candy stripes can also wave and run three colours in turn, Double helix can have three strands, rungs and a background glow; Mandala has its own speed and brightness for the inner flower and a flower size (push it for flowers that breathe on a jump); Spiral can give every arm its own colour, Heartbeat every beat; Candy stripes and Colour wave can be wound round a tree without a seam ("Times round the tree", with "wrapped"). Every slider
 has a sensor button: pick the entity, set one scale in real units or "follow the last 30 minutes"; the settings belong to
 that slider of that effect. For a garland set as a tree (Garlands page) every layer has its own choice
@@ -41,6 +41,11 @@ of how it lies on the tree (front view, from the tip, around the cone, wrapped);
 back go by where the LEDs really hang. "Meant for" (any / wall / tree) is under "Whole effect". Saved in
 `/data/wizard.json`. Every kind of layer is also saved once as a ready effect under its title (no sensors; delete the ones
 you do not want).
+
+**Random variations** (`app/variations.py`) come at three levels: *tweak* (settings near the present ones, close hues),
+*remix* (settings, the choices of the layers, mixing, tree mapping, palettes; the one the editor uses now) and *new* (also
+other patterns: a calm base and a bright top). Colours, speed and single layers can be locked, and sensors stay. Variants
+that are dull, glaring, flashing, nearly still or whose top cannot be told from the base are left out.
 
 **Ready two-layer effects** (`app/ready.py`): a calm base that lights every LED and a bright top, each following a sensor:
 12 mixes (Neon snow, Glowing embers, Golden ratio, Interference, Fireflies in step, RGB dice, Pendulums, Northern lights,

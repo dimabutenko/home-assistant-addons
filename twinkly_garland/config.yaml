@@ -1,6 +1,6 @@
 name: Twinkly Garland
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 1.2.0
+version: 1.3.0
 slug: twinkly_garland
 description: "Local control of Twinkly Gen2 garlands: live effects streamed to the devices, layout preview"
 arch: ["aarch64"]

@@ -20,26 +20,36 @@
       </button>
     }
   </mat-menu>
-  @if (store.dirty()) {
+  @if (store.dirty() && !(store.copyOf() && store.untouched())) {
     <button matButton="tonal" type="button" (click)="resume()">{{ t('Continue editing "{name}"', { name: store.item()!.name }) }}</button>
   }
-  <span class="muted">{{ t('{n} effects, all of them in "random".', { n: store.data()!.items.length }) }}</span>
+  @if (templates) {
+    <span class="muted">{{ t('A tap on a template makes a new effect.') }}</span>
+  } @else {
+    <span class="muted">{{ t('{n} effects, all of them in "random".', { n: store.data()!.items.length }) }}</span>
+  }
 </div>
 
 @if (!groups().length && filter()) { <p class="muted">{{ t('Nothing found.') }}</p> }
 
 @for (g of groups(); track g.title) {
-  <h2 class="group">{{ t(g.title) }}</h2>
+  @if (g.title) { <h2 class="group">{{ t(g.title) }}</h2> }
   <div class="grid">
     @for (c of g.cards; track c.item.name) {
       <mat-card appearance="outlined">
         <button type="button" class="thumb" matRipple (click)="c.template ? make(c.item) : edit(c.item)"
-                [attr.aria-label]="t(c.template ? 'New effect from this template' : 'Edit') + ': ' + c.item.name">
+                [attr.aria-label]="(c.template ? t('New effect from this template') : c.edit) + ': ' + c.item.name">
           @if (c.clip; as clip) { <app-leds [layout]="clip.layout" [frames]="clip.frames" [fps]="clip.fps" [width]="220" [radius]="1.7" /> }
           @else if (store.device()) { <mat-spinner diameter="32" /> }
         </button>
         <mat-card-content>
-          <div class="name">{{ c.item.name }}</div>
+          <div class="name">
+            @if (!c.template) {
+              <mat-icon class="whose" role="img" aria-hidden="false" [attr.aria-label]="c.whose.label"
+                        [matTooltip]="c.whose.label">{{ c.whose.icon }}</mat-icon>
+            }
+            <span>{{ c.item.name }}</span>
+          </div>
           <div class="muted">{{ c.about }}</div>
           @if (c.on) { <div class="playing"><mat-icon>play_circle</mat-icon> {{ t('playing on {names}', { names: c.on }) }}</div> }
         </mat-card-content>
@@ -52,8 +62,8 @@
             <button matIconButton="tonal" type="button" (click)="play(c.item.name)" [attr.aria-label]="t('Play') + ': ' + c.item.name"
                     [matTooltip]="t('Play')"><mat-icon>play_arrow</mat-icon></button>
             <span class="grow"></span>
-            <button matIconButton type="button" (click)="edit(c.item)" [attr.aria-label]="t('Edit') + ': ' + c.item.name"
-                    [matTooltip]="t('Edit')"><mat-icon>edit</mat-icon></button>
+            <button matIconButton type="button" (click)="edit(c.item)" [attr.aria-label]="c.edit + ': ' + c.item.name"
+                    [matTooltip]="c.edit"><mat-icon>edit</mat-icon></button>
             <button matIconButton type="button" (click)="remove(c.item.name)" [attr.aria-label]="t('Delete') + ': ' + c.item.name"
                     [matTooltip]="t('Delete')"><mat-icon>delete</mat-icon></button>
           }
@@ -63,5 +73,7 @@
   </div>
 }
 
-<button matFab class="fab" type="button" (click)="create()" [attr.aria-label]="t('Create effect')"
-        [matTooltip]="t('Create effect')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>
+@if (!templates) {
+  <button matFab class="fab" type="button" (click)="create()" [attr.aria-label]="t('Create effect')"
+          [matTooltip]="t('Create effect')" matTooltipPosition="left"><mat-icon>add</mat-icon></button>
+}

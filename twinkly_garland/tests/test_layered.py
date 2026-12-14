@@ -562,15 +562,46 @@ def test_origin_of_the_saved_effects():
     after = path.read_bytes()
     assert layered.migrate_origin() == [] and path.read_bytes() == after  # safe to repeat
     assert [i["origin"] for i in layered.load()] == ["addon", "addon", "user"]
-    # a change keeps the origin; a new name or a new effect is the user's, whatever the page sends
-    assert layered.save({**layered.get("Flame"), "brightness": 0.5}, "Flame")["origin"] == "addon"
-    assert layered.save({**layered.get("Flame"), "name": "Fire"}, "Flame")["origin"] == "user"
-    assert layered.save({**layered.get("Neon snow"), "name": "Snow 2"}, None)["origin"] == "user"
+    # an effect of the add-on cannot be saved over, neither as it is named nor renamed; a copy is the user's
+    for item, orig in (({**layered.get("Flame"), "brightness": 0.5}, "Flame"), ({**layered.get("Flame"), "name": "Fire"}, "Flame"),
+                       ({**layered.get("Mine"), "name": "Flame"}, "Mine"), (layered.get("Flame"), None)):
+        try:
+            layered.save(item, orig)
+            raise AssertionError((item["name"], orig))
+        except ValueError:
+            pass
+    assert path.read_bytes() == after
+    assert layered.save({**layered.get("Flame"), "name": "Flame copy"}, None)["origin"] == "user"
+    assert layered.save({**layered.get("Mine"), "brightness": 0.5}, "Mine")["origin"] == "user"
+    # the add-on's own change still applies, and such an effect can be deleted
+    layered.rename_palette(layered.get("Flame")["colors"]["palettes"][0], "other")
+    assert layered.get("Flame")["colors"]["palettes"] == ["other"]
+    layered.delete("Flame")
+    assert layered.get("Flame") is None
     names = layered.names()
     templates = layered.templates()
     assert [t["name"] for t in templates] == [t["title"] for t in layered.TYPES.values()]
     assert all(t["origin"] == "template" and not t["bind"] and len(t["layers"]) == 1 for t in templates)
     assert layered.names() == names  # templates are not stored
+
+
+def test_balls_become_the_addons_once():
+    path, copy = device.DATA_DIR / "wizard.json", device.DATA_DIR / "wizard.json.before-1.3"
+    copy.unlink(missing_ok=True)
+    old = [{**layered.clean(layered.default_item("balls", n)), "origin": "user"} for n in ("Falling balls", "Billiard balls", "Mine")]
+    path.write_text(json.dumps({"schema": layered.SCHEMA, "items": old, "seeded": ["x"]}))
+    before = path.read_bytes()
+    assert layered.migrate_balls() == ["Falling balls", "Billiard balls"]
+    assert copy.read_bytes() == before
+    got = json.loads(path.read_text())
+    assert [i["origin"] for i in got["items"]] == ["addon", "addon", "user"] and got["seeded"] == ["x", layered.BALLS_DONE]
+    assert [{**i, "origin": "user"} for i in got["items"]] == old  # nothing else changes
+    after = path.read_bytes()
+    assert layered.migrate_balls() == [] and path.read_bytes() == after and copy.read_bytes() == before
+    # one the user saves under such a name later stays theirs
+    layered.delete("Falling balls")
+    layered.save(layered.default_item("balls", "Falling balls"), None)
+    assert layered.migrate_balls() == [] and layered.get("Falling balls")["origin"] == "user"
 
 
 if __name__ == "__main__":

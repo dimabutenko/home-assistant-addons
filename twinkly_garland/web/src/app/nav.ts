@@ -8,7 +8,7 @@ export const wide = signal(query.matches);
 query.addEventListener('change', e => wide.set(e.matches));
 
 /** The pages with a long list: they come back where they were left. The window scrolls, not an element of the shell. */
-const LISTS = ['/library', '/palettes'];
+const LISTS = ['/library', '/templates', '/palettes'];
 export const scrolled: Record<string, number> = {};
 
 export function keepScroll(router: Router) {

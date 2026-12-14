@@ -37,3 +37,14 @@ effect of the add-on. Release 1.3.0.
 ## Seen on the real add-on (2026-12-14, read-only, names only)
 1.2.0: 84 effects (67 add-on, 17 user), 38 templates. All 35 ready effects are there. Six plain ones are not (Twinkle,
 Candy stripes, Slow stars, Glitter, Rain, Double helix): deleted or renamed, unknown which. Contents were not compared.
+
+## Done in 1.3.0
+- `layered.save` refuses to replace an effect of the add-on (a rename too); delete, the migrations and a renamed palette
+  still apply. `layered.migrate_balls` marks "Billiard balls" and "Falling balls", once, copy `wizard.json.before-1.3`.
+- History of the names: besides the two balls, the add-on only gave titles of kinds and names of ready effects.
+- Page "Templates" (the Library component with route data), icons on the Library cards, "edit" of an add-on effect opens a
+  copy (also after a reload of the editor and from Garlands); an untouched copy is dropped without a question.
+  "Create effect": from scratch, from a template (the page), a copy of an effect. No new dependencies.
+- Run: all `tests/test_*.py` and `edge_cases.py` (refused saves, the migration twice); `ng build`; local add-on in
+  headless Edge at 1280 (English) and 390 px (Russian), a made-up garland and `wizard.json`, no Home Assistant.
+- Not run: ingress, Docker, a real phone, the real `/data`, a garland.

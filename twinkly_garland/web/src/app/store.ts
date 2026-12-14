@@ -25,6 +25,11 @@ export class Store {
   private readonly saved = signal<string | null>(null);  // the item as it is in the add-on; none for a new one
   /** The effect differs from the saved one: a value put back counts as no change. */
   readonly dirty = computed(() => this.item() !== null && text(this.item()) !== this.saved());
+  /** A new effect as it was made: nothing of the user's is lost when it is dropped. */
+  private readonly made = signal<string | null>(null);
+  readonly untouched = computed(() => this.item() !== null && text(this.item()) === this.made());
+  /** The effect of the add-on the editor holds a copy of. */
+  readonly copyOf = signal<string | null>(null);
   readonly devices = signal<string[]>([]);
   /** What every garland does now. */
   readonly status = signal<Status[]>([]);
@@ -121,13 +126,24 @@ export class Store {
   openLast() {
     const items = this.data()?.items ?? [], last = recall('next-effect-name');
     const item = items.find(i => i.name === last) ?? items[0];
-    if (item && !this.item()) this.edit(item);
+    if (item && !this.item()) this.openItem(item);
+  }
+
+  /** A saved effect in the editor; one of the add-on cannot be changed, so a copy of it. */
+  openItem(item: Item) {
+    if (item.origin !== 'addon') { this.edit(item); return; }
+    this.create(item);
+    this.copyOf.set(item.name);
+    remember('next-effect-name', item.name);
+    this.say(t('This effect belongs to the add-on, so you are editing a copy of it.'), 6000);
   }
 
   edit(item: Item) {
     this.item.set(structuredClone(item));
     this.orig.set(item.name);
     this.saved.set(text(item));
+    this.made.set(null);
+    this.copyOf.set(null);
     this.open.set(null);
     this.tab.set(0);
     this.picking.set(new Set());
@@ -141,6 +157,7 @@ export class Store {
     this.item.update(i => ({ ...i!, name: this.freeName(!source ? 'My effect' : source.origin === 'template' ? source.name : `${source.name.slice(0, 24)} copy`) }));
     this.orig.set(null);
     this.saved.set(null);
+    this.made.set(text(this.item()));
     // only a layer whose pattern nobody has picked opens with the list; a copied effect has its patterns
     if (!source) this.picking.set(new Set(['l1']));
   }
@@ -262,7 +279,8 @@ export class Store {
     const to = <T>(p: T) => p === old ? name as T : p;
     const fix = (i: Item): Item => ({ ...i, colors: { ...i.colors, palettes: i.colors.palettes.map(to) },
       layers: i.layers.map(l => ({ ...l, palette: to(l.palette) })) });
-    const item = this.item(), saved = this.saved();
+    const item = this.item(), saved = this.saved(), made = this.made();
+    if (made) this.made.set(text(fix(JSON.parse(made))));
     if (item) this.item.set(fix(item));
     if (saved) this.saved.set(text(fix(JSON.parse(saved))));
   }
@@ -348,6 +366,7 @@ export class Store {
       this.item.set(r.item);
       this.orig.set(r.item.name);
       this.saved.set(text(r.item));
+      this.copyOf.set(null);
       remember('next-effect-name', r.item.name);
     } catch (e) { this.fail(e); return false; }
     this.say(t('Saved.'));

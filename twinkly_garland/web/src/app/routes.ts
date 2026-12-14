@@ -11,7 +11,8 @@ import { Scan, leaveScan } from './scan';
 import { Store } from './store';
 
 /** The pages of the navigation drawer: path, name, icon. */
-export const SECTIONS: [string, string, string][] = [['library', n('Library'), 'video_library'], ['garlands', n('Garlands'), 'lightbulb'],
+export const SECTIONS: [string, string, string][] = [['library', n('Library'), 'video_library'],
+  ['templates', n('Templates'), 'dashboard'], ['garlands', n('Garlands'), 'lightbulb'],
   ['palettes', n('Palettes'), 'palette'], ['sensors', n('Sensors'), 'sensors'], ['scan', n('Scan'), 'photo_camera']];
 
 /** The editor is shown for an effect only; a reload opens the last one. */
@@ -25,6 +26,7 @@ const openEffect: CanActivateFn = async () => {
 export const routes: Routes = [
   { path: 'library', component: Library },
   { path: 'library/edit', component: Editor, canActivate: [openEffect] },
+  { path: 'templates', component: Library, data: { templates: true } },
   { path: 'garlands', component: Garlands },
   { path: 'palettes', component: Palettes },
   // the editor of a palette on a narrow screen: there is nothing to edit after a reload of the page

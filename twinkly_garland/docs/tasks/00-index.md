@@ -18,11 +18,12 @@
 | 14 | [Angular: switch over](14-angular-switch.md) | every screen through ingress | DONE |
 | 15 | [Page "Sensors": which entities the add-on uses](15-sensor-selection.md) (after 10) | the picking, on a phone too | DONE |
 | 16 | [Templates apart from effects](16-templates.md) (after 10) | the three groups, an effect from a template | DONE |
-| 19 | [A page of templates, marked and locked effects of the add-on](19-templates-page-locked-effects.md) | the page, the icons, "edit" makes a copy | TODO |
+| 19 | [A page of templates, marked and locked effects of the add-on](19-templates-page-locked-effects.md) | the page, the icons, "edit" makes a copy | IN_PROGRESS |
 | 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | BLOCKED (merged into 06) |
-| 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 19) | the effects and a moved centre on the garland | IN_PROGRESS |
+| 20 | [A smooth change of effects](20-crossfade.md) (after 19) | the change on the garland, the setting | TODO |
+| 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 20) | the effects and a moved centre on the garland | IN_PROGRESS |
 
-One task per session, in this order (19 next, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
+One task per session, in this order (19, then 20, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
 
 ## What was agreed (2026-12-13)
 - **Base** = every LED lit, calm, slow, even, dimmer than the top (about 25..40 % of the *seen* brightness, linear =

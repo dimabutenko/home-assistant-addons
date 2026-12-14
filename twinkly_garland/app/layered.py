@@ -46,6 +46,8 @@ COLOR_MODES = ("fixed", "blend", "steps")
 EVENTS = ("none", "flash", "ring", "throw", "brighten", "burst", "comet")
 ADDON, USER = "addon", "user"  # where a saved effect comes from ("origin" in wizard.json)
 CENTRE_DONE = "default:centre"  # in `seeded` of wizard.json once migrate_centre has run
+BALLS_DONE = "default:balls"  # the same for migrate_balls
+BALL_EFFECTS = ("Billiard balls", "Falling balls")  # came with the particle page of 0.23.0, not as a kind of layer
 JUMP_SLOTS = tuple(f"jump{n}" for n in range(1, 9))
 SHAPES = ("any", "wall", "tree")  # the garlands a `random` round may give the effect to
 def _p(key, label, lo, hi, step, default):
@@ -569,7 +571,8 @@ def delete(name: str) -> None:
 
 
 def save(item: dict, orig: str | None) -> dict:
-    """Save one effect (replacing `orig`). Returns the effect as saved."""
+    """Save one effect (replacing `orig`). An effect of the add-on cannot be replaced or renamed, only copied. Returns the
+    effect as saved."""
     record = clean(item)
     if not record["name"]:
         raise ValueError("give the effect a name")
@@ -577,8 +580,9 @@ def save(item: dict, orig: str | None) -> dict:
         raise ValueError(f"an effect named {record['name']!r} already exists")
     items = stored()
     at = next((i for i, it in enumerate(items) if it["name"] == orig), None)
-    # an effect of the add-on stays one while it keeps its name; a new or renamed one is the user's
-    record["origin"] = items[at].get("origin", USER) if at is not None and orig == record["name"] else USER
+    if at is not None and items[at].get("origin") == ADDON:
+        raise ValueError("an effect of the add-on cannot be changed: save a copy under another name")
+    record["origin"] = USER
     if at is None:
         items.append(record)
     else:
@@ -672,6 +676,24 @@ def migrate_origin() -> list:
     return [it["name"] for it in old]
 
 
+def migrate_balls() -> list:
+    """The two effects of the old particle page are the add-on's too; up to 1.2 they counted as the user's. A copy of the
+    file is kept. Done once (marked in `seeded`): an effect saved under such a name later stays the user's. Returns the
+    changed effects."""
+    data = _read()
+    done = data.get("seeded", [])
+    if BALLS_DONE in done:
+        return []
+    items = data.get("items", [])
+    found = [it for it in items if it["name"] in BALL_EFFECTS and it.get("origin") != ADDON]
+    for it in found:
+        it["origin"] = ADDON
+    if found:
+        shutil.copy2(_path(), _path().with_name("wizard.json.before-1.3"))
+    _write(items, done + [BALLS_DONE])
+    return [it["name"] for it in found]
+
+
 def seed_ready() -> list:
     """One saved effect for every kind of layer, so each can be played (and joins `random`) without any set-up, and the
     two-layer effects of ready.py. Each is offered once: a deleted one does not come back. A name that is in use is left
@@ -680,6 +702,7 @@ def seed_ready() -> list:
     migrate_mapping()
     migrate_centre()
     migrate_origin()
+    migrate_balls()
     data = _read()
     done, items = list(data.get("seeded", [])), data.get("items", [])
     new = [k for k in TYPES if k not in done]

@@ -11,7 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Clips, Item, api, bytes } from './api';
 import { confirm } from './confirm';
@@ -33,29 +33,29 @@ const stored = () => { try { return localStorage.getItem('library-sort'); } catc
 export const clearClips = () => clips.clear();
 
 const discard = async (store: Store, dialog: MatDialog) =>
-  !store.dirty() || await confirm(dialog, t('Drop the unsaved changes of "{name}"?', { name: store.item()!.name }), t('Discard'));
+  !store.dirty() || store.untouched() || await confirm(dialog, t('Drop the unsaved changes of "{name}"?', { name: store.item()!.name }), t('Discard'));
 
 /** To the editor; the effect with unsaved changes is opened as it was left. */
 export async function openEffect(store: Store, dialog: MatDialog, router: Router, item: Item) {
-  if (!(store.dirty() && store.orig() === item.name)) {
+  // the same effect, or the unsaved copy of it, is still in the editor
+  if (!(store.dirty() && (store.orig() === item.name || store.copyOf() === item.name))) {
     if (!await discard(store, dialog)) return;
-    store.edit(item);
+    store.openItem(item);
   }
   await router.navigate(['/library/edit']);
 }
 
-/** "Create effect": from scratch (null), from a template or a copy of an effect; closed without a choice: nothing or ''. */
+/** "Create effect": from scratch (null), the page of templates or a copy of an effect; closed without a choice: nothing or ''. */
 @Component({
   selector: 'app-create',
   imports: [Help, MatButtonModule, MatDialogModule, MatIconModule, MatListModule],
   template: `
     <h2 mat-dialog-title>{{ t('Create effect') }} <app-help keys="new_effect" title="Create effect" /></h2>
     <mat-dialog-content>
-      <button matButton="filled" type="button" cdkFocusInitial [mat-dialog-close]="null"><mat-icon>add</mat-icon> {{ t('From scratch') }}</button>
-      <p class="muted">{{ t('or from a template:') }}</p>
-      <mat-action-list>
-        @for (i of templates; track i.name) { <button mat-list-item type="button" [mat-dialog-close]="i">{{ i.name }}</button> }
-      </mat-action-list>
+      <div class="row">
+        <button matButton="filled" type="button" cdkFocusInitial [mat-dialog-close]="null"><mat-icon>add</mat-icon> {{ t('From scratch') }}</button>
+        <button matButton="outlined" type="button" mat-dialog-close="templates"><mat-icon>dashboard</mat-icon> {{ t('From a template') }}</button>
+      </div>
       @if (items.length) {
         <p class="muted">{{ t('or from an existing effect:') }}</p>
         <mat-action-list>
@@ -69,7 +69,6 @@ export class Create {
   protected readonly t = t;
   private store = inject(Store);
   readonly items = this.store.sorted(stored() ?? 'saved');
-  readonly templates = this.store.sorted(stored() ?? 'saved', this.store.templates());
 }
 
 @Component({
@@ -83,6 +82,8 @@ export class Library {
   protected store = inject(Store);
   private dialog = inject(MatDialog);
   private router = inject(Router);
+  /** The same list as the page "Templates" (the route says which). */
+  protected readonly templates: boolean = !!inject(ActivatedRoute).snapshot.data['templates'];
   protected readonly t = t;
   protected readonly sorts = SORTS;
   protected readonly filter = signal('');
@@ -98,16 +99,18 @@ export class Library {
     const cards = (list: Item[]) => this.store.sorted(this.sort(), list).filter(i => i.name.toLowerCase().includes(q)).map(item => ({
       item,
       template: item.origin === 'template',
+      whose: item.origin === 'addon' ? { icon: 'extension', label: t('Effect of the add-on') } : { icon: 'person', label: t('My effect') },
+      edit: item.origin === 'addon' ? t('Edit a copy') : t('Edit'),
       clip: clips.get(key(device, item)),
       about: [item.layers.map(l => t(this.store.data()!.types[l.type].title)).join(' + '),
         item.shape === 'tree' ? low(t('for a tree')) : item.shape === 'wall' ? low(t('for a wall')) : ''].filter(Boolean).join(' · '),
       on: item.origin === 'template' ? '' : this.store.status().filter(d => d.live && d.live.scene === item.name).map(d => d.name).join(', '),
     }));
-    return [
+    const groups = this.templates ? [{ title: '', cards: cards(this.store.templates()) }] : [
       { title: n('My effects'), cards: cards(items.filter(i => i.origin !== 'addon')) },
       { title: n('Effects of the add-on'), cards: cards(items.filter(i => i.origin === 'addon')) },
-      { title: n('Templates'), cards: cards(this.store.templates()) },
-    ].filter(g => g.cards.length);
+    ];
+    return groups.filter(g => g.cards.length);
   });
 
   constructor() {
@@ -116,13 +119,13 @@ export class Library {
     const timer = setInterval(() => { if (!document.hidden) void this.store.loadStatus(false); }, 45000);
     inject(DestroyRef).onDestroy(() => { clearInterval(timer); this.run++; });
     // the same effects read again must not ask for the pictures that are already on the way
-    const all = computed(() => [...this.store.data()!.items, ...this.store.data()!.templates]);
+    const all = computed(() => this.templates ? this.store.data()!.templates : this.store.data()!.items);
     const wanted = computed(() => JSON.stringify(all().map(i => key(this.store.device(), i))));
     effect(() => {
       wanted();
       untracked(() => void this.fetch(all(), this.store.device()));
     });
-    afterNextRender(() => scrollTo(0, scrolled['/library'] ?? 0));
+    afterNextRender(() => scrollTo(0, scrolled[this.templates ? '/templates' : '/library'] ?? 0));
   }
 
   private async fetch(items: Item[], device: string) {
@@ -150,10 +153,11 @@ export class Library {
   edit(item: Item) { void openEffect(this.store, this.dialog, this.router, item); }
 
   async create() {
-    const source: Item | null | '' | undefined = await firstValueFrom(
+    const source: Item | 'templates' | null | '' | undefined = await firstValueFrom(
       this.dialog.open(Create, { width: '420px', maxWidth: '95vw' }).afterClosed());
     if (source === undefined || source === '') return;
-    await this.make(source);
+    if (source === 'templates') await this.router.navigate(['/templates']);
+    else await this.make(source);
   }
 
   /** To the editor with a new effect made from `source`. */

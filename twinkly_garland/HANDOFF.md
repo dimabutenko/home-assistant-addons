@@ -1,3 +1,20 @@
+# Handoff 2026-12-14: task 19 written and run locally (1.3.0), pushed; waiting for the user's look
+
+- Spec 19: "Done in 1.3.0" (what was run and what was not).
+- To do: commit and push on the user's ok; the user updates the add-on (CI builds the image) and looks at the page
+  "Templates", the icons and "edit" of an add-on effect. If accepted: mark 19 DONE; next is 20 (`docs/tasks/20-crossfade.md`,
+  crossfade, asked by the user), then 06 with 17 in it (checklist `renders/ready/CHECK.ru.md`).
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/19-templates-page-locked-effects.md and docs/tasks/20-crossfade.md. There is no ARCHITECTURE.md.
+Check `git status`. Ask me how 1.3.0 works; if I accept it, mark task 19 DONE and do task 20.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 16 DONE (accepted); task 19 specified, not started
 
 - The user accepted 16 and asked for changes: task 19 (`docs/tasks/19-templates-page-locked-effects.md`), next, 1.3.0.

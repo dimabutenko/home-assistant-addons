@@ -9,7 +9,7 @@ The add-on computes every frame itself and streams it to the garland in real-tim
 - `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password`: MQTT broker used to show the garlands in Home Assistant.
   Empty `mqtt_host` = no Home Assistant entities.
 
-Open the web UI from the "Garland" sidebar entry (ingress). The menu has four pages: Library, Garlands, Palettes and Scan;
+Open the web UI from the "Garland" sidebar entry (ingress). The menu has six pages: Library, Templates, Garlands, Palettes, Sensors and Scan;
 the language button (English or Russian) is at the bottom of the menu, the theme and density of the page are in its header.
 
 ## Library
@@ -18,11 +18,12 @@ The **?** next to a setting explains it with an example (a click, so also on a p
 languages.
 
 The Library (effects sorted as saved, by name or by base pattern) shows the effects as live previews drawn on the LED layout of the garland picked in "Preview on": play, edit,
-delete, and the names of the garlands an effect is playing on. They come in three groups: **My effects** (made from a
-template, from scratch or as a copy, and every renamed one), **Effects of the add-on** (the ones it put there, while they
-keep their names; they can be changed and deleted like your own) and **Templates** (one plain layer of every pattern,
-without sensors: not played, changed or deleted, only new effects are made from them). **Create effect** opens the editor
-**from scratch**, from a **template** or from an **existing** effect (an unsaved copy). Every effect is in `random` on the garlands it is meant for. The editor builds an
+delete, and the names of the garlands an effect is playing on. They come in two groups, each effect also marked by an icon:
+**My effects** (a person: made from a template, from scratch or as a copy, and every renamed one) and **Effects of the add-on**
+(a puzzle piece: the ones it put there). An effect of the add-on cannot be changed or renamed: "edit" opens a copy, which is
+saved as yours. It can be deleted, and a deleted one does not come back. The page **Templates** has one plain layer of every
+pattern, without sensors: not played, changed or deleted, only new effects are made from them. **Create effect** opens the
+editor **from scratch**, leads to the page of templates or opens an unsaved copy of an **existing** effect. Every effect is in `random` on the garlands it is meant for. The editor builds an
 effect from 1 to 4 layers, one tab each, without writing code (`app/layered.py`; every pattern is a formula of the small engine in
 `app/formula.py`): **colours** (a palette or own colours; fixed, blended or
 stepped by a sensor), a **pattern** for every layer (formulas: Stripes, Rings, Spiral, Flame, Twinkle, Colour wave, Plasma, Drifting clouds,

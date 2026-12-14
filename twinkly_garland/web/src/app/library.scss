@@ -13,6 +13,8 @@ mat-card { overflow: hidden; }
 mat-card-content { flex: 1; }
 .thumb { position: relative; display: flex; align-items: center; justify-content: center; height: 184px; padding: 8px; border: 0; background: none; cursor: pointer; }
 .thumb app-leds { --leds-max: 160px; width: 100%; }
-.name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+.name { display: flex; align-items: flex-start; gap: 6px; font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+.name span { min-width: 0; }
+.whose { flex: none; font-size: 18px; width: 18px; height: 18px; margin-top: 2px; color: var(--mat-sys-on-surface-variant); }
 .playing { display: flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--mat-sys-primary); }
 .playing mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }

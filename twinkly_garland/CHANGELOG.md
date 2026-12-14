@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- **Templates have their own page** in the menu; the Library keeps My effects and Effects of the add-on. **Create effect**
+  offers "From scratch", "From a template" (opens that page) and a copy of an existing effect.
+- **Every effect of the Library shows whose it is:** a puzzle piece for the add-on's, a person for yours.
+- **Effects of the add-on cannot be changed any more:** "edit" opens a copy, which is saved as yours. They can still be
+  deleted, and a deleted one does not come back. The ones you changed before stay as they are now.
+- "Falling balls" and "Billiard balls" move to "Effects of the add-on". A copy of the old file is kept
+  (`wizard.json.before-1.3`).
+
 ## 1.2.0
 
 - **The Library has three groups:** My effects, Effects of the add-on and Templates.

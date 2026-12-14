@@ -21,10 +21,10 @@ from . import device, layered, palettes
 from .layered import TYPES
 
 LEVELS = ("tweak", "remix", "new")
-CANDIDATES = 4    # per variant asked for, in one round
-ROUNDS = 2        # a second round if too few candidates pass
+CANDIDATES = 3    # per variant asked for, in one round
+ROUNDS = 3        # more rounds if too few candidates pass
 SIM_LEDS = 150    # candidates are played on about this many LEDs of the garland
-SIM_FPS, SIM_SECONDS = 5, 8.0
+SIM_FPS, SIM_SECONDS = 5, 4.0  # the frames are what costs; fewer LEDs hardly save time
 BRIGHT_ENOUGH = 0.5  # the brightest LEDs (2 %) of a clip, on average: below this it is nearly black or dull
 
 # settings that say how fast something moves or changes; the speed lock holds them, and they are drawn from calm ranges
@@ -304,8 +304,9 @@ def variations(item: dict, n: int = 6, level: str = "remix", locks=(), seed: int
         for _k in range(CANDIDATES * n):
             v = _candidate(rng, item, level, locks, tree)
             frames = _play(v, sim)
-            base = _play({**v, "layers": v["layers"][:1]}, sim) if len(v["layers"]) > 1 else None
-            found = faults(frames, base)
+            found = faults(frames)
+            if not found and len(v["layers"]) > 1:  # the base alone is played only for a clip that is good otherwise
+                found = faults(frames, _play({**v, "layers": v["layers"][:1]}, sim))
             if found:
                 bad.append((("flashing" in found, "black" in found, len(found), len(bad)), v))
             else:

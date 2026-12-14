@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.4
+
+- **Random variants appear more than twice sooner.** The same request may give another set than before.
+
 ## 1.6.3
 
 - **The first opening of the Library and Templates is quicker.** The add-on draws the missing pictures ahead: after its

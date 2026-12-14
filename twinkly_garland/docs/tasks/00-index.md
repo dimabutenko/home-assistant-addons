@@ -31,7 +31,7 @@
 | 27 | [Thumbnails: the page keeps them](27-clip-cache-page.md) | the Library opened again | DONE |
 | 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | DONE |
 | 29 | [Thumbnails computed ahead](29-clip-precompute.md) | the first opening | DONE |
-| 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | TODO |
+| 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | DONE |
 | 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | TODO |
 | 32 | [The first load of the page](32-first-load.md) | nothing to see | TODO |
 

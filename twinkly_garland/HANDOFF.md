@@ -1,3 +1,21 @@
+# Handoff 2026-12-14: task 30 written and run locally (1.6.4), committed, not pushed; next is 31
+
+- Spec 30, "Done in 1.6.4": variants are computed about twice as fast on the dev PC. 1.6.3 (task 29) is committed, not
+  pushed either.
+- After the push and the update: besides the checks of 29 (below), time `POST api/wizard/variations` through ingress
+  (1.6.0 took 3.4 to 6.8 s) and write it into spec 30; if still slow, show tiles as they come.
+- Not run: 1.6.2 to 1.6.4 on Home Assistant, ingress, a phone.
+- `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.
+- Context: a new chat for 31.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and the
+spec of task 31 in docs/tasks/ (see 00-index.md). There is no ARCHITECTURE.md. Check `git status`. Do task 31.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 29 written and run locally (1.6.3), not committed; next is 30
 
 - Spec 29, "Done in 1.6.3": thumbnails are computed ahead (`app/ahead.py`); measured on the dev PC only.

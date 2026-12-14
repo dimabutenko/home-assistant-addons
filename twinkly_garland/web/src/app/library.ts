@@ -10,7 +10,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatRippleModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ClipKeys, Clips, Item, api, bytes } from './api';
+import { ClipKeys, Clips, Item, api, unpackClip } from './api';
 import { keepClips, recallClips } from './clipstore';
 import { confirm } from './confirm';
 import { Help } from './help';
@@ -123,9 +123,10 @@ export class Library {
       while (todo.size && run === this.run) {
         const part = this.shownFirst(items).filter(i => todo.has(i)).slice(0, 12);
         const r = await api<Clips>('wizard/clips', { device, items: part });
+        const unpacked = await Promise.all(r.clips.map(c => unpackClip(c, r.layout.length)));
         const fresh: [string, Uint8Array[]][] = [];
         part.forEach((i, at) => {
-          const clip = { layout: r.layout, fps: r.fps, frames: r.clips[at].map(bytes), id: r.keys[at] };
+          const clip = { layout: r.layout, fps: r.fps, frames: unpacked[at], id: r.keys[at] };
           clips.set(key(device, i), clip);
           if (clip.id) fresh.push([clip.id, clip.frames]);
           todo.delete(i);

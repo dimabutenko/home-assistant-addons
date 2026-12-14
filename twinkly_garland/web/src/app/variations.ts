@@ -6,7 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Clips, Item, api, bytes } from './api';
+import { Clips, Item, api, unpackClip } from './api';
 import { Help } from './help';
 import { n, t } from './i18n';
 import { Leds } from './leds';
@@ -84,8 +84,9 @@ export class Variants {
     try {
       const { items } = await api<{ items: Item[] }>('wizard/variations', { item: base, device, level: this.level(), locks });
       const r = await api<Clips>('wizard/clips', { device, items });
+      const unpacked = await Promise.all(r.clips.map(c => unpackClip(c, r.layout.length)));
       if (run !== this.run) return;
-      const tiles = items.map((item, k) => ({ look: look(item), frames: r.clips[k].map(bytes), key: key(item) }));
+      const tiles = items.map((item, k) => ({ look: look(item), frames: unpacked[k], key: key(item) }));
       this.sets.update(s => [...s, { base, layout: r.layout, fps: r.fps, tiles }]);
       this.at.set(this.count() - 1);
     } catch (e) { if (run === this.run) this.store.fail(e); }

@@ -29,7 +29,7 @@
 | 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 25) | the effects and a moved centre on the garland | IN_PROGRESS |
 | 26 | [Thumbnails: the server keeps them](26-clip-cache-server.md) | with 27 | DONE |
 | 27 | [Thumbnails: the page keeps them](27-clip-cache-page.md) | the Library opened again | DONE |
-| 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | TODO |
+| 28 | [Lighter thumbnails](28-light-clips.md) | the look of the cards | DONE |
 | 29 | [Thumbnails computed ahead](29-clip-precompute.md) | the first opening | TODO |
 | 30 | [Faster random variants](30-faster-variations.md) | the panel of variants | TODO |
 | 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | TODO |

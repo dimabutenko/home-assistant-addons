@@ -515,7 +515,7 @@ def api_wizard_clips(req: WizardClips):
     clips, keys = [], []
     for item in req.items:
         frames, key = _wizard_call(layered.clip_cached, item, layout, base)
-        clips.append(_b64(frames))
+        clips.append(layered.clip_wire(frames))
         keys.append(key)
     return {"layout": points, "fps": 10, "clips": clips, "keys": keys}
 

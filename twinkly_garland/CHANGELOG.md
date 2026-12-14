@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+
+- **The pictures in the Library, Templates and random variants are more than twice lighter to load.** They look and
+  move the same: the same LEDs and frames, sent packed, with colours in slightly coarser steps. All pictures are drawn
+  once again after the update.
+
 ## 1.6.1
 
 - **The pictures in the Library and Templates no longer load again and again.** The add-on keeps them on disk (not in

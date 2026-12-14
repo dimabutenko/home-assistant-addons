@@ -17,6 +17,7 @@ A slot is "brightness", "<layer>.opacity", "<layer>.<param>", "colors", "event" 
 DATA_DIR/wizard.json keeps every binding with its own sensor settings (app/sensors.py).
 """
 import colorsys
+import base64
 import copy
 import hashlib
 import json
@@ -1126,6 +1127,21 @@ def clip_cached(item: dict, layout: list, base: str | None = None) -> tuple:
         while len(_clips) > CLIP_MEM_MAX:
             _clips.popitem(last=False)
     return frames, key
+
+
+# How a thumbnail is sent. For every channel of every LED: its values over the loop in 32 shades, each as the change from
+# the one before (mostly none), all compressed; the page unpacks it (`unpackClip`). False: every frame in full, as up to
+# 1.6.1. Kept pictures are as computed, the shades are dropped only on the way out.
+CLIP_PACKED = True
+
+
+def clip_wire(frames: list) -> str | list:
+    """A thumbnail in base64: one packed string, or a string a frame."""
+    if not CLIP_PACKED:
+        return [base64.b64encode(f).decode() for f in frames]
+    a = np.frombuffer(b"".join(frames), np.uint8).reshape(len(frames), -1).T  # (channel of a LED, frame)
+    a = (((a.astype(np.uint16) * 31 + 127) // 255 * 255 + 15) // 31).astype(np.uint8)
+    return base64.b64encode(zlib.compress(np.diff(a, axis=1, prepend=np.uint8(0)).tobytes(), 6)).decode()
 
 
 # ---- the chart of the sensor picker --------------------------------------------------------------------------

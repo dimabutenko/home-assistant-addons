@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Clips, Item, api, bytes } from './api';
+import { Clips, Item, api, unpackClip } from './api';
 import { Help } from './help';
 import { t } from './i18n';
 import { Leds } from './leds';
@@ -96,7 +96,8 @@ export class Pattern {
       });
       try {
         const r = await api<Clips>('wizard/clips', { device, items });
-        part.forEach((kind, k) => clips.set(key(kind), { layout: r.layout, fps: r.fps, frames: r.clips[k].map(bytes) }));
+        const unpacked = await Promise.all(r.clips.map(c => unpackClip(c, r.layout.length)));
+        part.forEach((kind, k) => clips.set(key(kind), { layout: r.layout, fps: r.fps, frames: unpacked[k] }));
       } catch (e) { this.store.fail(e); return; }
       this.loaded.update(v => v + 1);
     }

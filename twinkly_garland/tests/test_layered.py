@@ -313,7 +313,7 @@ def test_api_and_play():
             main.devices = real_devices
         main.api_wizard_delete(second)
         clips = main.api_wizard_clips(main.WizardClips(device="Balcony", items=[saved] + variations.variations(saved, 2, seed=1)))
-        assert len(clips["clips"]) == 3 and len(clips["clips"][0]) == 40
+        assert len(clips["clips"]) == 3 and isinstance(clips["clips"][0], str)
     finally:
         live.LiveStream, device.render_layout, main.find_device = real
     main.api_wizard_delete("Wizard spiral")

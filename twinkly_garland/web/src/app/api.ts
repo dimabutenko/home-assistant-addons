@@ -35,7 +35,7 @@ export interface Entity { entity_id: string; name: string; state: string; unit: 
 /** How the state of an entity moved during the last 24 hours. */
 export interface Stats { changes: number; values: number; lo: number | null; hi: number | null; peaks: number; chart: [number, number][] }
 export interface ClipKeys { layout: [number, number][]; fps: number; keys: string[] }
-export interface Clips { layout: [number, number][]; fps: number; clips: string[][]; keys: (string | null)[] }
+export interface Clips { layout: [number, number][]; fps: number; clips: (string | string[])[]; keys: (string | null)[] }
 
 export const ACTIONS: [string, string][] = [['', n('do nothing')], ['ring', n('ring at a random place')], ['flash', n('flash')],
   ['burst', n('burst of blinks')], ['comet', n('shooting star')], ['brighten', n('brighten')], ['push', n('push a slider')]];
@@ -58,3 +58,17 @@ export const stopsCss = (stops: [number, string][]) =>
   `linear-gradient(90deg, ${stops.map(s => `${s[1]} ${(s[0] * 100).toFixed(0)}%`).join(', ')})`;
 
 export const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+/** The frames of a thumbnail: a string a frame, or one packed string (`clip_wire` of the add-on says how). */
+export async function unpackClip(clip: string | string[], leds: number): Promise<Uint8Array[]> {
+  if (typeof clip !== 'string') return clip.map(bytes);
+  const stream = new Blob([bytes(clip) as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const changes = new Uint8Array(await new Response(stream).arrayBuffer());
+  const size = 3 * leds, count = changes.length / size;
+  const frames = Array.from({ length: count }, () => new Uint8Array(size));
+  for (let c = 0; c < size; c++) {
+    let value = 0;
+    for (let k = 0; k < count; k++) frames[k][c] = value += changes[c * count + k];  // wraps round at 256, as packed
+  }
+  return frames;
+}

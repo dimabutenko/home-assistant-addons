@@ -1,8 +1,12 @@
 """The websocket reader of app/hadata.py against a fake connection, and the other caches that save requests."""
+import base64
 import json
 import os
 import queue
 import time
+import zlib
+
+import numpy as np
 
 import harness  # noqa: F401  (a temporary DATA_DIR)
 
@@ -127,6 +131,24 @@ def test_clip_cache():
         assert len(list(layered._clips_dir().iterdir())) == 2
     finally:
         layered.clip, hadata.snapshot_source, layered.CLIP_DISK_MAX = real
+
+
+def test_packed_thumbnails():
+    layout = [{"x": x / 20, "y": y / 10} for x in range(20) for y in range(10)]
+    frames = layered.clip(layered.default_item("wave", "w"), layout, seconds=2.0)
+    frames[5] = bytes(range(256)) * 2 + bytes(88)  # every value, and jumps both ways
+    wire = layered.clip_wire(frames)
+    # as the page unpacks it (unpackClip)
+    changes = np.frombuffer(zlib.decompress(base64.b64decode(wire)), np.uint8).reshape(600, 20)
+    back = np.cumsum(changes, axis=1, dtype=np.uint8).T
+    want = np.frombuffer(b"".join(frames), np.uint8).reshape(20, 600)
+    assert np.abs(back.astype(int) - want.astype(int)).max() <= 4
+    assert back.max() == 255 and back[want == 0].max() == 0  # black stays black, full stays full
+    layered.CLIP_PACKED = False
+    try:
+        assert [base64.b64decode(f) for f in layered.clip_wire(frames)] == frames
+    finally:
+        layered.CLIP_PACKED = True
 
 
 def test_availability_published_once():

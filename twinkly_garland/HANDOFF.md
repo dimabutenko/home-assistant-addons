@@ -1,3 +1,19 @@
+# Handoff 2026-12-14: tasks 21 and 22 (try-on) specified, not started
+
+- The user asked for a try-on mode in the editor (specs 21 and 22, release 1.5.0); order: 21, 22, then 06.
+- Task 20 still waits for the user's look at 1.4.0 on the garland.
+- Open: the user also wants to extend the "6 random variations" generator; the task is to be worded by the user after
+  an explanation of how it works now (`layered.variations`, `web/src/app/variations.ts`). No spec yet.
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/21-try-on-server.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 21. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 19 DONE; task 20 written and run locally (1.4.0); waiting for the user's look
 
 - Spec 20: "Done in 1.4.0" (what was run and what was not). 1.4.0 also replaces the "Create effect" window by "+" and a

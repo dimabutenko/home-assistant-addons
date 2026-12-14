@@ -21,9 +21,11 @@
 | 19 | [A page of templates, marked and locked effects of the add-on](19-templates-page-locked-effects.md) | the page, the icons, "edit" makes a copy | DONE |
 | 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | BLOCKED (merged into 06) |
 | 20 | [A smooth change of effects](20-crossfade.md) (after 19) | the change on the garland, the setting | IN_PROGRESS |
-| 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 20) | the effects and a moved centre on the garland | IN_PROGRESS |
+| 21 | [Try-on: the server](21-try-on-server.md) (after 20) | with task 22 | TODO |
+| 22 | [Try-on: the editor](22-try-on-page.md) (after 21) | the effect of the editor on the garlands | TODO |
+| 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 22) | the effects and a moved centre on the garland | IN_PROGRESS |
 
-One task per session, in this order (19, then 20, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
+One task per session, in this order (19, 20, 21, 22, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
 
 ## What was agreed (2026-12-13)
 - **Base** = every LED lit, calm, slow, even, dimmer than the top (about 25..40 % of the *seen* brightness, linear =

@@ -1,8 +1,8 @@
-# Handoff 2026-12-14: task 21 DONE (server part of try-on), not committed; next is 22
+# Handoff 2026-12-14: task 21 DONE (server part of try-on), committed, not pushed; next is 22
 
 - Spec 21, "Done": what was decided, what was run and what not. Not released: version stays 1.4.0, release in task 22.
-- To do: commit on the user's ok; then task 22 (the editor, release 1.5.0).
-- Task 20 still waits for the user's look at 1.4.0 on the garland. Order: 22, 23, 24, 25, then 06.
+- Next: task 22 (the editor, release 1.5.0).
+- Task 20 DONE: the user accepted the smooth change on the garland (1.4.0). Order: 22, 23, 24, 25, then 06.
 - `renders/ready/` stays untracked.
 
 ### Prompt for the next session

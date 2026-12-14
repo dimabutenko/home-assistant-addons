@@ -44,6 +44,11 @@ spark scenes over calm bases. New code: a second wave source in "Ripples", "fast
 | 22 | Still water | drops on water | `sensor.water_purifier_water_consumption` | jump: a drop |
 | 23 | Sunflower | sunflower | `sun.sun` elevation | speed |
 
+## Merged from task 17 (user, 2026-12-14; done after task 19)
+Written and released in 0.58.0 (spec `17-layer-centre.md`): "Centre, across" and "Centre height" on the layers. What is
+left is the user's look on the garland, together with the ready effects: move the centre of a few layers and see that the
+picture follows.
+
 ## Verification
 - Every seeded effect renders; renders shown to the user; then the user's check on the garland.
 

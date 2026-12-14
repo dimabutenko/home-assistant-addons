@@ -1,3 +1,20 @@
+# Handoff 2026-12-14: task 16 DONE (accepted); task 19 specified, not started
+
+- The user accepted 16 and asked for changes: task 19 (`docs/tasks/19-templates-page-locked-effects.md`), next, 1.3.0.
+- 17 is merged into 06 (user, 2026-12-14), done after 19: both are released (0.50.0, 0.51.0, 0.58.0) and only wait
+  for the user's look on the garland (checklist `renders/ready/CHECK.ru.md`, ready effects; the centre is not in it).
+- The add-on's API can be read through ingress: websocket `supervisor/api`, POST `/ingress/session`, then
+  `<ingress_url>api/wizard` with the `ingress_session` cookie (Python `websockets`).
+- Docs of 16, 17 into 06 and 19 are committed, not pushed. `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/19-templates-page-locked-effects.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 19. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-13: task 15 DONE; task 16 written and run locally (1.2.0), pushed; waiting for the user's look
 
 - Spec 16: "Agreed when starting" and "Done in 1.2.0" (what was run and what was not).

@@ -1,3 +1,19 @@
+# Handoff 2026-12-14: tasks 24 and 25 closed; next is 06
+
+- 24 is DONE without the user's look (their choice): the panel is checked with task 06 (noted there).
+- 25 is DONE, the user rejected the result (spec 25, "Verdict"): no Gemini feature, no more paid requests. Nothing of
+  it is in the add-on; its scripts and previews are deleted.
+- `renders/jumps/` and `renders/ready/` stay untracked.
+- Next: 06 (with the checks of 17, 22 and 24), later, when the user says.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md. Check `git status`. Do task 06.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 24 written and run locally (1.6.0), pushed; waiting for the user's try
 
 - Spec 24, "Done in 1.6.0": what was built, decided, run and not run. Index: 24 IN_PROGRESS.

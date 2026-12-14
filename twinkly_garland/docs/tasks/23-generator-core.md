@@ -46,3 +46,5 @@ bound ones and not the "extra" ones), one random theme palette when the colours 
   Not measured on the computer of Home Assistant (moved to task 24).
 - Run: all `tests/test_*.py` and `edge_cases.py`, `ng build`, the API function called directly; a sheet of pictures of
   the variants looked at. Not run: the page in a browser, the add-on, a garland.
+- On the computer of Home Assistant (2026-12-14, 1.6.0, through ingress, one two-layer effect, 600 LEDs, 6 variants,
+  two requests a case): 3.4 to 6.8 s (tweak about 6.5, remix about 3.5, new 4 to 7).

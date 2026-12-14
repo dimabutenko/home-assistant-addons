@@ -54,6 +54,11 @@ Task 22 (1.5.0) was closed without the user's look. Check it with this task: "Tr
 a phone too; edits, the value by hand and the test jump reach the garlands; it ends on "back", another page and a closed
 tab.
 
+## The panel of random variants, checked here (user, 2026-12-14)
+Task 24 (1.6.0) was closed without the user's look. Check it with this task, through ingress, on a phone too: the panel
+beside the preview and as a bottom sheet, the levels and locks, a tile tapped, "More like this", the earlier sets,
+nothing saved without "Save", and the panel together with "Try on".
+
 ## Verification
 - Every seeded effect renders; renders shown to the user; then the user's check on the garland.
 

@@ -24,8 +24,8 @@
 | 21 | [Try-on: the server](21-try-on-server.md) (after 20) | with task 22 | DONE |
 | 22 | [Try-on: the editor](22-try-on-page.md) (after 21) | the effect of the editor on the garlands (not yet looked at: with 06) | DONE |
 | 23 | [Random variants: the generator](23-generator-core.md) (after 22) | with task 24 | DONE |
-| 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks | IN_PROGRESS |
-| 25 | [A trial of effects by Gemini](25-gemini-trial.md) (after 24) | the previews: are they good enough | TODO |
+| 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks (not yet looked at: with 06) | DONE |
+| 25 | [A trial of effects by Gemini](25-gemini-trial.md) (after 24) | the previews: are they good enough | DONE (rejected by the user: no Gemini feature) |
 | 06 | [Ready two-layer effects and the centre of every layer](06-ready-effects.md) (after 25) | the effects and a moved centre on the garland | IN_PROGRESS |
 
 One task per session, in this order (19 to 25, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.

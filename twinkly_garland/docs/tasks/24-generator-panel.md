@@ -25,7 +25,7 @@ The generator of task 23 is used from a panel of the editor. Release 1.6.0.
 ## Definition of Done
 - The user tries it through ingress, on a phone too; CHANGELOG, version, DOCS, index, `HANDOFF.md`.
 
-## Done in 1.6.0 (2026-12-14, waiting for the user's try)
+## Done in 1.6.0 (2026-12-14, closed without the user's look, which moved to task 06)
 - `web/src/app/variations.ts`: the panel (service `Variants` and one component for the side of the page and the sheet).
 - Decided while doing it: "Again" starts from the same effect as the set shown; with a lock it starts from the effect now
   shown, so that what is kept is what is seen. "More like this" is on once a variant of the set is shown. The arrows

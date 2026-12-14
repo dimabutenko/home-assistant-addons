@@ -1,13 +1,16 @@
 name: DzenAnalytics
 url: "https://dzenanalytics.ru/"
-image: "ghcr.io/deadover/dzenanalytics"
-version: 1.43.2
+image: "ghcr.io/dimabutenko/ha-addon-dzen-analytics"
+version: "1.43.2.1"
 slug: dzen_analytics
 init: false
 description: "Dashboard for Zenmoney personal finance data: transactions, budgets, goals and charts"
 arch: ["aarch64"]
 startup: application
 boot: auto
-webui: "http://[HOST]:[PORT:8000]"
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:finance
+watchdog: "http://[HOST]:[PORT:8099]/"
 ports:
-  "8000/tcp": 8000
+  "8000/tcp": null

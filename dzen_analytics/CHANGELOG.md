@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.43.2.1
+
+- The application opens in the Home Assistant sidebar (ingress). The add-on now builds its own image from the
+  upstream 1.43.2 source.
+- The direct port `8000` is disabled by default. Data saved in the browser under the old address is not moved:
+  make a backup file in the app before updating and restore it in the panel (see the documentation).
+
 ## 1.43.2
 
 - DzenAnalytics 1.43.2 (upstream image). Changes since 1.35.0: copying a December plan to the next year, export of

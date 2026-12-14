@@ -1,2 +1,2 @@
 network:
-  8000/tcp: Web interface
+  8000/tcp: Direct web access without ingress (disabled by default)

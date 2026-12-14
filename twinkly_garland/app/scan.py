@@ -12,7 +12,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import device, live
+from . import device, live, tryon
 
 log = logging.getLogger("twinkly.scan")
 IDLE_TIMEOUT = 180  # s without a request: stop the scan and restore playback
@@ -127,6 +127,9 @@ def start(dev: dict) -> dict:
     # restores what was on the garland before the live scene when it ends).
     inherit = None
     with device.control_lock(dev["host"]):  # waits for a start that is in progress
+        if tryon.holds(dev["host"]):
+            device.scanning_hosts.discard(dev["host"])
+            raise RuntimeError("an effect is being tried on this garland")
         st = device.live_hosts.get(dev["host"])
         if st is not None:
             inherit = st.prev_mode

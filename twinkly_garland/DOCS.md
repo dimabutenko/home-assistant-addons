@@ -82,6 +82,25 @@ one with "Play" in the Library, `POST api/live/play {"scene": "<effect name>"}` 
 - If the add-on stops while streaming, the garland is left in real-time mode; at its next start the add-on begins a new
   `random` round on it.
 
+## Try-on (server part; the button of the editor comes with the next release)
+
+The effect of the editor plays on chosen garlands, each on its own LED layout, and nothing from outside switches them
+meanwhile (`app/tryon.py`). One try-on at a time: a second start takes it over, a garland left out of it is released.
+
+- What comes from outside for a held garland (Home Assistant over MQTT, brightness included, `api/play`,
+  `api/live/play|stop|next`, `random`) gets a success answer and is kept. Other garlands work as usual. A position scan
+  cannot start on a held garland.
+- If another client changes the mode of a held garland (the phone app), the add-on sets real-time mode again.
+- At the end, per garland: the last command from outside is carried out (the last brightness with it); without one the
+  garland returns to what it did before: the same live effect, or its previous mode. A plain "turn on" and Stop mean what
+  they usually mean: "on" does not switch what already plays, Stop does not turn on a garland that is off.
+- The page sends a heartbeat; after 120 s without one the add-on ends the try-on. It is kept in memory only: a stop or
+  restart of the add-on ends it.
+- `GET api/status` marks a held garland with `tryon: true`; the MQTT state is on, with the scene `try-on`.
+- API: `POST api/tryon/start {"item": {...}, "devices": [...]}` (empty list = all; returns the id and a result per garland,
+  502 if none started), `POST api/tryon/<id>/update` (the effect), `.../manual {"name", "value", "kick"}`, `.../heartbeat`,
+  `.../stop`. An id that has ended answers 404 (stop: `stopped: false`).
+
 ## Sensors
 
 The page **Sensors** says which entities of Home Assistant the editor offers: on a computer the others are on the left

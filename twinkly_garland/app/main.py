@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors
+from . import cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -128,6 +128,7 @@ async def lifespan(_app):
         log.info("MQTT is off (no mqtt_host in the options): the garlands are not shown in Home Assistant")
     yield
     task.cancel()
+    await asyncio.to_thread(tryon.stop)  # the garlands get back what they did before
     if bridge is not None:
         bridge.stop()
 
@@ -188,6 +189,11 @@ def start_random(names: list, fps: float | None, restart: bool, skip: set = froz
     effects = layered.load()
     if not effects:
         raise HTTPException(404, "no effect is saved yet: save one in the Library")
+    held = [n for n in names if tryon.command(find_device(n)["host"], "effect", "random", fps)]
+    kept = [{"device": n, "live": "random", "held": True} for n in held]
+    names = [n for n in names if n not in held]
+    if not names:
+        return kept
     running = {n: device.live_hosts.get(find_device(n)["host"]) for n in names}
     now = time.time()
     # a round that another garland (not in this call) started a moment ago: the garlands of one room change together even
@@ -204,7 +210,7 @@ def start_random(names: list, fps: float | None, restart: bool, skip: set = froz
             out += [{"device": n, "live": running[n].name, "fps": running[n].fps, "kept": True} for n in g["devices"] if running[n]]
         else:
             out += start_live(g["scene"], g["devices"], fps, restart, in_round=True)
-    return out
+    return out + kept
 
 
 def start_live(effect: str, names: list, fps: float | None = None, restart: bool = False, in_round: bool = False) -> list:
@@ -223,6 +229,9 @@ def start_live(effect: str, names: list, fps: float | None = None, restart: bool
         # held from "what is playing" to "the new one plays": a second request (a double click, `random` of the automation,
         # Stop) waits and then sees the result of this one
         with device.control_lock(dev["host"]):
+            if tryon.command(dev["host"], "effect", effect, fps):  # in try-on: kept for the end, a success for the caller
+                out.append({"device": n, "live": effect, "held": True})
+                continue
             running = device.live_hosts.get(dev["host"])
             if dev["host"] in device.scanning_hosts:
                 out.append({"device": n, "error": "a position scan is running"})
@@ -265,10 +274,15 @@ def api_live_play(req: LivePlay):
 @app.post("/api/live/next")
 def api_live_next():
     """The "Next effect" button: a new round on every garland that is playing, with other scenes than the ones shown now."""
-    playing = {d["name"]: st.name for d in devices() if (st := device.live_hosts.get(d["host"])) and st.thread.is_alive()}
+    held = [{"device": d["name"], "live": "random", "held": True} for d in devices() if tryon.command(d["host"], "next")]
+    skip = {o["device"] for o in held}
+    playing = {d["name"]: st.name for d in devices()
+               if d["name"] not in skip and (st := device.live_hosts.get(d["host"])) and st.thread.is_alive()}
     if not playing:
+        if held:
+            return held
         raise HTTPException(409, "nothing is playing: start an effect first")
-    out = start_random(list(playing), None, True, skip=set(playing.values()))
+    out = start_random(list(playing), None, True, skip=set(playing.values())) + held
     if not any("live" in o for o in out):
         raise HTTPException(502, out)
     return out
@@ -281,7 +295,11 @@ class LiveStop(BaseModel):
 @app.post("/api/live/stop")
 def api_live_stop(req: LiveStop):
     names = req.devices or [d["name"] for d in devices()]
-    stopped = [n for n in names if live.stop_for(find_device(n))]
+    def stop(dev: dict) -> bool:
+        with device.control_lock(dev["host"]):  # no try-on may start between the question and the stop
+            return tryon.command(dev["host"], "stop") or live.stop_for(dev)
+
+    stopped = [n for n in names if stop(find_device(n))]
     _drop_status_cache()
     return {"stopped": stopped}
 
@@ -343,6 +361,71 @@ def _new_session(scene) -> str:
             _live.pop(k, None)
         _live[sid] = {"scene": scene, "touched": time.time(), "lock": threading.Lock()}
     return sid
+
+
+# ---- API: try-on, the effect of the editor on the garlands ------------------------------------------------------
+
+class _Player:
+    """What the try-on needs from this module at its end."""
+
+    def start_live(self, *args, **kwargs):
+        return start_live(*args, **kwargs)
+
+    def start_random(self, *args, **kwargs):
+        return start_random(*args, **kwargs)
+
+    def changed(self):
+        _drop_status_cache()
+
+
+tryon.player = _Player()
+
+
+def _tryon_call(fn, *args):
+    try:
+        return fn(*args)
+    except tryon.Expired as exc:
+        raise HTTPException(404, str(exc))
+    except KeyError as exc:
+        raise HTTPException(404, f"unknown input {exc}")
+    except WIZARD_ERRORS as exc:
+        raise HTTPException(400, str(exc))
+
+
+class TryStart(BaseModel):
+    item: dict  # the effect as it is in the editor
+    devices: list[str] = []  # empty = every configured device
+
+
+@app.post("/api/tryon/start")
+def api_tryon_start(req: TryStart):
+    devs = [find_device(n) for n in req.devices] if req.devices else devices()
+    out = _wizard_call(tryon.start, devs, req.item)
+    if out["id"] is None:
+        raise HTTPException(502, out["devices"])
+    return out
+
+
+@app.post("/api/tryon/{sid}/update")
+def api_tryon_update(sid: str, item: dict):
+    _tryon_call(tryon.update, sid, item)
+    return {"ok": True}
+
+
+@app.post("/api/tryon/{sid}/manual")
+def api_tryon_manual(sid: str, req: LiveManual):
+    _tryon_call(tryon.manual, sid, req.name, req.value, req.kick)
+    return {"ok": True}
+
+
+@app.post("/api/tryon/{sid}/heartbeat")
+def api_tryon_heartbeat(sid: str):
+    return _tryon_call(tryon.heartbeat, sid)
+
+
+@app.post("/api/tryon/{sid}/stop")
+def api_tryon_stop(sid: str):
+    return {"stopped": tryon.stop(sid)}
 
 
 # ---- API: the effect wizard ------------------------------------------------------------------------------------
@@ -494,7 +577,8 @@ def _probe(dev: dict) -> dict:
         return {**info, "online": True, "scanning": True, "aspect": device.device_aspect(dev["name"])}
     st = device.live_hosts.get(dev["host"])
     if st is not None:  # streaming: asking the device would only disturb the stream
-        return {**info, "online": True, "mode": "rt", "live": st.status(), "aspect": device.device_aspect(dev["name"])}
+        return {**info, "online": True, "mode": "rt", "live": st.status(), "tryon": tryon.holds(dev["host"]),
+                "aspect": device.device_aspect(dev["name"])}
     try:
         with device.lock_for(dev["host"]):
             ci = device.connect(dev["host"])

@@ -21,7 +21,7 @@ import re
 import threading
 import time
 
-from . import device, live
+from . import device, live, tryon
 
 log = logging.getLogger("twinkly.mqtt")
 
@@ -172,7 +172,8 @@ class Bridge:
             info = st.status()
             self.cache[s] = {**prev, "mode": "rt"}
             self.avail[s] = True
-            return {"state": "ON", "brightness": prev.get("brightness", 255), "effect": f"live:{st.name}",
+            held = tryon.holds(dev["host"])  # the effect of the editor is not one of the list
+            return {"state": "ON", "brightness": prev.get("brightness", 255), "effect": "" if held else f"live:{st.name}",
                     "scene": st.name, "fps": round(info["fps"]), "ping_max_ms": round(info["ping_max_ms"] / 10) * 10,
                     "relogins": info["relogins"]}
         if dev["host"] in device.scanning_hosts:
@@ -271,14 +272,20 @@ class Bridge:
             log.info("%s: ignoring a command from Home Assistant, a position scan is running", dev["name"])
             return
         state = str(cmd.get("state", "")).upper()
+        pct = max(1, min(100, round(float(cmd["brightness"]) * 100 / 255))) if "brightness" in cmd else None
+        effect = str(cmd.get("effect") or "").removeprefix("live:")
+        play = "off" if state == "OFF" else "effect" if effect else "on" if state == "ON" else None
+        if tryon.command(host, play, effect or None, brightness=None if play == "off" else pct):
+            return
         if state == "OFF":
             with device.control_lock(host):  # no stream may start between the stop and "off"
+                if tryon.command(host, "off"):  # a try-on took the garland a moment ago
+                    return
                 live.stop_for(dev, restore=False)
                 with device.lock_for(host):
                     device.retry(device.connect(host).set_mode, "off")
             return
-        if "brightness" in cmd:
-            pct = max(1, min(100, round(float(cmd["brightness"]) * 100 / 255)))
+        if pct is not None:
             with device.lock_for(host):
                 device.retry(device.connect(host).set_brightness, pct)
             self.cache.setdefault(slug(dev["name"]), {})["brightness"] = round(pct * 255 / 100)

@@ -170,9 +170,10 @@ class LiveStream:
 
     PING_S = 0.25
 
-    def __init__(self, dev: dict, scene, name: str, fps: float = 8.0, in_round: bool = False):
+    def __init__(self, dev: dict, scene, name: str, fps: float = 8.0, in_round: bool = False, hold: bool = False):
         self.dev, self.scene, self.name = dev, scene, name
         self.in_round = in_round   # started by `random` (other garlands that ask soon after join its round)
+        self.hold = hold           # try-on: takes real-time mode back and does not give up, only stop() ends it
         self.set_fps(fps)
         self.stop_evt = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -274,7 +275,7 @@ class LiveStream:
                     errors = 0
                 except Exception as exc:  # e.g. the token is being renewed right now
                     errors += 1
-                    if errors > 60:
+                    if errors > 60 and not self.hold:
                         self.ended = f"frames cannot be sent ({type(exc).__name__})"
                         self.restore = False
                         break
@@ -303,6 +304,10 @@ class LiveStream:
             try:
                 with device.lock_for(host):
                     mode = self.ci.get_mode().get("mode")
+                    if mode != "rt" and self.hold and not self.stop_evt.is_set():
+                        log.info("%s: the mode was changed to %r by someone else: real-time mode again", self.dev["name"], mode)
+                        self.ci.set_mode("rt")
+                        mode = "rt"
                 errors = 0
                 self.ping_ms = (time.time() - t0) * 1000
                 self._ping_peaks = [(t, v) for t, v in self._ping_peaks if t0 - t < 60] + [(t0, self.ping_ms)]
@@ -314,7 +319,7 @@ class LiveStream:
                     break
             except Exception as exc:
                 errors += 1
-                if errors > 40:  # about 10 s without an answer
+                if errors > 40 and not self.hold:  # about 10 s without an answer
                     self.ended = f"the device does not answer ({type(exc).__name__})"
                     self.restore = False
                     self.stop_evt.set()

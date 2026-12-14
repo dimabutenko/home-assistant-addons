@@ -21,7 +21,7 @@
 | 19 | [A page of templates, marked and locked effects of the add-on](19-templates-page-locked-effects.md) | the page, the icons, "edit" makes a copy | DONE |
 | 17 | [The centre of every layer](17-layer-centre.md) | every layer moved; the user's look on the garland | BLOCKED (merged into 06) |
 | 20 | [A smooth change of effects](20-crossfade.md) (after 19) | the change on the garland, the setting | IN_PROGRESS |
-| 21 | [Try-on: the server](21-try-on-server.md) (after 20) | with task 22 | TODO |
+| 21 | [Try-on: the server](21-try-on-server.md) (after 20) | with task 22 | DONE |
 | 22 | [Try-on: the editor](22-try-on-page.md) (after 21) | the effect of the editor on the garlands | TODO |
 | 23 | [Random variants: the generator](23-generator-core.md) (after 22) | with task 24 | TODO |
 | 24 | [Random variants: the panel](24-generator-panel.md) (after 23) | the panel, the levels and locks | TODO |

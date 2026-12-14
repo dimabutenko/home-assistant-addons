@@ -34,3 +34,14 @@ Order: 21, 22, then 06.
 
 ## Definition of Done
 - Tests pass; DOCS and index updated. The release itself is in task 22.
+
+## Done (2026-12-14, not released)
+- `app/tryon.py`, routes `api/tryon/...` in `main.py`, `hold` of `LiveStream`, checks in `mqtt_bridge.py` and `scan.py`.
+- Decided while doing it: the last brightness is kept apart from the last switching command; "turn on" does not replace a
+  kept effect; Stop does not override "off"; an effect that no longer exists at the end = the previous mode; stopping the
+  add-on ends the try-on and restores the garlands. The Stop, Play and "Next effect" of the page count as commands from
+  outside too.
+- Run: `tests/test_tryon.py`, all other tests, the routes on a local server with a fake garland. Not run: a real garland,
+  a real MQTT broker.
+- For task 22: a held garland has `tryon: true` in the status and `live.scene` = `try-on`; the page Garlands still shows
+  "Edit this effect" for it.

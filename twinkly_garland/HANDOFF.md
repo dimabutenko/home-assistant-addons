@@ -1,3 +1,18 @@
+# Handoff 2026-12-14: task 21 DONE (server part of try-on), not committed; next is 22
+
+- Spec 21, "Done": what was decided, what was run and what not. Not released: version stays 1.4.0, release in task 22.
+- To do: commit on the user's ok; then task 22 (the editor, release 1.5.0).
+- Task 20 still waits for the user's look at 1.4.0 on the garland. Order: 22, 23, 24, 25, then 06.
+- `renders/ready/` stays untracked.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/22-try-on-page.md and the "Done" part of docs/tasks/21-try-on-server.md. There is no ARCHITECTURE.md.
+Check `git status` and do task 22. No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: tasks 21 and 22 (try-on) specified, not started
 
 - The user asked for a try-on mode in the editor (specs 21 and 22, release 1.5.0) and for a better random generator

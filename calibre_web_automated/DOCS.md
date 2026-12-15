@@ -3,7 +3,7 @@
 ## Installation and first run
 
 1. Install and start the add-on.
-2. Open `http://<home-assistant-address>:8084`.
+2. Open **Calibre-Web Automated** in the Home Assistant sidebar (ingress). There is no direct port.
 
 The add-on keeps everything in the Home Assistant `media` folder and creates the folders on start:
 
@@ -18,9 +18,13 @@ To use an existing library, copy it into `library` before the first start.
 The login of a new installation is described in the
 [upstream project](https://github.com/crocodilestick/Calibre-Web-Automated).
 
+## Automatic login with the Home Assistant user
+
+Ingress sends the Home Assistant user name in the `X-Remote-User-Name` header. In Calibre-Web Automated open Admin -> Edit Basic Configuration -> Feature Configuration, enable **Allow Reverse Proxy Authentication**, and set the header name to `X-Remote-User-Name`. A Home Assistant user then signs in as the Calibre-Web user with the same name (case does not matter); optionally let it create missing users. Because the app trusts that header from anyone who reaches it, the add-on must stay without a published port.
+
 ## Options
 
-The add-on has no options. The host port (default `8084`) can be changed in the add-on network settings.
+The add-on has no options and publishes no port: it is reachable only through Home Assistant ingress.
 The user id and group id of the application (`1000`) and the time zone (`Europe/Warsaw`) are fixed.
 
 ## Data and backups
@@ -35,7 +39,7 @@ with AppArmor disabled.
 
 ## Limitations
 
-- No ingress: the app is opened on its own port.
+- No direct access: apps that need the server on its own port (OPDS or KOReader clients) cannot reach it. Open a port in the add-on network settings only if you accept the login described below being bypassable.
 - Only `aarch64` is supported.
 
 ## Support

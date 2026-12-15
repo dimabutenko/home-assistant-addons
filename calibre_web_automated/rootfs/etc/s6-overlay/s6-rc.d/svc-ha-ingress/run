@@ -1,0 +1,3 @@
+#!/usr/bin/with-contenv bash
+# Home Assistant ingress front: nginx on 8099 -> Calibre-Web on 127.0.0.1:8083.
+exec nginx -c /etc/nginx/ha-ingress.conf -g 'daemon off;'

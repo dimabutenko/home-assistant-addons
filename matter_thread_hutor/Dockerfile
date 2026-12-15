@@ -1,3 +1,8 @@
+# upstream-version: matterjs-server 1.6.1
+# upstream-version: hass-otbr-docker 0.5.0
+# The two lines above are read by the Home Assistant automation 'Addon upstream watch' (release check).
+# Keep them in step with the pinned digests below. matterjs-server 1.6.1 is verified (digest = tag 1.6.1);
+# the OTBR digest is a build of hass-otbr-docker commit d8945fd, release v0.5.0 is the baseline (not verified to be identical).
 # Both images are Debian trixie; pinned by digest.
 FROM ghcr.io/matter-js/matterjs-server@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7 AS matter
 

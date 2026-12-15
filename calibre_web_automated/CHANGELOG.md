@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.8.1
+* Home Assistant ingress: the web UI opens in the sidebar. A small nginx (port 8099) passes the ingress prefix to Calibre-Web as `X-Script-Name`. The direct port 8084 is removed: the app trusts the `X-Remote-User-Name` header for reverse-proxy login, which anyone could forge on an open port. Open the add-on only through the sidebar.
+* Upstream CWA is unchanged (4.0.8); the fourth number is the add-on revision.
+
 ## 4.0.8
 * Updated Calibre-Web Automated (CWA) image to version 4.0.8
 

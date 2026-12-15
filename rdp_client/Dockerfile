@@ -1,4 +1,4 @@
-FROM ghcr.io/home-assistant/base:3.23
+FROM ghcr.io/home-assistant/base:3.24
 
 # X server, input, window manager and the RDP client (Remmina with its built-in FreeRDP plugin)
 RUN apk add --no-cache \

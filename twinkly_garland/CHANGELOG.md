@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.7
+
+- **Base images updated.** Python 3.12 -> 3.13 (the runtime of the add-on) and Node 24.22.3 -> 24.24.0 (only builds the web files).
+  Every pinned dependency has a ready wheel for Python 3.13 on aarch64 Alpine (checked); Python 3.14 is not used because
+  `numpy==2.1.3` has no wheels for it. No change in the code, options or privileges.
+
 ## 1.6.6
 
 - **The page opens sooner.** The first load brings the Library only (915 kB of program and styles instead of 1315 kB);

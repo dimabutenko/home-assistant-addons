@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1
+
+- Base images: rust 1.100.0 -> 1.100.1, node 24.22.3 -> 24.24.0 (patch releases). No other change.
+
 ## 0.19.0
 - **Board pinout drawing** on the device page (board card, shown when no tile is selected): the board's GPIO pins with their silkscreen labels and GPIO numbers, plus the **5V / GND / 3V3 power pins** of the XIAO ESP32-C6 (not assignable), and a legend. New optional board key `fixed[]` (non-GPIO pins) and pin flag `pad` (validator warning "needs soldering").
 - The extra pads of the XIAO (JTAG test points, battery pads, U.FL) are **not drawn**: their position on the board could not be confirmed from the wiki or the schematic.

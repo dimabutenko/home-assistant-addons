@@ -2,7 +2,7 @@
 # Target: aarch64 only (Raspberry Pi 5). Base: Debian bookworm (glibc): rustup, espflash and the cargo build scripts of the firmware crates are
 # tested upstream on glibc; Alpine/musl was not verified. Toolchain tag pinned to the version the
 # firmware was verified with (rustc 1.100.0, stable channel, no rust-toolchain file).
-ARG RUST_IMAGE=rust:1.100.0-slim-bookworm
+ARG RUST_IMAGE=rust:1.100.1-slim-bookworm
 
 # --- Stage 1: builder-server (release) ---
 FROM ${RUST_IMAGE} AS server
@@ -25,7 +25,7 @@ RUN curl -fsSL -o /tmp/espflash.zip https://github.com/esp-rs/espflash/releases/
 
 # --- Stage 3: new web UI (Angular, build-time only: the runtime image has no Node/npm) ---
 # Node 24 LTS satisfies the Angular CLI engines range (^22.22.3 || ^24.15.0 || >=26).
-FROM node:24.22.3-bookworm-slim AS web
+FROM node:24.24.0-bookworm-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund

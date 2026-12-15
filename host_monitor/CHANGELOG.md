@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Base image alpine 3.20 -> 3.25 (3.20 is end of life). No change to the collector, options or privileges.
+
 ## 0.2.0
 - Renamed from "NVMe SMART" (`nvme_smart`) to "Host Monitor" (`host_monitor`). The `sensor.nvme_smart_*` entities and the `job="nvme-smart"` Loki stream are unchanged.
 - New: per-container metrics (`collector.py`): memory, swap, peaks inside the interval and since start, process count and biggest process, disk read/write and

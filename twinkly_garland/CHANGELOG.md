@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.6
+
+- **The page opens sooner.** The first load brings the Library only (915 kB of program and styles instead of 1315 kB);
+  the other pages follow right after it. Your browser keeps these files until the next update instead of asking for them
+  again.
+
 ## 1.6.5
 
 - **The preview in the editor is smooth, also away from home.** It runs at the "Live frames a second" of the garland

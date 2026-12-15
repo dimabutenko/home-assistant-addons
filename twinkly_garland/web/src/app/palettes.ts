@@ -15,17 +15,13 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Palette, api, stopsCss } from './api';
 import { confirm } from './confirm';
+import { Draft, Stop, draft } from './draft';
 import { Fine } from './fine';
 import { Help } from './help';
 import { t, tServer } from './i18n';
 import { scrolled, wide } from './nav';
 import { Store } from './store';
 
-type Stop = [number, string];
-interface Draft { orig: string | null; builtin: boolean; name: string; stops: Stop[] }
-
-// kept while the page is open: another section and back shows the palette as it was left
-export const draft = signal<Draft | null>(null);
 const saved = signal('');  // the draft as it is in the add-on; empty for a new one
 const text = (d: Draft) => JSON.stringify([d.name, d.stops]);
 const copy = (stops: Stop[]): Stop[] => stops.map(s => [s[0], s[1]]);

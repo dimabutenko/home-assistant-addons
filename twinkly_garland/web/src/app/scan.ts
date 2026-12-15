@@ -10,7 +10,6 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CanDeactivateFn } from '@angular/router';
 import { api } from './api';
 import { confirm } from './confirm';
 import { Help } from './help';
@@ -72,17 +71,6 @@ function load(store: Store) {
     addEventListener('beforeunload', () => { if (SC.running) navigator.sendBeacon('api/scan/stop'); });
   }).catch(e => { loading = undefined; throw e; });
 }
-
-/** A scan needs the camera picture of this page: leaving it stops the scan, after a question. */
-export const leaveScan: CanDeactivateFn<unknown> = async () => {
-  const dialog = inject(MatDialog);
-  if (typeof SC === 'undefined' || !SC.running) return true;
-  if (!await confirm(dialog, t('A scan is running. Stop it and leave the page?'), t('Stop the scan'))) return false;
-  SC.cancel = true;
-  SC.resume?.();
-  while (SC.running) await new Promise(r => setTimeout(r, 100));
-  return true;
-};
 
 @Component({
   selector: 'app-scan',

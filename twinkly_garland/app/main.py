@@ -136,6 +136,19 @@ async def lifespan(_app):
         bridge.stop()
 
 
+HASHED = re.compile(r"[\\/](?:(?:main|chunk|styles)-|media[\\/][^\\/]+-)[\w-]{8}\.\w+$")  # names `ng build` gives: new contents, new name
+
+
+class WebFiles(StaticFiles):
+    """The built page: a file with a hash in its name is kept by the browser, any other is checked on every load."""
+
+    def file_response(self, full_path, *args, **kwargs):
+        response = super().file_response(full_path, *args, **kwargs)
+        kept = HASHED.search(str(full_path))
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if kept else "no-cache"
+        return response
+
+
 app = FastAPI(title="Twinkly Garland", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 WEB = Path(__file__).parent / "web"  # the web page (web/), built into the image; mounted at the end of this file
@@ -945,4 +958,4 @@ if WEB.is_dir():  # after every route of the API: a mount at "/" takes all that 
     def next_page(request: Request):  # where the page was before 1.0.0
         return RedirectResponse("./" if request.url.path.endswith("/next") else "../")  # relative: ingress adds a path prefix
 
-    app.mount("/", StaticFiles(directory=WEB), name="web")
+    app.mount("/", WebFiles(directory=WEB), name="web")

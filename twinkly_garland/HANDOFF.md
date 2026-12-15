@@ -1,3 +1,43 @@
+# Handoff 2026-12-14: task 06 has no code left, waiting for the user's look
+
+- Parts A and B are in 0.50.0 / 0.51.0. Re-checked on the current code (1.6.6, uncommitted): all `tests/test_*.py` and
+  `edge_cases.py` pass; the 35 ready effects drawn on a 600-LED test tree (`renders/ready/now_*.png`); the 12 sensor
+  entities exist in Home Assistant (which ran 1.6.4). No code changed.
+- On the test tree "Golden ratio" lights one edge only: the tree's spiral cancels the golden-ratio clocks; with the LED
+  order shuffled the sparks are all over. To be seen on the real tree.
+- Open, the user's look (list in `renders/ready/CHECK.ru.md`): the effects and the look-alike pairs, a moved centre,
+  "Try on", the panel of random variants. 06 stays `IN_PROGRESS`.
+- Open question: the even base of part A hides the arms of "Galaxy" and the curtain of "Northern lights" (still so on
+  the new pictures); put a dim wave under the pattern, as in part B?
+- Still waiting from 32: commit and push of 1.6.6.
+- Context: a new chat after the user's look.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+docs/tasks/06-ready-effects.md and renders/ready/CHECK.ru.md. There is no ARCHITECTURE.md. Check `git status`.
+Task 06: ask me what I saw on the tree and apply the changes. No commit or push without my explicit ok.
+```
+
+# Handoff 2026-12-14: task 32 written and run locally (1.6.6), not committed; next is 06
+
+- Spec 32, "Done in 1.6.6": the first load is the Library only, hashed files are cached for good.
+- With it the performance scan (26-32) is done. Task 06 (ready effects) is next by the index.
+- After the push and the update: a look at every page through ingress and on a phone; the frame rate of the editor's
+  preview (spec 31) is still to be measured there.
+- Not run: 1.6.5 and 1.6.6 on Home Assistant, ingress, a phone, the Docker image build.
+- `renders/jumps/`, `renders/ready/`, `renders/light/` stay untracked.
+- Context: a new chat for 06.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section) and
+docs/tasks/06-ready-effects.md. There is no ARCHITECTURE.md. Check `git status`. Do task 06.
+No commit or push without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 31 written and run locally (1.6.5), committed and pushed; next is 32
 
 - Spec 31, "Done in 1.6.5": the editor preview is one stream of frames at the `live_fps` of the garland.

@@ -24,11 +24,11 @@ Ingress sends the Home Assistant user name in the `X-Remote-User-Name` header. I
 
 ## OPDS catalog (KOReader and other reading apps)
 
-In the reading app add the catalog `http://<home-assistant-address>:8084/opds` with the Calibre-Web user name and password. This port wipes the `X-Remote-User-Name` header, so it never logs anyone in automatically, and it answers nothing except `/opds`. Behind a public reverse proxy (HTTPS) forward only this port.
+In the reading app add the catalog `http://<home-assistant-address>:18084/opds` with the Calibre-Web user name and password. This port wipes the `X-Remote-User-Name` header, so it never logs anyone in automatically, and it answers nothing except `/opds`. Behind a public reverse proxy (HTTPS) forward only this port.
 
 ## Options
 
-The add-on has no options. The web UI is reachable only through Home Assistant ingress. Host port `8084` (can be changed in the network settings) serves only the OPDS catalog.
+The add-on has no options. The web UI is reachable only through Home Assistant ingress. Host port `18084` (can be changed in the network settings) serves only the OPDS catalog.
 The user id and group id of the application (`1000`) and the time zone (`Europe/Warsaw`) are fixed.
 
 ## Data and backups
@@ -43,7 +43,7 @@ with AppArmor disabled.
 
 ## Limitations
 
-- The web UI has no direct port. Only `/opds` is published (port `8084`).
+- The web UI has no direct port. Only `/opds` is published (port `18084`).
 - Only `aarch64` is supported.
 
 ## Support

@@ -1,7 +1,7 @@
 # Changelog
 
-## 4.0.8.1
-* Home Assistant ingress: the web UI opens in the sidebar. A small nginx (port 8099) passes the ingress prefix to Calibre-Web as `X-Script-Name`. The direct port 8084 is removed: the app trusts the `X-Remote-User-Name` header for reverse-proxy login, which anyone could forge on an open port. Open the add-on only through the sidebar.
+## 4.0.8.2
+* Home Assistant ingress: the web UI opens in the sidebar. A small nginx (port 8099) passes the ingress prefix to Calibre-Web as `X-Script-Name`. The web UI and the login are reachable only through the sidebar (ingress): CWA trusts the `X-Remote-User-Name` header for reverse-proxy login, which anyone could forge on an open port. Host port 8084 now serves **only `/opds`** (reading apps such as KOReader), always with the CWA user name and password: nginx wipes the login header there and refuses every other path.
 * Upstream CWA is unchanged (4.0.8); the fourth number is the add-on revision.
 
 ## 4.0.8

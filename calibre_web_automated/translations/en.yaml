@@ -1,0 +1,2 @@
+network:
+  8085/tcp: OPDS catalog only (KOReader and other reading apps)

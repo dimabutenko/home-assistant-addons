@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.0
+* Part-DB 2.22.0 (from 2.21.3): saved filter views, planned builds (stock reservation), barcode placeholder in the label editor, more MCP tools (part attachments), tags stored as own database entries, several API and permission fixes. Upstream says this is likely the last 2.x minor release; 3.0.0 will need PHP 8.2 and may need manual steps.
+* Database migration: the tags change runs automatically on start (`DB_AUTOMIGRATE=true`). Take a backup of the add-on before updating.
+
 ## 2.21.3
 * Part-DB 2.21.3 (from 2.21.2): part filter fixes (including negated filters such as "not in project"), attachment list crash, several permission checks, backups fail loudly if the database dump fails
 * No database migrations

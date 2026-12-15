@@ -1,4 +1,4 @@
-FROM jbtronics/part-db1:2.21.3
+FROM jbtronics/part-db1:2.22.0
 
 COPY ha-ingress.conf /etc/apache2/conf-available/ha-ingress.conf
 COPY ha-entrypoint.sh /usr/local/bin/ha-entrypoint.sh

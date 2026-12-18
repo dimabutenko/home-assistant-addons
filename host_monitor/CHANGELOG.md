@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Fix: the NVMe poll failed with "did not return JSON" since the nvme-cli update (0.2.1 base image): the deprecation warning on stderr was mixed into the JSON. stderr is now read separately, and `nvme log smart` is used with a fallback to the old `nvme smart-log`.
+
 ## 0.2.1
 
 - Base image alpine 3.20 -> 3.25 (3.20 is end of life). No change to the collector, options or privileges.

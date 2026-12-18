@@ -27,8 +27,12 @@ put() {
 
 poll() {
   NOW="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-  RAW="$(nvme smart-log "$DEV" -o json 2>&1)" || { log "ERROR: nvme smart-log $DEV failed: $RAW"; return 1; }
-  if ! echo "$RAW" | jq -e . >/dev/null 2>&1; then log "ERROR: nvme smart-log did not return JSON: $RAW"; return 1; fi
+  # stderr is kept apart from the JSON: nvme-cli prints deprecation warnings there. `nvme log smart` is the new name, `smart-log` the old one.
+  ERRF="$(mktemp)"
+  RAW="$(nvme log smart "$DEV" -o json 2>"$ERRF")" || RAW="$(nvme smart-log "$DEV" -o json 2>"$ERRF")" \
+    || { log "ERROR: nvme smart log $DEV failed: $RAW $(head -c 300 "$ERRF")"; rm -f "$ERRF"; return 1; }
+  if ! echo "$RAW" | jq -e . >/dev/null 2>&1; then log "ERROR: nvme smart log did not return JSON: $RAW $(head -c 300 "$ERRF")"; rm -f "$ERRF"; return 1; fi
+  rm -f "$ERRF"
   get() { echo "$RAW" | jq -r ".$1 // 0"; }
 
   CW="$(get critical_warning)"

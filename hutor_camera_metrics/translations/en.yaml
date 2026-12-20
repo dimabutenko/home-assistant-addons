@@ -1,0 +1,28 @@
+configuration:
+  camera_host:
+    name: Camera address
+    description: Address of the camera as seen from Home Assistant (over the site VPN)
+  camera_user:
+    name: Camera user
+    description: Read-only account (role Operator)
+  camera_password:
+    name: Camera password
+    description: Password of that account. Wrong credentials lock the account for 30 minutes
+  frame_source:
+    name: Frame source
+    description: camera = snapshots from the camera (default), frigate = latest.jpg from Frigate
+  frigate_url:
+    name: Frigate URL
+    description: Base URL of Frigate, used only when the frame source is frigate
+  frigate_camera:
+    name: Frigate camera
+    description: Camera name in Frigate
+  victoria_url:
+    name: VictoriaMetrics URL
+    description: Base URL of VictoriaMetrics (the add-on writes to /api/v1/import/prometheus)
+  interval:
+    name: Interval
+    description: Seconds between two cycles (30 to 600)
+  log_level:
+    name: Log level
+    description: debug logs the metrics of every cycle

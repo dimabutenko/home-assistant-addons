@@ -10,6 +10,7 @@
 | `koinsight`, `dzen_analytics`, `samba-v1` | config-only / minimal | none | none |
 | `jobhunt` | prebuilt core image (`ghcr.io/dimabutenko/jobhunt`, amd64 + aarch64), ingress 8080, no Dockerfile | none here (tests run in the core repository `dimabutenko/job-hunt`) | in the core repository (`publish-image.yml`, `v*` tag) |
 | `zigbee2mqtt_hutor` | wrapper of `koenkk/zigbee2mqtt:2.14.4` (Dockerfile, `run.sh`, `prestart.py`), aarch64, no ingress, `boot: manual` | `python tests/test_prestart.py` (needs PyYAML and sh) | none (builds on the host) |
+| `hutor_camera_metrics` | Python 3 (numpy, Pillow from apk) on alpine 3.25, read-only camera -> VictoriaMetrics, no ingress | `python tests/test_metrics.py` (numpy and Pillow) | none (builds on the host) |
 
 Notes
 - `cargo` is missing from the Git Bash PATH here; use PowerShell with `%USERPROFILE%\.cargo\bin`.

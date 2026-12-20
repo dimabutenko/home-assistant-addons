@@ -1,0 +1,32 @@
+name: Hutor Camera Metrics
+version: 0.1.0
+slug: hutor_camera_metrics
+description: "Read-only metrics of the Hutor IP camera (frame quality, image settings, active preset, device state) in VictoriaMetrics"
+url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/hutor_camera_metrics"
+arch: ["aarch64"]
+startup: application
+boot: auto
+init: false
+# Optional preset files (*.json) in the add-on config folder, subfolder presets/
+map:
+  - addon_config:ro
+options:
+  camera_host: 192.168.0.105
+  camera_user: ""
+  camera_password: ""
+  frame_source: camera
+  frigate_url: "http://ccab4aaf-frigate:5000"
+  frigate_camera: hutor_camera
+  victoria_url: "http://1bd4a9fb-victoria-metrics:8428"
+  interval: 60
+  log_level: info
+schema:
+  camera_host: str
+  camera_user: str
+  camera_password: password
+  frame_source: list(camera|frigate)
+  frigate_url: str
+  frigate_camera: str
+  victoria_url: str
+  interval: int(30,600)
+  log_level: list(debug|info|warning|error)

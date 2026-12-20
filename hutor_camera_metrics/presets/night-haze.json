@@ -1,0 +1,87 @@
+{
+  "name": "night-haze",
+  "conditions": "Night with hazy or foggy air (believed, the conditions were not recorded at the time); IR light on.",
+  "status": "Unconfirmed: best set of the tuner2 run on 2026-12-18 (gain +0.240 over the 2026-12-15 set). Only the eight tuned knobs (WDR, brightness, NR, IR, dehaze, contrast, sharpness, shutter) are known; all other parameters are copied from clear-night-moon because they were not changed. Not compared with clear-night-moon in the same conditions.",
+  "tuned": "2026-12-18",
+  "scene": "custom1",
+  "parameters": {
+    "ImageFlip": {
+      "enabled": "false"
+    },
+    "IrcutFilter": {
+      "IrcutFilterType": "auto",
+      "nightToDayFilterLevel": "4",
+      "nightToDayFilterTime": "5",
+      "EventTrigger/eventType": "IO",
+      "EventTrigger/IrcutFilterAction": "day"
+    },
+    "Exposure": {
+      "ExposureType": "auto",
+      "OverexposeSuppress/enabled": "false"
+    },
+    "powerLineFrequency": {
+      "powerLineFrequencyMode": "50hz"
+    },
+    "CaptureMode": {
+      "mode": "close"
+    },
+    "ImageFreeze": {
+      "enabled": "false"
+    },
+    "proportionalpan": {
+      "enabled": "false"
+    },
+    "LaserLight": {
+      "mode": "manual",
+      "brightnessLevel": "0",
+      "laserangle": "0"
+    },
+    "WDR": {
+      "mode": "close",
+      "WDRLevel": "50"
+    },
+    "BLC": {
+      "enabled": "false"
+    },
+    "NoiseReduce": {
+      "mode": "general",
+      "GeneralMode/generalLevel": "40"
+    },
+    "WhiteBalance": {
+      "WhiteBalanceStyle": "auto1",
+      "WhiteBalanceRedFineTuning": "50",
+      "WhiteBalanceBlueFineTuning": "50"
+    },
+    "Sharpness": {
+      "SharpnessLevel": "80"
+    },
+    "Gain": {
+      "GainLevel": "0",
+      "GainLimit": "100"
+    },
+    "Shutter": {
+      "maxShutterLevelLimit": "1/12",
+      "minShutterLevelLimit": "1/100000"
+    },
+    "Color": {
+      "brightnessLevel": "60",
+      "contrastLevel": "60",
+      "saturationLevel": "50"
+    },
+    "Dehaze": {
+      "DehazeMode": "close",
+      "DehazeLevel": "93"
+    },
+    "HLC": {
+      "enabled": "false",
+      "HLCLevel": "100"
+    },
+    "SupplementLight": {
+      "supplementLightMode": "irLight",
+      "highIrLightBrightness": "100",
+      "lowIrLightBrightness": "100",
+      "IrLightModeCfg/irLightbrightLimit": "100",
+      "mixedLightBrightnessRegulatMode": "auto"
+    }
+  }
+}

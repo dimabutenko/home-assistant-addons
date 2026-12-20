@@ -8,11 +8,11 @@ RETRIES = 3
 
 
 class Google:
-    def __init__(self, key_path, admin):
-        self.key_path, self.admin = key_path, admin
+    def __init__(self, key_info, admin):
+        self.key_info, self.admin = key_info, admin
 
     def _service(self, name, version, scope, subject):
-        creds = service_account.Credentials.from_service_account_file(self.key_path, scopes=[scope], subject=subject)
+        creds = service_account.Credentials.from_service_account_info(self.key_info, scopes=[scope], subject=subject)
         return build(name, version, credentials=creds, cache_discovery=False)
 
     def users(self, old_domain):

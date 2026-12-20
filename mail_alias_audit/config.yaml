@@ -1,5 +1,5 @@
 name: Mail Alias Audit
-version: 0.1.0
+version: 0.1.1
 slug: mail_alias_audit
 description: "Counts mail that still arrives at the old Google Workspace domain aliases (headers only) and exports metrics to VictoriaMetrics"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/mail_alias_audit"
@@ -7,12 +7,13 @@ arch: ["aarch64"]
 startup: application
 boot: auto
 init: false
-# The service-account JSON key lives in the add-on config folder (never in the repository)
+# The service-account key is pasted into the option key_json, or placed as a file in the add-on config folder
 map:
   - addon_config:ro
 options:
   admin_user: ""
   old_domain: butenko.by
+  key_json: ""
   key_file: service-account.json
   interval: 15
   backfill_days: 90
@@ -21,6 +22,7 @@ options:
 schema:
   admin_user: str
   old_domain: str
+  key_json: password
   key_file: str
   interval: int(5,240)
   backfill_days: int(1,365)

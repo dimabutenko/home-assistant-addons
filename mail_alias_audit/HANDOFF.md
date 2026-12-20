@@ -26,7 +26,7 @@ ARCHITECTURE, `translations/en.yaml`.
 See ARCHITECTURE.md. New dependencies: the four Google/httplib2 packages above.
 
 ## Open
-- Install path: needs a commit + push (explicit approval) so the store sees the add-on, and the key file copied into the
+- (Resolved) the key goes into the option `key_json` (0.1.1); no file copy needed. Old note: install path: needs a commit + push (explicit approval) so the store sees the add-on, and the key file copied into the
   add-on config folder on Home. The user has not approved a commit or a push.
 - Dashboard (step 4) needs data in VictoriaMetrics first: either the add-on running on Home or a local run pushing to `:8428`.
 - Context: stay in the same chat if continuing right away; the dashboard is a different subsystem (smart-home repo, `tools/grafana/`), so a new chat is fine.

@@ -17,9 +17,9 @@ from pathlib import Path
 from . import metrics, parse
 from .store import Store
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 log = logging.getLogger("mail_audit")
-DEFAULTS = {"admin_user": "", "old_domain": "butenko.by", "key_file": "service-account.json", "interval": 15,
+DEFAULTS = {"admin_user": "", "old_domain": "butenko.by", "key_json": "", "key_file": "service-account.json", "interval": 15,
             "backfill_days": 90, "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "log_level": "info"}
 OVERLAP_MS = 24 * 3600 * 1000     # re-read the last day each cycle; the primary key drops duplicates
 KEY_DIR = Path("/config")         # map addon_config -> /config inside the container
@@ -39,6 +39,18 @@ def load_options(path):
     if os.environ.get("MAILAUDIT_ADMIN"):
         opts["admin_user"] = os.environ["MAILAUDIT_ADMIN"]
     return opts
+
+
+def load_key(opts, key_arg=None):
+    """Service-account key as a dict: the pasted option key_json, else a file. Returns None (never the content) on problems."""
+    try:
+        if opts.get("key_json") and not key_arg:
+            info = json.loads(opts["key_json"])
+        else:
+            info = json.loads(Path(key_arg or os.environ.get("MAILAUDIT_KEY") or KEY_DIR / opts["key_file"]).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return info if isinstance(info, dict) and info.get("private_key") and info.get("client_email") else None
 
 
 def build_query(direction, alias, start_ms):
@@ -108,15 +120,15 @@ def main(argv=None):
     ap.add_argument("--once", action="store_true", help="run one cycle and exit")
     ap.add_argument("--dry-run", action="store_true", help="print a summary of the metrics, do not push them")
     ap.add_argument("--options", default="/data/options.json")
-    ap.add_argument("--key", help="service-account key (default: <addon config>/<key_file>, or MAILAUDIT_KEY)")
+    ap.add_argument("--key", help="service-account key file (default: option key_json, else <addon config>/<key_file>, or MAILAUDIT_KEY)")
     ap.add_argument("--data-dir", help="folder of the SQLite file (default: the folder of --options)")
     a = ap.parse_args(argv)
     opts = load_options(a.options)
     logging.basicConfig(level=getattr(logging, str(opts["log_level"]).upper(), logging.INFO),
                         format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
-    key = a.key or os.environ.get("MAILAUDIT_KEY") or str(KEY_DIR / opts["key_file"])
-    if not opts["admin_user"] or not Path(key).is_file():
-        log.error("admin_user is not set or the key file is missing")
+    key = load_key(opts, a.key)
+    if not opts["admin_user"] or key is None:
+        log.error("admin_user is not set, or the key is missing or is not a service-account JSON (option key_json or the key file)")
         return 2
     from .google import Google  # imported late so the pure modules and tests need no Google libraries
     data_dir = Path(a.data_dir or Path(a.options).resolve().parent)

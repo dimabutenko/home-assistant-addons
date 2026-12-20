@@ -27,7 +27,8 @@ Modules (`mail_audit/`): `parse.py` (pure: alias and sender domain), `store.py` 
 - Backfill: hourly cumulative points with timestamps per series, starting at 0, pushed once per user after the first successful
   poll; the flag (`meta bf:<user>`) is set only after a successful push. Live points have no timestamp.
 - One broken mailbox does not stop the others (`mailalias_poll_ok{user}`=0).
-- Secrets: key file in the add-on config folder (`map: addon_config:ro` -> `/config`), admin address in an option.
+- Secrets: the key is pasted into the password option `key_json` (changed 2026-12-20: copying a file into the add-on config folder
+  was not possible from here); fallback is a file in the add-on config folder (`map: addon_config:ro` -> `/config`). Admin address in an option.
 - Dependencies (pinned in `requirements.txt`): google-api-python-client 2.204.1, google-auth 2.63.7, google-auth-httplib2 0.4.4,
   httplib2 0.32.1, installed in a venv in the image.
 

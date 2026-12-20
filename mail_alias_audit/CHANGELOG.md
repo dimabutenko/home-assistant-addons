@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- New option `key_json` (password field): paste the content of the service-account key into the add-on options instead of copying a file.
+  The key file in the add-on config folder (`key_file`) is only the fallback when `key_json` is empty.
+
 ## 0.1.0
 
 - First version: polls the Gmail headers of every active Workspace user that has aliases on `old_domain` (Directory API,

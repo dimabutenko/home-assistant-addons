@@ -100,6 +100,19 @@ class Poll(unittest.TestCase):
             st.close()
 
 
+class Key(unittest.TestCase):
+    def test_pasted_json_with_line_breaks_and_file(self):
+        pasted = '{ "type": "service_account",\n "client_email": "sa@p.iam", "private_key": "-----BEGIN-----\\nabc\\n-----END-----\\n" }'
+        self.assertEqual(mm.load_key({"key_json": pasted, "key_file": "x"})["client_email"], "sa@p.iam")
+        self.assertIsNone(mm.load_key({"key_json": "not json", "key_file": "x"}))
+        self.assertIsNone(mm.load_key({"key_json": '{"client_email": "a"}', "key_file": "x"}))  # no private_key
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "k.json"
+            f.write_text(pasted, encoding="utf-8")
+            self.assertEqual(mm.load_key({"key_json": "", "key_file": "x"}, str(f))["client_email"], "sa@p.iam")
+        self.assertIsNone(mm.load_key({"key_json": "", "key_file": "missing.json"}, "nonexistent.json"))
+
+
 class Metrics(unittest.TestCase):
     def test_backfill_hourly_with_leading_zero(self):
         h = metrics.HOUR_MS

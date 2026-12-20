@@ -1,0 +1,22 @@
+configuration:
+  admin_user:
+    name: Workspace admin
+    description: Super admin address used to list users (Directory API); the service account impersonates it
+  old_domain:
+    name: Old domain
+    description: Aliases on this domain are watched (taken from the Directory, not hand-kept)
+  key_file:
+    name: Key file
+    description: Service-account JSON key, file name inside the add-on config folder (addon_configs/<slug>/)
+  interval:
+    name: Poll interval (minutes)
+    description: How often every mailbox is queried
+  backfill_days:
+    name: Backfill (days)
+    description: How far back the first run reads (also for an alias seen for the first time)
+  victoria_url:
+    name: VictoriaMetrics URL
+    description: Base URL; metrics are posted to /api/v1/import/prometheus
+  log_level:
+    name: Log level
+    description: Add-on log verbosity

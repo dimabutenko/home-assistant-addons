@@ -1,0 +1,6 @@
+# Direct dependencies pinned to the versions the add-on was developed and run with (Python 3.13, Windows).
+# Transitive packages are resolved by pip at image build time.
+google-api-python-client==2.204.1
+google-auth==2.63.7
+google-auth-httplib2==0.4.4
+httplib2==0.32.1

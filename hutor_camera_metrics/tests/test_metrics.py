@@ -99,6 +99,12 @@ class Tests(unittest.TestCase):
         q = analysis.frame_metrics(quiet, _I.new("RGB", (1280, 550)))
         self.assertGreater(q["frame_noise"], 0.5)                # the MAD version gave exactly 0 here
         self.assertLess(q["frame_noise"], 3)
+        # the same picture with a moving quarter of the frame (e.g. branches in the wind): the noise must stay about the same
+        moving = [f.copy() for f in quiet]
+        for f in moving:
+            f[:, :320] = rng.integers(0, 255, (550, 320))
+        mv = analysis.frame_metrics(moving, _I.new("RGB", (1280, 550)))
+        self.assertLess(abs(mv["frame_noise"] - q["frame_noise"]), 0.3)
         txt = analysis.prometheus_text([("hutor_cam_param", {"camera": "hutor", "name": 'a"b'}, 0.5)], 1000)
         self.assertEqual(txt, 'hutor_cam_param{camera="hutor",name="a\\"b"} 0.5 1000\n')
 

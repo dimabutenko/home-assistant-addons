@@ -141,6 +141,17 @@ def mean_saturation(colour):
     return float(s.mean()) / 255.0
 
 
+BLOCK = 16
+
+
+def _block_noise(diff):
+    import numpy as np
+    d = np.clip(diff, -20, 20) ** 2
+    h, w = d.shape[0] // BLOCK * BLOCK, d.shape[1] // BLOCK * BLOCK
+    blocks = d[:h, :w].reshape(h // BLOCK, BLOCK, w // BLOCK, BLOCK).mean(axis=(1, 3))
+    return float(np.sqrt(np.percentile(blocks, 25))) / 1.414
+
+
 def frame_metrics(grays, colour):
     """Like score() in preset.py, except for the noise term (see below). grays: >= 2 float arrays of the same shape."""
     import numpy as np
@@ -148,10 +159,11 @@ def frame_metrics(grays, colour):
     g2 = med.reshape(med.shape[0] // 2, 2, med.shape[1] // 2, 2).mean(axis=(1, 3))
     grad = float(np.mean(np.diff(g2, axis=1)[:-1, :] ** 2 + np.diff(g2, axis=0)[:, :-1] ** 2))
     spread = float(np.percentile(med, 95) - np.percentile(med, 5))
-    # Noise = RMS of the difference of two frames / sqrt(2), differences clipped at +-20 so that moving objects do not count.
-    # The old robust MAD was exactly 0 on the night picture: the camera's own noise reduction leaves >50% of the pixels
-    # identical between two frames (measured 57%), while the real difference is about 1.5 grey levels.
-    nz = [float(np.sqrt(np.mean(np.clip(a - b, -20, 20) ** 2))) / 1.414 for a, b in zip(grays[:-1], grays[1:])]
+    # Noise = RMS of the difference of two frames / sqrt(2), taken per 16x16 block; the value is the 25th percentile of the blocks,
+    # so regions that really move (branches, clouds, snow) do not count as noise. Differences are clipped at +-20.
+    # The first version (0.1.0) used the median absolute deviation, which was exactly 0 on the night picture: the camera's own
+    # noise reduction leaves >50% of the pixels identical between two frames (measured 57%), the real difference is about 1.5 grey levels.
+    nz = [_block_noise(a - b) for a, b in zip(grays[:-1], grays[1:])]
     noise = float(np.mean(nz))
     clip = float(np.mean(med >= 250)) + float(np.mean(med <= 5))
     mean = float(med.mean())

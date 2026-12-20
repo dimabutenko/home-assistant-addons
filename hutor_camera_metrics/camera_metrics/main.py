@@ -19,7 +19,7 @@ from pathlib import Path
 from . import analysis
 from .camera import AuthError, Camera, CameraError, SNAPSHOT_PATH, fetch_url
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 LABEL = {"camera": "hutor"}
 FRAMES = 3
 FRAME_GAP_S = 0.6

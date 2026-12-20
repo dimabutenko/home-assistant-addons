@@ -41,11 +41,12 @@ class Mailbox:
     def __init__(self, svc):
         self.svc = svc
 
-    def ids(self, query):
-        """Ids of messages matching a Gmail query (spam and trash are excluded by Gmail's default)."""
+    def ids(self, query, spam_trash=False):
+        """Ids of messages matching a Gmail query (spam and trash only with spam_trash=True; Gmail excludes them by default)."""
         token = None
         while True:
-            r = self.svc.users().messages().list(userId="me", q=query, maxResults=500, pageToken=token) \
+            r = self.svc.users().messages().list(userId="me", q=query, maxResults=500, pageToken=token,
+                                                  includeSpamTrash=spam_trash) \
                 .execute(num_retries=RETRIES)
             for m in r.get("messages", []):
                 yield m["id"]

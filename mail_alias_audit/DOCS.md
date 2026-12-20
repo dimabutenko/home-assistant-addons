@@ -26,12 +26,12 @@ needs no Supervisor API, ingress, published port or host network.
 | `log_level` | `info` | `debug`, `info`, `warning`, `error` |
 
 ## What is counted
-- **Incoming**: the old alias is in `Delivered-To` / `X-Original-To` (fallback: `To`/`Cc`); spam and trash are excluded.
+- **Incoming**: the old alias is in `Delivered-To` / `X-Original-To` (fallback: `To`/`Cc`). Spam and trash are read too (label `folder`: `inbox`, `trash`, `spam`; the folder at the first poll that saw the message, archived mail is `inbox`).
 - **Outgoing**: a sent message whose `From` is the old alias. Mail written *to* an old address from a new address is not counted.
-- Drafts are never counted. Mail already deleted from a mailbox is not seen.
+- Drafts are never counted. Mail deleted for good before the poll that would see it (or after Gmail purged the trash, 30 days) is lost; a shorter `interval` shrinks that window.
 
 ## Metrics
-`mailalias_received_total{user,alias,sender_domain}`, `mailalias_sent_total{user,alias,recipient_domain}`,
+`mailalias_received_by_folder_total{user,alias,sender_domain,folder}`, `mailalias_sent_total{user,alias,recipient_domain}`,
 `mailalias_alias_info{user,alias}`, `mailalias_last_received_timestamp_seconds{user,alias}`,
 `mailalias_last_sent_timestamp_seconds{user,alias}` (0 = nothing in the window), `mailalias_poll_ok{user}`,
 `mailalias_last_poll_timestamp_seconds{user}`, `mailalias_cycle_timestamp_seconds`.

@@ -17,7 +17,7 @@ from pathlib import Path
 from . import metrics, parse
 from .store import Store
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 log = logging.getLogger("mail_audit")
 DEFAULTS = {"admin_user": "", "old_domain": "butenko.by", "key_json": "", "key_file": "service-account.json", "interval": 15,
             "backfill_days": 90, "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "log_level": "info"}
@@ -59,15 +59,27 @@ def build_query(direction, alias, start_ms):
     return "(to:%s OR cc:%s OR deliveredto:%s) after:%d -in:sent -in:drafts" % (alias, alias, alias, start_ms // 1000)
 
 
-def poll_user(box, store, user, aliases, backfill_ms, now_ms):
-    """Fetch new messages of one mailbox. Returns (fetched, counted)."""
+def folder_of(msg, direction):
+    """Folder at first sight: spam / trash from the Gmail labels, everything else (also archived) is 'inbox'."""
+    if direction == "out":
+        return "sent"
+    labels = set(msg.get("labelIds", []))
+    return "trash" if "TRASH" in labels else "spam" if "SPAM" in labels else "inbox"
+
+
+def poll_user(box, store, user, aliases, backfill_ms, now_ms, reread=False):
+    """Fetch new messages of one mailbox. Returns (fetched, counted).
+
+    reread=True (one-time migration to 0.1.2): ignore the stored `since` and read the whole backfill window again, now with
+    spam and trash; messages already stored are skipped (they keep their folder).
+    """
     watched = set(aliases)
     fetched = counted = 0
     for alias in aliases:
         for direction in ("in", "out"):
             since = store.since(user, alias, direction)
-            start = (since - OVERLAP_MS) if since else (now_ms - backfill_ms)
-            for mid in box.ids(build_query(direction, alias, start)):
+            start = (since - OVERLAP_MS) if since and not reread else (now_ms - backfill_ms)
+            for mid in box.ids(build_query(direction, alias, start), spam_trash=(direction == "in")):
                 if store.seen(user, mid):
                     continue
                 msg = box.headers(mid, parse.HEADERS)
@@ -80,7 +92,8 @@ def poll_user(box, store, user, aliases, backfill_ms, now_ms):
                 elif found == "out":
                     peer = parse.recipient_addr(h)
                 store.add(user, mid, int(msg.get("internalDate", now_ms)), found, found_alias, via or reason,
-                          peer, parse.domain_of(peer) if peer else ("unknown" if found else ""))
+                          peer, parse.domain_of(peer) if peer else ("unknown" if found else ""),
+                          folder_of(msg, found) if found else None)
                 counted += 1 if found else 0
             store.set_since(user, alias, direction, now_ms)
             store.commit()
@@ -95,7 +108,9 @@ def cycle(opts, google, store, backfill_ms):
     poll_ok, last_poll = {}, {}
     for user, aliases in users:
         try:
-            fetched, counted = poll_user(google.mailbox(user), store, user, aliases, backfill_ms, now_ms)
+            fetched, counted = poll_user(google.mailbox(user), store, user, aliases, backfill_ms, now_ms,
+                                         reread=not store.get_meta("fo:" + user))
+            store.set_meta("fo:" + user, str(now_ms // 1000))  # one-time spam/trash re-read done
             poll_ok[user] = 1
             store.set_meta("lastok:" + user, str(now_ms // 1000))
             log.info("user %s: %d aliases, %d new messages fetched, %d counted", tag(user), len(aliases), fetched, counted)
@@ -108,7 +123,7 @@ def cycle(opts, google, store, backfill_ms):
     last_ms = {(d, u, a): store.last_ms(u, a, d) for u, al in users for a in al for d in ("in", "out")}
     lines, pending = [], []
     for user, _ in users:  # first successful poll of a user: hourly history of the backfill window
-        if poll_ok[user] and not store.get_meta("bf:" + user):
+        if poll_ok[user] and not store.get_meta("bf2:" + user):
             lines += metrics.backfill(store.times(user), now_ms - backfill_ms, now_ms, user)
             pending.append(user)
     lines += metrics.live(store.totals(), aliases_by_user, last_ms, poll_ok, last_poll, now_ms / 1000)
@@ -150,7 +165,7 @@ def main(argv=None):
             else:
                 metrics.push(opts["victoria_url"], lines)
                 for user in pending:  # only after a successful push, so a failed push repeats the history
-                    store.set_meta("bf:" + user, str(int(time.time())))
+                    store.set_meta("bf2:" + user, str(int(time.time())))
                 store.commit()
                 if failures:
                     log.info("recovered")

@@ -1,5 +1,12 @@
 # Handoff: Mail Alias Audit (2026-12-20)
 
+## 0.1.2 (spam + trash + folder) - status
+- Written and tested locally (`python tests/test_mail.py`: 14 OK; addon-check passed). Real `--dry-run` on all 9 mailboxes with a fresh data dir: 1196 messages = inbox 838, trash 150, spam 58, sent 145; matches the probe. NOT committed, NOT installed on Home, dashboard NOT changed.
+- New metric `mailalias_received_by_folder_total{user,alias,sender_domain,folder}` (old `mailalias_received_total` is no longer updated, delete by hand only with the user's OK). `mailalias_sent_total` unchanged. Folder = at first sight. Interval stays 15. Migration flags `fo:<user>`, `bf2:<user>` re-read 90 days and re-push history on first cycle after the update (~3 min).
+- Next: (1) commit on approval; (2) install 0.1.2 on Home (separate approval); (3) dashboard in e:\src\smart-home: switch to the new metric, default = inbox + trash, spam shown separately; use `last_over_time` differences, never `increase()`; push only with separate approval; (4) optional: delete old series.
+- Next-session prompt: project e:\src\home-assistant-addons, add-on `mail_alias_audit`; read this HANDOFF and ARCHITECTURE; first ask the user to approve installing 0.1.2 on Home (add-on update in the Supervisor; after it check the log, `mailalias_poll_ok`, and that `mailalias_received_by_folder_total` has inbox/trash/spam series with ~2161 hourly points; sums inbox 838+ / trash 150 / spam 58 as of 2026-12-20), then do step (3) in e:\src\smart-home (`tools/grafana/mail_alias_dashboard.py`, uid `home-mail-alias`, agents `grafana-dashboards`, `dashboard-ux`, checks `tools/vm_gap_check.py`, `tools/grafana_local.py render`). Key/admin: env vars `MAILAUDIT_USER`/`MAILAUDIT_ALIAS`, key file in `E:\secrets`; never read or print.
+
+
 ## Status
 Steps 1-4 done (0.1.1 installed and running on Home, metrics verified; Grafana dashboard pushed, version 3). See "Step 4: dashboard" below.
 Step 5 (alert "no mail to an old address for N days") is NOT approved, leave it. Outgoing mail (sent from an old alias) added 2026-12-20; icon, logo and DOCS.md added (repo rule). Committed and pushed on the user's approval.

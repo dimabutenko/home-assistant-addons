@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2
+
+- Incoming mail in spam and trash is now read too (`includeSpamTrash`), so mail the user deleted between two polls is not lost.
+  Each message keeps the folder it had when first seen (`inbox` / `trash` / `spam`; archived counts as `inbox`).
+- New metric `mailalias_received_by_folder_total{user,alias,sender_domain,folder}` replaces `mailalias_received_total`
+  (the old series stay in VictoriaMetrics but are no longer updated; delete them by hand when not needed). `mailalias_sent_total` is unchanged.
+- One-time migration per mailbox: the whole backfill window is read again (with spam and trash) and the hourly history is
+  pushed again with the `folder` label. Flags `fo:<user>` and `bf2:<user>` in the database.
+- `mailalias_last_received_timestamp_seconds` ignores spam.
+
 ## 0.1.1
 
 - New option `key_json` (password field): paste the content of the service-account key into the add-on options instead of copying a file.

@@ -46,7 +46,7 @@ The user's Home Assistant instance runs the add-ons of this repository, and the 
 - If a toolchain is missing, say so plainly in the handoff — never claim verification that did not run.
 
 ## Claude tooling (`.claude/`)
-- Skills: `new-task` (spec + index row), `addon-check` (manifest/version/CI consistency; per-add-on facts in its `reference.md`). `handoff` is a user-level skill; it reads this repo's conventions from `.claude/handoff.md`.
+- Skills: `new-addon` (checklist for a NEW add-on: run it first), `new-task` (spec + index row), `addon-check` (manifest/version/required files/CI consistency; per-add-on facts in its `reference.md`; run it before every commit of an add-on). `handoff` is a user-level skill; it reads this repo's conventions from `.claude/handoff.md`.
 - Subagents (model → fallback if the alias is unavailable): `repo-scout` haiku → sonnet (status sweeps); `task-writer` sonnet → opus (implements one specified task); `addon-reviewer` opus → sonnet (privileges/security/data-safety review). `haiku` is never used for code, security or add-on reviews; the review fallback is `opus → sonnet` only.
 - **Default model of this repo: `sonnet`** (set as `model` in the user settings, not in this repo); fallback `opus`, never `haiku` for code work. Use `opus` for architecture, privilege/security and migration decisions.
 - An add-on that does not yet follow the task flow stays lightweight (its CHANGELOG and tests are the record). Adopt the flow (`ARCHITECTURE.md`, `HANDOFF.md`, `docs/tasks/`) for an add-on only when a multi-step task on it needs it, and create those files inside that add-on's folder at that moment, not in advance.

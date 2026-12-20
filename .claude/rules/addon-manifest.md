@@ -13,3 +13,4 @@ paths:
 - Persistent data lives in `/data` only. Never bake secrets into the image or the repo; secrets come from `options`.
 - A CI workflow builds an add-on only if its `paths:` filter lists that add-on folder; a new image-based add-on needs its own workflow and an `image:` key in `config.yaml`.
 - Dockerfile: pin base image tags and Python/npm dependency versions.
+- Every add-on folder has `README.md`, `DOCS.md`, `icon.png` (128x128) and `logo.png` (250x100; the icon centred on a transparent canvas, same style as the other add-ons). A new add-on is not finished without them; create it with the `new-addon` skill and finish with `addon-check`.

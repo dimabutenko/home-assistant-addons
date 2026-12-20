@@ -4,7 +4,7 @@ configuration:
     description: Address of the camera as seen from Home Assistant (over the site VPN)
   camera_user:
     name: Camera user
-    description: Read-only account (role Operator)
+    description: Camera account (role Operator is enough for the metrics; the diagnostics need Administrator)
   camera_password:
     name: Camera password
     description: Password of that account. Wrong credentials lock the account for 30 minutes
@@ -26,3 +26,12 @@ configuration:
   log_level:
     name: Log level
     description: debug logs the metrics of every cycle
+  diag_enabled:
+    name: Hourly diagnostics
+    description: Download the camera diagnostic dump on a schedule (needs the camera user of type Administrator). Leave off until the first manual run (--diag-once) was checked
+  diag_interval_h:
+    name: Diagnostics interval (hours)
+    description: Hours between two dumps (1 to 24). The first scheduled run comes one interval after the start
+  loki_url:
+    name: Loki push URL
+    description: Where the significant diagnostic lines are sent (job hutor_cam_diag); empty = not sent

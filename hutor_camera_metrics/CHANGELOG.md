@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- New optional diagnostics collector (`diag_enabled`, default off): downloads `System/diagnosedData` every `diag_interval_h` hours
+  (Administrator user type only), keeps the significant lines (errors, warnings, DSP frame loss `FLD`, reboots, ...) and sends them
+  to Loki (`job="hutor_cam_diag"`), deduplicated across overlapping dumps; counters to VictoriaMetrics
+  (`hutor_cam_enc_lost_frame_total{chn}`, `hutor_cam_diag_fld_pairs`, ...). The dump itself is not stored.
+- New options `diag_enabled`, `diag_interval_h`, `loki_url`. Nothing is scheduled on deploy; the first download is manual (`--diag-once`).
+- A failed download is never retried and pauses the job for at least 36 minutes; a 401/403 also pauses the camera polling. HTTP 403
+  on other endpoints behaves as before.
+- Local parsing of a saved dump: `python -m camera_metrics --diag-file dump.txt`.
+
 ## 0.1.2
 
 - `hutor_cam_frame_noise` is now the 25th percentile over 16x16 blocks of the RMS frame difference, so moving regions (branches, clouds)

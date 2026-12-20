@@ -1,5 +1,5 @@
 name: Hutor Camera Metrics
-version: 0.1.2
+version: 0.2.0
 slug: hutor_camera_metrics
 description: "Read-only metrics of the Hutor IP camera (frame quality, image settings, active preset, device state) in VictoriaMetrics"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/hutor_camera_metrics"
@@ -20,6 +20,9 @@ options:
   victoria_url: "http://1bd4a9fb-victoria-metrics:8428"
   interval: 60
   log_level: info
+  diag_enabled: false
+  diag_interval_h: 1
+  loki_url: "http://71dadad1-grafana-loki:3100/loki/api/v1/push"
 schema:
   camera_host: str
   camera_user: str
@@ -30,3 +33,6 @@ schema:
   victoria_url: str
   interval: int(30,600)
   log_level: list(debug|info|warning|error)
+  diag_enabled: bool
+  diag_interval_h: int(1,24)
+  loki_url: str

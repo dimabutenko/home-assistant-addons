@@ -42,8 +42,12 @@ class Camera:
     def lock_remaining(self):
         return max(0.0, self.locked_until - self._clock())
 
-    def get(self, path):
-        """GET an ISAPI path, return the body bytes. Raises AuthError / CameraError."""
+    def get(self, path, timeout=TIMEOUT, max_bytes=None, deadline_s=None, forbidden_is_auth=False):
+        """GET an ISAPI path, return the body bytes. Raises AuthError / CameraError.
+
+        max_bytes / deadline_s bound a large download (read in chunks); forbidden_is_auth treats HTTP 403 like 401
+        (pause and raise AuthError), for endpoints that need a higher user type.
+        """
         if self.is_locked():
             raise AuthError("camera polling is paused after a failed login")
         url = self.base + path
@@ -51,12 +55,25 @@ class Camera:
         pm.add_password(None, self.base, self._user, self._password)
         opener = urllib.request.build_opener(_OneShotDigest(pm))
         try:
-            with opener.open(urllib.request.Request(url), timeout=TIMEOUT) as r:
-                return r.read()
+            with opener.open(urllib.request.Request(url), timeout=timeout) as r:
+                if max_bytes is None and deadline_s is None:
+                    return r.read()
+                end = self._clock() + deadline_s if deadline_s else None
+                chunks, total = [], 0
+                while True:
+                    c = r.read(65536)
+                    if not c:
+                        return b"".join(chunks)
+                    chunks.append(c)
+                    total += len(c)
+                    if max_bytes is not None and total > max_bytes:
+                        raise CameraError("answer larger than %d bytes for %s" % (max_bytes, path))
+                    if end is not None and self._clock() > end:
+                        raise CameraError("download took longer than %ds for %s" % (deadline_s, path))
         except urllib.error.HTTPError as e:
-            if e.code == 401:
+            if e.code == 401 or (e.code == 403 and forbidden_is_auth):
                 self.locked_until = self._clock() + LOCKOUT_SECONDS
-                raise AuthError("HTTP 401 for %s" % path) from None
+                raise AuthError("HTTP %s for %s" % (e.code, path)) from None
             raise CameraError("HTTP %s for %s" % (e.code, path)) from None
         except (urllib.error.URLError, OSError, ValueError) as e:
             # the reason can carry the URL; only the exception type and the path are reported

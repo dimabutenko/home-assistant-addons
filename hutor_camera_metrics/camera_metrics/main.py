@@ -2,6 +2,8 @@
 
 Read-only: nothing is ever written to the camera.
   python -m camera_metrics --once --dry-run    # one cycle, print the metrics, push nothing
+  python -m camera_metrics --diag-file dump.txt   # parse a saved diagnostic dump, print the report; no network at all
+  python -m camera_metrics --diag-once         # ONE live download of the diagnostic dump now (manual first run)
 Credentials for a local run: HUTOR_CAM_USER / HUTOR_CAM_PASS (override the options file).
 """
 import argparse
@@ -16,10 +18,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import analysis
+from . import analysis, diag, diag_job
 from .camera import AuthError, Camera, CameraError, SNAPSHOT_PATH, fetch_url
 
-VERSION = "0.1.2"
+VERSION = "0.2.0"
 LABEL = {"camera": "hutor"}
 FRAMES = 3
 FRAME_GAP_S = 0.6
@@ -28,7 +30,9 @@ BUNDLED_PRESETS = Path(__file__).resolve().parent.parent / "presets"
 OVERRIDE_PRESETS = Path("/config/presets")
 DEFAULTS = {"camera_host": "192.168.0.105", "camera_user": "", "camera_password": "", "frame_source": "camera",
             "frigate_url": "http://ccab4aaf-frigate:5000", "frigate_camera": "hutor_camera",
-            "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "interval": 60, "log_level": "info"}
+            "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "interval": 60, "log_level": "info",
+            "diag_enabled": False, "diag_interval_h": 1,
+            "loki_url": "http://71dadad1-grafana-loki:3100/loki/api/v1/push"}
 SOFT_ERRORS = (CameraError, ET.ParseError, ValueError)
 log = logging.getLogger("hcm")
 
@@ -169,15 +173,37 @@ def push(base_url, text):
         r.read()
 
 
+def diag_offline(path):
+    """Manual run on a saved dump: parse, dedupe against an empty state, print the report. Touches nothing."""
+    text = Path(path).read_bytes().decode("utf-8", errors="replace")
+    try:
+        dump = diag.parse(text)
+    except diag.DiagError as e:
+        log.error("cannot read the dump: %s", e)
+        return 1
+    _, info = diag.plan(dump, {}, diag_job.LOKI_MAX_AGE_S, dump.collect_epoch)
+    print(diag_job.format_report(dump, info))
+    print("counters: enc lost frames %s, FLD pairs %d, RetransSegs %s, RTSP Send-Q max %s"
+          % (dump.enc_lost, dump.fld_starts, dump.retrans_segs, dump.rtsp_sendq_max))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--once", action="store_true", help="run one cycle and exit")
     ap.add_argument("--dry-run", action="store_true", help="print the metrics, do not push them")
     ap.add_argument("--options", default="/data/options.json")
+    ap.add_argument("--diag-file", help="parse a saved diagnostic dump and print the report (no camera, no network)")
+    ap.add_argument("--diag-once", action="store_true",
+                    help="download the diagnostic dump from the camera once, now (one request, no retry)")
+    ap.add_argument("--data-dir", help="folder for the diag state (default: the folder of --options)")
     a = ap.parse_args(argv)
     opts = load_options(a.options)
     logging.basicConfig(level=getattr(logging, str(opts["log_level"]).upper(), logging.INFO),
                         format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
+    data_dir = a.data_dir or str(Path(a.options).resolve().parent)
+    if a.diag_file:
+        return diag_offline(a.diag_file)
     if not opts["camera_user"] or not opts["camera_password"]:
         log.error("camera_user and camera_password are not set")
         return 2
@@ -186,6 +212,14 @@ def main(argv=None):
              safe_url(opts["frigate_url"]), opts["frigate_camera"], safe_url(opts["victoria_url"]), opts["interval"],
              " (dry run)" if a.dry_run else "")
     col = Collector(opts)
+    job = diag_job.DiagJob(opts, col.cam, data_dir, lambda text: push(opts["victoria_url"], text))
+    if a.diag_once:
+        report = job.run_safe(dry=a.dry_run)
+        print(report if report else "no dump was collected (see the log above)")
+        return 0 if report else 1
+    if job.enabled:
+        log.info("diagnostics enabled: every %d h, first run %d h after the start", job.interval // 3600,
+                 job.interval // 3600)
     failures = 0
     while True:
         started = time.monotonic()
@@ -206,6 +240,10 @@ def main(argv=None):
                 if failures >= MAX_PUSH_FAILURES:
                     log.error("giving up, the Supervisor restarts the add-on")
                     return 1
+        if job.due():
+            report = job.run_safe()
+            if report:
+                log.debug("diagnostics report:\n%s", report)
         if a.once:
             return 0
         time.sleep(max(1.0, opts["interval"] - (time.monotonic() - started)))

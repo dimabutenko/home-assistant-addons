@@ -142,13 +142,16 @@ def mean_saturation(colour):
 
 
 def frame_metrics(grays, colour):
-    """Same formula as score() in preset.py. grays: >= 2 float arrays of the same shape."""
+    """Like score() in preset.py, except for the noise term (see below). grays: >= 2 float arrays of the same shape."""
     import numpy as np
     med = np.median(np.stack(grays), axis=0)
     g2 = med.reshape(med.shape[0] // 2, 2, med.shape[1] // 2, 2).mean(axis=(1, 3))
     grad = float(np.mean(np.diff(g2, axis=1)[:-1, :] ** 2 + np.diff(g2, axis=0)[:, :-1] ** 2))
     spread = float(np.percentile(med, 95) - np.percentile(med, 5))
-    nz = [1.4826 * np.median(np.abs((a - b) - np.median(a - b))) / 1.414 for a, b in zip(grays[:-1], grays[1:])]
+    # Noise = RMS of the difference of two frames / sqrt(2), differences clipped at +-20 so that moving objects do not count.
+    # The old robust MAD was exactly 0 on the night picture: the camera's own noise reduction leaves >50% of the pixels
+    # identical between two frames (measured 57%), while the real difference is about 1.5 grey levels.
+    nz = [float(np.sqrt(np.mean(np.clip(a - b, -20, 20) ** 2))) / 1.414 for a, b in zip(grays[:-1], grays[1:])]
     noise = float(np.mean(nz))
     clip = float(np.mean(med >= 250)) + float(np.mean(med <= 5))
     mean = float(med.mean())

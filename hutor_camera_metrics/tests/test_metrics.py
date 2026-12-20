@@ -87,6 +87,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(frames[0][0].shape, (550, 1280))
         self.assertLess(m["frame_saturation"], 0.01)             # grey picture
         self.assertGreater(m["frame_noise"], 10)
+        # night picture: a static scene where most pixels are identical between frames, a few jitter by a few grey levels
+        from PIL import Image as _I
+        base = np.full((550, 1280), 90.0)
+        quiet = []
+        for _ in range(3):
+            f = base.copy()
+            mask = rng.random(f.shape) < 0.4
+            f[mask] += rng.integers(-3, 4, int(mask.sum()))
+            quiet.append(f)
+        q = analysis.frame_metrics(quiet, _I.new("RGB", (1280, 550)))
+        self.assertGreater(q["frame_noise"], 0.5)                # the MAD version gave exactly 0 here
+        self.assertLess(q["frame_noise"], 3)
         txt = analysis.prometheus_text([("hutor_cam_param", {"camera": "hutor", "name": 'a"b'}, 0.5)], 1000)
         self.assertEqual(txt, 'hutor_cam_param{camera="hutor",name="a\\"b"} 0.5 1000\n')
 

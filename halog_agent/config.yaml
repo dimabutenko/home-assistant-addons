@@ -1,5 +1,5 @@
 name: HA Log Agent
-version: 0.1.6
+version: 0.1.7
 slug: halog_agent
 description: "Reads Home Assistant logs from Loki, groups them into incidents with an Ollama model and writes them as tickets (file or Vikunja)"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/halog_agent"
@@ -19,6 +19,7 @@ options:
   agent_retry_minutes: 60
   agent_reviewer: "off"
   agent_num_ctx: 65536
+  log_initial_lookback_hours: 168
   ticket_stores: "file"
   vikunja_url: "http://896c87a1-vikunja:8100"
   issues_path: "/config/issues.json"
@@ -32,6 +33,7 @@ schema:
   agent_retry_minutes: int(1,1440)
   agent_reviewer: list(on|off)
   agent_num_ctx: int(1024,)
+  log_initial_lookback_hours: int(1,8760)
   ticket_stores: str
   vikunja_url: str
   issues_path: str

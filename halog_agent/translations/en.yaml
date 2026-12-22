@@ -20,6 +20,9 @@ configuration:
   agent_reviewer:
     name: Reviewer pass
     description: on = a second model pass reviews each ticket (slower)
+  log_initial_lookback_hours:
+    name: First-run lookback (hours)
+    description: How many hours of logs the first run reads when there is no checkpoint (168 = 7 days)
   agent_num_ctx:
     name: Context size
     description: Ollama num_ctx (tokens) used for the analysis

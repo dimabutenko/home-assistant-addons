@@ -20,6 +20,7 @@ Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incident
 | `agent_retry_minutes` | `60` | Retry interval while Ollama is unreachable (1-1440). |
 | `agent_reviewer` | `off` | `on` adds a review pass over each ticket. |
 | `agent_num_ctx` | `65536` | Ollama context size. |
+| `log_initial_lookback_hours` | `168` | Hours of logs read on the first run, when there is no checkpoint (1..8760). Later runs continue from the checkpoint. |
 | `ticket_stores` | `file` | `file`, `vikunja` or `vikunja,file` (first is primary). |
 | `vikunja_url` | `http://896c87a1-vikunja:8100` | Internal API listener of the Vikunja add-on. |
 | `vikunja_token` | unset | Vikunja API token `tk_...` (only for the vikunja store). |

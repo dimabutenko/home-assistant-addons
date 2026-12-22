@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Image `0.1.8`: a long first lookback (for example 30 days) no longer fails with "cannot be split further to fit the model context" when one busy stretch is too large for the model; the log range is now split down to 15 minutes instead of a fixed 6 levels. No new options; an existing checkpoint is kept.
+
 ## 0.1.7
 
 - Image `0.1.7` (same code as 0.1.6): new option `log_initial_lookback_hours` (default 168) sets how far back the first run reads logs.

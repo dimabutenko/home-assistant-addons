@@ -51,6 +51,6 @@ Confirmed:
 Not verified: real Supervisor ingress (header and prefix stripping assumed from `part_db`-style behaviour), Docker image build (Docker unavailable), arm64, `Content-Length`/ETag side effects of `sub_filter` under HA, behaviour on a non-localhost host.
 
 ## Open risks
-- Build time and size of the node + Go build on the CI runner for arm64 (task 04).
+- Build time and size of the node + Go build on the CI runner for arm64: workflow written (task 04, native arm64 runner, no QEMU), numbers to be recorded from the first Actions run.
 - Pin digests of base images (spike Dockerfile pins tags only).
 - Auto sign-in is verified only behind a test ingress mimic; real Supervisor ingress (Set-Cookie passthrough, X-Ingress-Path) is checked in task 04.

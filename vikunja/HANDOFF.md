@@ -1,7 +1,13 @@
 # vikunja handoff
 
 ## Status (2026-12-22)
-Tasks 01 (spike), 02 (auto sign-in), 03 (add-on files) DONE. Task 04 spec written, not started. The Docker image has never been built.
+Tasks 01, 02, 03 DONE. Task 04 IN_PROGRESS: workflow `.github/workflows/build-vikunja.yml` written and committed, NOT pushed, so no image exists yet and the real-instance checks have not run. Spec of task 05 written (`docs/tasks/05-api-listener.md`). The Docker image has never been built.
+
+## Task 04 state
+- Workflow: native runners (amd64 `ubuntu-24.04`, arm64 `ubuntu-24.04-arm`, no QEMU), per-arch tags `0.1.0-amd64` / `0.1.0-arm64`, then a `manifest` job creates `0.1.0` and `latest` (multi-arch, needed because `config.yaml` `image:` has no `{arch}`). `provenance: false` so the manifest list contains plain images. YAML parsed with PyYAML only; never run on GitHub. The arm64 runner label and free availability for this repository are assumed (public repo), not checked.
+- Dockerfile change (not built): `rm -rf node_modules` after the frontend build, so the Go stage does not copy about a GB of dev dependencies. Tests still pass (11 OK).
+- Open until the user pushes: first build result, build time and image size per arch (record in `ARCHITECTURE.md` open risks), install on Home Assistant, then the read-only checks listed in the task 04 spec (state `started`, one "Auto sign-in user created.", ingress loads signed in, watchdog 200). Dockerfile fixes from the first build, if any, come after that.
+- `addon-check`: all rows pass except nothing outstanding on the CI row (workflow covers `vikunja/**` and `image:` is set); `reference.md` row updated.
 
 ## What ran / what did not
 - Task 03, offline tests: `python tests/test_addon.py` from this folder (PyYAML, Pillow, sh; node and nginx used when found): 11 tests OK (manifest/CHANGELOG/translations, Dockerfile COPY and digest pins, icon sizes, `run.sh` with a fake `vikunja` and `nginx` for options absent/true/false and second start, `node --check autologin.js`, `nginx -t` with both fragment sets).
@@ -23,16 +29,16 @@ Tasks 01 (spike), 02 (auto sign-in), 03 (add-on files) DONE. Task 04 spec writte
 - Reset of the auto sign-in account is not supported in place (documented).
 
 ## Blockers / open questions
-- Docker build and real ingress unverified until task 04 (needs the user to push; never push without approval).
+- Docker build and real ingress unverified until the user approves a push and the Actions run finishes (never push without approval).
 - Requirement: other add-ons / Home Assistant create tasks via API tokens: task 05 (spec after 04).
 
 ## Toolchain (winget/npm on the dev PC; not in the PATH of Git Bash by default)
 Go, Node 26.15.0, pnpm (npm install -g pnpm@12.30.1; `pnpm` missing from PATH until `%APPDATA%\npm` is added), freenginx 1.31.7 (WinGet Links), WinLibs gcc. Native build recipe: clone tag with `-c core.autocrlf=false`; `frontend/src/version.json`; `pnpm install --frozen-lockfile && pnpm run build` with `VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/` **from PowerShell, not Git Bash** (path mangling); `CGO_ENABLED=1 go build`. puppeteer-core is installed in a scratch dir, not in the repo. Wait about a minute between Edge runs (login rate limit).
 
 ## Context judgment
-Task 04 is different work (CI, Docker, real instance); this chat holds long build logs: start a new chat.
+Two paths. After the push: continue task 04 in a NEW chat (it reads the Actions result and the real instance; short context). Task 05 is a different subsystem (nginx listener): also a new chat, after 04 is DONE.
 
-## Prompt for next session
+## Prompt for next session (after the user pushed and the run finished)
 ```
-Work in e:\src\home-assistant-addons\vikunja. Read CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, then implement docs/tasks/04-ci-release.md (use the addon-check skill). When done update 00-index.md, HANDOFF.md, write the spec of task 05 (new-task skill), commit with explicit paths, do not push; ask me before any push.
+Work in e:\src\home-assistant-addons\vikunja. Read CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, then finish docs/tasks/04-ci-release.md: read the GitHub Actions result of build-vikunja.yml (gh run view), fix the Dockerfile if the build failed, record build time and image size, then do the read-only checks on the real Home Assistant (standing permission in the root CLAUDE.md). Update 00-index.md and HANDOFF.md, commit with explicit paths, do not push; ask me before any push. Next after that: docs/tasks/05-api-listener.md.
 ```

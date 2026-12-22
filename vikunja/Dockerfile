@@ -1,4 +1,4 @@
-# NOT built yet: Docker is unavailable on the dev PC (first build: task 04). Pieces were built natively (see HANDOFF.md).
+# First build runs in CI (.github/workflows/build-vikunja.yml); Docker is unavailable on the dev PC. Pieces were built natively (see HANDOFF.md).
 # Base image digests (multi-arch index) looked up on 2026-12-22 from the Docker Hub registry API.
 ARG VIKUNJA_VERSION=v2.9.1
 
@@ -12,7 +12,8 @@ ENV PUPPETEER_SKIP_DOWNLOAD=true CYPRESS_INSTALL_BINARY=0 \
     VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/
 RUN pnpm install --frozen-lockfile \
  && echo "{\"VERSION\": \"${VIKUNJA_VERSION}\"}" > src/version.json \
- && pnpm run build
+ && pnpm run build \
+ && rm -rf node_modules
 
 FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS api
 ARG VIKUNJA_VERSION

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Image `0.1.5`: timeline and occurrence duplicates are collapsed, quotes are kept apart and repeated quotes are dropped from notes, affected entities are verified. No new options.
+
 ## 0.1.4
 
 - Image `0.1.4`: Vikunja requests that fail for a passing reason are retried; repeated investigation notes are collapsed. No new options.

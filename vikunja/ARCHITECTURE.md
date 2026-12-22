@@ -1,6 +1,6 @@
 # Architecture — vikunja add-on
 
-Status: task 01 spike done (GO); task 02 auto sign-in done 2026-12-22 (run natively, not in the image). No `config.yaml` yet.
+Status: task 01 spike done (GO); task 02 auto sign-in done 2026-12-22; task 03 add-on files done 2026-12-22 (`config.yaml` 0.1.0, option `autologin`, docs, icons, tests; verified natively, image never built).
 
 ## Goals
 1. Vikunja reachable through Home Assistant ingress (sidebar panel).
@@ -23,7 +23,7 @@ Vikunja has local users, no "no-auth" mode and no trusted-header login. Implemen
 - **Injected script** (`autologin.js`, inlined by `run.sh` into `/run/vikunja/inject.conf` as a `sub_filter '</head>'` rule; the file must contain no `$` and no single quote except the one nginx variable `$http_x_ingress_path`): synchronous XHR before the app starts. Valid token in `localStorage.token` (JWT `exp` > now+30 s) -> nothing. Token present but expired -> `POST <prefix>/api/v2/user/token/refresh` (cookie), else `/_autologin`. No token -> `/_autologin` directly. Result stored as `localStorage.token` (the only key needed). At most one login per page load, no loops.
 - **Exposure:** only the ingress proxy can reach `/_autologin` (a request from another source address got 403, tested with 127.0.0.2); no published port. Everyone who can open the panel acts as that one user (to be written in `DOCS.md`, task 03).
 - **Rate limit (finding):** Vikunja limits logins per client IP (10 per window, HTTP 429; also seen on websocket handshakes). Behind nginx all requests come from one address. If `/_autologin` gets 429 the user lands on the login page until the window passes; normal use needs one login per cleared browser storage, so this only shows in tests that wipe the token repeatedly (`spike/autologin-check.mjs` waits 70 s between prefixes).
-- Option to turn auto sign-in off: task 03.
+- **Option `autologin` (task 03, default true):** read by `run.sh` from `/data/options.json` with `grep` (no `jq`). Off: no user is created, `/_autologin` answers 404 (`login-body.conf` = `return 404;`), nothing is injected, and registration is open so the person can create an account (the panel is reachable only through ingress). Turning it off after the user exists keeps the user and `/data/autologin`. No retry on 429: documented in `DOCS.md`.
 
 ## Data and secrets
 - `VIKUNJA_DATABASE_TYPE=sqlite`, `VIKUNJA_DATABASE_PATH=/data/vikunja.db`, `VIKUNJA_FILES_BASEPATH=/data/files`.
@@ -31,7 +31,7 @@ Vikunja has local users, no "no-auth" mode and no trusted-header login. Implemen
 - Container runs as root (HA add-on convention); no privileges requested.
 
 ## Packaging
-- `config.yaml`: `ingress: true`, `ingress_port` (nginx), `aarch64`, `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
+- `config.yaml`: `ingress: true`, `ingress_port` (nginx), `arch: [aarch64, amd64]` (amd64 added in task 03: the dev PC and generic HA installs), `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
 - Standard files from the `new-addon` skill (README, DOCS, CHANGELOG, translations, icon, logo, tests, `reference.md` row).
 
 ## Problem 3: other add-ons and Home Assistant creating tasks

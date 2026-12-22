@@ -4,8 +4,8 @@
 |---|------|--------|
 | 01 | [Spike: placeholder base + nginx prefix rewrite, run locally](01-spike-subpath.md) | DONE (GO) |
 | 02 | [Auto sign-in: user creation, login helper, injected script](02-autologin.md) | DONE |
-| 03 | [Add-on files: config.yaml, options, docs, icons, tests, reference row](03-addon-files.md) | TODO |
-| 04 | CI image build, release 0.1.0, check on Home Assistant (read-only) | TODO (spec after 03) |
+| 03 | [Add-on files: config.yaml, options, docs, icons, tests, reference row](03-addon-files.md) | DONE |
+| 04 | [CI image build, release 0.1.0, check on Home Assistant (read-only)](04-ci-release.md) | TODO |
 | 05 | Internal API listener (API tokens only) so other add-ons / Home Assistant can create tasks | TODO (spec after 03) |
 
 Each spec is written before its task is started.

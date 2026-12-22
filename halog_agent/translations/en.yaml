@@ -1,0 +1,37 @@
+configuration:
+  ollama_url:
+    name: Ollama URL
+    description: Address of Ollama on your PC, for example http://192.168.100.1:11434. The log digest is sent only here. Empty = the agent waits.
+  ollama_model:
+    name: Ollama model
+    description: Model that groups the logs into incidents
+  loki_url:
+    name: Loki URL
+    description: Base address of Loki (without /loki/api/v1/push)
+  vm_url:
+    name: VictoriaMetrics URL
+    description: Base address of VictoriaMetrics (probes)
+  agent_schedule_daily_at:
+    name: Daily run (UTC)
+    description: Time of the daily analysis as HH:mm in UTC
+  agent_retry_minutes:
+    name: Retry interval (minutes)
+    description: How often to check again while Ollama is not reachable (your PC is off)
+  agent_reviewer:
+    name: Reviewer pass
+    description: on = a second model pass reviews each ticket (slower)
+  agent_num_ctx:
+    name: Context size
+    description: Ollama num_ctx (tokens) used for the analysis
+  ticket_stores:
+    name: Ticket stores
+    description: "file, vikunja or vikunja,file (first = primary)"
+  vikunja_url:
+    name: Vikunja API URL
+    description: Internal API listener of the Vikunja add-on (port 8100)
+  vikunja_token:
+    name: Vikunja API token
+    description: API token tk_... created in Vikunja (Settings, API Tokens). Needed only for the vikunja store
+  vikunja_project_id:
+    name: Vikunja project id
+    description: Project that receives the tickets (default project Inbox is usually 1)

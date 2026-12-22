@@ -1,0 +1,47 @@
+# HA Log Agent
+
+A background service without a web UI or ports. At start it analyzes the logs since its last checkpoint, then once a day at `agent_schedule_daily_at` (UTC). If Ollama is not reachable (your PC is off) it checks again every `agent_retry_minutes` and runs as soon as Ollama answers.
+
+Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incidents -> tickets in the ticket store.
+
+## Setup
+1. Install the Loki and VictoriaMetrics add-ons of this repository (the default URLs point to them).
+2. Set `ollama_url` (for example `http://192.168.100.1:11434`) and make sure Ollama listens on the LAN and the model is pulled.
+3. Start the add-on and read its log.
+
+## Options
+| Option | Default | Meaning |
+|---|---|---|
+| `ollama_url` | empty | Ollama on your PC. Empty: the agent only waits. |
+| `ollama_model` | `qwen3.5:27b` | Model used for grouping. |
+| `loki_url` | `http://71dadad1-grafana-loki:3100` | Loki base address. |
+| `vm_url` | `http://1bd4a9fb-victoria-metrics:8428` | VictoriaMetrics address. |
+| `agent_schedule_daily_at` | `03:00` | Daily run, `HH:mm`, UTC. |
+| `agent_retry_minutes` | `60` | Retry interval while Ollama is unreachable (1-1440). |
+| `agent_reviewer` | `off` | `on` adds a review pass over each ticket. |
+| `agent_num_ctx` | `65536` | Ollama context size. |
+| `ticket_stores` | `file` | `file`, `vikunja` or `vikunja,file` (first is primary). |
+| `vikunja_url` | `http://896c87a1-vikunja:8100` | Internal API listener of the Vikunja add-on. |
+| `vikunja_token` | unset | Vikunja API token `tk_...` (only for the vikunja store). |
+| `vikunja_project_id` | unset | Project that receives tickets (Inbox is usually `1`). |
+
+Each option becomes the environment variable of the same name in upper case.
+
+## Vikunja
+Create an API token in Vikunja (Settings -> API Tokens) with `tasks`: create, read_one, read_all, update and `projects`: read_one, read_all. Put it only into `vikunja_token`. The project must belong to the `homeassistant` user. The hostname `896c87a1-vikunja` is shown in the *Hostname* field of the Vikunja add-on page. One ticket is one task; a later run updates the same task.
+
+## Folders
+- `/config` (the add-on config folder, read-write): on the first start the agent copies `topology.md` (describes your installation) and `probes.json` (what deserves a ticket). Edit them; existing files are never overwritten. `topology.md.default` is rewritten at every start so you can compare.
+- `/homeassistant` (read-only): `automations.yaml` and `scripts.yaml` are read to name automations related to a ticket.
+- `/data`: `issues.json` (file ticket store) and `log-checkpoint.json`.
+
+## Tickets
+A ticket has a title, a severity, a summary of the incident, the relevant log lines and the related automations. In the file store it is an entry of `/data/issues.json`.
+
+## Privacy
+The log digest is sent only to the Ollama URL you set. Nothing goes to any cloud service.
+
+## Troubleshooting
+- `[WAIT] Ollama is not reachable ...`: PC off, wrong `ollama_url` or Ollama not listening on the LAN.
+- Image pull fails with an authorization error: the package `halog-agent` must be public in GitHub Packages.
+- Loki or VictoriaMetrics errors: check the hostnames of those add-ons.

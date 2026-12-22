@@ -27,7 +27,7 @@ Reset: not supported in place in 0.1.0. Deleting only `/data/autologin` makes th
 - **Add-on does not start with an error about the user:** see the log; the credentials file is removed on failure and recreated on the next start.
 
 ## Creating tasks from other add-ons and Home Assistant (API listener)
-Besides the panel, the add-on listens on port `8100` inside the add-on network (no published port, not reachable from your LAN). It accepts only Vikunja **API tokens**; there is no auto sign-in there, and the sign-in, registration, token-management, password-reset and websocket endpoints are refused (403). A request without `Authorization: Bearer tk_...` gets 401.
+Besides the panel, the add-on listens on port `8100` inside the add-on network (by default no published port, not reachable from your LAN; to reach it from the LAN set a host port in the add-on **Network** tab, and pick a number that no other add-on uses, for example not `8100` if Zigbee2MQTT Hutor has it). It accepts only Vikunja **API tokens**; there is no auto sign-in there, and the sign-in, registration, token-management, password-reset and websocket endpoints are refused (403). A request without `Authorization: Bearer tk_...` gets 401.
 
 1. In the Vikunja panel open **Settings -> API Tokens** and create a token. Minimum permissions to create tasks: `tasks`: create, read_one, read_all; `projects`: read_all, read_one (add `projects` create if the caller must create projects). Copy the token at once (it is shown only at creation).
 2. Find the add-on hostname on the add-on page in Home Assistant (the *Hostname* field, form `<repository-hash>-vikunja`).

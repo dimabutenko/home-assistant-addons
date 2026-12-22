@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- The API listener port `8100` can be published to the host: optional `ports` entry, disabled by default; enable it and choose the host port in the add-on Network tab. No change to what the listener accepts.
+
 ## 0.2.1
 - Image is built for aarch64 only (amd64 dropped).
 

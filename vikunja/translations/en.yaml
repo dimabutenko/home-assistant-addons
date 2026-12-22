@@ -2,3 +2,5 @@ configuration:
   autologin:
     name: Automatic sign-in
     description: Sign in to the sidebar panel without a login page, as one shared user. Turn off to use the normal Vikunja login (registration is then open through the panel).
+network:
+  8100/tcp: API listener port (API tokens only)

@@ -48,7 +48,7 @@ Confirmed:
 - Login page renders, UI login works, token in `localStorage.token`, deep-link reload keeps the session, service worker registers with scope = the prefix, no console errors, no requests outside the prefix.
 - Login endpoint `POST /api/v2/login` returns `{"token": ...}` and sets the refresh cookie. A login rate limit exists (HTTP 429 after repeated logins).
 - Upstream license: AGPLv3 (`LICENSE` of the tag).
-Not verified: real Supervisor ingress (header and prefix stripping assumed from `part_db`-style behaviour), add-on log on the real instance (not readable from the PC), `Content-Length`/ETag side effects of `sub_filter` under HA, behaviour on a non-localhost host.
+Not verified: real Supervisor ingress (header and prefix stripping assumed from `part_db`-style behaviour), watchdog (disabled in the instance), `Content-Length`/ETag side effects of `sub_filter` under HA, behaviour on a non-localhost host.
 
 ## Open risks
 - Build time and size (first Actions run, 2026-12-22, native runners, cold cache): arm64 1m58s, amd64 3m40s, manifest 26s; compressed image 41.1 MB (arm64) / 43.5 MB (amd64), 7 layers. Image is public on ghcr with `0.1.0` and `latest` as a multi-arch index. Acceptable; no action. Whether the image actually starts is still unverified until installed on Home Assistant.

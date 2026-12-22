@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- Image `0.1.9`: when a burst of log lines is too big for the model even in the shortest range (15 minutes), the run no longer stops with "cannot be split further"; it keeps the most important clusters (errors first, then the most frequent) and logs how many were kept. No new options; an existing checkpoint is kept.
+
 ## 0.1.8
 
 - Image `0.1.8`: a long first lookback (for example 30 days) no longer fails with "cannot be split further to fit the model context" when one busy stretch is too large for the model; the log range is now split down to 15 minutes instead of a fixed 6 levels. No new options; an existing checkpoint is kept.

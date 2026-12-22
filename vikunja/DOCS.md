@@ -1,6 +1,6 @@
 # Vikunja add-on
 
-Vikunja `v2.9.1` (pinned) served through Home Assistant ingress. Only the sidebar panel is available; there is no published port.
+Vikunja `v2.9.1` (pinned) served through Home Assistant ingress. The sidebar panel is the user interface; there is no published port (see the API listener below for other add-ons).
 
 ## Setup
 1. Install and start the add-on.
@@ -26,8 +26,25 @@ Reset: not supported in place in 0.1.0. Deleting only `/data/autologin` makes th
 - **Blank page or broken assets:** check the add-on log; the add-on rewrites paths using the `X-Ingress-Path` header set by the Supervisor.
 - **Add-on does not start with an error about the user:** see the log; the credentials file is removed on failure and recreated on the next start.
 
-## Not yet available
-Creating tasks from other add-ons / Home Assistant through the API is planned (internal listener with API tokens).
+## Creating tasks from other add-ons and Home Assistant (API listener)
+Besides the panel, the add-on listens on port `8100` inside the add-on network (no published port, not reachable from your LAN). It accepts only Vikunja **API tokens**; there is no auto sign-in there, and the sign-in, registration, token-management, password-reset and websocket endpoints are refused (403). A request without `Authorization: Bearer tk_...` gets 401.
+
+1. In the Vikunja panel open **Settings -> API Tokens** and create a token. Minimum permissions to create tasks: `tasks`: create, read_one, read_all; `projects`: read_all, read_one (add `projects` create if the caller must create projects). Copy the token at once (it is shown only at creation).
+2. Find the add-on hostname on the add-on page in Home Assistant (the *Hostname* field, form `<repository-hash>-vikunja`).
+3. Call `http://<addon-hostname>:8100/api/v1/projects/<project_id>/tasks` with `PUT`, or `http://<addon-hostname>:8100/api/v2/projects/<project_id>/tasks` with `POST`; body `{"title": "..."}`, header `Authorization: Bearer <token>`. `GET /api/v1/projects` lists project ids (the default project "Inbox" is usually `1`).
+
+Home Assistant example (`configuration.yaml`; keep the token in `secrets.yaml`):
+```yaml
+rest_command:
+  vikunja_add_task:
+    url: "http://<addon-hostname>:8100/api/v2/projects/1/tasks"
+    method: post
+    headers:
+      Authorization: !secret vikunja_bearer   # the secret holds: Bearer tk_...
+      Content-Type: application/json
+    payload: '{"title": "{{ title }}"}'
+```
+Call `rest_command.vikunja_add_task` with `title`. Tokens belong to the `homeassistant` user, so tasks land in its projects. A token cannot be used for the panel sign-in.
 
 ## License
 Vikunja is licensed under the GNU AGPLv3 (https://github.com/go-vikunja/vikunja, `LICENSE` of tag `v2.9.1`). This add-on builds the unmodified upstream source with only a build-time base path setting; the source of the build is the pinned upstream tag.

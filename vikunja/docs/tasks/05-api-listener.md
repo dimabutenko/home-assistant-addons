@@ -25,6 +25,6 @@ Out: webhooks/notifications from Vikunja to Home Assistant, any change to the in
 - Cannot run here: Docker, Home Assistant, a call from another add-on (done by the user after the install).
 
 ## Definition of Done
-- [ ] Listener, docs, tests, version bump and CHANGELOG committed.
-- [ ] Endpoints and token permissions recorded.
-- [ ] `docs/tasks/00-index.md` and `HANDOFF.md` updated.
+- [x] Listener, docs, tests, version bump and CHANGELOG committed.
+- [x] Endpoints and token permissions recorded.
+- [x] `docs/tasks/00-index.md` and `HANDOFF.md` updated.

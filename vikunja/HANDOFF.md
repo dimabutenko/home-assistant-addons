@@ -1,7 +1,14 @@
 # vikunja handoff
 
 ## Status (2026-12-22)
-Tasks 01-04 DONE. Next: task 05 (`docs/tasks/05-api-listener.md`), TODO. Nothing is pushed beyond what the user pushed earlier.
+Tasks 01-05 DONE (05: committed locally, NOT pushed; the new version 0.2.0 is not built in CI and not installed). No further planned task: next step is the user's push approval, the CI build, install of 0.2.0 on Home Assistant and a real call from another add-on.
+
+## Task 05 result (API listener, version 0.2.0)
+- `nginx.conf`: second `server` on 8100 (no published port), `map` accepts only `Authorization: Bearer tk_<hex>`; only `/api/v1|v2/`; login/logout/register/auth/user token|password|settings|deletion|confirm|totp|export/tokens/share auth/ws refused (403); everything else 404; `Set-Cookie` dropped. No IP allow-list (Supervisor range not verified here). Ingress server block unchanged.
+- Verified natively: official v2.9.1 Windows binary (downloaded from the GitHub release into scratch, deleted afterwards) + the real `nginx.conf` with the 8099/8100 listeners. Token created with `PUT /api/v1/tokens` and `POST /api/v2/tokens`; tasks created with `PUT /api/v1/projects/:id/tasks` and `POST /api/v2/projects/:id/tasks`, read back with `GET /api/v1/tasks/:id`; without token, with a session JWT and with a bad `tk_` all 401; login/register/tokens/refresh/ws 403; `/_autologin` on 8100 404.
+- `python tests/test_addon.py`: 12 tests OK (new `ApiListener`: real nginx with substituted ports in front of a fake upstream, checks 401/403/404, upstream not hit on rejection, no `Set-Cookie`).
+- NOT run: `run.sh` itself in this native run (nginx started directly with the generated fragments of the autologin-off kind), `spike/autologin-check.mjs` (needs the frontend build with the placeholder base, not rebuilt; the ingress server block is textually unchanged), Docker, anything on Home Assistant, a call from another add-on, the hostname form on a real install (documented from Supervisor convention, unverified). `addon-check` done by hand (version == CHANGELOG, files, port tests); the CI path filter was not changed.
+- Docs: `DOCS.md` section with the token steps and a `rest_command` example (placeholders only).
 
 ## Task 04 result (real Home Assistant, read-only, websocket `supervisor/api`)
 - Verified: add-on `0.1.0` installed, state `started`, `ingress: true`, arch aarch64+amd64, option `autologin: true`; the image pulled and runs.
@@ -38,9 +45,7 @@ Tasks 01-04 DONE. Next: task 05 (`docs/tasks/05-api-listener.md`), TODO. Nothing
 Go, Node 26.15.0, pnpm (npm install -g pnpm@12.30.1; `pnpm` missing from PATH until `%APPDATA%\npm` is added), freenginx 1.31.7 (WinGet Links), WinLibs gcc. Native build recipe: clone tag with `-c core.autocrlf=false`; `frontend/src/version.json`; `pnpm install --frozen-lockfile && pnpm run build` with `VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/` **from PowerShell, not Git Bash** (path mangling); `CGO_ENABLED=1 go build`. puppeteer-core is installed in a scratch dir, not in the repo. Wait about a minute between Edge runs (login rate limit).
 
 ## Context judgment
-Task 05 is a different subsystem (nginx listener): start it in a NEW chat.
+No planned task remains. After the user approves the push: new chat for the CI check and the install check (read-only on Home Assistant).
 
 ## Prompt for next session
-```
-Work in e:\src\home-assistant-addons\vikunja. Read CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, then implement docs/tasks/05-api-listener.md. Verify, update 00-index.md and HANDOFF.md, commit with explicit paths, do not push; ask me before any push.
-```
+None until the push is approved and 0.2.0 is built.

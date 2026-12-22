@@ -1,6 +1,6 @@
 # Architecture — vikunja add-on
 
-Status: task 01 spike done (GO); task 02 auto sign-in done 2026-12-22; task 03 add-on files done 2026-12-22 (`config.yaml` 0.1.0, option `autologin`, docs, icons, tests; verified natively, image never built).
+Status: task 05 API listener done 2026-12-22 (0.2.0, native check only); task 01 spike done (GO); task 02 auto sign-in done 2026-12-22; task 03 add-on files done 2026-12-22 (`config.yaml` 0.1.0, option `autologin`, docs, icons, tests; verified natively, image never built).
 
 ## Goals
 1. Vikunja reachable through Home Assistant ingress (sidebar panel).
@@ -34,8 +34,12 @@ Vikunja has local users, no "no-auth" mode and no trusted-header login. Implemen
 - `config.yaml`: `ingress: true`, `ingress_port` (nginx), `arch: [aarch64, amd64]` (amd64 added in task 03: the dev PC and generic HA installs), `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
 - Standard files from the `new-addon` skill (README, DOCS, CHANGELOG, translations, icon, logo, tests, `reference.md` row).
 
-## Problem 3: other add-ons and Home Assistant creating tasks
-Vikunja has a REST API with API tokens (created in the UI, permission-scoped; model present in v2.9.1, endpoint not yet exercised). Ingress is browser-only, so a second nginx listener (internal add-on network only, no published port) forwards to Vikunja and accepts API-token requests only, with no auto sign-in. Callers: `http://<addon-hostname>:<port>/api/v2/...` with `Authorization: Bearer <token>`. Planned as task 05; independent of problems 1 and 2.
+## Problem 3: other add-ons and Home Assistant creating tasks (task 05, done 2026-12-22)
+Second nginx `server` on `8100` (no `ports:` entry; reachable only on the add-on network as `http://<addon-hostname>:8100`). Decisions:
+- A `map` on `Authorization` accepts only `Bearer tk_<hex>` (Vikunja API tokens; the `tk_` prefix was observed in v2.9.1). A session JWT or a malformed token gets 401 in nginx, before Vikunja.
+- Only `/api/v1/` and `/api/v2/` are proxied; everything else is 404. Refused with 403 even with a valid token: login, logout, register, auth, `user/token|password|settings|deletion|confirm|totp|export`, `tokens` (no token management with a token), link-share auth, `ws`. `Set-Cookie` is dropped, no `sub_filter`, no `/_autologin`.
+- No IP allow-list on 8100 (the port is not published; the Supervisor network range was not verified here, so a wrong list could lock callers out).
+- Verified natively (v2.9.1 official Windows build, not the container): tokens are created with `PUT /api/v1/tokens` or `POST /api/v2/tokens` (body: title, permissions map, expires_at). Task creation works with both `PUT /api/v1/projects/:id/tasks` and `POST /api/v2/projects/:id/tasks`; read with `GET /api/v1/tasks/:id`. Permission set used: `tasks`: create, read_one, read_all; `projects`: read_all, read_one (+ create for projects). Routes list: `GET /api/v1/routes`. An operation not granted to the token (task delete) was refused by Vikunja with 401.
 
 ## Spike findings (task 01, v2.9.1; 2026-12-22) � verdict: GO
 What ran: frontend built with `VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/`, Go binary built with it embedded, `nginx.conf` in front, a test-only front proxy that mimics Supervisor ingress (strips the prefix, sets `X-Ingress-Path`), Edge headless (puppeteer-core) under two different prefixes. Native Windows build, not the container image.

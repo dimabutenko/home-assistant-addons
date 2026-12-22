@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- Internal API listener on port 8100 (add-on network only, no published port) for other add-ons and Home Assistant: accepts only Vikunja API tokens (`Authorization: Bearer tk_...`) on `/api/v1/` and `/api/v2/`; login, registration, token management, password reset and websocket are refused there.
+
 ## 0.1.0
 - First version: Vikunja v2.9.1 behind Home Assistant ingress (sub-path rewrite in nginx).
 - Automatic sign-in as one generated user; option `autologin` switches it off (normal login, registration open).

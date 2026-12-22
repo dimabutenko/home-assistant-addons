@@ -154,5 +154,89 @@ class Nginx(unittest.TestCase):
         shutil.rmtree(tmp)
 
 
+@unittest.skipUnless(shutil.which("nginx") and SH, "needs nginx and sh")
+class ApiListener(unittest.TestCase):
+    """Starts nginx with the real nginx.conf (ports and paths substituted) in front of a fake Vikunja."""
+
+    @staticmethod
+    def free_port():
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+
+    def test_rules(self):
+        import http.server
+        import threading
+        import time
+        import urllib.error
+        import urllib.request
+        hits = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.path)
+                self.send_response(200)
+                self.send_header("Set-Cookie", "x=1")
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"ok")
+            do_PUT = do_POST = do_GET
+
+            def log_message(self, *a):
+                pass
+
+        up = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=up.serve_forever, daemon=True).start()
+        ingress, api = self.free_port(), self.free_port()
+        tmp = Path(tempfile.mkdtemp(prefix="vikunja-api-"))
+        for d in ("temp", "logs", "run"):
+            (tmp / d).mkdir()
+        (tmp / "run" / "login-body.conf").write_text("return 404;\n")
+        (tmp / "run" / "inject.conf").write_text("")
+        nginx_dir = Path(shutil.which("nginx")).resolve().parent
+        mt = next((p for p in (nginx_dir / "conf" / "mime.types", Path("/etc/nginx/mime.types")) if p.exists()), None)
+        if mt is None:
+            self.skipTest("mime.types not found")
+        shutil.copy(mt, tmp / "mime.types")
+        c = (ROOT / "nginx.conf").read_text()
+        c = (c.replace("/run/vikunja", (tmp / "run").as_posix()).replace("/run/nginx.pid", (tmp / "nginx.pid").as_posix())
+             .replace("/dev/stderr", (tmp / "logs" / "error.log").as_posix())
+             .replace("listen 8099;", "listen %d;" % ingress).replace("listen 8100;", "listen %d;" % api)
+             .replace("127.0.0.1:3456", "127.0.0.1:%d" % up.server_address[1]))
+        (tmp / "nginx.conf").write_text(c)
+        proc = subprocess.Popen(["nginx", "-p", str(tmp), "-c", str(tmp / "nginx.conf")])
+        try:
+            time.sleep(1.5)
+
+            def call(path, method="GET", token=None):
+                req = urllib.request.Request("http://127.0.0.1:%d%s" % (api, path), method=method,
+                                             headers={"Authorization": token} if token else {})
+                try:
+                    r = urllib.request.urlopen(req, timeout=5)
+                    return r.status, r.headers.get("Set-Cookie")
+                except urllib.error.HTTPError as e:
+                    return e.code, None
+            tok = "Bearer tk_" + "ab12" * 10
+            self.assertEqual(call("/api/v1/projects")[0], 401)
+            self.assertEqual(call("/api/v1/projects", token="Bearer eyJhbGciOi.x.y")[0], 401)
+            self.assertEqual(call("/api/v1/projects", token="Bearer tk_xyz")[0], 401)
+            self.assertEqual(hits, [])
+            self.assertEqual(call("/api/v1/projects", token=tok), (200, None))
+            self.assertEqual(call("/api/v2/projects/1/tasks", "POST", tok)[0], 200)
+            for p in ("/api/v2/login", "/api/v1/register", "/api/v1/tokens", "/api/v2/user/token/refresh",
+                      "/api/v1/user/password/reset", "/api/v2/ws", "/api/v1/shares/abc/auth"):
+                self.assertEqual(call(p, "POST", tok)[0], 403, p)
+            self.assertEqual(call("/", token=tok)[0], 404)
+            self.assertEqual(call("/_autologin", "POST", tok)[0], 404)
+            self.assertEqual(len(hits), 2)
+        finally:
+            subprocess.run(["nginx", "-p", str(tmp), "-c", str(tmp / "nginx.conf"), "-s", "stop"], capture_output=True)
+            proc.terminate()
+            proc.wait(timeout=10)
+            up.shutdown()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

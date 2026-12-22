@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Image is built for aarch64 only (amd64 dropped).
+
 ## 0.2.0
 - Internal API listener on port 8100 (add-on network only, no published port) for other add-ons and Home Assistant: accepts only Vikunja API tokens (`Authorization: Bearer tk_...`) on `/api/v1/` and `/api/v2/`; login, registration, token management, password reset and websocket are refused there.
 

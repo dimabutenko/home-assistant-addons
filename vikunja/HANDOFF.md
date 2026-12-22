@@ -3,6 +3,9 @@
 ## Status (2026-12-22)
 Tasks 01-05 DONE (05: committed locally, NOT pushed; the new version 0.2.0 is not built in CI and not installed). No further planned task: next step is the user's push approval, the CI build, install of 0.2.0 on Home Assistant and a real call from another add-on.
 
+## 0.2.1 (arch change)
+At the user's request amd64 is dropped: `config.yaml` `arch: [aarch64]`, workflow builds arm64 only (no manifest job), version 0.2.1. The 0.2.0 image on ghcr is a multi-arch index; 0.2.1 and `latest` become arm64-only. Not pushed yet.
+
 ## Task 05 result (API listener, version 0.2.0)
 - `nginx.conf`: second `server` on 8100 (no published port), `map` accepts only `Authorization: Bearer tk_<hex>`; only `/api/v1|v2/`; login/logout/register/auth/user token|password|settings|deletion|confirm|totp|export/tokens/share auth/ws refused (403); everything else 404; `Set-Cookie` dropped. No IP allow-list (Supervisor range not verified here). Ingress server block unchanged.
 - Verified natively: official v2.9.1 Windows binary (downloaded from the GitHub release into scratch, deleted afterwards) + the real `nginx.conf` with the 8099/8100 listeners. Token created with `PUT /api/v1/tokens` and `POST /api/v2/tokens`; tasks created with `PUT /api/v1/projects/:id/tasks` and `POST /api/v2/projects/:id/tasks`, read back with `GET /api/v1/tasks/:id`; without token, with a session JWT and with a bad `tk_` all 401; login/register/tokens/refresh/ws 403; `/_autologin` on 8100 404.

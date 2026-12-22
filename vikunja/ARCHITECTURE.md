@@ -31,7 +31,7 @@ Vikunja has local users, no "no-auth" mode and no trusted-header login. Implemen
 - Container runs as root (HA add-on convention); no privileges requested.
 
 ## Packaging
-- `config.yaml`: `ingress: true`, `ingress_port` (nginx), `arch: [aarch64, amd64]` (amd64 added in task 03: the dev PC and generic HA installs), `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
+- `config.yaml`: `ingress: true`, `ingress_port` (nginx), `arch: [aarch64]` (amd64 was added in task 03 and dropped in 0.2.1: the user's host is aarch64, so CI builds arm64 only and pushes the version tag and `latest` directly), `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
 - Standard files from the `new-addon` skill (README, DOCS, CHANGELOG, translations, icon, logo, tests, `reference.md` row).
 
 ## Problem 3: other add-ons and Home Assistant creating tasks (task 05, done 2026-12-22)

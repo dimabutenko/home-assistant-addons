@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Image `0.1.6`: the agent no longer reads its own add-on log (its `[TICKET]` lines appeared as incident events); the Daily counts of a ticket are labelled with the day they count (they were shifted by one day); Last seen follows the end of the incident; a timeline entry that repeats earlier words on another day is dropped; the entity list drops bare names that are not entity ids. The image no longer pins `AGENT_MODE`, `AGENT_NUM_CTX`, `AGENT_SCHEDULE_DAILY_AT`, `AGENT_RETRY_MINUTES`, `AGENT_CONFIG_DIR` and `HA_SNAPSHOT_DIR`, so the options `agent_schedule_daily_at`, `agent_retry_minutes` and `agent_num_ctx` now take effect. No new options.
+
 ## 0.1.5
 
 - Image `0.1.5`: timeline and occurrence duplicates are collapsed, quotes are kept apart and repeated quotes are dropped from notes, affected entities are verified. No new options.

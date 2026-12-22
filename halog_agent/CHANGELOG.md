@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Image `0.1.4`: Vikunja requests that fail for a passing reason are retried; repeated investigation notes are collapsed. No new options.
+
 ## 0.1.3
 
 - Image `0.1.3`: tickets read back from a tracker (Vikunja) are unescaped from Markdown and a collapsed Tracking block is split again. No new options.

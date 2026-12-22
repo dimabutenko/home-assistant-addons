@@ -2,9 +2,10 @@
 
 | # | Task | Status |
 |---|------|--------|
-| 01 | [Spike: placeholder base + nginx prefix rewrite, run locally](01-spike-subpath.md) | TODO |
-| 02 | Auto sign-in: user creation, login helper, injected script | TODO (spec after 01) |
+| 01 | [Spike: placeholder base + nginx prefix rewrite, run locally](01-spike-subpath.md) | DONE (GO) |
+| 02 | [Auto sign-in: user creation, login helper, injected script](02-autologin.md) | TODO |
 | 03 | Data, secret, options, add-on files, tests, icons | TODO (spec after 02) |
 | 04 | CI image build, release 0.1.0, check on Home Assistant (read-only) | TODO (spec after 03) |
+| 05 | Internal API listener (API tokens only) so other add-ons / Home Assistant can create tasks | TODO (spec after 03) |
 
 Each spec is written before its task is started.

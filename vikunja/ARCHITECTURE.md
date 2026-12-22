@@ -1,11 +1,12 @@
 # Architecture â€” vikunja add-on
 
-Status: design only (nothing built or run yet). Written 2026-12-22.
+Status: task 01 spike done 2026-12-22 (GO for the sub-path design). Nothing else built.
 
 ## Goals
 1. Vikunja reachable through Home Assistant ingress (sidebar panel).
-2. No sign-in screen: Home Assistant already authenticated the person (decision of the user, 2026-12-22, "variant B").
-3. All state in `/data`; included in add-on backups.
+2. Other add-ons / Home Assistant can create tasks automatically through the Vikunja API (user request, 2026-12-22; see "Problem 3").
+3. No sign-in screen: Home Assistant already authenticated the person (decision of the user, 2026-12-22, "variant B").
+4. All state in `/data`; included in add-on backups.
 
 ## Problem 1: ingress sub-path
 Ingress serves the app under `/api/hassio_ingress/<token>/`, different for every installation. Vikunja fixes the frontend base path at **build time** (`VIKUNJA_FRONTEND_BASE`), and the official image is `scratch` with the frontend embedded in the Go binary.
@@ -32,9 +33,23 @@ Design (to be confirmed by the spike, task 01):
 - `config.yaml`: `ingress: true`, `ingress_port` (nginx), `aarch64`, `image: ghcr.io/dimabutenko/ha-addon-vikunja`, watchdog on `/api/v1/info`. Own workflow `.github/workflows/build-vikunja.yml` with a `paths:` filter.
 - Standard files from the `new-addon` skill (README, DOCS, CHANGELOG, translations, icon, logo, tests, `reference.md` row).
 
-## Open risks (unverified)
-- Vikunja 2.x token/refresh-cookie handling under a sub-path.
-- Service worker scope.
-- `API_URL` derivation in `index.html` and placeholder replacement inside Vite dynamic chunks and CSS.
-- Exact browser-side storage format the login page uses (read from the pinned frontend source in task 01).
-- Build time and size of the node + Go build on the CI runner for arm64.
+## Problem 3: other add-ons and Home Assistant creating tasks
+Vikunja has a REST API with API tokens (created in the UI, permission-scoped; model present in v2.9.1, endpoint not yet exercised). Ingress is browser-only, so a second nginx listener (internal add-on network only, no published port) forwards to Vikunja and accepts API-token requests only, with no auto sign-in. Callers: `http://<addon-hostname>:<port>/api/v2/...` with `Authorization: Bearer <token>`. Planned as task 05; independent of problems 1 and 2.
+
+## Spike findings (task 01, v2.9.1; 2026-12-22) — verdict: GO
+What ran: frontend built with `VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/`, Go binary built with it embedded, `nginx.conf` in front, a test-only front proxy that mimics Supervisor ingress (strips the prefix, sets `X-Ingress-Path`), Edge headless (puppeteer-core) under two different prefixes. Native Windows build, not the container image.
+Confirmed:
+- Placeholder appears in `index.html`, `index-*.js`, lazy chunks, CSS, `sw.js`, `manifest.webmanifest`; all are rewritten by `sub_filter` (zero left under both prefixes). The manifest is served as `text/plain` by Vikunja, so `text/plain` is in `sub_filter_types`.
+- **Extra rewrite needed:** `index.html` has `window.API_URL = ''`, so the SPA calls `/api/v2` from the site root and ignores the base; nginx also rewrites it to the prefix.
+- **Refresh cookie** `vikunja_refresh_token` is path-scoped (`/api/v1|v2/user/token/refresh`, prefixed with the `publicurl` path); `proxy_cookie_path ~^(/.*)$ $http_x_ingress_path$1` fixes it; refresh through the prefix returned 200.
+- **Websocket** `/api/v2/ws` needs `Upgrade`/`Connection` headers in nginx (without them 426).
+- `VIKUNJA_CORS_ENABLE=false` is required when `publicurl` is not set (otherwise Vikunja exits at start).
+- Login page renders, UI login works, token in `localStorage.token`, deep-link reload keeps the session, service worker registers with scope = the prefix, no console errors, no requests outside the prefix.
+- Login endpoint `POST /api/v2/login` returns `{"token": ...}` and sets the refresh cookie. A login rate limit exists (HTTP 429 after repeated logins).
+- Upstream license: AGPLv3 (`LICENSE` of the tag).
+Not verified: real Supervisor ingress (header and prefix stripping assumed from `part_db`-style behaviour), Docker image build (Docker unavailable), arm64, `Content-Length`/ETag side effects of `sub_filter` under HA, behaviour on a non-localhost host.
+
+## Open risks
+- Build time and size of the node + Go build on the CI runner for arm64 (task 04).
+- Pin digests of base images (spike Dockerfile pins tags only).
+- Auto sign-in design (Problem 2) still unverified: task 02.

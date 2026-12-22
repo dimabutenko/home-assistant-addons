@@ -27,5 +27,6 @@ RUN apk add --no-cache nginx ca-certificates tzdata
 COPY --from=api /vikunja /app/vikunja/vikunja
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY run.sh /run.sh
+COPY autologin.js /app/autologin.js
 RUN chmod +x /run.sh
 CMD ["/run.sh"]

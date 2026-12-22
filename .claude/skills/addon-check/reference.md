@@ -12,7 +12,7 @@
 | `zigbee2mqtt_hutor` | wrapper of `koenkk/zigbee2mqtt:2.14.4` (Dockerfile, `run.sh`, `prestart.py`), aarch64, no ingress, `boot: manual` | `python tests/test_prestart.py` (needs PyYAML and sh) | none (builds on the host) |
 | `hutor_camera_metrics` | Python 3 (numpy, Pillow from apk) on alpine 3.25, read-only camera -> VictoriaMetrics, no ingress | `python tests/test_metrics.py` (numpy and Pillow) | none (builds on the host) |
 | `mail_alias_audit` | Python 3 (Google API libs in a venv) on alpine 3.25, read-only Gmail headers -> VictoriaMetrics, no ingress | `python tests/test_mail.py` (no network, no Google libs) | none (builds on the host) |
-| `vikunja` | upstream source built in the Dockerfile (node + Go) behind nginx on alpine 3.22, ingress 8099, aarch64 + amd64, `image: ghcr.io/dimabutenko/ha-addon-vikunja` | `python tests/test_addon.py` (PyYAML, Pillow, sh; node and nginx optional; no Docker, no network) | `build-vikunja.yml` (native amd64 + arm64 runners, multi-arch manifest; first run pending the push) |
+| `vikunja` | upstream source built in the Dockerfile (node + Go) behind nginx on alpine 3.22, ingress 8099, aarch64 + amd64, `image: ghcr.io/dimabutenko/ha-addon-vikunja` | `python tests/test_addon.py` (PyYAML, Pillow, sh; node and nginx optional; no Docker, no network) | `build-vikunja.yml` (native amd64 + arm64 runners, multi-arch manifest; first run green 2026-12-22) |
 
 Notes
 - `cargo` is missing from the Git Bash PATH here; use PowerShell with `%USERPROFILE%\.cargo\bin`.

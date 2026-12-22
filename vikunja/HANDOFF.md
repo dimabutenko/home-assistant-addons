@@ -1,13 +1,13 @@
 # vikunja handoff
 
 ## Status (2026-12-22)
-Tasks 01, 02, 03 DONE. Task 04 IN_PROGRESS: workflow `.github/workflows/build-vikunja.yml` written and committed, NOT pushed, so no image exists yet and the real-instance checks have not run. Spec of task 05 written (`docs/tasks/05-api-listener.md`). The Docker image has never been built.
+Tasks 01, 02, 03 DONE. Task 04 IN_PROGRESS, one step left: the real-instance checks. The user pushed; Actions run 50968904613 of `build-vikunja.yml` was GREEN on the first try, no Dockerfile fix needed. Spec of task 05 is written (`docs/tasks/05-api-listener.md`).
 
 ## Task 04 state
-- Workflow: native runners (amd64 `ubuntu-24.04`, arm64 `ubuntu-24.04-arm`, no QEMU), per-arch tags `0.1.0-amd64` / `0.1.0-arm64`, then a `manifest` job creates `0.1.0` and `latest` (multi-arch, needed because `config.yaml` `image:` has no `{arch}`). `provenance: false` so the manifest list contains plain images. YAML parsed with PyYAML only; never run on GitHub. The arm64 runner label and free availability for this repository are assumed (public repo), not checked.
-- Dockerfile change (not built): `rm -rf node_modules` after the frontend build, so the Go stage does not copy about a GB of dev dependencies. Tests still pass (11 OK).
-- Open until the user pushes: first build result, build time and image size per arch (record in `ARCHITECTURE.md` open risks), install on Home Assistant, then the read-only checks listed in the task 04 spec (state `started`, one "Auto sign-in user created.", ingress loads signed in, watchdog 200). Dockerfile fixes from the first build, if any, come after that.
-- `addon-check`: all rows pass except nothing outstanding on the CI row (workflow covers `vikunja/**` and `image:` is set); `reference.md` row updated.
+- Build result (cold cache): arm64 (`ubuntu-24.04-arm`) 1m58s, amd64 3m40s, manifest job 26s. Compressed image 41.1 MB arm64 / 43.5 MB amd64 (7 layers; from the ghcr manifests). `ghcr.io/dimabutenko/ha-addon-vikunja:0.1.0` and `:latest` are public multi-arch indexes (anonymous pull token works). Recorded in `ARCHITECTURE.md` open risks. Only annotation: Node 20 deprecation warning for checkout/buildx/login/build-push actions (harmless now, bump the action versions later).
+- Home Assistant (read-only, websocket `supervisor/api`; `HA_TOKEN` gets 401 on REST `/api/hassio/*`): `/addons` and `/store` list NO vikunja. The add-on is not installed and the store has not refreshed the repository. Reloading the store is a write and was not done.
+- Still open: the user reloads the add-on store (or waits), installs Vikunja and starts it. Then check: state `started`, log has one "Auto sign-in user created.", ingress panel loads signed in, watchdog `/api/v1/info` is 200, `Set-Cookie` / `X-Ingress-Path` as in the mimic. Nothing about the image running is verified until then (never started in Docker anywhere).
+- Do not mark task 04 DONE before those checks.
 
 ## What ran / what did not
 - Task 03, offline tests: `python tests/test_addon.py` from this folder (PyYAML, Pillow, sh; node and nginx used when found): 11 tests OK (manifest/CHANGELOG/translations, Dockerfile COPY and digest pins, icon sizes, `run.sh` with a fake `vikunja` and `nginx` for options absent/true/false and second start, `node --check autologin.js`, `nginx -t` with both fragment sets).
@@ -36,9 +36,9 @@ Tasks 01, 02, 03 DONE. Task 04 IN_PROGRESS: workflow `.github/workflows/build-vi
 Go, Node 26.15.0, pnpm (npm install -g pnpm@12.30.1; `pnpm` missing from PATH until `%APPDATA%\npm` is added), freenginx 1.31.7 (WinGet Links), WinLibs gcc. Native build recipe: clone tag with `-c core.autocrlf=false`; `frontend/src/version.json`; `pnpm install --frozen-lockfile && pnpm run build` with `VIKUNJA_FRONTEND_BASE=/__VIKUNJA_BASE__/` **from PowerShell, not Git Bash** (path mangling); `CGO_ENABLED=1 go build`. puppeteer-core is installed in a scratch dir, not in the repo. Wait about a minute between Edge runs (login rate limit).
 
 ## Context judgment
-Two paths. After the push: continue task 04 in a NEW chat (it reads the Actions result and the real instance; short context). Task 05 is a different subsystem (nginx listener): also a new chat, after 04 is DONE.
+Task 04 remainder needs the user to install first, then a short new chat. Task 05 (nginx listener, different subsystem) can start in a new chat now; it does not depend on the instance checks.
 
-## Prompt for next session (after the user pushed and the run finished)
+## Prompt for next session (after the user installed and started the add-on on Home Assistant)
 ```
-Work in e:\src\home-assistant-addons\vikunja. Read CLAUDE.md, ARCHITECTURE.md, HANDOFF.md, then finish docs/tasks/04-ci-release.md: read the GitHub Actions result of build-vikunja.yml (gh run view), fix the Dockerfile if the build failed, record build time and image size, then do the read-only checks on the real Home Assistant (standing permission in the root CLAUDE.md). Update 00-index.md and HANDOFF.md, commit with explicit paths, do not push; ask me before any push. Next after that: docs/tasks/05-api-listener.md.
+Work in e:\src\home-assistant-addons\vikunja. Read CLAUDE.md, ARCHITECTURE.md, HANDOFF.md. Finish docs/tasks/04-ci-release.md: the image is built (run green); do only the read-only real-instance checks listed in HANDOFF.md (standing permission in the root CLAUDE.md; websocket supervisor/api, add-on log), record the result, mark 04 DONE in 00-index.md, commit with explicit paths, do not push. Then docs/tasks/05-api-listener.md.
 ```

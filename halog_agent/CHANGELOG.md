@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Image `0.1.3`: tickets read back from a tracker (Vikunja) are unescaped from Markdown and a collapsed Tracking block is split again. No new options.
+
 ## 0.1.2
 
 - Runs the image `ghcr.io/dimabutenko/halog-agent:0.1.2`: the image no longer pins `ISSUES_PATH` and `LOG_CHECKPOINT_PATH`, so the options `issues_path` and `log_checkpoint_path` (default in `/config`) take effect; the temporary `environment:` workaround is removed.

@@ -37,7 +37,7 @@ configuration:
     description: Project that receives the tickets (default project Inbox is usually 1)
   issues_path:
     name: Tickets file
-    description: Unused since 0.1.1 (the path is fixed to /config/issues.json by the add-on)
+    description: Path of the file ticket store. /config/... is visible in the add-on config folder (/addon_configs/<hash>_halog_agent); /data/... is private
   log_checkpoint_path:
     name: Checkpoint file
-    description: Unused since 0.1.1 (the path is fixed to /config/log-checkpoint.json by the add-on)
+    description: Path of the Loki read position. Delete this file to read the last 7 days again

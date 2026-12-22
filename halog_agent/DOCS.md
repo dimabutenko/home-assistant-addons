@@ -24,7 +24,8 @@ Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incident
 | `vikunja_url` | `http://896c87a1-vikunja:8100` | Internal API listener of the Vikunja add-on. |
 | `vikunja_token` | unset | Vikunja API token `tk_...` (only for the vikunja store). |
 | `vikunja_project_id` | unset | Project that receives tickets (Inbox is usually `1`). |
-| `issues_path`, `log_checkpoint_path` | | Unused (kept so existing configurations stay valid). The add-on fixes the paths to `/config/issues.json` and `/config/log-checkpoint.json`. |
+| `issues_path` | `/config/issues.json` | Ticket file (file store). `/config` is the add-on config folder, visible to you. |
+| `log_checkpoint_path` | `/config/log-checkpoint.json` | Loki read position. Delete it to read the last 7 days again. |
 
 Each option becomes the environment variable of the same name in upper case.
 
@@ -34,7 +35,7 @@ Create an API token in Vikunja (Settings -> API Tokens) with `tasks`: create, re
 ## Folders
 - `/config` (the add-on config folder, read-write): on the first start the agent copies `topology.md` (describes your installation) and `probes.json` (what deserves a ticket). Edit them; existing files are never overwritten. `topology.md.default` is rewritten at every start so you can compare.
 - `/homeassistant` (read-only): `automations.yaml` and `scripts.yaml` are read to name automations related to a ticket.
-- `/data`: private storage of the add-on; holds only the Home Assistant options file. `issues.json` and `log-checkpoint.json` are kept in `/config`, so you can see them. Delete `log-checkpoint.json` to read the last 7 days again.
+- `/data`: private storage of the add-on; holds the Home Assistant options file. By default `issues.json` and `log-checkpoint.json` are kept in `/config` (see `issues_path`, `log_checkpoint_path`), so you can see them; set `/data/...` to keep them private.
 
 ## Tickets
 A ticket has a title, a severity, a summary of the incident, the relevant log lines and the related automations. In the file store it is an entry of `/data/issues.json`.

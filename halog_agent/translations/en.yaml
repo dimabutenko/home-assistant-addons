@@ -35,3 +35,9 @@ configuration:
   vikunja_project_id:
     name: Vikunja project id
     description: Project that receives the tickets (default project Inbox is usually 1)
+  issues_path:
+    name: Tickets file
+    description: Path of the file ticket store. /config/... is visible in the add-on config folder (/addon_configs/<hash>_halog_agent); /data/issues.json is private
+  log_checkpoint_path:
+    name: Checkpoint file
+    description: Path of the Loki read position. Delete this file to read the last 7 days again

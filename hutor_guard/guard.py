@@ -14,6 +14,7 @@ import hashlib
 import io
 import json
 import os
+import signal
 import socket
 import subprocess
 import tarfile
@@ -582,6 +583,10 @@ def pi_loop():
 
 # --- main --------------------------------------------------------------------
 
+def raise_exit():
+    raise SystemExit(0)
+
+
 def main():
     options_file = DATA / "options.json"
     if options_file.exists():
@@ -590,6 +595,8 @@ def main():
     ensure_key()
     log("main", "modes: reprovision={reprovision} keenetic_watchdog={keenetic_watchdog} pi_guard={pi_guard}"
         .format(**OPTIONS))
+    # Exit 0 on a stop: with the default SIGTERM action the Supervisor sees exit 143 and warns / sets state "error".
+    signal.signal(signal.SIGTERM, lambda *_: raise_exit())
     threads = [threading.Thread(target=target, daemon=True, name=target.__name__)
                for target in (collector_loop, backup_loop, keenetic_loop, pi_loop)]
     for thread in threads:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Exits with code 0 on SIGTERM (stop / restart); before, the Supervisor saw exit 143 and warned.
+
 ## 0.1.5
 
 - Base image python 3.13 on alpine 3.22 -> alpine 3.25 (same Python 3.13). No change to the code or options.

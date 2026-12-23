@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+
+- Image `0.2.6`: an incident that the model leaves out of the cause check is asked again; with no verdict its cause becomes `unknown` (before, it kept the unchecked cause). No new options; an existing checkpoint is kept.
+
 ## 0.2.5
 
 - Image `0.2.5`: a cause with no supporting log line becomes `unknown` even when metric facts (such as "no data" gaps) were cited for it; the run log shows how many lines the model picked per incident; a workflow crash now reports its real error. No new options; an existing checkpoint is kept.

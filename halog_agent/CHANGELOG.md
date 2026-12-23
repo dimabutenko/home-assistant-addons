@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8
+
+- Image `0.2.8`: a new ticket with an unknown cause and one quote is skipped; a network cause needs a second judge call; short hex tokens no longer split one message into many clusters; a borderline pair of same-incident tickets is decided by the model. New option `otlp_metrics` (default `false`): `true` sends run metrics to `vm_url` over OTLP. An existing checkpoint is kept.
+
 ## 0.2.7
 
 - Image `0.2.7`: when a run fails with no workflow result, the `[ERROR]` line lists the workflow events instead of a bare message, so the cause becomes visible. No new options; an existing checkpoint is kept.

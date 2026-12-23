@@ -20,6 +20,7 @@ Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incident
 | `agent_schedule_daily_at` | `03:00` | Daily run, `HH:mm`, UTC. |
 | `agent_retry_minutes` | `60` | Retry interval while Ollama is unreachable (1-1440). |
 | `agent_reviewer` | `off` | `on` adds a review pass over each ticket. |
+| `otlp_metrics` | `false` | `true` sends run metrics (model tokens and call time, log and cluster counts, ticket outcomes) to `vm_url` over OTLP (`/opentelemetry/v1/metrics`). No log text is sent. |
 | `agent_num_ctx` | `65536` | Ollama context size. |
 | `log_initial_lookback_hours` | `168` | Hours of logs read on the first run, when there is no checkpoint (1..8760). Later runs continue from the checkpoint. |
 | `ticket_stores` | `file` | `file`, `vikunja` or `vikunja,file` (first is primary). |

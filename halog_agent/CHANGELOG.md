@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Image `0.2.4`: stops cleanly on SIGTERM (exit 0); before, the Supervisor saw exit 143 and left the add-on in state "error" after a stop or restart.
+
 ## 0.2.3
 
 - Image `0.2.3`: a cause must be shown by a log line. The words of the cause are searched in Loki around the incident, the model picks the supporting lines by number, and the picked lines become verified evidence; with no supporting line the cause becomes `unknown`. No new options; an existing checkpoint is kept.

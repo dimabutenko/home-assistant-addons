@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Stops cleanly on SIGTERM (exit 0): before, the Supervisor killed the add-on after 10 s (exit 137) and left it in state "error" after every stop or restart.
+- The startup log shows the real add-on version (it was hard-coded as 0.4.0).
+
 ## 0.4.1
 
 - Lines go to the Alloy add-on push input (port 3500, default `loki_url` changed) with only the input labels `producer="camera"` / `name=<module>`; Alloy masks secrets and sets the same final labels as before (`site="hutor"`, `device="camera-hutor"`, `source="camera"`, `service_name="camera-<module>"`). An option `loki_url` set by hand must be changed. Needs Alloy Logs 0.2.0 and `40-push.alloy`.

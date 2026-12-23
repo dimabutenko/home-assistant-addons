@@ -10,6 +10,7 @@ import argparse
 import json
 import logging
 import os
+import signal
 import sys
 import time
 import urllib.error
@@ -21,7 +22,8 @@ from pathlib import Path
 from . import analysis, diag, diag_job, ssh_job
 from .camera import AuthError, Camera, CameraError, SNAPSHOT_PATH, fetch_url
 
-VERSION = "0.4.0"
+# The Supervisor passes the version from config.yaml as the build argument BUILD_VERSION (see Dockerfile).
+VERSION = os.environ.get("ADDON_VERSION") or "unknown"
 LABEL = {"camera": "hutor"}
 FRAMES = 3
 FRAME_GAP_S = 0.6
@@ -233,6 +235,9 @@ def main(argv=None):
     if sshj.enabled:
         log.info("SSH poll enabled: every %d s, port %d", sshj.interval, sshj.port)
     failures = 0
+    if not (a.once or a.dry_run):
+        # PID 1 ignores SIGTERM by default: the add-on was killed after 10 s (exit 137) and stayed in state "error".
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     while True:
         started = time.monotonic()
         text = col.cycle()

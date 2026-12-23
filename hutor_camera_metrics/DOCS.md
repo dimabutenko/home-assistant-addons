@@ -30,7 +30,7 @@ password change.
 | `ssh_enabled` | `false` | SSH poll of the camera shell (see below). Off by default; the SSH service of the camera must be switched on by hand in its web UI |
 | `ssh_port` | `22` | SSH port of the camera |
 | `ssh_interval` | `120` | Seconds between SSH polls (60 to 600; in practice a multiple of `interval`, the poll runs inside the main loop) |
-| `loki_url` | `http://71dadad1-grafana-loki:3100/loki/api/v1/push` | Loki push URL for the diagnostic lines; empty = not sent |
+| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Push URL of the Alloy add-on for the diagnostic lines (Alloy sets the labels, masks secrets); empty = not sent |
 
 The Frigate `latest.jpg` can repeat the same frame, which makes `hutor_cam_frame_noise` read too low; the camera snapshot is
 the reference source (the numbers match `tools/hutor_camera/preset.py` of the smart-home repository).
@@ -70,7 +70,7 @@ It is a read-only GET: no camera setting or preset is touched.
   `fail`) and the DSP frame-loss detector (`FLD`, `lost frame`, `frame interval`, `rcv N frames cost`, `FLD start! fps=`),
   plus, on lines that carry a time: reboot, watchdog, ktrap, exception, crash, oom, fatal, timeout, disconnect, `IPVBC`,
   `bsc lnk`. Static dumps of `/proc` and `ps` are not scanned for the weak words (they contain `ipc_reboot`, `AttemptFails`, `Zoom`).
-- **Loki**: stream `{site="hutor", device="camera-hutor", source="camera", service_name="camera-dsp|camera-isp|camera-bsp|camera-heop|camera-syslog|camera-other"}` (final label scheme; before 0.3.0: `job="hutor_cam_diag", camera, module`) with the original
+- **Loki** (labels set by Alloy `40-push.alloy` from the raw input labels `producer="camera"`, `name=<module>`): stream `{site="hutor", device="camera-hutor", source="camera", service_name="camera-dsp|camera-isp|camera-bsp|camera-heop|camera-syslog|camera-other"}` (final label scheme; before 0.3.0: `job="hutor_cam_diag", camera, module`) with the original
   time of each line. Camera wall-clock lines are taken as UTC+3 (the dump says "UTC" but prints local time); kernel
   `[uptime]` lines are resolved with the uptime/date pair printed in the dump (accurate to about half a minute). Lines without
   a time (static ISP errors) get the collection time and are folded to one line per text with `[xN]`. One extra line per dump,

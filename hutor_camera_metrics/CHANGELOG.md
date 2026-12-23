@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Lines go to the Alloy add-on push input (port 3500, default `loki_url` changed) with only the input labels `producer="camera"` / `name=<module>`; Alloy masks secrets and sets the same final labels as before (`site="hutor"`, `device="camera-hutor"`, `source="camera"`, `service_name="camera-<module>"`). An option `loki_url` set by hand must be changed. Needs Alloy Logs 0.2.0 and `40-push.alloy`.
+
 ## 0.4.0
 
 - New optional SSH poll (`ssh_enabled`, `ssh_port`, `ssh_interval`, default off): one read-only session to the camera shell every `ssh_interval` s with a hard

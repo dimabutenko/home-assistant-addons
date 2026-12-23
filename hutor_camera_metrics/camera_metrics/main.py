@@ -33,7 +33,7 @@ DEFAULTS = {"camera_host": "192.168.0.105", "camera_user": "", "camera_password"
             "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "interval": 60, "log_level": "info",
             "diag_enabled": False, "diag_interval_h": 1,
             "ssh_enabled": False, "ssh_port": 22, "ssh_interval": 120,
-            "loki_url": "http://71dadad1-grafana-loki:3100/loki/api/v1/push"}
+            "loki_url": "http://896c87a1-alloy-logs:3500/loki/api/v1/push"}
 SOFT_ERRORS = (CameraError, ET.ParseError, ValueError)
 log = logging.getLogger("hcm")
 

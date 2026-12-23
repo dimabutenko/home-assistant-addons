@@ -194,7 +194,7 @@ class Job(unittest.TestCase):
         ts = int(v[0][0]) / 1e9
         self.assertAlmostEqual(ts, CAM_EPOCH - (LAST - 66959.927109), places=3)       # 12:31:22 UTC, not receipt time
         stream = self.logs[0]["streams"][0]["stream"]
-        self.assertEqual(stream, {"site": "hutor", "device": "camera-hutor", "source": "camera", "service_name": "camera-bsp"})
+        self.assertEqual(stream, {"producer": "camera", "name": "bsp"})
         text = "\n".join(self.metrics)
         for name in ("hutor_cam_ssh_poll_ok{camera=\"hutor\"} 1", "hutor_cam_dmesg_drop_caches_total{camera=\"hutor\"} 33",
                      "hutor_cam_net_rx_dropped_total{camera=\"hutor\",iface=\"eth0\"} 2244", "hutor_cam_load{",

@@ -92,7 +92,11 @@ log "Host Monitor started: device=$DEV interval=${INTERVAL}s loki=${LOKI:-off} m
 if [ "$METRICS" = "true" ]; then
   ( while true; do python3 /collector.py; log "WARN: collector.py exited, restarting in 30 s"; sleep 30; done ) &
 fi
+# PID 1 ignores SIGTERM by default: without this the add-on is killed after 10 s (exit 137) and stays in state "error".
+# `sleep & wait` so the trap runs at once instead of after the sleep.
+trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
 while true; do
   poll
-  sleep "$INTERVAL"
+  sleep "$INTERVAL" &
+  wait $!
 done

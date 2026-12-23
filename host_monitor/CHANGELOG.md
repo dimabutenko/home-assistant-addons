@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Stops cleanly on SIGTERM (exit 0): before, the Supervisor killed the add-on after 10 s (exit 137) and left it in state "error".
+
 ## 0.4.0
 
 - Lines go to the Alloy add-on push input (port 3500, default `loki_url` changed) with only the input labels `producer` / `name`; Alloy masks secrets and sets the same final labels as before (`site="home"`, `device="ha-host"`, `source="host-monitor"` / `"nvme-smart"`, `service_name`). Existing installations must change the option `loki_url`. Needs Alloy Logs 0.2.0 and `40-push.alloy`.

@@ -1,4 +1,7 @@
 # Changelog
 
+## 0.2.0
+- Publishes TCP port 3500 for the HTTP push input of `40-push.alloy` (Loki push API; SMHUB, Host Monitor and the camera add-on send raw lines, Alloy masks secrets and sets the labels). Needs the new file in HA `/config/alloy`.
+
 ## 0.1.0
 - First version: runs Grafana Alloy v1.23.0 (SHA256 checked at build) with the `*.alloy` files of HA `/config/alloy`; replaces the Promtail add-on for the Home log pipeline (files: `instances/home/logs/alloy/` in the smart-home repository).

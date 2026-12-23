@@ -294,12 +294,13 @@ def plan(dump, state, max_age_s, now_epoch):
 
 
 def loki_payload(lines, camera="hutor"):
-    """Group [(epoch, module, text, ...)] into a Loki push body, labels job/camera/module."""
+    """Group [(epoch, module, text, ...)] into a Loki push body, labels job/camera/module plus site/device/source."""
     by = collections.OrderedDict()
     for item in lines:
         epoch, module, text = item[0], item[1], item[2]
         by.setdefault(module, []).append([str(int(epoch * 1e9)), text])
-    streams = [{"stream": {"job": "hutor_cam_diag", "camera": camera, "module": m}, "values": v}
+    streams = [{"stream": {"job": "hutor_cam_diag", "camera": camera, "module": m,
+                          "site": "hutor", "device": "camera-hutor", "source": "camera"}, "values": v}
                for m, v in by.items()]
     return {"streams": streams}
 

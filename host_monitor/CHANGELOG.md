@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Loki streams (`job="host-monitor"` and `job="nvme-smart"`) carry the labels `site="home"`, `device="ha-host"`, `source="exporter"` (label scheme of the smart-home repo, docs/log-labels.md). Old labels are unchanged.
+
 ## 0.2.2
 
 - Fix: the NVMe poll failed with "did not return JSON" since the nvme-cli update (0.2.1 base image): the deprecation warning on stderr was mixed into the JSON. stderr is now read separately, and `nvme log smart` is used with a fallback to the old `nvme smart-log`.

@@ -163,7 +163,7 @@ def push(lines):
             print(k, v)
         return
     ts = f"{int(time.time())}000000000"
-    streams = [{"stream": {"job": "host-monitor", "container": k}, "values": [[ts, v]]} for k, v in lines]
+    streams = [{"stream": {"job": "host-monitor", "container": k, "site": "home", "device": "ha-host", "source": "exporter"}, "values": [[ts, v]]} for k, v in lines]
     req = urllib.request.Request(LOKI, data=json.dumps({"streams": streams}).encode(),
                                  headers={"Content-Type": "application/json"})
     try:

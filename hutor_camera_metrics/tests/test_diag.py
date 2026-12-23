@@ -167,6 +167,7 @@ class DedupeTests(unittest.TestCase):
         for s in p["streams"]:
             self.assertEqual(s["stream"]["job"], "hutor_cam_diag")
             self.assertEqual(s["stream"]["camera"], "hutor")
+            self.assertEqual((s["stream"]["site"], s["stream"]["device"], s["stream"]["source"]), ("hutor", "camera-hutor", "camera"))
             ts = [int(v[0]) for v in s["values"]]
             self.assertEqual(ts, sorted(ts))
             self.assertTrue(all(1.7e18 < t < 1.9e18 for t in ts))

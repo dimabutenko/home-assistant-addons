@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Loki stream `job="hutor_cam_diag"` carries the labels `site="hutor"`, `device="camera-hutor"`, `source="camera"` (label scheme of the smart-home repo, docs/log-labels.md). Old labels (`camera`, `module`) are unchanged.
+
 ## 0.2.0
 
 - New optional diagnostics collector (`diag_enabled`, default off): downloads `System/diagnosedData` every `diag_interval_h` hours

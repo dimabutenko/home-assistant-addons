@@ -1,5 +1,5 @@
 name: Hutor Camera Metrics
-version: 0.2.0
+version: 0.2.1
 slug: hutor_camera_metrics
 description: "Read-only metrics of the Hutor IP camera (frame quality, image settings, active preset, device state) in VictoriaMetrics"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/hutor_camera_metrics"

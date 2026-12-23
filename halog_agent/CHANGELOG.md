@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Image `0.2.1`: a ticket keeps its original title when it is updated, and the agent merges an incident into an existing ticket only when at least two evidence phrases unique to that ticket match (and a component is shared). Before, unrelated incidents (for example a DNS outage and a tunnel outage) could end up in one ticket under a drifting title. No new options; an existing checkpoint is kept. Tickets made by 0.2.0 keep their old titles.
+
 ## 0.2.0
 
 - Image `0.2.0` (must be published before this version is installed): the agent reads the final Loki label scheme (`site`, `device`, `source`, `service_name`; the labels `job`, `app`, `syslog_identifier`, `container_name`, `unit`, `host`, `module` are gone, see `docs/log-labels.md` of the smart-home repository).

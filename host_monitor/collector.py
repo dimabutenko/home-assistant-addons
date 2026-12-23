@@ -3,7 +3,7 @@
 
 Read-only. Needs `host_pid` (sees every process of the host) and `docker_api` (container id -> name).
 Every SAMPLE_S seconds it reads /proc/<pid>/{status,cgroup,io} of all processes and sums them per Docker
-container; every INTERVAL_S seconds it writes one logfmt line per container to Loki (job="host-monitor"):
+container; every INTERVAL_S seconds it writes one logfmt line per container to Loki (labels site/device/source="host-monitor"/service_name=<container>):
 
   mem_mb swap_mb          memory (cgroup, includes the page cache of the container) and swap of the container right now (-1: not readable)
   rss_mb                  sum of the RSS of its processes (shared pages are counted once per process)
@@ -157,13 +157,19 @@ def net_bytes(pid):
     return rx, tx
 
 
+def loki_streams(lines, ts):
+    """One Loki stream per container line; final label scheme (site/device/source/service_name), no job/host/container."""
+    return [{"stream": {"site": "home", "device": "ha-host", "source": "host-monitor", "service_name": k},
+             "values": [[ts, v]]} for k, v in lines]
+
+
 def push(lines):
     if DRY or not LOKI:
         for k, v in lines:
             print(k, v)
         return
     ts = f"{int(time.time())}000000000"
-    streams = [{"stream": {"job": "host-monitor", "container": k, "site": "home", "device": "ha-host", "source": "exporter"}, "values": [[ts, v]]} for k, v in lines]
+    streams = loki_streams(lines, ts)
     req = urllib.request.Request(LOKI, data=json.dumps({"streams": streams}).encode(),
                                  headers={"Content-Type": "application/json"})
     try:

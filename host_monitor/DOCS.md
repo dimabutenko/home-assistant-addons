@@ -1,6 +1,6 @@
 # Host Monitor
 
-(Formerly "NVMe SMART", slug `nvme_smart`. The sensors and the Loki stream of the SMART part kept their names, so dashboards and history are unchanged.)
+(Formerly "NVMe SMART", slug `nvme_smart`. The sensors of the SMART part kept their names; the Loki labels changed in 0.3.0.)
 
 Two read-only jobs in one add-on: NVMe SMART health (below) and per-add-on memory / swap / disk / network (section "Per-container metrics").
 
@@ -9,7 +9,7 @@ Two read-only jobs in one add-on: NVMe SMART health (below) and per-add-on memor
 Reads the SMART health log of an NVMe drive every few minutes and publishes it:
 
 - as **sensors in Home Assistant** (with history), and
-- as **one log line in Loki** per poll (`logfmt`, `job="nvme-smart"`), so the counters can be graphed in Grafana next to the kernel log.
+- as **one log line in Loki** per poll (`logfmt`, `source="nvme-smart"`), so the counters can be graphed in Grafana next to the kernel log.
 
 It was written to find out why an NVMe drive on a Raspberry Pi 5 is reset several times a day: the counters that matter are
 `unsafe_shutdowns` and `power_cycles`, they grow with every reset of the drive. The add-on only runs `nvme smart-log` (read-only).
@@ -45,8 +45,8 @@ unsafe_shutdowns=1041 power_cycles=1135 power_on_hours=1318 percent_used=2 avail
 When `unsafe_shutdowns` (or the error log) grew since the previous poll, a `WARN` line is written. In Grafana (Loki):
 
 ```
-max_over_time({job="nvme-smart"} | logfmt | unwrap unsafe_shutdowns [5m])
-{job="nvme-smart"} |= "WARN"
+max_over_time({source="nvme-smart"} | logfmt | unwrap unsafe_shutdowns [5m])
+{source="nvme-smart"} |= "WARN"
 ```
 
 ## Per-container metrics
@@ -54,7 +54,7 @@ max_over_time({job="nvme-smart"} | logfmt | unwrap unsafe_shutdowns [5m])
 Added in 0.2.0 to answer "who ate the memory and who holds the swap" (Home Assistant itself only exposes memory and CPU percent per
 add-on, sampled slowly). The add-on sees the host processes (`host_pid`) and the Docker container list (`docker_api`, read-only), sums
 the processes per container every `metrics_sample_s` seconds and writes one line per container to Loki every `metrics_interval_s`
-seconds, stream `{job="host-monitor", container="<add-on container name>"}` (`host` = processes that are not in an add-on container):
+seconds, stream `{source="host-monitor", service_name="<add-on container name>"}` (`service_name="host"` = processes that are not in an add-on container):
 
 ```
 mem_mb=943 swap_mb=836 rss_mb=875 mem_peak_mb=943 swap_peak_mb=836 peak_since_start_mb=1355 procs=47 top_proc=frigate top_mb=356 disk_read_mb=0 disk_write_mb=2 net_rx_kb=12 net_tx_kb=40
@@ -73,8 +73,8 @@ mem_mb=943 swap_mb=836 rss_mb=875 mem_peak_mb=943 swap_peak_mb=836 peak_since_st
 Grafana (Loki), one series per add-on:
 
 ```
-max by (container) (max_over_time({job="host-monitor"} | logfmt | unwrap swap_mb [1m]))
-max by (container) (max_over_time({job="host-monitor"} | logfmt | unwrap mem_peak_mb [1m]))
+max by (service_name) (max_over_time({source="host-monitor"} | logfmt | unwrap swap_mb [1m]))
+max by (service_name) (max_over_time({source="host-monitor"} | logfmt | unwrap mem_peak_mb [1m]))
 ```
 
 Nothing is written into the host or the containers: the add-on only reads `/proc` and the cgroup files. Cost: one pass over the

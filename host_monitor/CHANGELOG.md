@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Loki streams use the final label scheme of the smart-home repo (docs/log-labels.md): `site="home"`, `device="ha-host"`, `source="host-monitor"` (per-container lines, `service_name` = container name) or `source="nvme-smart"` (SMART line, `service_name="nvme-smart"`). The labels `job`, `host` and `container` are no longer sent (breaking for queries on the old labels; old lines are migrated in Loki separately).
+
 ## 0.2.3
 
 - Loki streams (`job="host-monitor"` and `job="nvme-smart"`) carry the labels `site="home"`, `device="ha-host"`, `source="exporter"` (label scheme of the smart-home repo, docs/log-labels.md). Old labels are unchanged.

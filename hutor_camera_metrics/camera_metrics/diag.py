@@ -16,7 +16,13 @@ import json
 import re
 from pathlib import Path
 
-TZ_HOURS = 3              # camera wall clock (no zone in the lines) = UTC+3
+TZ_HOURS = 0              # camera wall clock (no zone in the lines) = UTC (the camera zone was set to UTC on 2026-12-24)
+# Transition: before that the camera printed UTC+3 (Minsk) wall clocks. Dumps and ring buffers still hold such stamps, so until
+# LEGACY_UNTIL a stamp that would lie in the future (more than FUTURE_S after "now") is read as old-zone time (minus LEGACY_HOURS),
+# and a line whose old-zone key was already sent is not sent again at the shifted time. Remove with LEGACY_UNTIL.
+LEGACY_HOURS = 3
+LEGACY_UNTIL = 1798675200  # 2026-12-31 00:00 UTC
+FUTURE_S = 300
 MAX_LINE = 600
 SEEN_PRUNE_S = 8 * 86400  # Loki rejects samples older than a week, so older keys are never needed again
 MONTHS = {m: i + 1 for i, m in enumerate("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split())}
@@ -142,8 +148,13 @@ class Dump:
         self.blocks = []
 
 
-def parse(text, tz_hours=TZ_HOURS):
-    """Parse a dump text into a Dump. Raises DiagError when the collection time cannot be found."""
+def parse(text, tz_hours=None, now=None):
+    """Parse a dump text into a Dump. Raises DiagError when the collection time cannot be found.
+
+    now: the real clock (epoch) of the caller; only used before LEGACY_UNTIL to recognise stamps written in the old camera zone."""
+    if tz_hours is None:
+        tz_hours = TZ_HOURS
+    legacy = now is not None and now < LEGACY_UNTIL
     raw_lines = re.split(r"\r\n|\r|\n", text)
     lines = [clean(l) for l in raw_lines]
     d = Dump()
@@ -168,6 +179,8 @@ def parse(text, tz_hours=TZ_HOURS):
     if header_epoch is None and d.anchor_epoch is None:
         raise DiagError("no collection time in the dump")
     d.collect_epoch = d.anchor_epoch if d.anchor_epoch is not None else header_epoch
+    if legacy and d.collect_epoch > now + FUTURE_S:      # the whole dump was taken while the camera still printed UTC+3
+        return parse(text, tz_hours + LEGACY_HOURS)
     if d.anchor_epoch is None:      # fall back: header date paired with the first kernel line (a lower bound only)
         for l in lines:
             m = _KERNEL.match(l)
@@ -231,6 +244,8 @@ def parse(text, tz_hours=TZ_HOURS):
         elif (m := _BRACKET.match(l)):
             kind, rawts = "wall", "%s-%s-%s %s:%s:%s" % m.groups()
             epoch = _wall_epoch(*(int(x) for x in m.groups()), tz_hours)
+        if legacy and kind == "wall" and epoch is not None and epoch > d.collect_epoch + FUTURE_S:
+            epoch -= LEGACY_HOURS * 3600                 # stamped before the zone change, read as UTC it would be in the future
         timestamped = kind != "none" and epoch is not None
         reason = classify(l, timestamped)
         if reason:
@@ -266,6 +281,11 @@ def plan(dump, state, max_age_s, now_epoch, drop_kernel=False):
             key = "k|%d|%s|%s" % (boot, r.raw, _crc(r.text))
         elif r.kind == "wall":
             key = "w|%d|%s" % (int(r.epoch), _crc(r.text))
+            if now_epoch < LEGACY_UNTIL and key not in seen:
+                old = "w|%d|%s" % (int(r.epoch - LEGACY_HOURS * 3600), _crc(r.text))
+                if old in seen:                          # sent before the zone change with its old-zone time: same line
+                    r.epoch -= LEGACY_HOURS * 3600
+                    key = old
         else:
             key = "u|%s|%s" % (r.module, _crc(r.text))
         g = groups.setdefault(key, [0, r])

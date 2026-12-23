@@ -104,7 +104,7 @@ class DiagJob:
             return None
         text = data.decode("utf-8", errors="replace")
         try:
-            dump = diag.parse(text)
+            dump = diag.parse(text, now=self.clock())
         except diag.DiagError as e:
             self._fail(st, "unusable dump: %s" % e)
             return None

@@ -50,14 +50,18 @@ def parse_dmesg(lines):
     return out, noise, last
 
 
-def parse_date(lines):
-    """getDateInfo -> UTC epoch. The camera prints its local wall clock (UTC+3, see diag.TZ_HOURS) labelled 'UTC'."""
+def parse_date(lines, now=None):
+    """getDateInfo -> UTC epoch. The camera prints its wall clock (UTC since 2026-12-24, see diag.TZ_HOURS) labelled 'UTC'.
+
+    now: the real clock; before diag.LEGACY_UNTIL a result more than diag.FUTURE_S ahead of it is an old-zone (UTC+3) clock."""
     for l in lines:
         m = diag._DATE.match(l.strip())
         if m:
             e = diag._wall_epoch(int(m.group(6)), diag.MONTHS.get(m.group(1), 0) or 1, int(m.group(2)),
                                  int(m.group(3)), int(m.group(4)), int(m.group(5)), diag.TZ_HOURS)
             if e is not None:
+                if now is not None and now < diag.LEGACY_UNTIL and e > now + diag.FUTURE_S:
+                    e -= diag.LEGACY_HOURS * 3600
                 return e
     raise ParseError("no date line")
 

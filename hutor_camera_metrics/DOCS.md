@@ -71,7 +71,7 @@ It is a read-only GET: no camera setting or preset is touched.
   plus, on lines that carry a time: reboot, watchdog, ktrap, exception, crash, oom, fatal, timeout, disconnect, `IPVBC`,
   `bsc lnk`. Static dumps of `/proc` and `ps` are not scanned for the weak words (they contain `ipc_reboot`, `AttemptFails`, `Zoom`).
 - **Loki** (labels set by Alloy `40-push.alloy` from the raw input labels `producer="camera"`, `name=<module>`): stream `{site="hutor", device="camera-hutor", source="camera", service_name="camera-dsp|camera-isp|camera-bsp|camera-heop|camera-syslog|camera-other"}` (final label scheme; before 0.3.0: `job="hutor_cam_diag", camera, module`) with the original
-  time of each line. Camera wall-clock lines are taken as UTC+3 (the dump says "UTC" but prints local time); kernel
+  time of each line. Camera wall-clock lines are taken as UTC (since 2026-12-24 the camera zone is UTC; before it the dump said "UTC" but printed UTC+3, and stamps from that time are still recognised until 2026-12-31); kernel
   `[uptime]` lines are resolved with the uptime/date pair printed in the dump (accurate to about half a minute). Lines without
   a time (static ISP errors) get the collection time and are folded to one line per text with `[xN]`. One extra line per dump,
   `diag snapshot ...`, carries the counters. Lines older than 6.5 days are not sent (Loki rejects them); they are only counted in the log.
@@ -102,8 +102,8 @@ before it is sent. Never added: `reset`, `updateCamera`, `set*`, `debug`, `redir
 
 - **Loki**: the kernel lines of `dmesg` go to the same stream as the kernel part of the dump,
   `{site="hutor", device="camera-hutor", source="camera", service_name="camera-bsp"}`, with the **device event time in UTC**:
-  the newest `dmesg` stamp (uptime) is paired with the camera clock of `getDateInfo` (the camera prints its local clock, UTC+3
-  Minsk, labelled "UTC"); accuracy about 2 s. The noise line `sh: drop_caches: 3` (about one per 1.2 s) is not sent, only counted.
+  the newest `dmesg` stamp (uptime) is paired with the camera clock of `getDateInfo` (the camera clock, UTC since 2026-12-24, UTC+3
+  Minsk before); accuracy about 2 s. The noise line `sh: drop_caches: 3` (about one per 1.2 s) is not sent, only counted.
   Dedupe by (boot, kernel stamp, text) with a cursor in `/data/ssh/state.json`, advanced only after Loki accepted the batch; a reboot
   (uptime goes back) starts a new boot. Lines outside the Loki window are counted in the log, not sent.
 - **Split with the diagnostic dump**: while `ssh_poll_ok` was 1 within the last 3 intervals, the dump no longer sends its kernel-format lines

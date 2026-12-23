@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from camera_metrics import diag, diag_job  # noqa: E402
 from camera_metrics.camera import AuthError, CameraError  # noqa: E402
 
+diag.TZ_HOURS = 3   # these fixtures were recorded while the camera clock was UTC+3 (before 2026-12-24)
+
 SAMPLE = Path(os.environ.get("HUTOR_DIAG_SAMPLE", r"C:\temp\camdiag_work\diag.bin"))
 # collection time 11:42:55 camera-local = 08:42:55 UTC, at kernel uptime 1295778.62
 COLLECT = 1797756175.0

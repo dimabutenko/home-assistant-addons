@@ -7,7 +7,7 @@ run_safe never raises, so a broken job cannot stop the metrics loop.
 
 Time policy: the event time of a kernel line comes from the camera, in UTC. dmesg stamps are seconds since boot;
 the newest stamp (the buffer ends with a noise line every ~1.2 s) is the uptime at the poll, paired with the camera
-clock from getDateInfo (camera wall clock = UTC+3, Minsk, see diag.TZ_HOURS). Accuracy about +-2 s.
+clock from getDateInfo (camera wall clock = UTC, see diag.TZ_HOURS; UTC+3 Minsk before 2026-12-24). Accuracy about +-2 s.
 """
 import logging
 import time
@@ -215,7 +215,7 @@ class SshJob:
     def process(self, raws, st, now, duration, dry, date_at=None):
         """Parse, dedupe, push to Loki and VictoriaMetrics, update st and save it. Returns the report text."""
         body = {c: ssh_parse.clean(raws[c], c) for c in raws}
-        cam_epoch = ssh_parse.parse_date(body["getDateInfo"])       # these two are needed for the log lines
+        cam_epoch = ssh_parse.parse_date(body["getDateInfo"], now)       # these two are needed for the log lines
         entries, noise, last = ssh_parse.parse_dmesg(body["dmesg"])
         if last is None:
             raise ssh_parse.ParseError("dmesg is empty")

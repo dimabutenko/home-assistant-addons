@@ -13,6 +13,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 from camera_metrics import diag, ssh_job, ssh_parse  # noqa: E402
 from camera_metrics.camera import AuthError  # noqa: E402
+
+diag.TZ_HOURS = 3   # these fixtures were recorded while the camera clock was UTC+3 (before 2026-12-24)
 from test_diag import make_dump  # noqa: E402
 
 FIX = HERE / "fixtures"

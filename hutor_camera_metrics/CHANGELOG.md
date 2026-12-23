@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- The camera clock is now UTC (the camera time zone was changed from UTC+3 to UTC on 2026-12-24): `diag.TZ_HOURS` is 0.
+- Transition until 2026-12-31 (`diag.LEGACY_UNTIL`): a camera clock or a stamp that would lie more than 5 minutes in the future is read as an old UTC+3 time (minus 3 h), and a line that was already sent with its old time is not sent again at the shifted time. After that date the code can be removed.
+
 ## 0.4.2
 
 - Stops cleanly on SIGTERM (exit 0): before, the Supervisor killed the add-on after 10 s (exit 137) and left it in state "error" after every stop or restart.

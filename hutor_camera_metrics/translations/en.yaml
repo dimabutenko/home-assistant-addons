@@ -32,6 +32,15 @@ configuration:
   diag_interval_h:
     name: Diagnostics interval (hours)
     description: Hours between two dumps (1 to 24). The first scheduled run comes one interval after the start
+  ssh_enabled:
+    name: SSH poll
+    description: Poll the camera shell over SSH (kernel log to Loki, link/CPU/memory counters). The camera SSH service must be on. Leave off until the first manual run (--ssh-once) was checked
+  ssh_port:
+    name: SSH port
+    description: SSH port of the camera
+  ssh_interval:
+    name: SSH poll interval (seconds)
+    description: Seconds between two SSH polls (60 to 600)
   loki_url:
     name: Loki push URL
     description: Where the significant diagnostic lines are sent (job hutor_cam_diag); empty = not sent

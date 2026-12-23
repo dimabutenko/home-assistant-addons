@@ -27,6 +27,9 @@ password change.
 | `log_level` | `info` | `debug` also logs every cycle's metrics |
 | `diag_enabled` | `false` | Scheduled diagnostics (see below). Off by default, so a deploy never contacts the camera for it |
 | `diag_interval_h` | `1` | Hours between two diagnostic dumps (1 to 24) |
+| `ssh_enabled` | `false` | SSH poll of the camera shell (see below). Off by default; the SSH service of the camera must be switched on by hand in its web UI |
+| `ssh_port` | `22` | SSH port of the camera |
+| `ssh_interval` | `120` | Seconds between SSH polls (60 to 600; in practice a multiple of `interval`, the poll runs inside the main loop) |
 | `loki_url` | `http://71dadad1-grafana-loki:3100/loki/api/v1/push` | Loki push URL for the diagnostic lines; empty = not sent |
 
 The Frigate `latest.jpg` can repeat the same frame, which makes `hutor_cam_frame_noise` read too low; the camera snapshot is
@@ -89,6 +92,35 @@ First run, by hand (once; one request, no retry), from the add-on shell or a loc
 without `--dry-run` to send. Offline on a saved dump (no network at all):
 `python -m camera_metrics --diag-file dump.txt`. Locally add `--data-dir <folder>` (the state file goes there) and the credentials in `HUTOR_CAM_USER`/`HUTOR_CAM_PASS`. Only then set `diag_enabled: true`.
 
+## SSH poll (kernel log and link counters)
+
+Optional (`ssh_enabled`, needs the camera SSH service and the Administrator account of `camera_user`). Every `ssh_interval` seconds
+the add-on opens ONE interactive session to the camera shell ("Protect Shell"; `exec` is refused, so the shell is driven with
+paramiko), runs a hard whitelist, and closes it (30 s deadline). Read-only: the whitelist is exact strings in code
+(`getDateInfo`, `dmesg`, `getPreviewStatus`, `ifconfig`, `top -b -n 1`, `diagnose 2`, `diagnose 1`); anything else raises
+before it is sent. Never added: `reset`, `updateCamera`, `set*`, `debug`, `redirect`.
+
+- **Loki**: the kernel lines of `dmesg` go to the same stream as the kernel part of the dump,
+  `{site="hutor", device="camera-hutor", source="camera", service_name="camera-bsp"}`, with the **device event time in UTC**:
+  the newest `dmesg` stamp (uptime) is paired with the camera clock of `getDateInfo` (the camera prints its local clock, UTC+3
+  Minsk, labelled "UTC"); accuracy about 2 s. The noise line `sh: drop_caches: 3` (about one per 1.2 s) is not sent, only counted.
+  Dedupe by (boot, kernel stamp, text) with a cursor in `/data/ssh/state.json`, advanced only after Loki accepted the batch; a reboot
+  (uptime goes back) starts a new boot. Lines outside the Loki window are counted in the log, not sent.
+- **Split with the diagnostic dump**: while `ssh_poll_ok` was 1 within the last 3 intervals, the dump no longer sends its kernel-format lines
+  (no duplicates); everything else of the dump (DSP `FLD`/`lost frame`, ISP, heop, syslog, enc counters) stays, and when SSH is off or failing
+  the dump keeps its kernel lines as the fallback. The dump interval is unchanged.
+- **Metrics** (label `camera="hutor"`): `hutor_cam_ssh_poll_ok`, `hutor_cam_ssh_poll_duration_seconds`, `hutor_cam_ssh_clock_skew_seconds`
+  (camera clock minus add-on clock; a wrong camera clock shows here and in the log), `hutor_cam_ssh_loki_ok`,
+  `hutor_cam_dmesg_drop_caches_total`; `hutor_cam_net_{rx,tx}_{packets,errors,dropped,overruns,bytes}_total{iface=eth0|br0}` (counters),
+  `hutor_cam_top_cpu_percent{mode}`, `hutor_cam_load{window=1m|5m|15m}`, `hutor_cam_meminfo_kb{field}`, `hutor_cam_irq_total{name=eth|nand|mmc}`,
+  `hutor_cam_preview_links{ch}`, `hutor_cam_preview_clients{stream}`, `hutor_cam_preview_overlapped_times{stream}`,
+  `hutor_cam_preview_capture_fps`, `hutor_cam_record_active`, `hutor_cam_playback_links`.
+- **Lockout safety**: a refused login pauses the job and the whole add-on's camera access (shared account) for at least 36 minutes and is never
+  retried; other errors back off 1x, 2x, 4x the interval up to 30 minutes. Errors are caught, the metrics loop continues.
+
+First run by hand (one session, no retry): `python -m camera_metrics --ssh-once --dry-run` (polls, parses, prints the report; pushes and saves nothing),
+then without `--dry-run`. Credentials in `HUTOR_CAM_USER`/`HUTOR_CAM_PASS`, `--data-dir <folder>` for the state. Only then set `ssh_enabled: true`.
+
 ## Presets
 
 The preset files are a copy of `instances/hutor/camera/presets/*.json` of the **smart-home repository, which is the source of
@@ -108,4 +140,5 @@ add-on settings so the Supervisor restarts it.
 HUTOR_CAM_USER=... HUTOR_CAM_PASS=... python -m camera_metrics --once --dry-run
 python tests/test_metrics.py
 python tests/test_diag.py     # parser, dedupe, job; no camera
+python tests/test_ssh.py      # SSH parsers (real fixtures), whitelist, time conversion, dedupe, backoff; no camera
 ```

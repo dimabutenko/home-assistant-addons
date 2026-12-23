@@ -42,7 +42,8 @@ def push_loki(url, payload):
 
 
 class DiagJob:
-    def __init__(self, opts, cam, data_dir, push_metrics, clock=time.time):
+    def __init__(self, opts, cam, data_dir, push_metrics, clock=time.time, kernel_from_ssh=lambda: False):
+        self.kernel_from_ssh = kernel_from_ssh      # True while the SSH poll is healthy: kernel lines are not taken from the dump
         self.o = opts
         self.cam = cam
         self.dir = Path(data_dir) / "diag"
@@ -117,7 +118,7 @@ class DiagJob:
 
     def process(self, dump, st, now, dry):
         """Dedupe, push to Loki and VictoriaMetrics, update st (the caller saves it). Returns the report text."""
-        new, info = diag.plan(dump, st, LOKI_MAX_AGE_S, now)
+        new, info = diag.plan(dump, st, LOKI_MAX_AGE_S, now, drop_kernel=self.kernel_from_ssh())
         snap = (dump.collect_epoch, "bsp", diag.snapshot_line(dump))
         loki_ok = True
         if not dry and self.o.get("loki_url"):

@@ -1,0 +1,85 @@
+diagnose 1
+           CPU0       CPU1       
+ 11:    6843421    6832173     GICv2  30 Level     arch_timer
+ 12:          0          0     GICv2 180 Level     arm-pmu
+ 13:          0          0     GICv2 181 Level     arm-pmu
+ 14:     185844          0     GICv2  75 Level     nvt_serial0
+ 17:          0          0     GICv2  95 Level     nvt_serial3
+ 18:          0          0     GICv2  96 Level     nvt_serial4
+ 19:          0          0     GICv2  97 Level     nvt_serial5
+ 20:          0          0     GICv2  62 Level     mmc0
+ 21:    4241669          0     GICv2  61 Level     2f0350000.nand
+ 24:   17378122          0     GICv2  66 Level     DWC_ETH_QOS
+ 25:          0          0     GICv2  89 Level     2f0240000.wdt
+ 26:          1          0     GICv2  58 Level     2f0140000.pwm
+ 28:        226          0     GICv2  88 Level     2f02b0000.rtc
+ 33:    3134122          0     GICv2  33 Level     SIE1
+ 34:          0          0     GICv2  34 Level     SIE2
+ 35:          0          0     GICv2  35 Level     SIE3
+ 36:          0          0     GICv2  91 Level     SIE4
+ 37:          0          0     GICv2  93 Level     SIE5
+ 38:          0          0     GICv2  54 Level     TGE_INT
+ 39:          0          0     GICv2 122 Level     VIE_INT
+ 40:     300324          0     GICv2  45 Level     AI_INT
+ 41:    3132348          0     GICv2  38 Level     ime_builtin_0
+ 43:    2402592          0     GICv2  53 Level     ise_rc
+ 44:          0          0     GICv2 123 Level     dre_rc
+ 45:    1567040          0     GICv2  37 Level     ipe_eng0
+ 46:    2350560          0     GICv2  40 Level     ife_eng0
+ 47:    2350568          0     GICv2 131 Level     pre_eng0
+ 48:          0          0     GICv2  94 Level     vpe_rc
+ 49:          0          0     GICv2  43 Level     AI_INT
+ 50:          0          0     GICv2  83 Level     AI_INT
+ 51:          0          0     GICv2  42 Level     AI_INT
+ 52:    1511604          0     GICv2  39 Level     AI_INT
+ 53:     305316          0     GICv2  41 Level     AI_INT
+ 54:          0          0     GICv2 132 Level     AI_INT
+ 55:          0          0     GICv2 128 Level     AI_INT
+ 56:          0          0     GICv2  46 Level     AI_INT
+ 57:      68304          0     GICv2  85 Level     ive_rc
+ 66:     783536          0     GICv2  86 Level     CSI_INT, LVDS_INT
+ 67:          0          0     GICv2  87 Level     CSI_INT, LVDS_INT
+ 68:          0          0     GICv2 120 Level     CSI_INT, LVDS_INT
+ 69:          0          0     GICv2 121 Level     CSI_INT, LVDS_INT
+ 70:    1201292          0     GICv2  50 Level     GRPH_INT
+ 71:          0          0     GICv2  51 Level     GRPH2_INT
+ 72:          0          0     GICv2 110 Level     GRPH3_INT
+ 73:    1321154          0     GICv2  48 Level     H26X_INT
+ 74:      68370          0     GICv2  32 Level     TIMER_INT
+ 75:          0          0     GICv2 102 Level     2f0101000.nvt_hr_hwtimer
+ 76:          0          0     GICv2 111 Level     2f0102000.nvt_hr_hwtimer
+ 77:          0          0     GICv2 112 Level     2f0103000.nvt_hr_hwtimer
+ 78:          0          0     GICv2 113 Level     2f0104000.nvt_hr_hwtimer
+ 79:          0          0     GICv2 114 Level     2f0105000.nvt_hr_hwtimer
+ 80:          0          0     GICv2 115 Level     2f0106000.nvt_hr_hwtimer
+ 81:          0          0     GICv2 116 Level     2f0107000.nvt_hr_hwtimer
+ 82:          0          0     GICv2 117 Level     2f0108000.nvt_hr_hwtimer
+ 83:          0          0     GICv2 118 Level     2f0109000.nvt_hr_hwtimer
+ 85:          0          0     GICv2  59 Level     xhci-hcd:usb1
+ 86:    2644341          0     GICv2  47 Level     DAI_INT
+ 87:          0          0     GICv2  67 Level     2f0130000.spi
+ 88:          0          0     GICv2  68 Level     2f0131000.spi
+ 89:          0          0     GICv2  69 Level     2f0132000.spi
+ 90:          0          0     GICv2  98 Level     2f0133000.spi
+ 91:          0          0     GICv2  99 Level     2f0134000.spi
+ 93:          0          0     GICv2  55 Level     TSE_INT
+ 94:          0          0     GICv2  72 Level     SIF_INT
+ 96:    2732544          0     GICv2  65 Level     ARB_INT
+ 97:          0          0     GICv2  71 Level     nvt_dma
+ 98:      45020          0     GICv2  73 Level     2f0120000.i2c1
+ 99:          0          0     GICv2  74 Level     2f0121000.i2c2
+100:          0          0     GICv2  92 Level     2f0122000.i2c3
+101:          0          0     GICv2 100 Level     2f0123000.i2c4
+102:        387          0     GICv2 101 Level     2f0124000.i2c5
+104:       3086          0     GICv2  49 Level     JPEG1_INT
+185:          0          0  Novatek GPIO IRQ  80 Edge      alarm_line1
+198:          0          0  Novatek GPIO IRQ  93 Edge      wps
+IPI0:  38287745   53320412       Rescheduling interrupts
+IPI1:  76036123   93694966       Function call interrupts
+IPI2:         0          0       CPU stop interrupts
+IPI3:         0          0       CPU stop (for crash dump) interrupts
+IPI4:         0          0       Timer broadcast interrupts
+IPI5:  36371863   16926106       IRQ work interrupts
+IPI6:         0          0       CPU wake-up interrupts
+Err:          0
+# 

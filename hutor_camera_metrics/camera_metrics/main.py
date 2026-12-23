@@ -18,10 +18,10 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import analysis, diag, diag_job
+from . import analysis, diag, diag_job, ssh_job
 from .camera import AuthError, Camera, CameraError, SNAPSHOT_PATH, fetch_url
 
-VERSION = "0.2.0"
+VERSION = "0.4.0"
 LABEL = {"camera": "hutor"}
 FRAMES = 3
 FRAME_GAP_S = 0.6
@@ -32,6 +32,7 @@ DEFAULTS = {"camera_host": "192.168.0.105", "camera_user": "", "camera_password"
             "frigate_url": "http://ccab4aaf-frigate:5000", "frigate_camera": "hutor_camera",
             "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "interval": 60, "log_level": "info",
             "diag_enabled": False, "diag_interval_h": 1,
+            "ssh_enabled": False, "ssh_port": 22, "ssh_interval": 120,
             "loki_url": "http://71dadad1-grafana-loki:3100/loki/api/v1/push"}
 SOFT_ERRORS = (CameraError, ET.ParseError, ValueError)
 log = logging.getLogger("hcm")
@@ -196,6 +197,8 @@ def main(argv=None):
     ap.add_argument("--diag-file", help="parse a saved diagnostic dump and print the report (no camera, no network)")
     ap.add_argument("--diag-once", action="store_true",
                     help="download the diagnostic dump from the camera once, now (one request, no retry)")
+    ap.add_argument("--ssh-once", action="store_true",
+                    help="ONE live SSH poll of the camera shell now (one session, no retry); with --dry-run nothing is pushed or saved")
     ap.add_argument("--data-dir", help="folder for the diag state (default: the folder of --options)")
     a = ap.parse_args(argv)
     opts = load_options(a.options)
@@ -212,7 +215,14 @@ def main(argv=None):
              safe_url(opts["frigate_url"]), opts["frigate_camera"], safe_url(opts["victoria_url"]), opts["interval"],
              " (dry run)" if a.dry_run else "")
     col = Collector(opts)
-    job = diag_job.DiagJob(opts, col.cam, data_dir, lambda text: push(opts["victoria_url"], text))
+    sshj = ssh_job.SshJob(opts, col.cam, data_dir, lambda text: push(opts["victoria_url"], text))
+    job = diag_job.DiagJob(opts, col.cam, data_dir, lambda text: push(opts["victoria_url"], text),
+                           kernel_from_ssh=sshj.healthy)
+    if a.ssh_once:
+        sshj.enabled = True                           # a manual run does not need the option
+        report = sshj.run_safe(dry=a.dry_run)
+        print(report if report else "no SSH poll was done (see the log above)")
+        return 0 if report else 1
     if a.diag_once:
         report = job.run_safe(dry=a.dry_run)
         print(report if report else "no dump was collected (see the log above)")
@@ -220,6 +230,8 @@ def main(argv=None):
     if job.enabled:
         log.info("diagnostics enabled: every %d h, first run %d h after the start", job.interval // 3600,
                  job.interval // 3600)
+    if sshj.enabled:
+        log.info("SSH poll enabled: every %d s, port %d", sshj.interval, sshj.port)
     failures = 0
     while True:
         started = time.monotonic()
@@ -240,6 +252,10 @@ def main(argv=None):
                 if failures >= MAX_PUSH_FAILURES:
                     log.error("giving up, the Supervisor restarts the add-on")
                     return 1
+        if sshj.due():
+            report = sshj.run_safe()
+            if report:
+                log.debug("SSH report:\n%s", report)
         if job.due():
             report = job.run_safe()
             if report:

@@ -243,8 +243,11 @@ def _crc(text):
     return "%08x" % (binascii.crc32(text.encode("utf-8", "replace")) & 0xFFFFFFFF)
 
 
-def plan(dump, state, max_age_s, now_epoch):
+def plan(dump, state, max_age_s, now_epoch, drop_kernel=False):
     """Compare the kept lines with the state. Returns (new_lines, bookkeeping).
+
+    drop_kernel: the SSH poll delivers the kernel lines (dmesg), so lines in kernel format are left out here
+    (neither sent nor remembered); the dump keeps them only as the fallback while the SSH poll is not healthy.
 
     new_lines: [(epoch, module, text)] sorted by time. Untimestamped lines are folded to one line per distinct text
     ("... [xN]") stamped with the collection time. bookkeeping: counters for the report and the updated "seen" map,
@@ -257,6 +260,8 @@ def plan(dump, state, max_age_s, now_epoch):
         boot += 1                                  # uptime went backwards: the camera rebooted since the last dump
     groups = collections.OrderedDict()             # key -> [count, rec]
     for r in dump.kept:
+        if drop_kernel and r.kind == "kernel":
+            continue
         if r.kind == "kernel":
             key = "k|%d|%s|%s" % (boot, r.raw, _crc(r.text))
         elif r.kind == "wall":

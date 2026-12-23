@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- New optional SSH poll (`ssh_enabled`, `ssh_port`, `ssh_interval`, default off): one read-only session to the camera shell every `ssh_interval` s with a hard
+  command whitelist (`getDateInfo`, `dmesg`, `getPreviewStatus`, `ifconfig`, `top -b -n 1`, `diagnose 2`, `diagnose 1`). Kernel lines go to Loki
+  (`service_name="camera-bsp"`) with the device event time in UTC, deduplicated by (boot, stamp, text); the noise line `drop_caches: 3` is only counted.
+  Counters (network, CPU/load, memory, interrupts, preview/stream state) go to VictoriaMetrics.
+- While the SSH poll is healthy the diagnostic dump no longer sends its kernel-format lines (no duplicates); with SSH off or failing it keeps them as the fallback.
+- A refused SSH login pauses all camera access for at least 36 minutes (the account is shared with ISAPI).
+- `--ssh-once [--dry-run]` for one manual poll. Dockerfile: `py3-paramiko`.
+
 ## 0.3.0
 
 - Loki stream of the diagnostics collector uses the final label scheme of the smart-home repo (docs/log-labels.md): `site="hutor"`, `device="camera-hutor"`, `source="camera"`, `service_name="camera-<module>"`. The labels `job`, `camera` and `module` are no longer sent (breaking for queries on the old labels; old lines are migrated in Loki separately).

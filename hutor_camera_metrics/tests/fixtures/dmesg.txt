@@ -1,0 +1,36 @@
+dmesg
+[66319.564941] sh (10292): drop_caches: 3
+[66320.791198] sh (10297): drop_caches: 3
+[66320.957782] sh (10304): drop_caches: 3
+[66959.927109] ctl_ipp_int_ime_path_adj: vdoprc8 ref path changed 0 -> 4 (ctl_ipp_process_raw)
+[67309.941898] sh (18892): drop_caches: 3
+[67311.165829] sh (18897): drop_caches: 3
+[67311.307030] sh (18904): drop_caches: 3
+[67312.558516] sh (18909): drop_caches: 3
+[67312.777629] sh (18916): drop_caches: 3
+[67313.990578] sh (18921): drop_caches: 3
+[67314.142126] sh (18928): drop_caches: 3
+[67315.358664] sh (18933): drop_caches: 3
+[67315.537838] sh (18940): drop_caches: 3
+[67316.813260] sh (18945): drop_caches: 3
+[67316.992683] sh (18952): drop_caches: 3
+[67318.288702] sh (18957): drop_caches: 3
+[67318.543502] sh (18964): drop_caches: 3
+[67319.769283] sh (18970): drop_caches: 3
+[67319.972368] sh (18977): drop_caches: 3
+[67321.197778] sh (18982): drop_caches: 3
+[67321.355454] sh (18989): drop_caches: 3
+[67322.592493] sh (18994): drop_caches: 3
+[67322.765871] sh (19001): drop_caches: 3
+[67323.987878] sh (19006): drop_caches: 3
+[67324.169193] sh (19013): drop_caches: 3
+[67325.382721] sh (19018): drop_caches: 3
+[67325.601879] sh (19025): drop_caches: 3
+[67326.853249] sh (19030): drop_caches: 3
+[67327.063272] sh (19037): drop_caches: 3
+[67328.287560] sh (19042): drop_caches: 3
+[67328.448552] sh (19049): drop_caches: 3
+[67329.715655] sh (19055): drop_caches: 3
+[67329.882750] sh (19062): drop_caches: 3
+[67331.093302] sh (19068): drop_caches: 3
+# 

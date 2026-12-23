@@ -1,0 +1,40 @@
+ifconfig
+br0       Link encap:Ethernet  HWaddr 00:00:00:00:00:00  
+          inet addr:192.168.252.1  Bcast:0.0.0.0  Mask:255.255.255.240
+          inet6 addr: fe80::d49e:26ff:fe53:4785/64 Scope:Link
+          UP BROADCAST RUNNING PROMISC MULTICAST  MTU:1500  Metric:1
+          RX packets:1342206 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:1069799 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:595964985 (568.3 MiB)  TX bytes:70705593 (67.4 MiB)
+
+eth0      Link encap:Ethernet  HWaddr 00:00:00:00:00:00  
+          inet addr:192.168.0.105  Bcast:192.168.0.255  Mask:255.255.255.0
+          inet6 addr: fd00::1/64 Scope:Global
+          inet6 addr: fe80::8e22:d2ff:fe82:82c0/64 Scope:Link
+          inet6 addr: fd00::1/64 Scope:Global
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:32723672 errors:0 dropped:2244 overruns:0 frame:0
+          TX packets:27183618 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:2600477638 (2.4 GiB)  TX bytes:141539924508 (131.8 GiB)
+          Interrupt:24 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.255.255.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:26291 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:26291 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:8868578 (8.4 MiB)  TX bytes:8868578 (8.4 MiB)
+
+vethf09nu51c Link encap:Ethernet  HWaddr 00:00:00:00:00:00  
+          inet6 addr: fe80::744e:9eff:fec5:6c46/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:1342206 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:1069860 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:614755869 (586.2 MiB)  TX bytes:70709963 (67.4 MiB)
+
+# 

@@ -1,0 +1,21 @@
+getPreviewStatus
+
+RTSP lib version is: 1.1.0 [15:08:10-Mar 20 2026]
+Preview lib version is: 1.0.0 [15:08:00-Mar202026]
+
+max preview link:10 max playback link:2
+
+chan:1 capturemode is:400 4608*2592@20fps. 
+chan_1 preview link ch1:1 ch2:0 ch3:1
+       playback link:0
+       record status:not record
+
+chan   client_IP      play_type   stream_type  proto_type  overlapped_times  date/time
+chan1  10.44.1.1      preview     main stream  rtp_rtsp    48                2026-12-23 04:26:57      
+chan1  10.44.1.1      preview     third stream rtp_rtsp    0                 2026-12-23 04:27:02      
+
+********ANR INFO:********
+Channel-No  Stream-No  ANR-ID  ANR-Client-IP    Start-time(runtime) 
+
+
+# 

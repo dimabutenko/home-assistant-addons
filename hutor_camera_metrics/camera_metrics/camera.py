@@ -39,6 +39,10 @@ class Camera:
     def is_locked(self):
         return self._clock() < self.locked_until
 
+    def lock(self):
+        """Pause all camera access for the lockout time (also used when another channel, SSH, was refused)."""
+        self.locked_until = self._clock() + LOCKOUT_SECONDS
+
     def lock_remaining(self):
         return max(0.0, self.locked_until - self._clock())
 

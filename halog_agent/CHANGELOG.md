@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+
+- Image `0.2.7`: when a run fails with no workflow result, the `[ERROR]` line lists the workflow events instead of a bare message, so the cause becomes visible. No new options; an existing checkpoint is kept.
+
 ## 0.2.6
 
 - Image `0.2.6`: an incident that the model leaves out of the cause check is asked again; with no verdict its cause becomes `unknown` (before, it kept the unchecked cause). No new options; an existing checkpoint is kept.

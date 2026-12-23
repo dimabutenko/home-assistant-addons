@@ -1,5 +1,5 @@
 name: HA Log Agent
-version: 0.2.6
+version: 0.2.7
 slug: halog_agent
 description: "Reads Home Assistant logs from Loki, groups them into incidents with an Ollama model and writes them as tickets (file or Vikunja)"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/halog_agent"

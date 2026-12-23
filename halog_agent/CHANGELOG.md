@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- Image `0.2.5`: a cause with no supporting log line becomes `unknown` even when metric facts (such as "no data" gaps) were cited for it; the run log shows how many lines the model picked per incident; a workflow crash now reports its real error. No new options; an existing checkpoint is kept.
+
 ## 0.2.4
 
 - Image `0.2.4`: stops cleanly on SIGTERM (exit 0); before, the Supervisor saw exit 143 and left the add-on in state "error" after a stop or restart.

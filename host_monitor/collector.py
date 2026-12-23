@@ -158,8 +158,9 @@ def net_bytes(pid):
 
 
 def loki_streams(lines, ts):
-    """One Loki stream per container line; final label scheme (site/device/source/service_name), no job/host/container."""
-    return [{"stream": {"site": "home", "device": "ha-host", "source": "host-monitor", "service_name": k},
+    """One stream per container line. Raw input labels only (producer, name): the Alloy push input (40-push.alloy) masks secrets
+    and sets the final labels site="home" device="ha-host" source="host-monitor" service_name=<container>."""
+    return [{"stream": {"producer": "host-monitor", "name": k},
              "values": [[ts, v]]} for k, v in lines]
 
 

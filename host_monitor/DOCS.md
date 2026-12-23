@@ -87,7 +87,7 @@ Note: a container's counters come from a process of that container, so a contain
 |---|---|---|
 | `device` | `/dev/nvme0` | NVMe controller to read |
 | `interval_s` | `300` | seconds between two polls (30 to 86400) |
-| `loki_url` | `http://71dadad1-grafana-loki:3100/loki/api/v1/push` | Loki push URL; empty = no Loki (the per-container lines go nowhere then) |
+| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Push URL of the Alloy add-on (`40-push.alloy` masks secrets and sets the labels); empty = no Loki (the per-container lines go nowhere then) |
 | `metrics` | `true` | per-container metrics on/off |
 | `metrics_interval_s` | `60` | seconds between two lines per container (10 to 3600) |
 | `metrics_sample_s` | `10` | seconds between two samples of the process list, used for the peaks (2 to 300) |

@@ -1,6 +1,6 @@
 name: Host Monitor
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.3.0
+version: 0.4.0
 slug: host_monitor
 description: "Read-only host monitor: NVMe SMART sensors in Home Assistant, and per-add-on memory, swap, peaks, disk and network in Loki"
 arch: ["aarch64"]
@@ -20,7 +20,7 @@ devices:
 options:
   device: /dev/nvme0
   interval_s: 300
-  loki_url: "http://71dadad1-grafana-loki:3100/loki/api/v1/push"
+  loki_url: "http://896c87a1-alloy-logs:3500/loki/api/v1/push"
   metrics: true
   metrics_interval_s: 60
   metrics_sample_s: 10

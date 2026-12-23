@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Lines go to the Alloy add-on push input (port 3500, default `loki_url` changed) with only the input labels `producer` / `name`; Alloy masks secrets and sets the same final labels as before (`site="home"`, `device="ha-host"`, `source="host-monitor"` / `"nvme-smart"`, `service_name`). Existing installations must change the option `loki_url`. Needs Alloy Logs 0.2.0 and `40-push.alloy`.
+
 ## 0.3.0
 
 - Loki streams use the final label scheme of the smart-home repo (docs/log-labels.md): `site="home"`, `device="ha-host"`, `source="host-monitor"` (per-container lines, `service_name` = container name) or `source="nvme-smart"` (SMART line, `service_name="nvme-smart"`). The labels `job`, `host` and `container` are no longer sent (breaking for queries on the old labels; old lines are migrated in Loki separately).

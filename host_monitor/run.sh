@@ -82,7 +82,7 @@ poll() {
 
   if [ -n "$LOKI" ]; then
     payload="$(jq -n --arg ts "$(date +%s)000000000" --arg l "$LINE" \
-      '{streams: [{stream: {site: "home", device: "ha-host", source: "nvme-smart", service_name: "nvme-smart"}, values: [[$ts, $l]]}]}')"
+      '{streams: [{stream: {producer: "nvme-smart"}, values: [[$ts, $l]]}]}')"
     code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$payload" "$LOKI")"
     [ "$code" = "204" ] || log "ERROR: Loki push returned HTTP $code"
   fi

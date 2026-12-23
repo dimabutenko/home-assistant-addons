@@ -67,7 +67,7 @@ It is a read-only GET: no camera setting or preset is touched.
   `fail`) and the DSP frame-loss detector (`FLD`, `lost frame`, `frame interval`, `rcv N frames cost`, `FLD start! fps=`),
   plus, on lines that carry a time: reboot, watchdog, ktrap, exception, crash, oom, fatal, timeout, disconnect, `IPVBC`,
   `bsc lnk`. Static dumps of `/proc` and `ps` are not scanned for the weak words (they contain `ipc_reboot`, `AttemptFails`, `Zoom`).
-- **Loki**: stream `{job="hutor_cam_diag", camera="hutor", module="dsp|isp|bsp|heop|syslog|other"}` with the original
+- **Loki**: stream `{site="hutor", device="camera-hutor", source="camera", service_name="camera-dsp|camera-isp|camera-bsp|camera-heop|camera-syslog|camera-other"}` (final label scheme; before 0.3.0: `job="hutor_cam_diag", camera, module`) with the original
   time of each line. Camera wall-clock lines are taken as UTC+3 (the dump says "UTC" but prints local time); kernel
   `[uptime]` lines are resolved with the uptime/date pair printed in the dump (accurate to about half a minute). Lines without
   a time (static ISP errors) get the collection time and are folded to one line per text with `[xN]`. One extra line per dump,

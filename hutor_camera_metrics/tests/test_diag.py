@@ -162,12 +162,13 @@ class DedupeTests(unittest.TestCase):
     def test_loki_payload(self):
         _, new, _, _ = self.run_plan(make_dump(), {})
         p = diag.loki_payload(new)
-        mods = {s["stream"]["module"] for s in p["streams"]}
-        self.assertTrue({"dsp", "bsp", "isp"} <= mods)
+        mods = {s["stream"]["service_name"] for s in p["streams"]}
+        self.assertTrue({"camera-dsp", "camera-bsp", "camera-isp"} <= mods)
         for s in p["streams"]:
-            self.assertEqual(s["stream"]["job"], "hutor_cam_diag")
-            self.assertEqual(s["stream"]["camera"], "hutor")
+            # exactly the 4 final labels; job/camera/module are gone
+            self.assertEqual(set(s["stream"]), {"site", "device", "source", "service_name"})
             self.assertEqual((s["stream"]["site"], s["stream"]["device"], s["stream"]["source"]), ("hutor", "camera-hutor", "camera"))
+            self.assertRegex(s["stream"]["service_name"], r"^camera-[a-z]+$")
             ts = [int(v[0]) for v in s["values"]]
             self.assertEqual(ts, sorted(ts))
             self.assertTrue(all(1.7e18 < t < 1.9e18 for t in ts))

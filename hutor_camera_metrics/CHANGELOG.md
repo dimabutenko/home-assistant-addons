@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Loki stream of the diagnostics collector uses the final label scheme of the smart-home repo (docs/log-labels.md): `site="hutor"`, `device="camera-hutor"`, `source="camera"`, `service_name="camera-<module>"`. The labels `job`, `camera` and `module` are no longer sent (breaking for queries on the old labels; old lines are migrated in Loki separately).
+
 ## 0.2.1
 
 - Loki stream `job="hutor_cam_diag"` carries the labels `site="hutor"`, `device="camera-hutor"`, `source="camera"` (label scheme of the smart-home repo, docs/log-labels.md). Old labels (`camera`, `module`) are unchanged.

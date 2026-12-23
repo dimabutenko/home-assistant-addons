@@ -1,0 +1,10 @@
+configuration:
+  loki_url:
+    name: Loki URL
+    description: Loki push URL (the Alloy files read it as LOKI_URL)
+  config_dir:
+    name: Config folder
+    description: Folder with the *.alloy files as seen inside the add-on (HA config folder alloy/ is /homeassistant/alloy)
+  log_level:
+    name: Log level
+    description: Alloy log level

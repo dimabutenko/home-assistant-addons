@@ -1,0 +1,30 @@
+#!/bin/sh
+# Alloy Logs: runs Grafana Alloy with the *.alloy files of `config_dir` (read-only, HA /config/alloy). Nothing else is generated except
+# an optional `logging` block for log_level. The files read LOKI_URL and JOURNAL_PATH from the environment (sys.env).
+set -eu
+
+OPTS=/data/options.json
+LOKI_URL="$(jq -r '.loki_url' "$OPTS")"
+CONFIG_DIR="$(jq -r '.config_dir // "/homeassistant/alloy"' "$OPTS")"
+LOG_LEVEL="$(jq -r '.log_level // "info"' "$OPTS")"
+
+JOURNAL_PATH=/var/log/journal
+if [ ! -d "$JOURNAL_PATH" ] || [ -z "$(ls -A "$JOURNAL_PATH" 2>/dev/null)" ]; then
+  JOURNAL_PATH=/run/log/journal
+fi
+export LOKI_URL JOURNAL_PATH
+
+if ! ls "$CONFIG_DIR"/*.alloy >/dev/null 2>&1; then
+  echo "ERROR: no *.alloy files in $CONFIG_DIR (HA config folder alloy/). Copy instances/home/logs/alloy/*.alloy there."
+  exit 1
+fi
+
+# Work on a copy: the HA config mapping is read-only and the log level is added as one more file.
+RUN_DIR=/tmp/alloy-config
+rm -rf "$RUN_DIR" && mkdir -p "$RUN_DIR"
+cp "$CONFIG_DIR"/*.alloy "$RUN_DIR"/
+printf 'logging {\n  level = "%s"\n}\n' "$LOG_LEVEL" > "$RUN_DIR/zz-logging.alloy"
+
+echo "Alloy Logs: config $CONFIG_DIR ($(ls "$RUN_DIR" | wc -l) files), journal $JOURNAL_PATH, Loki ${LOKI_URL%%\?*}"
+alloy validate "$RUN_DIR" || { echo "ERROR: the Alloy config is not valid"; exit 1; }
+exec alloy run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/data/alloy --disable-reporting "$RUN_DIR"

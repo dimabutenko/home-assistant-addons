@@ -1,0 +1,48 @@
+"""Offline consistency checks of the alloy_logs add-on (needs PyYAML, Pillow; `sh` for the syntax check of run.sh)."""
+import os, re, shutil, subprocess, sys
+import yaml
+from PIL import Image
+
+D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+cfg = yaml.safe_load(open(os.path.join(D, "config.yaml"), encoding="utf-8"))
+tr = yaml.safe_load(open(os.path.join(D, "translations", "en.yaml"), encoding="utf-8"))
+log = open(os.path.join(D, "CHANGELOG.md"), encoding="utf-8").read()
+docker = open(os.path.join(D, "Dockerfile"), encoding="utf-8").read()
+run = open(os.path.join(D, "run.sh"), encoding="utf-8").read()
+fails = []
+
+def check(ok, msg):
+    if not ok:
+        fails.append(msg)
+
+check(cfg["slug"] == "alloy_logs", "slug")
+check(re.search(r"^## " + re.escape(cfg["version"]) + r"$", log, re.M) is not None, "CHANGELOG top entry")
+check(set(cfg["arch"]) == {"aarch64", "amd64"}, "arch")
+for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "ingress", "ports", "host_pid"):
+    check(bad not in cfg, "forbidden key " + bad)
+check(cfg["journald"] is True, "journald")
+check(cfg["map"] == ["homeassistant_config:ro"], "map")
+check("12345" in cfg["watchdog"], "watchdog port")
+opts, schema = cfg["options"], cfg["schema"]
+check(set(opts) == set(schema), "options vs schema")
+for k in schema:
+    check(k in tr["configuration"], "no translation for " + k)
+check(opts["log_level"] in ("debug", "info", "warn", "error"), "log_level default")
+check(re.search(r"^FROM debian:\d+\.\d+-slim$", docker, re.M) is not None, "base image must be pinned")
+check(re.search(r"ARG ALLOY_VERSION=v\d+\.\d+\.\d+", docker) is not None, "Alloy version pinned")
+check("sha256sum -c" in docker, "Alloy download must be checked")
+check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
+for var in ("LOKI_URL", "JOURNAL_PATH"):
+    check("export" in run and var in run, "run.sh must export " + var)
+sh = shutil.which("sh")
+if sh:
+    r = subprocess.run([sh, "-n", os.path.join(D, "run.sh")], capture_output=True, text=True)
+    check(r.returncode == 0, "run.sh syntax: " + r.stderr)
+check(Image.open(os.path.join(D, "icon.png")).size == (128, 128), "icon size")
+check(Image.open(os.path.join(D, "logo.png")).size == (250, 100), "logo size")
+for f in ("README.md", "DOCS.md"):
+    check(os.path.exists(os.path.join(D, f)), f)
+if fails:
+    print("FAIL:", *fails, sep="\n  ")
+    sys.exit(1)
+print("OK")

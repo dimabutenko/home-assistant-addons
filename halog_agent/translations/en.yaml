@@ -8,6 +8,9 @@ configuration:
   loki_url:
     name: Loki URL
     description: Base address of Loki (without /loki/api/v1/push)
+  loki_query:
+    name: Loki query
+    description: LogQL query that selects the lines to analyse (labels site, device, source, service_name). Must not be empty
   vm_url:
     name: VictoriaMetrics URL
     description: Base address of VictoriaMetrics (probes)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Image `0.2.0` (must be published before this version is installed): the agent reads the final Loki label scheme (`site`, `device`, `source`, `service_name`; the labels `job`, `app`, `syslog_identifier`, `container_name`, `unit`, `host`, `module` are gone, see `docs/log-labels.md` of the smart-home repository).
+- New option `loki_query` (becomes `LOKI_QUERY`): the LogQL query that selects the lines to analyse. Default: journal, container, syslog and SMHUB lines (`source=~"journal|container|syslog|file"`) that look like problems, without `audit` and the agent's own log. The option must not be empty. Install this version only after the Loki migration (cutover) has run: before it, the new default selects only the transitional streams.
+- Tickets created before this version keep their old `job`/`app` selectors; the image translates them when it re-runs a stored query.
+
 ## 0.1.9
 
 - Image `0.1.9`: when a burst of log lines is too big for the model even in the shortest range (15 minutes), the run no longer stops with "cannot be split further"; it keeps the most important clusters (errors first, then the most frequent) and logs how many were kept. No new options; an existing checkpoint is kept.

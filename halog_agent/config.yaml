@@ -1,5 +1,5 @@
 name: HA Log Agent
-version: 0.1.9
+version: 0.2.0
 slug: halog_agent
 description: "Reads Home Assistant logs from Loki, groups them into incidents with an Ollama model and writes them as tickets (file or Vikunja)"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/halog_agent"
@@ -14,6 +14,7 @@ options:
   ollama_url: ""
   ollama_model: "qwen3.5:27b"
   loki_url: "http://71dadad1-grafana-loki:3100"
+  loki_query: '{source=~"journal|container|syslog|file", service_name!~"audit|app_[0-9a-f]+_halog_agent"} |~ "(?i)(error|warn|critical|fatal|exception|traceback|fail|timeout|unavailable|refused|disconnect|reboot|panic|out of memory|oom)"'
   vm_url: "http://1bd4a9fb-victoria-metrics:8428"
   agent_schedule_daily_at: "03:00"
   agent_retry_minutes: 60
@@ -28,6 +29,7 @@ schema:
   ollama_url: str
   ollama_model: str
   loki_url: str
+  loki_query: str
   vm_url: str
   agent_schedule_daily_at: match(^([01][0-9]|2[0-3]):[0-5][0-9]$)
   agent_retry_minutes: int(1,1440)

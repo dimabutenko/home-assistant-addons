@@ -15,6 +15,7 @@ Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incident
 | `ollama_url` | empty | Ollama on your PC. Empty: the agent only waits. |
 | `ollama_model` | `qwen3.5:27b` | Model used for grouping. |
 | `loki_url` | `http://71dadad1-grafana-loki:3100` | Loki base address. |
+| `loki_query` | journal, container, syslog and SMHUB lines that look like problems | LogQL query that selects the lines to analyse (`LOKI_QUERY`). Use the labels `site`, `device`, `source`, `service_name`; the old `job`, `app`, `syslog_identifier` no longer exist. Must not be empty. |
 | `vm_url` | `http://1bd4a9fb-victoria-metrics:8428` | VictoriaMetrics address. |
 | `agent_schedule_daily_at` | `03:00` | Daily run, `HH:mm`, UTC. |
 | `agent_retry_minutes` | `60` | Retry interval while Ollama is unreachable (1-1440). |
@@ -48,3 +49,4 @@ The log digest is sent only to the Ollama URL you set. Nothing goes to any cloud
 - `[WAIT] Ollama is not reachable ...`: PC off, wrong `ollama_url` or Ollama not listening on the LAN.
 - Image pull fails with an authorization error: the package `halog-agent` must be public in GitHub Packages.
 - Loki or VictoriaMetrics errors: check the hostnames of those add-ons.
+- No log lines are found after an update: check `loki_query`; an old query with `job=` or `app=` matches nothing since the Loki labels were migrated.

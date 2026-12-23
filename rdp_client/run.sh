@@ -19,7 +19,9 @@ cleanup() {
     [ -n "$TTY0_DELETED" ] && [ ! -e /dev/tty0 ] && mknod -m 620 /dev/tty0 c 4 0
     exit "$code"
 }
-trap cleanup HUP INT QUIT TERM EXIT
+trap cleanup EXIT
+# A stop (SIGTERM) must end with exit code 0, else the Supervisor shows the app in state "error".
+trap 'exit 0' HUP INT QUIT TERM
 
 # Persistent home: Remmina keeps its profiles (~/.local/share/remmina) and settings (~/.config/remmina) here
 export HOME=/data/home
@@ -130,7 +132,9 @@ sleep 1
 #### Remmina: restart it whenever it is closed, so the monitor never stays empty
 bashio::log.info "Starting Remmina"
 while true; do
-    dbus-run-session -- remmina
+    # In the background + wait: bash runs a trap only after a foreground command ends, so a stop would wait for Remmina.
+    dbus-run-session -- remmina &
+    wait $!
     bashio::log.info "Remmina exited (code $?), restarting in 2 s"
     sleep 2
 done

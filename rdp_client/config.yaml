@@ -1,6 +1,6 @@
 name: RDP Client
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.1.1
+version: 0.1.2
 slug: rdp_client
 description: "Thin client on the host's HDMI output: Remmina full screen, driven by a USB keyboard and mouse plugged into the host"
 arch: ["aarch64"]

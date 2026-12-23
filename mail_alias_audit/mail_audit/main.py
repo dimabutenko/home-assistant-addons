@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 import os
+import signal
 import sys
 import time
 import urllib.error
@@ -17,7 +18,8 @@ from pathlib import Path
 from . import metrics, parse
 from .store import Store
 
-VERSION = "0.1.2"
+# The Supervisor passes the version from config.yaml as BUILD_VERSION (see Dockerfile).
+VERSION = os.environ.get("ADDON_VERSION") or "unknown"
 log = logging.getLogger("mail_audit")
 DEFAULTS = {"admin_user": "", "old_domain": "butenko.by", "key_json": "", "key_file": "service-account.json", "interval": 15,
             "backfill_days": 90, "victoria_url": "http://1bd4a9fb-victoria-metrics:8428", "log_level": "info"}
@@ -153,6 +155,9 @@ def main(argv=None):
     log.info("Mail Alias Audit %s: old domain %s, every %s min, backfill %s days%s", VERSION, opts["old_domain"],
              opts["interval"], opts["backfill_days"], " (dry run)" if a.dry_run else "")
     failures = 0
+    if not (a.once or a.dry_run):
+        # PID 1 ignores SIGTERM by default: the add-on was killed after 10 s (exit 137) and stayed in state "error".
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     while True:
         started = time.monotonic()
         try:

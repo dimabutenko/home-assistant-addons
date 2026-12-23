@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Stops cleanly on SIGTERM (exit 0): before, the Supervisor killed the add-on after 10 s (exit 137) and left it in state "error".
+- The startup log shows the real add-on version (it was hard-coded).
+
 ## 0.1.2
 
 - Incoming mail in spam and trash is now read too (`includeSpamTrash`), so mail the user deleted between two polls is not lost.

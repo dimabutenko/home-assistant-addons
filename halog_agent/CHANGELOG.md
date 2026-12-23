@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Image `0.2.2`: a tunnel, VPN or router is named as a cause only with a log line about it (a metric alone is not enough); incidents with no verified log evidence are no longer tickets; a `noise_candidate` becomes a ticket only after 3 days; tasks in the Vikunja trash are ignored (no more 404 on update). The default of `loki_query` now excludes `site="alloy-test"`; an existing value of the option is kept, so add the exclusion yourself if you want it (a changed selector needs a new checkpoint path and `log_initial_lookback_hours`).
+
 ## 0.2.1
 
 - Image `0.2.1`: a ticket keeps its original title when it is updated, and the agent merges an incident into an existing ticket only when at least two evidence phrases unique to that ticket match (and a component is shared). Before, unrelated incidents (for example a DNS outage and a tunnel outage) could end up in one ticket under a drifting title. No new options; an existing checkpoint is kept. Tickets made by 0.2.0 keep their old titles.

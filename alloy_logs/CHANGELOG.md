@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- Fix: clicking a link of the side menu in the Alloy UI (such as "rule") left the Home Assistant panel. The `<base href>` of the Ingress page made `#anchor` links navigate to the Ingress root; nginx now adds a small script that scrolls to the anchor instead.
+
 ## 0.2.2
 - Fix: the Ingress page was blank (the Alloy UI loads its assets from the site root). nginx in front of Alloy (port 12345, Supervisor only) puts the Ingress prefix into the page's `<base href>`; Alloy itself now listens on 127.0.0.1:12346. The add-on stops if either process exits.
 

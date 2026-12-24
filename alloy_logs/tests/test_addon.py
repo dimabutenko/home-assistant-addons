@@ -37,6 +37,7 @@ check("COPY nginx.conf /etc/nginx/nginx.conf" in docker and "nginx" in docker.sp
 check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in nginx, "nginx: Ingress port, Supervisor only")
 check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind nginx on 12346")
 check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
+check("scrollIntoView" in nginx and "preventDefault" in nginx and "</body>" in nginx, "nginx: #anchor links scroll instead of navigating")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
 for var in ("LOKI_URL", "JOURNAL_PATH"):
     check("export" in run and var in run, "run.sh must export " + var)

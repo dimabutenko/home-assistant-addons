@@ -1,16 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
-Task 06 (release 0.4.0) is pushed and installed on HA; `IN_PROGRESS` until the log and the user checks pass.
-Task 05 (editor UI) stays `IN_PROGRESS` until the user has used the editor.
+Tasks 05 (editor UI) and 06 (release 0.4.0) are `DONE`: installed on HA, checked on 2026-12-24.
 
-## HA checks of task 06 (2026-12-24, read-only, through Ingress)
-- Passed: version 0.4.0, started, option `config_dir` `/config`; `editable` true, not stale; 5 files without parse errors; all 10
-  components healthy; `/-/ready` 200; `GET /pipeline/api/download` returns a zip of the 5 files.
-- Not checked: the add-on log (copy message, errors): `supervisor/api` cannot return it and SSH refused the connection. The old and
-  new files were not compared for the same reason.
-- Baseline download for the comparison after the user's save: `C:\temp\alloy06\baseline.zip` (temporary; delete after the check).
+## HA checks (2026-12-24)
+- Add-on 0.4.0 started, `config_dir` `/config`, 5 files parsed, all 10 components healthy, log shows the one-time copy and no errors.
+- The user edited a comment in `40-push.alloy`, saved (notice shown) and downloaded the files; the reload succeeded.
+- Loki through Grafana: journal, container, syslog, host-monitor and camera lines arrive. Host journal lines of systemd, kernel,
+  NetworkManager, dockerd and containerd match Loki line by line around the restart and for 30 minutes after it; audit not compared.
+- A query at 21:44 UTC showed no `source="journal"` line after the restart; later queries had all of them. Cause not found.
 - The add-on's watchdog switch is off on HA.
+- Host and add-on logs: `GET /api/hassio/host/logs` and `/api/hassio/addons/<slug>/logs` with `HA_TOKEN` (header `Range`).
 
 ## Completed by task 06
 `config.yaml` (0.4.0, `app_config:rw`, `config_dir` `/config`), `run.sh` (one-time copy), `nginx.conf` (`/-/reload`, `/-/support`
@@ -59,17 +59,15 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   stays read-only for one release (the copy); task 08 removes it.
 
 ## Open
-- The user: paste the add-on log from the start of 0.4.0; edit a comment (the header of `00-write.alloy` still names
-  `/config/alloy/`), save, see the notice; Download inside the HA panel; check in Grafana that journal, syslog and push lines arrive.
-- Then the agent: the saved file differs only in that comment.
-- The smart-home docs name the add-on config folder (updated with this task); its `tools/ha_addon.py` cannot write there.
+- The smart-home docs name the add-on config folder; its `tools/ha_addon.py` cannot write there.
+- The files on HA have older header comments than the copies in smart-home (`00-write`, `30-syslog`), and `40-push` has the user's
+  test comment.
 
 ## Next
-After the checks above mark 05 and 06 `DONE`. Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec
-yet; start them in a new chat.
+Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec yet. Start in a new chat.
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, docs/tasks/00-index.md and
-docs/tasks/06-release-0.4.0.md. Finish the HA checks of task 06 (read-only).
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
+docs/tasks/00-index.md. Write the spec for task 08 (remove the homeassistant_config mapping) and show it for approval.
 Do not push without approval.
 ```

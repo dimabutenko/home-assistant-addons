@@ -52,10 +52,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
 
 ## Open
 - On HA after the push: the checks of `docs/tasks/06-release-0.4.0.md`, including Download inside the Ingress panel frame.
-- The smart-home repository still says to copy the files to HA `/config/alloy/`; the new target is the add-on config folder.
+- The smart-home docs name the add-on config folder (updated with this task); its `tools/ha_addon.py` cannot write there.
 
 ## Next
-Push (needs approval), the user updates the add-on with a backup, then the HA checks; mark 05 and 06 `DONE`.
+Pushed on 2026-12-24. The user updates the add-on with a backup, then the HA checks; mark 05 and 06 `DONE`.
 Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec yet. Start in a new chat.
 
 ```

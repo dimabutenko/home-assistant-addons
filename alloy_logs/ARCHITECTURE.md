@@ -31,6 +31,10 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Save writes the whole file.** The new content is the original text with the edited comment and element replaced; a file is never
   regenerated from the model, so everything else stays byte for byte. A save based on an outdated file (changed outside the UI) is
   rejected.
+- **Stage operations** (add, delete, reorder, move into or out of `stage.match`; `ui/src/model/chain.ts`): operations change a tree of
+  stages, and the new file is assembled from the original lines and the final tree, not by replaying the operations, so a change that
+  is taken back gives the original bytes. Stages are moved as whole lines with the comment directly above them. All pending changes
+  belong to one `loki.process` and are saved at once; saved text cannot be edited meanwhile. No backend change.
 - Save order: `alloy validate` on a copy of the whole folder → backup to `/data` → atomic write → refresh the running copy →
   `POST /-/reload` → restore the backup if it fails. Details: `docs/tasks/04-save-backend.md`, `backend/save.go`.
 - **A reload that succeeds is not a working pipeline:** some errors only show at run time (a taken listen port: reload returns 200).

@@ -31,12 +31,17 @@ main { display: flex; flex: 1; min-height: 0; }
 .details h2 { margin: 0; font-size: 16px; }
 .details .close { float: right; }
 .details.editing { width: min(720px, 60vw); }
+.stage.added { border-style: dashed; border-color: var(--accent); }
+.react-flow__node-mark { pointer-events: none; }
+.mark { height: 100%; border-radius: 2px; background: var(--accent); }
+.pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.editor select { display: block; font: inherit; }
 .download { margin-left: auto; }
 .editor label { display: block; margin-bottom: 12px; color: var(--muted); }
 .editor textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
 .editor textarea.code { font: 12px/1.5 ui-monospace, monospace; tab-size: 4; }
-.editor .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .failure { color: light-dark(#a12622, #ff8f8a); white-space: pre-wrap; }
 .diff span.add { background: color-mix(in srgb, #2e9e5b 25%, transparent); }
 .diff span.del { background: color-mix(in srgb, #d64545 25%, transparent); }

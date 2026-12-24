@@ -1,48 +1,92 @@
-import { Handle, MarkerType, Position, ReactFlow } from '@xyflow/react';
-import type { Node, NodeProps } from '@xyflow/react';
-import { useMemo } from 'react';
-import { layoutChain } from './model/layout.ts';
+import { Handle, MarkerType, Position, ReactFlow, useNodesState } from '@xyflow/react';
+import type { Edge, Node, NodeProps, ReactFlowInstance } from '@xyflow/react';
+import { useEffect, useMemo, useRef } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import { dropTarget, layoutChain } from './model/layout.ts';
+import type { Drop } from './model/layout.ts';
 import { createStage } from './model/stage.ts';
 import type { Stage } from './model/stage.ts';
 import type { StageData } from './model/api.ts';
 
-type StageNode = Node<{ stage: Stage }, 'stage'>;
+type StageNode = Node<{ stage?: Stage }>;
 
 function StageBox({ data }: NodeProps<StageNode>) {
-  const { stage } = data;
+  const stage = data.stage!;
+  const added = stage.data.start < 0;
   const caption = stage.data.comment.split('\n')[0];
   return (
-    <div className={`box stage ${stage.children.length ? 'frame' : ''}`}>
+    <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''}`}>
       <Handle type="target" position={Position.Top} />
       <strong>{stage.title}</strong>
-      <code>{stage.summary()}</code>
+      <code>{added ? 'new, not saved' : stage.summary()}</code>
       {caption && <span>{caption}</span>}
       <Handle type="source" position={Position.Bottom} />
     </div>
   );
 }
 
-const nodeTypes = { stage: StageBox };
+const Mark = () => <div className="mark" />;
 
-export function StageGraph({ stages, onSelect }: { stages: StageData[]; onSelect: (stage: Stage) => void }) {
-  const { nodes, edges } = useMemo(() => {
+const nodeTypes = { stage: StageBox, mark: Mark };
+
+interface Props {
+  stages: StageData[];
+  draggable: boolean;
+  onSelect: (stage: Stage) => void;
+  /** false: the stage cannot go there, the place is not marked. */
+  canDrop: (key: number, drop: Drop) => boolean;
+  onDrop: (key: number, drop: Drop) => void;
+}
+
+const key = (id: string) => Number(id.slice(1));
+
+export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop }: Props) {
+  const { boxes, initial, edges } = useMemo(() => {
     const { boxes, links } = layoutChain(stages.map(createStage));
-    const nodes: StageNode[] = boxes.map((b) => ({
+    const initial: StageNode[] = boxes.map((b) => ({
       id: b.id, type: 'stage', parentId: b.parentId, position: { x: b.x, y: b.y }, width: b.width, height: b.height,
       data: { stage: b.stage },
     }));
-    const edges = links.map((l) => ({
+    const edges: Edge[] = links.map((l) => ({
       id: `${l.source}>${l.target}`, source: l.source, target: l.target, markerEnd: { type: MarkerType.ArrowClosed },
     }));
-    return { nodes, edges };
+    return { boxes, initial, edges };
   }, [stages]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<StageNode>(initial);
+  useEffect(() => setNodes(initial), [initial, setNodes]);
+  const flow = useRef<ReactFlowInstance<StageNode>>(undefined);
+
+  const target = (event: MouseEvent | TouchEvent | ReactMouseEvent, id: string) => {
+    const at = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const point = flow.current!.screenToFlowPosition({ x: at.clientX, y: at.clientY });
+    const drop = dropTarget(boxes, id, point);
+    return drop && canDrop(key(id), drop) ? drop : undefined;
+  };
+  const mark = (drop: Drop | undefined) =>
+    setNodes((all) => {
+      const rest = all.filter((n) => n.type !== 'mark');
+      if (!drop) return rest;
+      const { x, y, width } = drop.mark;
+      return [...rest, {
+        id: 'mark', type: 'mark', position: { x, y: y - 2 }, width, height: 4, zIndex: 10_000, data: {},
+        draggable: false, selectable: false,
+      }];
+    });
 
   // A chain is tall: start readable at its top instead of fitting all of it into the window.
   return (
     <ReactFlow
-      nodes={nodes} edges={edges} nodeTypes={nodeTypes} defaultViewport={{ x: 40, y: 30, zoom: 0.9 }} minZoom={0.1}
-      nodesDraggable={false} nodesConnectable={false} panOnScroll
-      onNodeClick={(_, node) => onSelect(node.data.stage)}
+      nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onInit={(i) => (flow.current = i)}
+      defaultViewport={{ x: 40, y: 30, zoom: 0.9 }} minZoom={0.1}
+      nodesDraggable={draggable} nodesConnectable={false} panOnScroll nodeDragThreshold={5}
+      onNodeClick={(_, node) => node.data.stage && onSelect(node.data.stage)}
+      onNodeDrag={(event, node) => mark(target(event, node.id))}
+      onNodeDragStop={(event, node) => {
+        const drop = target(event, node.id);
+        // Back to the layout; a change of the stages lays them out anew.
+        setNodes(initial);
+        if (drop) onDrop(key(node.id), drop);
+      }}
     />
   );
 }

@@ -1,7 +1,27 @@
 # alloy_logs — handoff
 
 ## Status
-Tasks up to 06 and task 08 are `DONE`. No task is in progress; the spec of task 07 is written and approved. 0.4.1 is pushed and installed on HA.
+Task 07 (stage operations) is implemented and checked on Windows, `IN_PROGRESS` until the user has looked at the page. Not
+released. Tasks up to 06 and task 08 are `DONE`; 0.4.1 is pushed and installed on HA.
+
+## Completed by task 07
+`ui/src/model/chain.ts` + `chain.test.ts`, `model/templates.ts`, `dropTarget` in `model/layout.ts`; `StageGraph.tsx` (drag and
+drop), `App.tsx` (pending changes), new `StageActions.tsx`, `StageForm.tsx`, `Fields.tsx`, `Review.tsx` (diff and Save, shared with
+`Editor.tsx`).
+
+## Verified for task 07 (2026-12-24, Windows)
+- `npm test`, `npm run build`, `tests/test_addon.py`.
+- Local Alloy 1.23.0: `alloy validate` and a real load accept every template.
+- Headless Edge, built backend and UI behind the nginx paths and the CSP: drop outside, move and back (nothing pending), drag into
+  `stage.match`, delete, add, edit of an added stage, one save byte-exact (CRLF, Cyrillic); 422 and 502 leave the file as it was
+  and keep the changes; undo; all templates saved. No CSP errors.
+- Not run: nginx itself, Docker image build, anything on HA, touch input, a narrow window.
+
+## Behaviour to know
+- `alloy validate` accepts a `stage.match` without nested stages (action `keep`), the reload rejects it (502, file restored). The
+  `match` template therefore has a nested `label_drop`.
+- A stage moved into a chain with a single stage gets no blank line: that chain is not blank-separated.
+- An added `stage.match` has no **Add inside**, and its nested stages show in the graph only after the save.
 
 ## HA checks of task 08 (0.4.1, read-only)
 - Add-on 0.4.1 started, `config_dir` `/config`, 5 files listed, `editable` true, `stale` false, all 10 components healthy.
@@ -71,10 +91,11 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   test comment.
 
 ## Next
-Task 07: `docs/tasks/07-stage-operations.md`. The spec is approved. A new chat is fine: the spec holds what
-is needed.
+The user looks at the page (`python -u C:/temp/al07/e2e.py serve`, `http://127.0.0.1:12599/pipeline/`). Then mark task 07 `DONE`
+and write the spec of the release task (version, CHANGELOG, DOCS, README; then HA checks). A new chat is better: the context of the
+implementation is not needed.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
-docs/tasks/07-stage-operations.md. The spec is approved: implement task 07.
+docs/tasks/00-index.md. I have looked at the stage operations of task 07: <result>. Close task 07 and write the spec of its release.
 ```

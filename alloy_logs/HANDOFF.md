@@ -24,15 +24,20 @@ Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE, pushed (c9d2
 - Checked on HA 2026-12-24 (read-only): installed 0.2.5, 0.3.0 offered, state `stopped` (boot `auto`, watchdog off). The cause is
   unknown: the log could not be read through the websocket `supervisor/api`. Logs are not being collected while it is stopped.
 - Rechecked later the same day: 0.3.0 installed, state still `stopped`; Ingress not checked. Waiting for the user to start it or send its log.
-- Stage 2 plan proposed in chat (tasks 04-07), not approved; no specs written.
+- Stage 2 (decided by the user 2026-12-24, see `ARCHITECTURE.md`): HA holds the master copy; download button; a comment field in the
+  editor; save rewrites the whole file; forms later. No specs written, no code.
+- Planned tasks: 04 save backend (whole file, validate, backup, reload, rollback, reject outdated base), 05 editor UI (text, comment
+  field, diff, download button), 06 `homeassistant_config:rw` + AppArmor + release 0.4.0. Forms are a later release.
+- `run.sh` tells to copy `instances/home/logs/alloy/*.alloy` to HA; after editing on HA such a copy would overwrite UI edits.
 - Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
 - Root `CLAUDE.md` is over its size limit (not part of this task).
 
 ## Next
-After the HA check: write `docs/tasks/04-*` (stage 2, editing) and get approval. Start it in a new chat.
+Check the add-on on HA, then write the `docs/tasks/04-*` spec and get approval. Start it in a new chat.
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md and HANDOFF.md. Stage 1 (0.3.0) is
-committed; check with me whether it was installed on HA, verify /pipeline/ through HA Ingress, then propose stage 2 (editing).
-Do not implement before approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md (section "Stage 2") and HANDOFF.md.
+0.3.0 is installed on HA but was stopped: first check its state and verify /pipeline/ through HA Ingress. Then write only the spec
+docs/tasks/04-* (save backend: whole-file write, validate, backup, reload, rollback, reject outdated base) and add 04-06 to
+00-index.md. Do not implement before approval.
 ```

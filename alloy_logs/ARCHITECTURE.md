@@ -24,8 +24,14 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
 ## Stage 2: editing (not built)
-- Forms first for the stage types in use (replace, match, multiline, regex, template, structured_metadata, static_labels, labels,
-  label_drop); other types are edited as text.
-- Save: patch only the changed value ranges → `alloy validate` on a copy of the whole folder → backup → write → refresh the running
-  copy → `POST /-/reload` → restore the backup if it fails.
-- Needs `homeassistant_config:rw`, which covers the whole HA config folder: add `apparmor.txt` that limits writes to `/config/alloy`.
+- **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
+- 0.4.0: a text editor per component or stage, with a separate multi-line field for its comment (the `//` lines directly above it),
+  and a diff before saving. Forms for the stage types in use (replace, match, multiline, regex, template, structured_metadata,
+  static_labels, labels, label_drop) come later and have the same comment field.
+- **Save writes the whole file.** The new content is the original text with the edited comment and element replaced; a file is never
+  regenerated from the model, so everything else stays byte for byte. A save based on an outdated file (changed outside the UI) is
+  rejected.
+- Save order: `alloy validate` on a copy of the whole folder → backup to `/data` → atomic write → refresh the running copy →
+  `POST /-/reload` → restore the backup if it fails.
+- Needs `homeassistant_config:rw`, which covers the whole HA config folder: add `apparmor.txt` that limits writes to
+  `/homeassistant/alloy`. Editing is off when `config_dir` points elsewhere.

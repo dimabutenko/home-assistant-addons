@@ -1,8 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Task 07 (stage operations) is implemented and checked on Windows, `IN_PROGRESS` until the user has looked at the page. Not
-released. Tasks up to 06 and task 08 are `DONE`; 0.4.1 is pushed and installed on HA.
+2026-12-25. Task 07 (stage operations) is `DONE`: checked on Windows, the user looked at the page and accepted it. Not released,
+not pushed. No task is in progress. Tasks up to 06 and task 08 are `DONE`; 0.4.1 is pushed and installed on HA.
 
 ## Completed by task 07
 `ui/src/model/chain.ts` + `chain.test.ts`, `model/templates.ts`, `dropTarget` in `model/layout.ts`; `StageGraph.tsx` (drag and
@@ -90,12 +90,27 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
 - The files on HA have older header comments than the copies in smart-home (`00-write`, `30-syslog`), and `40-push` has the user's
   test comment.
 
+## Pending approvals
+- Push of `main`: not given.
+- Asked, not answered: stop the old review server of task 05 (`e2e.py serve` in `C:\temp\al05` with its own `alloy` and
+  `alloy-graph`, ports 12346, 12347, 12399); shorten the root `CLAUDE.md` (7565 bytes, limit 6144) by moving the Home Assistant
+  access and `.claude/` sections to `docs/`.
+
+## Environment notes
+- Windows Alloy 1.23.0: `C:\Program Files\GrafanaLabs\Alloy\alloy-windows-amd64.exe`. No Docker on this PC.
+- The browser check used Python Playwright with `channel='msedge'` and a small proxy with the nginx paths and the CSP. The task 07
+  script and its server were removed; use ports other than those of the old server above.
+
 ## Next
-The user looks at the page (`python -u C:/temp/al07/e2e.py serve`, `http://127.0.0.1:12599/pipeline/`). Then mark task 07 `DONE`
-and write the spec of the release task (version, CHANGELOG, DOCS, README; then HA checks). A new chat is better: the context of the
-implementation is not needed.
+1. Write the spec of the release task, `docs/tasks/09-release-<version>.md` (version, `CHANGELOG.md`, `DOCS.md`, `README.md`,
+   read-only HA checks; `06-release-0.4.0.md` is the model), add it to the index, get it approved.
+2. Implement it; push only with approval; the user updates the add-on; check on HA.
+
+A new chat: the context of the implementation is not needed.
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
-docs/tasks/00-index.md. I have looked at the stage operations of task 07: <result>. Close task 07 and write the spec of its release.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md,
+docs/tasks/00-index.md and docs/tasks/06-release-0.4.0.md (model). Task 07 (stage operations) is done and accepted, not released
+and not pushed. Write the spec of its release as docs/tasks/09-release-<version>.md, add it to the index and wait for my
+approval before implementing. Do not push without approval.
 ```

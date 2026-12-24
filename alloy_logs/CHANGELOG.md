@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5
+- Fix (0.2.3 and 0.2.4 did not work): the Alloy page sends `Content-Security-Policy: default-src 'self'`, so the inline script was blocked. The same script is now a file served by nginx (`/ingress-fix.js`) and loaded with `<script src>`.
+
 ## 0.2.4
 - Fix (0.2.3 did not work): the Alloy UI side-menu links carry `target="_top"`, which leaves the Home Assistant panel. The script injected by nginx now scrolls to the anchor on the same page and removes `target="_top"` from other links so the UI router handles them.
 

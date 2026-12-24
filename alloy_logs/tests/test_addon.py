@@ -18,11 +18,12 @@ def check(ok, msg):
 check(cfg["slug"] == "alloy_logs", "slug")
 check(re.search(r"^## " + re.escape(cfg["version"]) + r"$", log, re.M) is not None, "CHANGELOG top entry")
 check(set(cfg["arch"]) == {"aarch64", "amd64"}, "arch")
-for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "ingress", "ports", "host_pid"):
+for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "host_pid"):
     check(bad not in cfg, "forbidden key " + bad)
 check(cfg["journald"] is True, "journald")
 check(cfg["map"] == ["homeassistant_config:ro"], "map")
 check("12345" in cfg["watchdog"], "watchdog port")
+check(cfg.get("ingress") is True and cfg.get("ingress_port") == 12345, "ingress on the Alloy UI port")
 opts, schema = cfg["options"], cfg["schema"]
 check(set(opts) == set(schema), "options vs schema")
 for k in schema:

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Alloy debug UI (port 12345) is available in the Home Assistant sidebar through Ingress (component graph, health, live debugging).
+
 ## 0.2.0
 - Publishes TCP port 3500 for the HTTP push input of `40-push.alloy` (Loki push API; SMHUB, Host Monitor and the camera add-on send raw lines, Alloy masks secrets and sets the labels). Needs the new file in HA `/config/alloy`.
 

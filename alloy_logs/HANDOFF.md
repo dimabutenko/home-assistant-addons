@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Tasks up to 06 and task 08 are `DONE`. No task is in progress. 0.4.1 is pushed and installed on HA.
+Tasks up to 06 and task 08 are `DONE`. No task is in progress; the spec of task 07 is written and approved. 0.4.1 is pushed and installed on HA.
 
 ## HA checks of task 08 (0.4.1, read-only)
 - Add-on 0.4.1 started, `config_dir` `/config`, 5 files listed, `editable` true, `stale` false, all 10 components healthy.
@@ -71,9 +71,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   test comment.
 
 ## Next
-Task 07 (stage add/remove/reorder): write its spec in `docs/tasks/` first. Start in a new chat.
+Task 07: `docs/tasks/07-stage-operations.md`. The spec is approved. A new chat is fine: the spec holds what
+is needed.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
-docs/tasks/00-index.md. Write the spec of task 07 (stage add/remove/reorder) and show it to me before implementing.
+docs/tasks/07-stage-operations.md. The spec is approved: implement task 07.
 ```

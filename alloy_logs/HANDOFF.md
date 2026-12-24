@@ -27,14 +27,14 @@ Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE, pushed (c9d2
   Waiting for the user to start the add-on or send its log.
 - Stage 2 (decided by the user 2026-12-24, see `ARCHITECTURE.md`): HA holds the master copy; download button; a comment field in the
   editor; save rewrites the whole file; forms later. No code.
-- Spec `docs/tasks/04-save-backend.md` is written, **waiting for approval**. Planned: 05 editor UI (text, comment
+- Spec `docs/tasks/04-save-backend.md` is **approved** (user, 2026-12-24); saving covers existing files only, no create. Planned: 05 editor UI (text, comment
   field, diff, download button), 06 `homeassistant_config:rw` + AppArmor + release 0.4.0. Forms are a later release.
 - `run.sh` tells to copy `instances/home/logs/alloy/*.alloy` to HA; after editing on HA such a copy would overwrite UI edits.
 - Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
 - Root `CLAUDE.md` is over its size limit (not part of this task).
 
 ## Next
-Get the user's approval of the 04 spec, then implement it in a new chat. The Ingress check of 0.3.0 stays open until the add-on runs.
+Implement task 04 in a new chat. The Ingress check of 0.3.0 stays open until the add-on runs.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md (section "Stage 2"), HANDOFF.md

@@ -50,7 +50,7 @@ stays byte for byte, CRLF is kept.
   refused cases.
 - `python tests/test_addon.py`.
 - On Windows with local Alloy 1.23.0: `alloy validate` accepts each template inside a `loki.process`; with the built backend and UI
-  behind the same paths and CSP, in headless Edge: move, delete and add, compare the file bytes; a move that validate rejects
+  behind the same paths and CSP, in headless Edge: drag, delete and add, one save, compare the file bytes; a move that validate rejects
   (422) leaves the file untouched. Then the user looks at the page.
 - On HA only after the release.
 

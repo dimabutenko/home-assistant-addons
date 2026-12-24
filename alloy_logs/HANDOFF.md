@@ -1,8 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
-Task 06 (move to the add-on config folder, release 0.4.0) is implemented and committed, `IN_PROGRESS`: not pushed, not run on HA.
-Task 05 (editor UI) stays `IN_PROGRESS` until the user has used the editor. HA runs 0.3.0 (Supervisor 2026.12.4).
+Task 06 (release 0.4.0) is pushed and installed on HA; `IN_PROGRESS` until the log and the user checks pass.
+Task 05 (editor UI) stays `IN_PROGRESS` until the user has used the editor.
+
+## HA checks of task 06 (2026-12-24, read-only, through Ingress)
+- Passed: version 0.4.0, started, option `config_dir` `/config`; `editable` true, not stale; 5 files without parse errors; all 10
+  components healthy; `/-/ready` 200; `GET /pipeline/api/download` returns a zip of the 5 files.
+- Not checked: the add-on log (copy message, errors): `supervisor/api` cannot return it and SSH refused the connection. The old and
+  new files were not compared for the same reason.
+- Baseline download for the comparison after the user's save: `C:\temp\alloy06\baseline.zip` (temporary; delete after the check).
+- The add-on's watchdog switch is off on HA.
 
 ## Completed by task 06
 `config.yaml` (0.4.0, `app_config:rw`, `config_dir` `/config`), `run.sh` (one-time copy), `nginx.conf` (`/-/reload`, `/-/support`
@@ -51,15 +59,17 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   stays read-only for one release (the copy); task 08 removes it.
 
 ## Open
-- On HA after the push: the checks of `docs/tasks/06-release-0.4.0.md`, including Download inside the Ingress panel frame.
+- The user: paste the add-on log from the start of 0.4.0; edit a comment (the header of `00-write.alloy` still names
+  `/config/alloy/`), save, see the notice; Download inside the HA panel; check in Grafana that journal, syslog and push lines arrive.
+- Then the agent: the saved file differs only in that comment.
 - The smart-home docs name the add-on config folder (updated with this task); its `tools/ha_addon.py` cannot write there.
 
 ## Next
-Pushed on 2026-12-24. The user updates the add-on with a backup, then the HA checks; mark 05 and 06 `DONE`.
-Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec yet. Start in a new chat.
+After the checks above mark 05 and 06 `DONE`. Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec
+yet; start them in a new chat.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, docs/tasks/00-index.md and
-docs/tasks/06-release-0.4.0.md. Run the HA checks of task 06 (read-only).
+docs/tasks/06-release-0.4.0.md. Finish the HA checks of task 06 (read-only).
 Do not push without approval.
 ```

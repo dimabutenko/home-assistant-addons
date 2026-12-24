@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE locally, **not pushed, not installed on HA**.
+Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE, pushed (c9d29fa), **not yet checked on HA**.
 
 ## Verified (2026-12-24, Windows)
 - `tests/test_addon.py`, `go vet`, `go test` (also on the real smart-home files), `npm test`, `npm run build`.
@@ -21,7 +21,7 @@ Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE locally, **no
 - Stage classes only describe type and summary; `validate()`, `toAlloy()` and form schemas come with stage 2.
 
 ## Open
-- Push needs the owner's approval; then update the add-on on HA and check the page there.
+- Update the add-on on HA to 0.3.0 and check the page through Ingress.
 - Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
 - Root `CLAUDE.md` is over its size limit (not part of this task).
 
@@ -30,6 +30,6 @@ After the HA check: write `docs/tasks/04-*` (stage 2, editing) and get approval.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md and HANDOFF.md. Stage 1 (0.3.0) is
-committed; check with me whether it was pushed and installed, verify /pipeline/ through HA Ingress, then propose stage 2 (editing).
+committed; check with me whether it was installed on HA, verify /pipeline/ through HA Ingress, then propose stage 2 (editing).
 Do not implement before approval.
 ```

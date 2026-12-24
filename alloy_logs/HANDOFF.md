@@ -1,11 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
-Task 08 (release 0.4.1, no HA config mapping) is `IN_PROGRESS`: implemented and committed, not pushed, not on HA.
-Tasks 05 and 06 are `DONE`.
+Tasks up to 06 and task 08 are `DONE`. No task is in progress. 0.4.1 is pushed and installed on HA.
 
-Verified for task 08 (2026-12-24, Windows): `tests/test_addon.py`, `go vet`, `go test`, `npm test`, `npm run build`. Not run:
-Docker image build, the mappings on HA.
+## HA checks of task 08 (0.4.1, read-only)
+- Add-on 0.4.1 started, `config_dir` `/config`, 5 files listed, `editable` true, `stale` false, all 10 components healthy.
+- No errors or warnings from Alloy since the last start. nginx warns that the UI bundle is buffered to a temporary file
+  (harmless).
+- The add-on info does not report mappings, so the missing HA config mapping is checked only by `tests/test_addon.py`.
+- Before the push (Windows): `tests/test_addon.py`, `go vet`, `go test`, `npm test`, `npm run build`.
 
 ## HA checks (2026-12-24)
 - Add-on 0.4.0 started, `config_dir` `/config`, 5 files parsed, all 10 components healthy, log shows the one-time copy and no errors.
@@ -68,10 +71,9 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   test comment.
 
 ## Next
-Push task 08 after the user's approval; the user updates the add-on with the backup option on; then the HA checks of
-`docs/tasks/08-drop-ha-config-mapping.md`. Task 07 (stage add/remove/reorder) has no spec yet. Start in a new chat.
+Task 07 (stage add/remove/reorder): write its spec in `docs/tasks/` first. Start in a new chat.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
-docs/tasks/08-drop-ha-config-mapping.md. If 0.4.1 is pushed and installed, run its HA checks. Do not push without approval.
+docs/tasks/00-index.md. Write the spec of task 07 (stage add/remove/reorder) and show it to me before implementing.
 ```

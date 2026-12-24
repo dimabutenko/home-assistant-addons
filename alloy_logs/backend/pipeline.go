@@ -1,0 +1,239 @@
+package main
+
+import (
+	"bytes"
+	"sort"
+	"strings"
+
+	"github.com/grafana/alloy/syntax/ast"
+	"github.com/grafana/alloy/syntax/parser"
+)
+
+// All offsets are byte offsets into the file, End is exclusive: src[Start:End] is exactly the text of the element. Editing (a later
+// stage) replaces such ranges only, so everything else in the file stays byte-identical.
+
+// Arg is an attribute (Raw = the expression text) or an inner block (Args = its content).
+type Arg struct {
+	Name  string `json:"name"`
+	Raw   string `json:"raw"`
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+	Args  []Arg  `json:"args,omitempty"`
+}
+
+// Stage is one `stage.<type>` block of loki.process; Stages holds the nested chain of stage.match.
+type Stage struct {
+	Type    string  `json:"type"`
+	Comment string  `json:"comment"`
+	Line    int     `json:"line"`
+	Start   int     `json:"start"`
+	End     int     `json:"end"`
+	Raw     string  `json:"raw"`
+	Args    []Arg   `json:"args"`
+	Stages  []Stage `json:"stages"`
+}
+
+// Ref is a reference from one component to an export of another one.
+type Ref struct {
+	Target string `json:"target"`
+	Export string `json:"export"`
+	Attr   string `json:"attr"`
+}
+
+// Component is a top-level labelled block.
+type Component struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Label   string  `json:"label"`
+	Comment string  `json:"comment"`
+	Line    int     `json:"line"`
+	Start   int     `json:"start"`
+	End     int     `json:"end"`
+	Raw     string  `json:"raw"`
+	Stages  []Stage `json:"stages"`
+	Refs    []Ref   `json:"refs"`
+}
+
+// File is the parse result of one *.alloy file.
+type File struct {
+	Name       string      `json:"name"`
+	Error      string      `json:"error,omitempty"`
+	Components []Component `json:"components"`
+}
+
+type source struct {
+	data     []byte
+	comments map[int]*ast.Comment // by the line of the comment; only comments that are alone on their line
+}
+
+// parseFiles parses every file and then resolves the references between the components of all of them.
+func parseFiles(files map[string][]byte) []File {
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	out := make([]File, 0, len(names))
+	bodies := map[string]ast.Body{}
+	for _, name := range names {
+		f := File{Name: name, Components: []Component{}}
+		data := files[name]
+		tree, err := parser.ParseFile(name, data)
+		if err != nil {
+			f.Error = err.Error()
+			out = append(out, f)
+			continue
+		}
+		src := newSource(data, tree)
+		for _, stmt := range tree.Body {
+			block, ok := stmt.(*ast.BlockStmt)
+			// Unlabelled top-level blocks (logging, tracing) are settings, not components.
+			if !ok || block.Label == "" {
+				continue
+			}
+			c := src.component(block)
+			bodies[c.ID] = block.Body
+			f.Components = append(f.Components, c)
+		}
+		out = append(out, f)
+	}
+	for i := range out {
+		for j := range out[i].Components {
+			c := &out[i].Components[j]
+			c.Refs = findRefs(bodies[c.ID], bodies)
+		}
+	}
+	return out
+}
+
+func newSource(data []byte, tree *ast.File) *source {
+	s := &source{data: data, comments: map[int]*ast.Comment{}}
+	for _, group := range tree.Comments {
+		for _, c := range group {
+			pos := c.StartPos.Position()
+			lineStart := bytes.LastIndexByte(data[:pos.Offset], '\n') + 1
+			if len(bytes.TrimSpace(data[lineStart:pos.Offset])) == 0 {
+				s.comments[pos.Line] = c
+			}
+		}
+	}
+	return s
+}
+
+// commentAbove returns the `//` lines directly above the line (no blank line between).
+func (s *source) commentAbove(line int) string {
+	var lines []string
+	for l := line - 1; l > 0; l-- {
+		c, ok := s.comments[l]
+		if !ok || !strings.HasPrefix(c.Text, "//") {
+			break
+		}
+		text := strings.TrimRight(strings.TrimPrefix(c.Text, "//"), "\r")
+		lines = append([]string{strings.TrimPrefix(text, " ")}, lines...)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// span returns the byte range of a node.
+func span(n ast.Node) (int, int) {
+	return ast.StartPos(n).Position().Offset, ast.EndPos(n).Position().Offset + 1
+}
+
+func (s *source) text(start, end int) string { return string(s.data[start:end]) }
+
+func (s *source) component(b *ast.BlockStmt) Component {
+	start, end := span(b)
+	line := ast.StartPos(b).Position().Line
+	name := strings.Join(b.Name, ".")
+	c := Component{
+		ID: name + "." + b.Label, Name: name, Label: b.Label, Comment: s.commentAbove(line),
+		Line: line, Start: start, End: end, Raw: s.text(start, end), Stages: []Stage{}, Refs: []Ref{},
+	}
+	if name == "loki.process" {
+		c.Stages = s.stages(b.Body)
+	}
+	return c
+}
+
+func (s *source) stages(body ast.Body) []Stage {
+	out := []Stage{}
+	for _, stmt := range body {
+		b, ok := stmt.(*ast.BlockStmt)
+		if !ok || len(b.Name) != 2 || b.Name[0] != "stage" {
+			continue
+		}
+		start, end := span(b)
+		line := ast.StartPos(b).Position().Line
+		out = append(out, Stage{
+			Type: b.Name[1], Comment: s.commentAbove(line), Line: line, Start: start, End: end, Raw: s.text(start, end),
+			Args: s.args(b.Body), Stages: s.stages(b.Body),
+		})
+	}
+	return out
+}
+
+// args lists the attributes and inner blocks of a block, without the nested stages.
+func (s *source) args(body ast.Body) []Arg {
+	out := []Arg{}
+	for _, stmt := range body {
+		switch n := stmt.(type) {
+		case *ast.AttributeStmt:
+			start, end := span(n.Value)
+			out = append(out, Arg{Name: n.Name.Name, Raw: s.text(start, end), Start: start, End: end})
+		case *ast.BlockStmt:
+			if len(n.Name) == 2 && n.Name[0] == "stage" {
+				continue
+			}
+			start, end := span(n)
+			name := strings.Join(n.Name, ".")
+			if n.Label != "" {
+				name += "." + n.Label
+			}
+			out = append(out, Arg{Name: name, Raw: s.text(start, end), Start: start, End: end, Args: s.args(n.Body)})
+		}
+	}
+	return out
+}
+
+type refVisitor struct {
+	known map[string]ast.Body
+	attr  string
+	refs  *[]Ref
+}
+
+func (v refVisitor) Visit(node ast.Node) ast.Visitor {
+	switch n := node.(type) {
+	case *ast.AttributeStmt:
+		v.attr = n.Name.Name
+	case *ast.AccessExpr:
+		parts := accessPath(n)
+		for i := len(parts) - 1; i > 0; i-- {
+			id := strings.Join(parts[:i], ".")
+			if _, ok := v.known[id]; ok {
+				*v.refs = append(*v.refs, Ref{Target: id, Export: strings.Join(parts[i:], "."), Attr: v.attr})
+				return nil
+			}
+		}
+	}
+	return v
+}
+
+// accessPath turns `loki.write.default.receiver` into its parts; nil if the expression is not a plain name chain.
+func accessPath(e ast.Expr) []string {
+	switch n := e.(type) {
+	case *ast.IdentifierExpr:
+		return []string{n.Ident.Name}
+	case *ast.AccessExpr:
+		if head := accessPath(n.Value); head != nil {
+			return append(head, n.Name.Name)
+		}
+	}
+	return nil
+}
+
+func findRefs(body ast.Body, known map[string]ast.Body) []Ref {
+	refs := []Ref{}
+	ast.Walk(refVisitor{known: known, refs: &refs}, body)
+	return refs
+}

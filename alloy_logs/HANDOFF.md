@@ -1,8 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
-Task 05 (editor UI) is implemented and committed, `IN_PROGRESS` until the user has looked at the page. Not pushed, not released
-(version stays 0.3.0, the config folder stays read-only until 06). Stage 1 (0.3.0) runs on HA and is checked through Ingress.
+Task 06 (move to the add-on config folder, release 0.4.0) is implemented and committed, `IN_PROGRESS`: not pushed, not run on HA.
+Task 05 (editor UI) stays `IN_PROGRESS` until the user has used the editor. HA runs 0.3.0 (Supervisor 2026.12.4).
+
+## Completed by task 06
+`config.yaml` (0.4.0, `app_config:rw`, `config_dir` `/config`), `run.sh` (one-time copy), `nginx.conf` (`/-/reload`, `/-/support`
+blocked), default folder in `backend/`, docs, tests.
+
+## Verified for task 06 (2026-12-24, Windows)
+`tests/test_addon.py` (includes the copy step of `run.sh` run with `sh` on temporary folders), `go vet`, `go test`, `npm test`,
+`npm run build`. Not run: `nginx -t`, Docker image build, the mappings and the copy on HA.
 
 ## Completed by task 05
 `ui/src/model/edit.ts`, `diff.ts`, `Editor.tsx`, changes in `App.tsx`, `Details.tsx`, `usePipeline.ts`; `commentStart`;
@@ -39,18 +47,19 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   `@vitejs/plugin-react`, types (exact versions in the lockfile).
 - Stage classes only describe type and summary; `validate()`, `toAlloy()` and form schemas come with stage 2.
 
+- The files are in the add-on config folder, so no AppArmor profile and no write access to the HA config folder. The HA mapping
+  stays read-only for one release (the copy); task 08 removes it.
+
 ## Open
-- For 06: check on HA that the Ingress panel frame allows the download. `editable` is true on HA with the default folder even while the mapping is read-only (until 06 a save there ends in 500).
-- `run.sh` tells to copy `instances/home/logs/alloy/*.alloy` to HA; after editing on HA such a copy would overwrite UI edits.
-- Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
-- Root `CLAUDE.md` is over its size limit (not part of this task).
+- On HA after the push: the checks of `docs/tasks/06-release-0.4.0.md`, including Download inside the Ingress panel frame.
+- The smart-home repository still says to copy the files to HA `/config/alloy/`; the new target is the add-on config folder.
 
 ## Next
-The user looks at the editor; then mark 05 `DONE`. After that: spec 06 (`homeassistant_config:rw`, AppArmor, release 0.4.0).
-Task 07 (add, remove and reorder stages in the UI) was added by the user; it has no spec yet. Start in a new chat.
+Push (needs approval), the user updates the add-on with a backup, then the HA checks; mark 05 and 06 `DONE`.
+Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec yet. Start in a new chat.
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md (section "Stage 2"), HANDOFF.md
-and docs/tasks/00-index.md. Write the spec docs/tasks/06-release-0.4.0.md and show it to me for approval before any code.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, docs/tasks/00-index.md and
+docs/tasks/06-release-0.4.0.md. Run the HA checks of task 06 (read-only).
 Do not push without approval.
 ```

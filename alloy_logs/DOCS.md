@@ -2,7 +2,7 @@
 
 Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
 
-The add-on contains no pipeline. It runs every `*.alloy` file of the config folder (default HA `/config/alloy/`, seen inside as `/homeassistant/alloy`). The files of this installation are kept in the smart-home repository, `instances/home/logs/alloy/`:
+The add-on contains no pipeline. It runs every `*.alloy` file of the config folder, by default the add-on's own one (`/config` inside the add-on; on the host it is the folder `*_alloy_logs` among the add-on config folders, reachable with the Samba or an editor add-on). The files on Home Assistant are the master copy: before copying files over them from elsewhere, download them from the graph page. Up to 0.3.x they were in HA `/config/alloy/`; the first start of 0.4.0 copies them. The files of this installation:
 
 | File | What it does |
 |---|---|
@@ -17,18 +17,21 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 | Option | Default | Meaning |
 |---|---|---|
 | `loki_url` | `http://71dadad1-grafana-loki:3100/loki/api/v1/push` | Loki push URL, passed to the files as the environment variable `LOKI_URL` |
-| `config_dir` | `/homeassistant/alloy` | folder with the `*.alloy` files |
+| `config_dir` | `/config` | folder with the `*.alloy` files; saving from the UI works only for the default |
 | `log_level` | `info` | Alloy log level (written as an extra `logging` block; do not put one in your files) |
 
 ## What it reads / writes
 
-- Reads the host journal (`journald: true`) and the config folder (read-only). Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
-- Writes only to Loki. Position of the journal reader: `/data/alloy`.
+- Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. The HA config folder is mapped read-only, for the one-time copy. Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
+- Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`.
 - Debug UI and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 
 ## Pipeline graph
 
-The page "Pipeline graph" (button at the bottom right of the Alloy UI, path `/pipeline/`) draws the files of `config_dir`: the components and the references between them, coloured on the left by the health Alloy reports. Click a `loki.process` to see its stages from top to bottom in the order they run; a `stage.match` is a frame around its nested stages. A click on a box shows the comment above it and its source text. The page only reads. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
+The page "Pipeline graph" (button at the bottom right of the Alloy UI, path `/pipeline/`) draws the files of `config_dir`: the components and the references between them, coloured on the left by the health Alloy reports. Click a `loki.process` to see its stages from top to bottom in the order they run; a `stage.match` is a frame around its nested stages. A click on a box shows the comment above it and its source text. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
+
+## Editing
+**Edit** in the details panel opens the comment and the source text of a component or a stage (add, remove or reorder stages by editing the whole `loki.process`). **Review changes** shows the diff, **Save** is there. The whole folder is checked with `alloy validate`, the old file is backed up, the new one is written and Alloy reloads; if the reload fails, the old file is restored. A save is refused when the file changed since the page loaded it. Errors that only show at run time (for example a taken port) are not rolled back: the component turns red. **Download** gives a zip of all config files.
 
 ## syslog-ng
 
@@ -36,6 +39,6 @@ syslog-ng must forward to this add-on's host name instead of the Promtail one (`
 
 ## Troubleshooting
 
-- `ERROR: no *.alloy files`: copy the files to the HA config folder `alloy/`.
+- `ERROR: no *.alloy files`: copy the files to the add-on's config folder.
 - `the Alloy config is not valid`: the add-on log shows the line; check with `alloy validate` locally (`python -m unittest tests.test_alloy_configs` in the smart-home repository).
 - Two shippers at once (Promtail and this add-on) write every journal line twice: stop one of them.

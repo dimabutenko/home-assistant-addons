@@ -85,7 +85,7 @@ func (s *saver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *saver) handle(w http.ResponseWriter, r *http.Request) (name, hash string, err error) {
 	if !s.enabled() {
-		return "", "", fail(http.StatusForbidden, "editing is off: it works only when config_dir is /homeassistant/alloy")
+		return "", "", fail(http.StatusForbidden, "editing is off: it works only when config_dir is /config")
 	}
 	// Requiring the type also keeps other sites from sending a save without a CORS preflight.
 	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {

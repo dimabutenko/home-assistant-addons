@@ -23,7 +23,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Stage 2: editing (built, tasks 04 and 05; not released)
+## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
 - 0.4.0: a text editor per component or stage, with a separate multi-line field for its comment (the `//` lines directly above it),
   and a diff before saving. Forms for the stage types in use (replace, match, multiline, regex, template, structured_metadata,
@@ -35,5 +35,6 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   `POST /-/reload` → restore the backup if it fails. Details: `docs/tasks/04-save-backend.md`, `backend/save.go`.
 - **A reload that succeeds is not a working pipeline:** some errors only show at run time (a taken listen port: reload returns 200).
   The save does not roll these back.
-- Needs `homeassistant_config:rw`, which covers the whole HA config folder: add `apparmor.txt` that limits writes to
-  `/homeassistant/alloy`. Editing is off when `config_dir` points elsewhere.
+- The files are in the add-on's own config folder (`app_config:rw`, `/config`), so no write access to the HA config folder and no
+  AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. `homeassistant_config:ro` is kept only for the
+  one-time copy from `alloy/` (removed by task 08).

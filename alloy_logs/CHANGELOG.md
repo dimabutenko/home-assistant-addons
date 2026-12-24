@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- **The config files moved** to the add-on's own config folder (`/config` inside the add-on). At the first start the files of HA `/config/alloy` are copied there; the old ones stay but are no longer read. The access to the HA config folder (read-only) will be removed in the next release.
+- The graph page can edit a component or a stage as text, with its comment in a separate field, shows the diff and saves: the whole folder is validated, the old file is backed up to `/data/backups`, Alloy reloads, and the file is restored if the reload fails.
+- **Download** gives a zip of all config files.
+- `/-/reload` and `/-/support` are no longer reachable through Ingress.
+
 ## 0.3.0
 - New page `/pipeline/` (link "Pipeline graph" in the Alloy UI), read-only: the graph of the components of the `*.alloy` files with their health, and for each `loki.process` the ordered chain of its stages, `stage.match` shown as a frame around its nested stages. A click shows the comment and the source text.
 - The image now also builds the page (Node) and its backend (Go), so installing the update takes longer.

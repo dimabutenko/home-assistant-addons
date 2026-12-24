@@ -82,7 +82,7 @@ func handler(s *saver) http.Handler {
 
 func main() {
 	listen := flag.String("listen", "127.0.0.1:12347", "address to listen on")
-	configDir := flag.String("config", "/homeassistant/alloy", "folder with the *.alloy files")
+	configDir := flag.String("config", "/config", "folder with the *.alloy files")
 	runningDir := flag.String("running", "", "folder with the copy Alloy runs (empty = do not compare)")
 	editable := flag.Bool("editable", false, "allow saving files")
 	alloy := flag.String("alloy", "alloy", "alloy binary, for validate")

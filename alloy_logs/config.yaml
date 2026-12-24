@@ -1,8 +1,8 @@
 name: Alloy Logs
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.3.0
+version: 0.4.0
 slug: alloy_logs
-description: "Grafana Alloy for the Home log pipeline: HA host journal and syslog (from syslog-ng) to Loki, config files kept in /config/alloy"
+description: "Grafana Alloy for the Home log pipeline: HA host journal and syslog (from syslog-ng) to Loki, config files edited in the UI"
 arch: ["aarch64", "amd64"]
 ingress: true
 ingress_port: 12345
@@ -13,6 +13,8 @@ boot: auto
 init: false
 journald: true
 map:
+  - app_config:rw
+  # Only to copy the files of 0.3.x once (run.sh).
   - homeassistant_config:ro
 watchdog: "http://[HOST]:[PORT:12345]/-/ready"
 ports:
@@ -21,7 +23,7 @@ ports_description:
   3500/tcp: "Push input (40-push.alloy): SMHUB, Host Monitor and the camera add-on send raw log lines here"
 options:
   loki_url: "http://71dadad1-grafana-loki:3100/loki/api/v1/push"
-  config_dir: "/homeassistant/alloy"
+  config_dir: "/config"
   log_level: info
 schema:
   loki_url: url

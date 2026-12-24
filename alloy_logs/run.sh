@@ -1,11 +1,11 @@
 #!/bin/sh
-# Alloy Logs: runs Grafana Alloy with the *.alloy files of `config_dir` (read-only, HA /config/alloy). Nothing else is generated except
-# an optional `logging` block for log_level. The files read LOKI_URL and JOURNAL_PATH from the environment (sys.env).
+# Alloy Logs: runs Grafana Alloy with the *.alloy files of `config_dir` (/config, the add-on's own config folder). Nothing else is
+# generated except an optional `logging` block for log_level. The files read LOKI_URL and JOURNAL_PATH from the environment (sys.env).
 set -eu
 
 OPTS=/data/options.json
 LOKI_URL="$(jq -r '.loki_url' "$OPTS")"
-CONFIG_DIR="$(jq -r '.config_dir // "/homeassistant/alloy"' "$OPTS")"
+CONFIG_DIR="$(jq -r '.config_dir // "/config"' "$OPTS")"
 LOG_LEVEL="$(jq -r '.log_level // "info"' "$OPTS")"
 
 JOURNAL_PATH=/var/log/journal
@@ -14,12 +14,24 @@ if [ ! -d "$JOURNAL_PATH" ] || [ -z "$(ls -A "$JOURNAL_PATH" 2>/dev/null)" ]; th
 fi
 export LOKI_URL JOURNAL_PATH
 
+# BEGIN config folder
+# Up to 0.3.x the files were in the HA config folder alloy/: that old default means /config now, and its files are copied there once.
+# All are copied before any gets its name, so a failed copy is repeated at the next start.
+OLD_DIR=/homeassistant/alloy
+[ "${CONFIG_DIR%/}" = "$OLD_DIR" ] && CONFIG_DIR=/config
+if [ "${CONFIG_DIR%/}" = /config ] && ! ls /config/*.alloy >/dev/null 2>&1 && ls "$OLD_DIR"/*.alloy >/dev/null 2>&1; then
+  for f in "$OLD_DIR"/*.alloy; do cp "$f" "/config/${f##*/}.tmp"; done
+  for f in /config/*.alloy.tmp; do mv "$f" "${f%.tmp}"; done
+  echo "Alloy Logs: copied the files of the HA config folder alloy/ to the add-on config folder; the old ones are no longer read"
+fi
+# END config folder
+
 if ! ls "$CONFIG_DIR"/*.alloy >/dev/null 2>&1; then
-  echo "ERROR: no *.alloy files in $CONFIG_DIR (HA config folder alloy/). Copy instances/home/logs/alloy/*.alloy there."
+  echo "ERROR: no *.alloy files in $CONFIG_DIR (/config is the add-on config folder). Copy the *.alloy files there."
   exit 1
 fi
 
-# Work on a copy: the HA config mapping is read-only and the log level is added as one more file.
+# Work on a copy: the log level is added as one more file, and Alloy sees an edit only after it was validated.
 RUN_DIR=/tmp/alloy-config
 rm -rf "$RUN_DIR" && mkdir -p "$RUN_DIR"
 cp "$CONFIG_DIR"/*.alloy "$RUN_DIR"/
@@ -33,7 +45,7 @@ mkdir -p /tmp/nginx
 # Backend of /pipeline/. It restarts on its own: the graph page must never restart the log collection. Saving files is allowed only for
 # the default folder, the only one the add-on is meant to write to.
 EDITABLE=false
-[ "${CONFIG_DIR%/}" = /homeassistant/alloy ] && EDITABLE=true
+[ "${CONFIG_DIR%/}" = /config ] && EDITABLE=true
 while true; do
   alloy-graph -config "$CONFIG_DIR" -running "$RUN_DIR" -editable="$EDITABLE" || echo "WARNING: alloy-graph exited, restarting"
   sleep 5

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4
+- Fix (0.2.3 did not work): the Alloy UI side-menu links carry `target="_top"`, which leaves the Home Assistant panel. The script injected by nginx now scrolls to the anchor on the same page and removes `target="_top"` from other links so the UI router handles them.
+
 ## 0.2.3
 - Fix: clicking a link of the side menu in the Alloy UI (such as "rule") left the Home Assistant panel. The `<base href>` of the Ingress page made `#anchor` links navigate to the Ingress root; nginx now adds a small script that scrolls to the anchor instead.
 

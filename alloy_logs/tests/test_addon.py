@@ -32,6 +32,11 @@ check(opts["log_level"] in ("debug", "info", "warn", "error"), "log_level defaul
 check(re.search(r"^FROM debian:\d+\.\d+-slim$", docker, re.M) is not None, "base image must be pinned")
 check(re.search(r"ARG ALLOY_VERSION=v\d+\.\d+\.\d+", docker) is not None, "Alloy version pinned")
 check("sha256sum -c" in docker, "Alloy download must be checked")
+nginx = open(os.path.join(D, "nginx.conf"), encoding="utf-8").read()
+check("COPY nginx.conf /etc/nginx/nginx.conf" in docker and "nginx" in docker.split("libsystemd0")[1], "nginx installed and configured")
+check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in nginx, "nginx: Ingress port, Supervisor only")
+check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind nginx on 12346")
+check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
 for var in ("LOKI_URL", "JOURNAL_PATH"):
     check("export" in run and var in run, "run.sh must export " + var)

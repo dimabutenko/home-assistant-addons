@@ -27,4 +27,15 @@ printf 'logging {\n  level = "%s"\n}\n' "$LOG_LEVEL" > "$RUN_DIR/zz-logging.allo
 
 echo "Alloy Logs: config $CONFIG_DIR ($(ls "$RUN_DIR" | wc -l) files), journal $JOURNAL_PATH, Loki ${LOKI_URL%%\?*}"
 alloy validate "$RUN_DIR" || { echo "ERROR: the Alloy config is not valid"; exit 1; }
-exec alloy run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/data/alloy --disable-reporting "$RUN_DIR"
+# Alloy listens on 127.0.0.1:12346 only; nginx (nginx.conf) is the Ingress front on 12345. If either process dies the add-on stops, so the
+# watchdog and the Supervisor restart it.
+mkdir -p /tmp/nginx
+alloy run --server.http.listen-addr=127.0.0.1:12346 --storage.path=/data/alloy --disable-reporting "$RUN_DIR" &
+ALLOY_PID=$!
+nginx -g 'daemon off;' &
+NGINX_PID=$!
+trap 'kill $ALLOY_PID $NGINX_PID 2>/dev/null; exit 0' TERM INT
+while kill -0 "$ALLOY_PID" 2>/dev/null && kill -0 "$NGINX_PID" 2>/dev/null; do sleep 2; done
+echo "ERROR: alloy or nginx exited"
+kill "$ALLOY_PID" "$NGINX_PID" 2>/dev/null || true
+exit 1

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- Fix: the Ingress page was blank (the Alloy UI loads its assets from the site root). nginx in front of Alloy (port 12345, Supervisor only) puts the Ingress prefix into the page's `<base href>`; Alloy itself now listens on 127.0.0.1:12346. The add-on stops if either process exits.
+
 ## 0.2.1
 - Alloy debug UI (port 12345) is available in the Home Assistant sidebar through Ingress (component graph, health, live debugging).
 

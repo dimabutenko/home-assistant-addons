@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f7f8fa, #15181d);
+  --panel: light-dark(#ffffff, #1f242b);
+  --text: light-dark(#1c2128, #e6e8eb);
+  --muted: light-dark(#59636f, #9aa4b0);
+  --line: light-dark(#c3cad3, #46505c);
+  --accent: light-dark(#1666c5, #6cb0ff);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+body { margin: 0; background: var(--bg); color: var(--text); }
+a { color: var(--accent); }
+.app { display: flex; flex-direction: column; height: 100vh; }
+header { display: flex; gap: 16px; align-items: center; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.banner { margin: 0; padding: 6px 16px; background: light-dark(#fff3cd, #4a3d10); white-space: pre-wrap; }
+main { display: flex; flex: 1; min-height: 0; }
+.canvas { flex: 1; min-width: 0; }
+.box { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; padding: 8px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-align: left; cursor: pointer; }
+.box > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.box span { color: var(--muted); }
+.box code { color: var(--accent); font-size: 12px; }
+.stage { line-height: 19px; }
+.stage.frame { background: color-mix(in srgb, var(--accent) 7%, transparent); border-color: var(--accent); }
+.component { border-left-width: 6px; }
+.health-healthy { border-left-color: #2e9e5b; }
+.health-unhealthy, .health-exited { border-left-color: #d64545; }
+.react-flow__edge.config .react-flow__edge-path { stroke-dasharray: 6 4; }
+.react-flow__handle { opacity: 0; }
+.details { width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--panel); border-left: 1px solid var(--line); }
+.details h2 { margin: 0; font-size: 16px; }
+.details button { float: right; }
+.details .where { color: var(--muted); }
+.details .comment { white-space: pre-wrap; }
+.details pre { font-size: 12px; overflow: auto; }
+@media (max-width: 700px) {
+  main { flex-direction: column; }
+  .details { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }
+}

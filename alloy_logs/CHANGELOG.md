@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- The add-on no longer has access to the HA config folder. Updating from 0.3.x: install 0.4.0 first (it copies the files), or put the `*.alloy` files into the add-on config folder by hand.
+
 ## 0.4.0
 - **The config files moved** to the add-on's own config folder (`/config` inside the add-on). At the first start the files of HA `/config/alloy` are copied there; the old ones stay but are no longer read. The access to the HA config folder (read-only) will be removed in the next release.
 - The graph page can edit a component or a stage as text, with its comment in a separate field, shows the diff and saves: the whole folder is validated, the old file is backed up to `/data/backups`, Alloy reloads, and the file is restored if the reload fails.

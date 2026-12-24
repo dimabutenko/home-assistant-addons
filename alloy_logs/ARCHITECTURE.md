@@ -36,5 +36,5 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **A reload that succeeds is not a working pipeline:** some errors only show at run time (a taken listen port: reload returns 200).
   The save does not roll these back.
 - The files are in the add-on's own config folder (`app_config:rw`, `/config`), so no write access to the HA config folder and no
-  AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. `homeassistant_config:ro` is kept only for the
-  one-time copy from `alloy/` (removed by task 08).
+  AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
+  (since 0.4.1).

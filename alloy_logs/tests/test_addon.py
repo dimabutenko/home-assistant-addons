@@ -1,5 +1,5 @@
 """Offline consistency checks of the alloy_logs add-on (needs PyYAML, Pillow; `sh` for the syntax check of run.sh)."""
-import os, re, shutil, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys
 import yaml
 from PIL import Image
 
@@ -21,8 +21,9 @@ check(set(cfg["arch"]) == {"aarch64", "amd64"}, "arch")
 for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "host_pid"):
     check(bad not in cfg, "forbidden key " + bad)
 check(cfg["journald"] is True, "journald")
-check(cfg["map"] == ["app_config:rw", "homeassistant_config:ro"], "map")
+check(cfg["map"] == ["app_config:rw"], "map")
 check(cfg["options"]["config_dir"] == "/config", "config_dir default")
+check(run.count("/homeassistant") == 1, "run.sh: nothing is read from the HA config folder")
 check("12345" in cfg["watchdog"], "watchdog port")
 check(cfg.get("ingress") is True and cfg.get("ingress_port") == 12345, "ingress on the Alloy UI port")
 opts, schema = cfg["options"], cfg["schema"]
@@ -57,37 +58,13 @@ if sh:
     r = subprocess.run([sh, "-n", os.path.join(D, "run.sh")], capture_output=True, text=True)
     check(r.returncode == 0, "run.sh syntax: " + r.stderr)
 
-    # The config folder step of run.sh, run on temporary folders.
+    # The config folder step of run.sh.
     step = run.split("# BEGIN config folder\n")[1].split("# END config folder")[0]
-
-    def start(root, config_dir):
-        script = 'set -eu\nCONFIG_DIR="%s"\n%secho "DIR=$CONFIG_DIR"\n' % (config_dir, step)
-        script = script.replace("/homeassistant/alloy", root + "/old").replace("/config", root + "/new")
+    for stored, used in (("/homeassistant/alloy", "/config"), ("/homeassistant/alloy/", "/config"),
+                         ("/config", "/config"), ("/share/alloy", "/share/alloy")):
+        script = 'set -eu\nCONFIG_DIR="%s"\n%secho "$CONFIG_DIR"\n' % (stored, step)
         r = subprocess.run([sh, "-c", script], capture_output=True, text=True)
-        check(r.returncode == 0, "config folder step: " + r.stderr)
-        return r.stdout.strip().split("DIR=")[-1]
-
-    def files(folder):
-        return {n: open(os.path.join(folder, n)).read() for n in sorted(os.listdir(folder))}
-
-    def put(folder, name, text):
-        with open(os.path.join(folder, name), "w") as f:
-            f.write(text)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = tmp.replace("\\", "/")
-        old, new = os.path.join(tmp, "old"), os.path.join(tmp, "new")
-        os.mkdir(old)
-        os.mkdir(new)
-        check(start(root, root + "/old") == root + "/new" and files(new) == {}, "nothing to copy")
-        put(old, "a.alloy", "a")
-        put(old, "b c.alloy", "b")
-        check(start(root, root + "/other") == root + "/other" and files(new) == {}, "custom folder: untouched")
-        check(start(root, root + "/old/") == root + "/new" and files(new) == files(old), "first start copies")
-        put(new, "a.alloy", "edited")
-        os.remove(os.path.join(new, "b c.alloy"))
-        start(root, root + "/new")
-        check(files(new) == {"a.alloy": "edited"}, "second start copies nothing")
+        check(r.returncode == 0 and r.stdout.strip() == used, "config folder step: %s %s" % (stored, r.stderr))
 check(Image.open(os.path.join(D, "icon.png")).size == (128, 128), "icon size")
 check(Image.open(os.path.join(D, "logo.png")).size == (250, 100), "logo size")
 for f in ("README.md", "DOCS.md"):

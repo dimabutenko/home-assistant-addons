@@ -15,15 +15,8 @@ fi
 export LOKI_URL JOURNAL_PATH
 
 # BEGIN config folder
-# Up to 0.3.x the files were in the HA config folder alloy/: that old default means /config now, and its files are copied there once.
-# All are copied before any gets its name, so a failed copy is repeated at the next start.
-OLD_DIR=/homeassistant/alloy
-[ "${CONFIG_DIR%/}" = "$OLD_DIR" ] && CONFIG_DIR=/config
-if [ "${CONFIG_DIR%/}" = /config ] && ! ls /config/*.alloy >/dev/null 2>&1 && ls "$OLD_DIR"/*.alloy >/dev/null 2>&1; then
-  for f in "$OLD_DIR"/*.alloy; do cp "$f" "/config/${f##*/}.tmp"; done
-  for f in /config/*.alloy.tmp; do mv "$f" "${f%.tmp}"; done
-  echo "Alloy Logs: copied the files of the HA config folder alloy/ to the add-on config folder; the old ones are no longer read"
-fi
+# The default of 0.3.x, a folder in the HA config, may still be stored in the options: it means /config now.
+[ "${CONFIG_DIR%/}" = /homeassistant/alloy ] && CONFIG_DIR=/config
 # END config folder
 
 if ! ls "$CONFIG_DIR"/*.alloy >/dev/null 2>&1; then

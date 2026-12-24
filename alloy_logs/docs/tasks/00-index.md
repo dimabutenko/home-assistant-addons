@@ -9,4 +9,4 @@
 | 05 | [Editor UI](05-editor-ui.md): text, comment field, diff, download | DONE |
 | 06 | [Move to the add-on config folder, release 0.4.0](06-release-0.4.0.md) | DONE |
 | 07 | Add, remove and reorder stages in the UI (no spec yet) | TODO |
-| 08 | Remove the `homeassistant_config` mapping, the release after 0.4.0 (no spec yet) | TODO |
+| 08 | [Remove the `homeassistant_config` mapping, release 0.4.1](08-drop-ha-config-mapping.md) | IN_PROGRESS |

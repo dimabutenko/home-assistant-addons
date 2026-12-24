@@ -1,7 +1,11 @@
 # alloy_logs — handoff
 
 ## Status
-Tasks 05 (editor UI) and 06 (release 0.4.0) are `DONE`: installed on HA, checked on 2026-12-24.
+Task 08 (release 0.4.1, no HA config mapping) is `IN_PROGRESS`: implemented and committed, not pushed, not on HA.
+Tasks 05 and 06 are `DONE`.
+
+Verified for task 08 (2026-12-24, Windows): `tests/test_addon.py`, `go vet`, `go test`, `npm test`, `npm run build`. Not run:
+Docker image build, the mappings on HA.
 
 ## HA checks (2026-12-24)
 - Add-on 0.4.0 started, `config_dir` `/config`, 5 files parsed, all 10 components healthy, log shows the one-time copy and no errors.
@@ -56,7 +60,7 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
 - Stage classes only describe type and summary; `validate()`, `toAlloy()` and form schemas come with stage 2.
 
 - The files are in the add-on config folder, so no AppArmor profile and no write access to the HA config folder. The HA mapping
-  stays read-only for one release (the copy); task 08 removes it.
+  was read-only for one release (the copy) and is removed in 0.4.1.
 
 ## Open
 - The smart-home docs name the add-on config folder; its `tools/ha_addon.py` cannot write there.
@@ -64,10 +68,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   test comment.
 
 ## Next
-Tasks 07 (stage add/remove/reorder) and 08 (drop the HA config mapping) have no spec yet. Start in a new chat.
+Push task 08 after the user's approval; the user updates the add-on with the backup option on; then the HA checks of
+`docs/tasks/08-drop-ha-config-mapping.md`. Task 07 (stage add/remove/reorder) has no spec yet. Start in a new chat.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md, ARCHITECTURE.md and
-docs/tasks/00-index.md. Write the spec for task 08 (remove the homeassistant_config mapping) and show it for approval.
-Do not push without approval.
+docs/tasks/08-drop-ha-config-mapping.md. If 0.4.1 is pushed and installed, run its HA checks. Do not push without approval.
 ```

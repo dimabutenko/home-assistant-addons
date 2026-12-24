@@ -2,7 +2,7 @@
 
 Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
 
-The add-on contains no pipeline. It runs every `*.alloy` file of the config folder, by default the add-on's own one (`/config` inside the add-on; on the host it is the folder `*_alloy_logs` among the add-on config folders, reachable with the Samba or an editor add-on). The files on Home Assistant are the master copy: before copying files over them from elsewhere, download them from the graph page. Up to 0.3.x they were in HA `/config/alloy/`; the first start of 0.4.0 copies them. The files of this installation:
+The add-on contains no pipeline. It runs every `*.alloy` file of the config folder, by default the add-on's own one (`/config` inside the add-on; on the host it is the folder `*_alloy_logs` among the add-on config folders, reachable with the Samba or an editor add-on). The files on Home Assistant are the master copy: before copying files over them from elsewhere, download them from the graph page. The files of this installation:
 
 | File | What it does |
 |---|---|
@@ -22,7 +22,7 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 
 ## What it reads / writes
 
-- Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. The HA config folder is mapped read-only, for the one-time copy. Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
+- Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. It has no access to the HA config folder. Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
 - Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`.
 - Debug UI and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 

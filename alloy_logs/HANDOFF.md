@@ -21,7 +21,9 @@ Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE, pushed (c9d2
 - Stage classes only describe type and summary; `validate()`, `toAlloy()` and form schemas come with stage 2.
 
 ## Open
-- Update the add-on on HA to 0.3.0 and check the page through Ingress.
+- Checked on HA 2026-12-24 (read-only): installed 0.2.5, 0.3.0 offered, state `stopped` (boot `auto`, watchdog off). The cause is
+  unknown: the log could not be read through the websocket `supervisor/api`. Logs are not being collected while it is stopped.
+- Update the add-on on HA to 0.3.0, start it and check the page through Ingress.
 - Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
 - Root `CLAUDE.md` is over its size limit (not part of this task).
 

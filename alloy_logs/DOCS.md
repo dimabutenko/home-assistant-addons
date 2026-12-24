@@ -26,6 +26,10 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 - Writes only to Loki. Position of the journal reader: `/data/alloy`.
 - Debug UI and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 
+## Pipeline graph
+
+The page "Pipeline graph" (button at the bottom right of the Alloy UI, path `/pipeline/`) draws the files of `config_dir`: the components and the references between them, coloured on the left by the health Alloy reports. Click a `loki.process` to see its stages from top to bottom in the order they run; a `stage.match` is a frame around its nested stages. A click on a box shows the comment above it and its source text. The page only reads. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
+
 ## syslog-ng
 
 syslog-ng must forward to this add-on's host name instead of the Promtail one (`syslog("<host>" transport("tcp") port("1514"))`). The host name is shown on the add-on's Info page.

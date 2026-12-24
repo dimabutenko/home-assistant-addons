@@ -1,0 +1,35 @@
+# alloy_logs — handoff
+
+## Status
+Stage 1 of the pipeline graph (read-only, 0.3.0): tasks 01-03 DONE locally, **not pushed, not installed on HA**.
+
+## Verified (2026-12-24, Windows)
+- `tests/test_addon.py`, `go vet`, `go test` (also on the real smart-home files), `npm test`, `npm run build`.
+- Go cross-builds for linux/amd64 and arm64; the lockfile has the Linux binaries of the build tools.
+- Real `nginx.conf` (paths and ports changed) + local Alloy 1.23.0 + backend + an Ingress-like prefix proxy, headless Edge: link in the
+  Alloy UI, component graph with health, stage pages, three nested `stage.match`, stale banner. Only console error: `favicon.ico`.
+
+## Not verified
+- Docker image build (no Docker on this PC), the add-on on the HA host, the page through the real HA Ingress, `run.sh` on Linux.
+- Build time and memory on the HA host (the image now builds Node and Go).
+
+## Decisions
+- Files are the source of truth, parsed by `github.com/grafana/alloy/syntax`; edges come from references in the files, the Alloy API
+  only gives health. Stage pages are separate from the component graph. See `ARCHITECTURE.md`.
+- New dependencies: Go `alloy/syntax`; npm `react`, `react-dom`, `@xyflow/react`, `@dagrejs/dagre`; dev `vite`, `typescript`,
+  `@vitejs/plugin-react`, types (exact versions in the lockfile).
+- Stage classes only describe type and summary; `validate()`, `toAlloy()` and form schemas come with stage 2.
+
+## Open
+- Push needs the owner's approval; then update the add-on on HA and check the page there.
+- Offered, not decided: block `/-/reload` and `/-/support` in nginx (both reachable through Ingress today).
+- Root `CLAUDE.md` is over its size limit (not part of this task).
+
+## Next
+After the HA check: write `docs/tasks/04-*` (stage 2, editing) and get approval. Start it in a new chat.
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md and HANDOFF.md. Stage 1 (0.3.0) is
+committed; check with me whether it was pushed and installed, verify /pipeline/ through HA Ingress, then propose stage 2 (editing).
+Do not implement before approval.
+```

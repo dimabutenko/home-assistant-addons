@@ -1,3 +1,18 @@
+# Pipeline graph (/pipeline/): the page (Node) and its read-only backend (Go). Both are built here, nothing built is committed.
+FROM node:26.15.0-trixie-slim AS ui
+WORKDIR /ui
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY ui/ ./
+RUN npm run build
+
+FROM golang:1.27.5-trixie AS backend
+WORKDIR /src
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /alloy-graph .
+
 FROM debian:12.15-slim
 
 # libsystemd0: Alloy reads the host journal through it. nginx: Ingress front of the Alloy debug UI (nginx.conf). The Alloy release is pinned and checked against the official SHA256SUMS.
@@ -19,6 +34,8 @@ RUN set -eux; \
     install -m 0755 alloy-${A} /usr/local/bin/alloy; \
     rm -rf /tmp/* /var/lib/apt/lists/*
 
+COPY --from=ui /ui/dist /usr/share/alloy-graph
+COPY --from=backend /alloy-graph /usr/local/bin/alloy-graph
 COPY run.sh /run.sh
 COPY nginx.conf /etc/nginx/nginx.conf
 RUN chmod a+x /run.sh

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+- New page `/pipeline/` (link "Pipeline graph" in the Alloy UI), read-only: the graph of the components of the `*.alloy` files with their health, and for each `loki.process` the ordered chain of its stages, `stage.match` shown as a frame around its nested stages. A click shows the comment and the source text.
+- The image now also builds the page (Node) and its backend (Go), so installing the update takes longer.
+
 ## 0.2.5
 - Fix (0.2.3 and 0.2.4 did not work): the Alloy page sends `Content-Security-Policy: default-src 'self'`, so the inline script was blocked. The same script is now a file served by nginx (`/ingress-fix.js`) and loaded with `<script src>`.
 

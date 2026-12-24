@@ -59,6 +59,7 @@ func handler(s *saver) http.Handler {
 	configDir, runningDir := s.configDir, s.runningDir
 	mux := http.NewServeMux()
 	mux.Handle("PUT /api/file", s)
+	mux.HandleFunc("GET /api/download", download(configDir))
 	mux.HandleFunc("GET /api/pipeline", func(w http.ResponseWriter, _ *http.Request) {
 		config, err := readDir(configDir)
 		if err != nil {

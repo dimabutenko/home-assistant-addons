@@ -23,14 +23,16 @@ type Arg struct {
 
 // Stage is one `stage.<type>` block of loki.process; Stages holds the nested chain of stage.match.
 type Stage struct {
-	Type    string  `json:"type"`
-	Comment string  `json:"comment"`
-	Line    int     `json:"line"`
-	Start   int     `json:"start"`
-	End     int     `json:"end"`
-	Raw     string  `json:"raw"`
-	Args    []Arg   `json:"args"`
-	Stages  []Stage `json:"stages"`
+	Type    string `json:"type"`
+	Comment string `json:"comment"`
+	// CommentStart is the start of the line of the first comment line above, or of the element's own line without a comment.
+	CommentStart int     `json:"commentStart"`
+	Line         int     `json:"line"`
+	Start        int     `json:"start"`
+	End          int     `json:"end"`
+	Raw          string  `json:"raw"`
+	Args         []Arg   `json:"args"`
+	Stages       []Stage `json:"stages"`
 }
 
 // Ref is a reference from one component to an export of another one.
@@ -42,16 +44,17 @@ type Ref struct {
 
 // Component is a top-level labelled block.
 type Component struct {
-	ID      string  `json:"id"`
-	Name    string  `json:"name"`
-	Label   string  `json:"label"`
-	Comment string  `json:"comment"`
-	Line    int     `json:"line"`
-	Start   int     `json:"start"`
-	End     int     `json:"end"`
-	Raw     string  `json:"raw"`
-	Stages  []Stage `json:"stages"`
-	Refs    []Ref   `json:"refs"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Label        string  `json:"label"`
+	Comment      string  `json:"comment"`
+	CommentStart int     `json:"commentStart"`
+	Line         int     `json:"line"`
+	Start        int     `json:"start"`
+	End          int     `json:"end"`
+	Raw          string  `json:"raw"`
+	Stages       []Stage `json:"stages"`
+	Refs         []Ref   `json:"refs"`
 }
 
 // File is the parse result of one *.alloy file.
@@ -125,18 +128,22 @@ func newSource(data []byte, tree *ast.File) *source {
 	return s
 }
 
-// commentAbove returns the `//` lines directly above the line (no blank line between).
-func (s *source) commentAbove(line int) string {
+func (s *source) lineStart(offset int) int { return bytes.LastIndexByte(s.data[:offset], '\n') + 1 }
+
+// commentAbove returns the `//` lines directly above the element at offset start (no blank line between) and where they begin.
+func (s *source) commentAbove(line, start int) (string, int) {
+	from := s.lineStart(start)
 	var lines []string
 	for l := line - 1; l > 0; l-- {
 		c, ok := s.comments[l]
 		if !ok || !strings.HasPrefix(c.Text, "//") {
 			break
 		}
+		from = s.lineStart(c.StartPos.Position().Offset)
 		text := strings.TrimRight(strings.TrimPrefix(c.Text, "//"), "\r")
 		lines = append([]string{strings.TrimPrefix(text, " ")}, lines...)
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), from
 }
 
 // span returns the byte range of a node.
@@ -150,8 +157,9 @@ func (s *source) component(b *ast.BlockStmt) Component {
 	start, end := span(b)
 	line := ast.StartPos(b).Position().Line
 	name := strings.Join(b.Name, ".")
+	comment, commentStart := s.commentAbove(line, start)
 	c := Component{
-		ID: name + "." + b.Label, Name: name, Label: b.Label, Comment: s.commentAbove(line),
+		ID: name + "." + b.Label, Name: name, Label: b.Label, Comment: comment, CommentStart: commentStart,
 		Line: line, Start: start, End: end, Raw: s.text(start, end), Stages: []Stage{}, Refs: []Ref{},
 	}
 	if name == "loki.process" {
@@ -169,8 +177,9 @@ func (s *source) stages(body ast.Body) []Stage {
 		}
 		start, end := span(b)
 		line := ast.StartPos(b).Position().Line
+		comment, commentStart := s.commentAbove(line, start)
 		out = append(out, Stage{
-			Type: b.Name[1], Comment: s.commentAbove(line), Line: line, Start: start, End: end, Raw: s.text(start, end),
+			Type: b.Name[1], Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end),
 			Args: s.args(b.Body), Stages: s.stages(b.Body),
 		})
 	}

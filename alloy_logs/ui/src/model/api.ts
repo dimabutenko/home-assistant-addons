@@ -10,6 +10,7 @@ export interface ArgData {
 export interface StageData {
   type: string;
   comment: string;
+  commentStart: number;
   line: number;
   start: number;
   end: number;
@@ -29,7 +30,10 @@ export interface ComponentData {
   name: string;
   label: string;
   comment: string;
+  commentStart: number;
   line: number;
+  start: number;
+  end: number;
   raw: string;
   stages: StageData[];
   refs: RefData[];
@@ -38,10 +42,13 @@ export interface ComponentData {
 export interface FileData {
   name: string;
   error?: string;
+  source: string;
+  hash: string;
   components: ComponentData[];
 }
 
 export interface PipelineData {
   files: FileData[];
   stale: boolean;
+  editable: boolean;
 }

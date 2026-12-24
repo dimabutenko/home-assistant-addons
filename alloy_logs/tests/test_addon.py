@@ -42,6 +42,7 @@ check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind ngi
 check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
 check("scrollIntoView" in nginx and "_top" in nginx and "ingress-fix.js" in nginx and "<script>" not in nginx and "</body>" in nginx, "nginx: target=_top links stay in the panel")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")
+check("client_max_body_size 4m;" in nginx, "nginx: a whole config file fits into a save request")
 check("alloy-graph" in run and "done &" in run, "run.sh: the backend restarts alone")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
 for var in ("LOKI_URL", "JOURNAL_PATH"):

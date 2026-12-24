@@ -157,3 +157,17 @@ func TestHandler(t *testing.T) {
 		t.Error("only GET is allowed, got", code)
 	}
 }
+
+func TestCommentStart(t *testing.T) {
+	for _, eol := range []string{"\n", "\r\n"} {
+		src := strings.ReplaceAll("// one\n// ключ\nloki.process \"p\" {\n  // far\n\n  stage.cri {}\n\t// near\n\tstage.docker {}\n}\n", "\n", eol)
+		c := parseFiles(map[string][]byte{"a.alloy": []byte(src)})[0].Components[0]
+		got := []int{c.CommentStart, c.Stages[0].CommentStart, c.Stages[1].CommentStart}
+		want := []int{0, strings.Index(src, "  stage.cri"), strings.Index(src, "\t// near")}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Errorf("eol %q, element %d: commentStart %d, want %d", eol, i, got[i], want[i])
+			}
+		}
+	}
+}

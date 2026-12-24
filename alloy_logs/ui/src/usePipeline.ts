@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { PipelineData } from './model/api.ts';
 
 export type Health = Record<string, string>;
@@ -9,11 +9,7 @@ export function usePipeline() {
   const [health, setHealth] = useState<Health>({});
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetch('api/pipeline')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setPipeline)
-      .catch((e: Error) => setError(e.message));
+  const loadHealth = useCallback(() => {
     fetch('../api/v0/web/components')
       .then((r) => (r.ok ? r.json() : []))
       .then((list: { localID: string; health: { state: string } }[]) =>
@@ -22,5 +18,18 @@ export function usePipeline() {
       .catch(() => undefined);
   }, []);
 
-  return { pipeline, health, error };
+  const reload = useCallback(() => {
+    fetch('api/pipeline')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data: PipelineData) => {
+        setPipeline(data);
+        setError('');
+      })
+      .catch((e: Error) => setError(e.message));
+    loadHealth();
+  }, [loadHealth]);
+
+  useEffect(reload, [reload]);
+
+  return { pipeline, health, error, reload, loadHealth };
 }

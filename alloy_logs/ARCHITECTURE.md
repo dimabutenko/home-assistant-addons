@@ -23,7 +23,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Stage 2: editing (backend built, task 04; no editor UI, not released)
+## Stage 2: editing (built, tasks 04 and 05; not released)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
 - 0.4.0: a text editor per component or stage, with a separate multi-line field for its comment (the `//` lines directly above it),
   and a diff before saving. Forms for the stage types in use (replace, match, multiline, regex, template, structured_metadata,

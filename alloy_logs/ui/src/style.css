@@ -29,11 +29,22 @@ main { display: flex; flex: 1; min-height: 0; }
 .react-flow__handle { opacity: 0; }
 .details { width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--panel); border-left: 1px solid var(--line); }
 .details h2 { margin: 0; font-size: 16px; }
-.details button { float: right; }
+.details .close { float: right; }
+.details.editing { width: min(720px, 60vw); }
+.download { margin-left: auto; }
+.editor label { display: block; margin-bottom: 12px; color: var(--muted); }
+.editor textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
+.editor textarea.code { font: 12px/1.5 ui-monospace, monospace; tab-size: 4; }
+.editor .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.failure { color: light-dark(#a12622, #ff8f8a); white-space: pre-wrap; }
+.diff span.add { background: color-mix(in srgb, #2e9e5b 25%, transparent); }
+.diff span.del { background: color-mix(in srgb, #d64545 25%, transparent); }
+.diff span.hunk { color: var(--muted); }
 .details .where { color: var(--muted); }
 .details .comment { white-space: pre-wrap; }
 .details pre { font-size: 12px; overflow: auto; }
 @media (max-width: 700px) {
   main { flex-direction: column; }
-  .details { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }
+  .details, .details.editing { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }
 }

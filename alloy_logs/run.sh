@@ -30,9 +30,12 @@ alloy validate "$RUN_DIR" || { echo "ERROR: the Alloy config is not valid"; exit
 # Alloy listens on 127.0.0.1:12346 only; nginx (nginx.conf) is the Ingress front on 12345. If either process dies the add-on stops, so the
 # watchdog and the Supervisor restart it.
 mkdir -p /tmp/nginx
-# Read-only backend of /pipeline/. It restarts on its own: the graph page must never restart the log collection.
+# Backend of /pipeline/. It restarts on its own: the graph page must never restart the log collection. Saving files is allowed only for
+# the default folder, the only one the add-on is meant to write to.
+EDITABLE=false
+[ "${CONFIG_DIR%/}" = /homeassistant/alloy ] && EDITABLE=true
 while true; do
-  alloy-graph -config "$CONFIG_DIR" -running "$RUN_DIR" || echo "WARNING: alloy-graph exited, restarting"
+  alloy-graph -config "$CONFIG_DIR" -running "$RUN_DIR" -editable="$EDITABLE" || echo "WARNING: alloy-graph exited, restarting"
   sleep 5
 done &
 alloy run --server.http.listen-addr=127.0.0.1:12346 --storage.path=/data/alloy --disable-reporting "$RUN_DIR" &

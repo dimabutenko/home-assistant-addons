@@ -1,5 +1,5 @@
-// Command alloy-graph serves the pipeline of the *.alloy files as JSON for the graph page. It only reads. It listens on localhost,
-// nginx publishes it under /pipeline/api/ through the Home Assistant Ingress.
+// Command alloy-graph serves the pipeline of the *.alloy files as JSON for the graph page and saves edited files (save.go). It listens
+// on localhost, nginx publishes it under /pipeline/api/ through the Home Assistant Ingress.
 package main
 
 import (
@@ -21,6 +21,8 @@ type Pipeline struct {
 	Files []File `json:"files"`
 	// Stale: the files differ from the copy Alloy runs, the add-on was not restarted since they changed.
 	Stale bool `json:"stale"`
+	// Editable: PUT /api/file is on.
+	Editable bool `json:"editable"`
 }
 
 func readDir(dir string) (map[string][]byte, error) {
@@ -53,15 +55,17 @@ func isStale(config, running map[string][]byte) bool {
 	return n != len(config)
 }
 
-func handler(configDir, runningDir string) http.Handler {
+func handler(s *saver) http.Handler {
+	configDir, runningDir := s.configDir, s.runningDir
 	mux := http.NewServeMux()
+	mux.Handle("PUT /api/file", s)
 	mux.HandleFunc("GET /api/pipeline", func(w http.ResponseWriter, _ *http.Request) {
 		config, err := readDir(configDir)
 		if err != nil {
 			http.Error(w, "cannot read the config folder: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		p := Pipeline{Files: parseFiles(config)}
+		p := Pipeline{Files: parseFiles(config), Editable: s.enabled()}
 		if runningDir != "" {
 			running, err := readDir(runningDir)
 			p.Stale = err == nil && isStale(config, running)
@@ -79,7 +83,13 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:12347", "address to listen on")
 	configDir := flag.String("config", "/homeassistant/alloy", "folder with the *.alloy files")
 	runningDir := flag.String("running", "", "folder with the copy Alloy runs (empty = do not compare)")
+	editable := flag.Bool("editable", false, "allow saving files")
+	alloy := flag.String("alloy", "alloy", "alloy binary, for validate")
+	reloadURL := flag.String("reload-url", "http://127.0.0.1:12346/-/reload", "Alloy reload endpoint")
+	backupDir := flag.String("backups", "/data/backups", "folder for the previous versions of saved files")
 	flag.Parse()
-	server := &http.Server{Addr: *listen, Handler: handler(*configDir, *runningDir), ReadHeaderTimeout: 10 * time.Second}
+	s := &saver{configDir: *configDir, runningDir: *runningDir, backupDir: *backupDir, alloy: *alloy, reloadURL: *reloadURL,
+		editable: *editable}
+	server := &http.Server{Addr: *listen, Handler: handler(s), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

@@ -46,6 +46,8 @@ check("alloy-graph" in run and "done &" in run, "run.sh: the backend restarts al
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
 for var in ("LOKI_URL", "JOURNAL_PATH"):
     check("export" in run and var in run, "run.sh must export " + var)
+check(re.search(r'EDITABLE=false\s+\[ "\$\{CONFIG_DIR%/\}" = /homeassistant/alloy \] && EDITABLE=true', run) is not None
+      and '-editable="$EDITABLE"' in run, "run.sh: saving only for the default config folder")
 sh = shutil.which("sh")
 if sh:
     r = subprocess.run([sh, "-n", os.path.join(D, "run.sh")], capture_output=True, text=True)

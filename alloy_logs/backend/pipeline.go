@@ -56,8 +56,11 @@ type Component struct {
 
 // File is the parse result of one *.alloy file.
 type File struct {
-	Name       string      `json:"name"`
-	Error      string      `json:"error,omitempty"`
+	Name  string `json:"name"`
+	Error string `json:"error,omitempty"`
+	// Source and Hash are what an edit starts from: PUT /api/file takes Hash as `base`.
+	Source     string      `json:"source"`
+	Hash       string      `json:"hash"`
 	Components []Component `json:"components"`
 }
 
@@ -79,6 +82,7 @@ func parseFiles(files map[string][]byte) []File {
 	for _, name := range names {
 		f := File{Name: name, Components: []Component{}}
 		data := files[name]
+		f.Source, f.Hash = string(data), hashOf(data)
 		tree, err := parser.ParseFile(name, data)
 		if err != nil {
 			f.Error = err.Error()

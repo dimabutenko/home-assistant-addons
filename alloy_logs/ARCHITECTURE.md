@@ -6,7 +6,7 @@
 | Process | Address | Role |
 |---|---|---|
 | Alloy | 127.0.0.1:12346 | runs a copy (`/tmp/alloy-config`) of `config_dir/*.alloy` |
-| alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline` |
+| alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline`; saves them, `PUT /api/file` |
 | nginx | 12345, Supervisor only | Ingress front: stock Alloy UI, `/pipeline/` (static `ui/`), `/pipeline/api/` |
 
 Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI must never restart log collection.
@@ -23,7 +23,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Stage 2: editing (not built)
+## Stage 2: editing (backend built, task 04; no editor UI, not released)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
 - 0.4.0: a text editor per component or stage, with a separate multi-line field for its comment (the `//` lines directly above it),
   and a diff before saving. Forms for the stage types in use (replace, match, multiline, regex, template, structured_metadata,
@@ -32,6 +32,8 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   regenerated from the model, so everything else stays byte for byte. A save based on an outdated file (changed outside the UI) is
   rejected.
 - Save order: `alloy validate` on a copy of the whole folder → backup to `/data` → atomic write → refresh the running copy →
-  `POST /-/reload` → restore the backup if it fails.
+  `POST /-/reload` → restore the backup if it fails. Details: `docs/tasks/04-save-backend.md`, `backend/save.go`.
+- **A reload that succeeds is not a working pipeline:** some errors only show at run time (a taken listen port: reload returns 200).
+  The save does not roll these back.
 - Needs `homeassistant_config:rw`, which covers the whole HA config folder: add `apparmor.txt` that limits writes to
   `/homeassistant/alloy`. Editing is off when `config_dir` points elsewhere.

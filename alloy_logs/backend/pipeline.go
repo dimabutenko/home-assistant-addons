@@ -21,18 +21,23 @@ type Arg struct {
 	Args  []Arg  `json:"args,omitempty"`
 }
 
-// Stage is one `stage.<type>` block of loki.process; Stages holds the nested chain of stage.match.
-type Stage struct {
-	Type    string `json:"type"`
+// Node is what every block has: components, stages and rules.
+type Node struct {
 	Comment string `json:"comment"`
 	// CommentStart is the start of the line of the first comment line above, or of the element's own line without a comment.
-	CommentStart int     `json:"commentStart"`
-	Line         int     `json:"line"`
-	Start        int     `json:"start"`
-	End          int     `json:"end"`
-	Raw          string  `json:"raw"`
-	Args         []Arg   `json:"args"`
-	Stages       []Stage `json:"stages"`
+	CommentStart int    `json:"commentStart"`
+	Line         int    `json:"line"`
+	Start        int    `json:"start"`
+	End          int    `json:"end"`
+	Raw          string `json:"raw"`
+}
+
+// Stage is one `stage.<type>` block of loki.process; Stages holds the nested chain of stage.match.
+type Stage struct {
+	Node
+	Type   string  `json:"type"`
+	Args   []Arg   `json:"args"`
+	Stages []Stage `json:"stages"`
 }
 
 // Ref is a reference from one component to an export of another one.
@@ -44,17 +49,12 @@ type Ref struct {
 
 // Component is a top-level labelled block.
 type Component struct {
-	ID           string  `json:"id"`
-	Name         string  `json:"name"`
-	Label        string  `json:"label"`
-	Comment      string  `json:"comment"`
-	CommentStart int     `json:"commentStart"`
-	Line         int     `json:"line"`
-	Start        int     `json:"start"`
-	End          int     `json:"end"`
-	Raw          string  `json:"raw"`
-	Stages       []Stage `json:"stages"`
-	Refs         []Ref   `json:"refs"`
+	Node
+	ID     string  `json:"id"`
+	Name   string  `json:"name"`
+	Label  string  `json:"label"`
+	Stages []Stage `json:"stages"`
+	Refs   []Ref   `json:"refs"`
 	// Rules is the number of `rule` blocks of loki.relabel.
 	Rules int `json:"rules"`
 }
@@ -155,15 +155,16 @@ func span(n ast.Node) (int, int) {
 
 func (s *source) text(start, end int) string { return string(s.data[start:end]) }
 
-func (s *source) component(b *ast.BlockStmt) Component {
+func (s *source) node(b *ast.BlockStmt) Node {
 	start, end := span(b)
 	line := ast.StartPos(b).Position().Line
-	name := strings.Join(b.Name, ".")
 	comment, commentStart := s.commentAbove(line, start)
-	c := Component{
-		ID: name + "." + b.Label, Name: name, Label: b.Label, Comment: comment, CommentStart: commentStart,
-		Line: line, Start: start, End: end, Raw: s.text(start, end), Stages: []Stage{}, Refs: []Ref{},
-	}
+	return Node{Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end)}
+}
+
+func (s *source) component(b *ast.BlockStmt) Component {
+	name := strings.Join(b.Name, ".")
+	c := Component{Node: s.node(b), ID: name + "." + b.Label, Name: name, Label: b.Label, Stages: []Stage{}, Refs: []Ref{}}
 	if name == "loki.process" {
 		c.Stages = s.stages(b.Body)
 	}
@@ -190,13 +191,7 @@ func (s *source) stages(body ast.Body) []Stage {
 		if !ok || len(b.Name) != 2 || b.Name[0] != "stage" {
 			continue
 		}
-		start, end := span(b)
-		line := ast.StartPos(b).Position().Line
-		comment, commentStart := s.commentAbove(line, start)
-		out = append(out, Stage{
-			Type: b.Name[1], Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end),
-			Args: s.args(b.Body), Stages: s.stages(b.Body),
-		})
+		out = append(out, Stage{Node: s.node(b), Type: b.Name[1], Args: s.args(b.Body), Stages: s.stages(b.Body)})
 	}
 	return out
 }

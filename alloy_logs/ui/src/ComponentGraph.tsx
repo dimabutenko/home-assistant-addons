@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { KindIcon } from './icons.tsx';
 import { componentEdges } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
-import { describe, KINDS } from './model/kinds.ts';
+import { createComponent } from './model/component.ts';
+import { KINDS } from './model/kinds.ts';
 import type { Kind } from './model/kinds.ts';
 import { LABELS, rate } from './model/metrics.ts';
 import type { Counter, Counters } from './model/metrics.ts';
@@ -17,15 +18,10 @@ const HEIGHT = 64;
 
 type ComponentNode = Node<{ component: Component; health?: string; counters?: Counters; rate?: number }, 'component'>;
 
-function count(component: Component): string {
-  const [n, word] = component.name === 'loki.process' ? [component.stages.length, 'stage']
-    : component.name === 'loki.relabel' ? [component.rules.length, 'rule'] : [undefined, ''];
-  return n === undefined ? '' : `${n} ${word}${n === 1 ? '' : 's'}`;
-}
-
 function ComponentBox({ data }: NodeProps<ComponentNode>) {
   const { component, counters } = data;
-  const { kind, title } = describe(component.name);
+  const block = createComponent(component);
+  const { kind, title } = block;
   const [hover, setHover] = useState(false);
   return (
     <div
@@ -39,7 +35,7 @@ function ComponentBox({ data }: NodeProps<ComponentNode>) {
         <span>{component.label}</span>
       </div>
       {data.rate !== undefined && <i className="rate">{data.rate.toFixed(1)}/s</i>}
-      <em className="count">{count(component)}</em>
+      <em className="count">{block.count()}</em>
       <Handle type="source" position={Position.Right} />
       <NodeToolbar isVisible={hover} position={Position.Bottom} className="tip">
         <strong>{title} · {component.label}</strong>

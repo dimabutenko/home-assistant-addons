@@ -1,39 +1,19 @@
 import type { StageData } from './api.ts';
+import { Block } from './block.ts';
 
-/** The value of a string literal; any other expression is returned as written, on one line. */
-export function literal(raw: string): string {
-  if (raw.length >= 2 && raw.startsWith('`') && raw.endsWith('`')) return raw.slice(1, -1);
-  if (raw.startsWith('"')) {
-    try {
-      const value: unknown = JSON.parse(raw);
-      if (typeof value === 'string') return value;
-    } catch {
-      // an Alloy escape that JSON does not know: show the source text
-    }
-  }
-  return raw.replace(/\s*\n\s*/g, ' ');
-}
+export { literal } from './block.ts';
 
-/** One stage of loki.process. Subclasses describe their type; anything without a subclass is an UnknownStage. */
-export abstract class Stage {
-  readonly data: StageData;
+/** One stage of loki.process. A type is a line in STAGES; anything without one is an UnknownStage. */
+export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
   constructor(data: StageData) {
-    this.data = data;
+    super(data);
     this.children = data.stages.map(createStage);
   }
 
   get title(): string {
     return `stage.${this.data.type}`;
-  }
-
-  /** One line that tells stages of the same type apart. */
-  abstract summary(): string;
-
-  protected value(name: string): string {
-    const arg = this.data.args.find((a) => a.name === name);
-    return arg ? literal(arg.raw) : '';
   }
 }
 
@@ -43,34 +23,18 @@ export class UnknownStage extends Stage {
   }
 }
 
-/** Stages whose main argument is one value. */
-export abstract class SingleValueStage extends Stage {
-  protected abstract readonly key: string;
+/** Stages that one argument tells apart. */
+export class SingleValueStage extends Stage {
+  private readonly key: string;
+
+  constructor(data: StageData, key: string) {
+    super(data);
+    this.key = key;
+  }
 
   summary(): string {
     return this.value(this.key);
   }
-}
-
-export class ReplaceStage extends SingleValueStage {
-  protected get key() { return 'expression'; }
-}
-
-export class RegexStage extends SingleValueStage {
-  protected get key() { return 'expression'; }
-}
-
-export class MultilineStage extends SingleValueStage {
-  protected get key() { return 'firstline'; }
-}
-
-export class TemplateStage extends SingleValueStage {
-  protected get key() { return 'source'; }
-}
-
-/** static_labels, labels, structured_metadata and label_drop: `values`. */
-export class ValuesStage extends SingleValueStage {
-  protected get key() { return 'values'; }
 }
 
 /** A stage with its own nested chain (stage.match). */
@@ -81,18 +45,31 @@ export class MatchStage extends Stage {
   }
 }
 
-const TYPES: Record<string, new (data: StageData) => Stage> = {
-  match: MatchStage,
-  replace: ReplaceStage,
-  regex: RegexStage,
-  multiline: MultilineStage,
-  template: TemplateStage,
-  static_labels: ValuesStage,
-  labels: ValuesStage,
-  structured_metadata: ValuesStage,
-  label_drop: ValuesStage,
+interface Declaration {
+  /** The argument of the summary. */
+  key?: string;
+  cls?: new (data: StageData) => Stage;
+  /** The starting text of an added stage (see templates.ts). */
+  template: string;
+}
+
+export const STAGES: Record<string, Declaration> = {
+  replace: { key: 'expression', template: 'stage.replace {\n\texpression = "(secret)"\n\treplace    = "***"\n}' },
+  match: {
+    cls: MatchStage,
+    template: 'stage.match {\n\tselector = "{job=\\"name\\"}"\n\n\tstage.label_drop {\n\t\tvalues = ["name"]\n\t}\n}',
+  },
+  multiline: { key: 'firstline', template: 'stage.multiline {\n\tfirstline = "^\\\\S"\n}' },
+  regex: { key: 'expression', template: 'stage.regex {\n\texpression = "(?P<name>\\\\S+)"\n}' },
+  template: { key: 'source', template: 'stage.template {\n\tsource   = "name"\n\ttemplate = "{{ .Value }}"\n}' },
+  structured_metadata: { key: 'values', template: 'stage.structured_metadata {\n\tvalues = { name = "" }\n}' },
+  static_labels: { key: 'values', template: 'stage.static_labels {\n\tvalues = { name = "value" }\n}' },
+  labels: { key: 'values', template: 'stage.labels {\n\tvalues = { name = "" }\n}' },
+  label_drop: { key: 'values', template: 'stage.label_drop {\n\tvalues = ["name"]\n}' },
 };
 
 export function createStage(data: StageData): Stage {
-  return new (TYPES[data.type] ?? UnknownStage)(data);
+  const declaration = STAGES[data.type];
+  if (!declaration) return new UnknownStage(data);
+  return declaration.cls ? new declaration.cls(data) : new SingleValueStage(data, declaration.key!);
 }

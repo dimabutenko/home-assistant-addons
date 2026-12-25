@@ -2,6 +2,7 @@
 // the original lines and the final tree, so a change that is taken back gives the original bytes. Stages are handled as whole lines.
 import type { ComponentData, StageData } from './api.ts';
 import type { Fields } from './edit.ts';
+import { blank, indentOf, indentUnit } from './lines.ts';
 
 /** Where an item that is not at its original place sticks: behind the stage before it or in front of the one after it. */
 export type Side = 'before' | 'after';
@@ -53,9 +54,6 @@ interface Saved extends Block {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
-
-const indentOf = (line: string) => /^\ufeff?([ \t]*)/.exec(line)![1];
-const blank = (line: string) => line.trim() === '';
 
 /** The indexes of the lines of `text` that begin inside a raw (backtick) string: their bytes are part of a value. */
 export function rawStringLines(text: string): Set<number> {
@@ -219,17 +217,7 @@ export function openChain(source: string, component: ComponentData) {
   };
   const text = (from: number, to?: number) => decoder.decode(bytes.subarray(from, to));
 
-  /** The indent step of the file: the first line that is deeper than the `{` line above it. */
-  const unit = (() => {
-    for (let i = 1; i < lines.length; i++) {
-      const outer = indentOf(lines[i - 1]);
-      const inner = indentOf(lines[i]);
-      if (lines[i - 1].trimEnd().endsWith('{') && !blank(lines[i]) && inner.length > outer.length && inner.startsWith(outer)) {
-        return inner.slice(outer.length);
-      }
-    }
-    return '\t';
-  })();
+  const unit = indentUnit(lines);
 
   const saved = new Map<number, Saved>();
 

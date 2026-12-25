@@ -1,3 +1,5 @@
+import { Capture } from './Capture.tsx';
+import { labelRows } from './model/capture.ts';
 import { changes, cost } from './model/dryrun.ts';
 import type { Labels } from './model/dryrun.ts';
 import { finalState, mark } from './model/stagedryrun.ts';
@@ -60,6 +62,7 @@ export function StageDryRunPanel({ state, onClose }: { state: StageDryRunState; 
   const after = views && finalState(stages, views);
   return (
     <SidePanel title="Dry run" hint={HINT} onClose={onClose}>
+      <Capture state={state.capture} onPick={({ line, labels }) => set({ line, ...labelRows(names, labels) })} />
       <form className="dryrun" onSubmit={(e) => { e.preventDefault(); void run(); }}>
         <label className="line">
           <span>Log line</span>

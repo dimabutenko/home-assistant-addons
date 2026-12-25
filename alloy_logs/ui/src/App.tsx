@@ -332,7 +332,7 @@ export function App() {
           {shown instanceof RelabelComponent && editor
             ? (
               <RulesPage
-                key={shown.data.id} component={shown} editor={editor} onSettings={() => showForm(current!)} onApply={applyShown}
+                key={shown.data.id} component={shown} all={all} editor={editor} onSettings={() => showForm(current!)} onApply={applyShown}
                 selected={panel?.kind === 'block' ? panel.block.data.start : panel?.kind === 'item' ? panel.key : undefined}
                 onRule={(key) => open({ kind: 'item', key })} onAdd={addAtEnd}
               />

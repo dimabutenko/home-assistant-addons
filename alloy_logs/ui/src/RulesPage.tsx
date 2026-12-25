@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { ActionButton } from './ActionButton.tsx';
+import { Capture } from './Capture.tsx';
 import { BlockText } from './BlockText.tsx';
 import { DryRunPanel, FinalResult, StepResult } from './DryRun.tsx';
+import { labelRows, ruleSources } from './model/capture.ts';
+import type { ComponentData } from './model/api.ts';
 import type { Block } from './model/block.ts';
 import { placeBeside } from './model/chain.ts';
 import type { Result } from './model/chain.ts';
@@ -12,10 +15,13 @@ import { RULE_HINT, Rule } from './model/rule.ts';
 import { OpButton } from './OpButton.tsx';
 import { Hint, Hinted } from './Tooltip.tsx';
 import type { ChainEditor } from './useChain.ts';
+import { useCapture } from './useCapture.ts';
 import { useDryRun } from './useDryRun.ts';
 
 interface Props {
   component: RelabelComponent;
+  /** All components, to find the sources that use these rules. */
+  all: ComponentData[];
   editor: ChainEditor;
   /** The start of the component or the key of the rule that the side panel shows. */
   selected?: number;
@@ -32,7 +38,7 @@ interface Over {
 }
 
 /** The settings of a relabel component and its rules in the order of execution. */
-export function RulesPage({ component, editor, selected, onSettings, onRule, onApply, onAdd }: Props) {
+export function RulesPage({ component, all, editor, selected, onSettings, onRule, onApply, onAdd }: Props) {
   const { chain, tree, operable } = editor;
   const [dragged, setDragged] = useState<number>();
   const [over, setOver] = useState<Over>();
@@ -59,9 +65,21 @@ export function RulesPage({ component, editor, selected, onSettings, onRule, onA
 
   const dryRun = useDryRun(component, editor.blocks);
   const rules = editor.blocks.map((data) => new Rule(data));
+  const sources = ruleSources(all, component.data.id);
+  const capture = useCapture(sources);
   return (
     <div className="rules kind-rules">
       <Hinted about={component.data.id} text={component.hint}>{tile(component, 'Settings', onSettings)}</Hinted>
+      {!!rules.length && !!sources.length && (
+        <Capture
+          state={capture}
+          onPick={({ labels }) => {
+            const { values, extra } = labelRows(dryRun.names, labels);
+            dryRun.setValues(values);
+            dryRun.setExtra(extra);
+          }}
+        />
+      )}
       {!!rules.length && <DryRunPanel state={dryRun} />}
       <h3>Rules<Hint about="rules" text={RULE_HINT} /></h3>
       <ol>

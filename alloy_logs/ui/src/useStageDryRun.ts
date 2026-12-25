@@ -5,6 +5,7 @@ import { inputLabels } from './model/dryrun.ts';
 import type { Labels } from './model/dryrun.ts';
 import { pendingText, selectorNames, stageViews } from './model/stagedryrun.ts';
 import type { StageRunResult } from './model/stagedryrun.ts';
+import { useCapture } from './useCapture.ts';
 import type { ChainEditor } from './useChain.ts';
 
 interface Input {
@@ -32,6 +33,8 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
   const input = kept.id === id ? kept : empty(id);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<Run>();
+  // Kept here: the lines stay while the side panel shows a stage.
+  const capture = useCapture(id ? [id] : []);
 
   const stages = (component && editor ? editor.blocks : []) as StageData[];
   const names = selectorNames(stages);
@@ -57,7 +60,7 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
   };
 
   return {
-    names, stages, input, busy, run, views,
+    capture, names, stages, input, busy, run, views,
     set: (change: Partial<Input>) => setInput({ ...input, ...change }),
     /** true: there is a result of other stages or input. */
     outdated: !!last && !shown,

@@ -192,6 +192,12 @@ small.failure { color: light-dark(#a12622, #ff8f8a); }
 .stage-result pre.new { color: var(--accent); }
 .stage-result .step { padding: 0; }
 .stage-result { margin-bottom: 12px; }
+.capture { max-width: 720px; margin: 16px auto 0; }
+.capture .actions { display: flex; gap: 8px; align-items: center; }
+.capture ul { max-height: 240px; overflow-y: auto; margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 4px; }
+.capture li button { display: block; width: 100%; padding: 4px 6px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis;
+  font: 12px monospace; color: var(--text); background: none; border: 0; cursor: pointer; }
+.capture li button:hover, .capture li button:focus-visible { color: var(--accent); }
 
 /* A narrow header scrolls rather than cuts its buttons. */
 @media (max-width: 500px) {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.26.0
+- **Capture lines** for the dry runs: on the dry run of a `loki.process` and on a page of relabel rules, real lines are listed as they arrive; a click fills the input with the line and its labels.
+
 ## 0.25.0
 - Live debugging now also works on the journal and HTTP push sources: every entry with its labels before and after the relabel rules, and the dropped entries. For this the add-on runs its own build of Alloy 1.23.0 (`v1.23.0+alloylogs.1`).
 - The add-on is available for aarch64 only; amd64 is removed.

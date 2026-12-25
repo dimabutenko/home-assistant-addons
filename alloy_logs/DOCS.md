@@ -60,6 +60,8 @@ The rules run in a temporary second Alloy on localhost, started for that run and
 ### Dry run of stages
 **Dry run** in the header of a `loki.process` page: enter one log line and its labels (the names used in the `stage.match` selectors are offered; at least one label is needed) and press **Run**. Each card then says **changed** (and what), **unchanged**, **dropped here**, **not reached**, **no match** (a `stage.match` whose selector did not match) or **not checkable** (`limit`, `sampling`, `metrics`, `tenant`, `geoip` without its database: the line is taken to pass). A click on a card shows the line, labels, structured metadata, timestamp and extracted values before and after it. Changes that are not saved are run too.
 
+**Capture lines** instead of typing: real lines are listed as they arrive (at most 50, for at most 5 minutes) and a click fills the line and its labels. On a `loki.process` page they are read at its input; on a page of relabel rules they come from the journal, syslog and HTTP push sources that use the rules in `relabel_rules`, with the labels before the rules. It needs **Live debugging**. The lines are shown before any masking, stay in the browser tab and are not stored.
+
 It uses a temporary second Alloy like the dry run of rules; nothing is sent to Loki, and the line is not stored or logged. A long pipeline is run in several parts: about half a minute and 250 MiB of memory for a pipeline of 370 stages (measured on Windows), at most 2 minutes. `multiline` is run with a short wait, which does not change a single line.
 
 ### Stages

@@ -140,6 +140,13 @@ no field (the add-on runs Alloy at the default stability level).
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 
+### Captured lines (task 32)
+- The input of a dry run can be a real line, read by the browser from the live debugging of the running Alloy
+  (`api/v0/web/debug/<id>`, parsed in `model/capture.ts`): the `[IN]` of the `loki.process`, or the `Original` labels of the
+  sources whose `relabel_rules` take the rules. No backend, nothing stored.
+- Next (decided by the user, 2026-12-25): a sample of lines through the dry run of stages with counts per stage and a
+  comparison before and after a change; first the spike of task 33. Then a live feed on the pages of the sources.
+
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.
 - journal: `__journal_*` are visible in no component of the working pipeline. A branch with no output would show them (a

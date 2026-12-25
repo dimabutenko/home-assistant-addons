@@ -21,12 +21,26 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 32: capture lines (0.26.0, not pushed, 2026-12-25)
+- Built as in `docs/tasks/32-capture-lines.md`. No new dependency, backend unchanged.
+- Verified (Windows): `npm test` (106), `npm run build`, `tests/test_addon.py`; headless Edge behind the CSP (a Python
+  proxy instead of nginx) with a local Alloy 1.23.0 and syslog: capture and dry run on a stage and a rules page, 420 px.
+  Not run: journal and push streams of the patched build (parser tested on texts only), nginx, Docker image, HA.
+- Next: push with the user's approval, the user tries it on HA; then task 33 (spike). The dry runs of tasks 26 and 28
+  are still not confirmed on HA.
+
+Next-session prompt:
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Captured lines"),
+    HANDOFF.md ("Task 32") and docs/tasks/33-sample-run-spike.md. Do the spike of task 33. Do not change Home Assistant
+    and do not push without approval.
+
 ## Task 31 (done, 2026-12-25)
 - 0.25.0 runs on HA (`v1.23.0+alloylogs.1`); no warnings or errors in the last 200 log lines.
 - Live debugging on HA: journal and syslog show `Mapped` and `Original` with the source fields (read-only check); push
   confirmed by the user, who sees the data for every source.
 - Upstream PR to `grafana/alloy` (to drop the own build later): only on the user's go-ahead.
-- Next: design of live debugging in the add-on UI, with real lines as input of the dry runs (not approved yet).
+- Design of live debugging in the add-on UI: approved, see task 32.
 
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,

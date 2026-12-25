@@ -5,9 +5,9 @@ import { ComponentGraph } from './ComponentGraph.tsx';
 import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
 import { useUnsaved } from './EditFlow.tsx';
-import type { FileData } from './model/api.ts';
+import type { FileData, StageData } from './model/api.ts';
 import type { Block } from './model/block.ts';
-import { locate, openChain, stageData } from './model/chain.ts';
+import { locate, openChain } from './model/chain.ts';
 import type { Chain, Item, Place, Result } from './model/chain.ts';
 import { RelabelComponent, createComponent } from './model/component.ts';
 import type { Page } from './model/component.ts';
@@ -15,7 +15,7 @@ import type { Fields } from './model/edit.ts';
 import { components } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
 import type { Drop } from './model/layout.ts';
-import { createStage } from './model/stage.ts';
+import { STAGE_CHAIN, createStage } from './model/stage.ts';
 import { Review } from './Review.tsx';
 import { RulesPage } from './RulesPage.tsx';
 import { StageActions } from './StageActions.tsx';
@@ -73,13 +73,13 @@ export function App() {
   useUnsaved(!!pending, ignore);
 
   const opened = useMemo(
-    () => (process && processFile ? openChain(processFile.source, process) : undefined),
+    () => (process && processFile ? openChain(processFile.source, process, STAGE_CHAIN) : undefined),
     [process, processFile],
   );
   const own = pending && pending.processId === process?.id ? pending : undefined;
   const chain = own?.chain ?? opened;
   const tree = own ? own.history.at(-1)! : chain?.tree;
-  const stages = useMemo(() => (tree ? stageData(tree) : []), [tree]);
+  const stages = useMemo(() => (chain && tree ? chain.blocks(tree) as StageData[] : []), [chain, tree]);
   const content = useMemo(() => pending?.chain.build(pending.history.at(-1)!), [pending]);
   const editable = !!pipeline?.editable;
   // Stages of one process at a time, and not while a text is unsaved.
@@ -230,7 +230,7 @@ export function App() {
       <StageActions chain={chain} tree={tree} stage={item.key} onApply={applyFromPanel} onAdd={addAt} />
     );
     if (item.data) {
-      const title = createStage(item.data).title;
+      const title = createStage(item.data as StageData).title;
       const file = own?.file ?? processFile;
       return (
         <Details
@@ -244,7 +244,7 @@ export function App() {
     return (
       <aside className="details editing" key={item.key}>
         {!dirty && <button type="button" className="close" onClick={close} aria-label="Close">×</button>}
-        <h2>{createStage(stageData([item])[0]).title}</h2>
+        <h2>{createStage(chain.blocks([item])[0] as StageData).title}</h2>
         <p className="where">new, not saved</p>
         {actions}
         <StageForm

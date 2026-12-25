@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ComponentData, StageData } from './api.ts';
-import { locate, openChain, rawStringLines, stageData } from './chain.ts';
+import { locate, openChain, rawStringLines } from './chain.ts';
 import type { Item, Result } from './chain.ts';
 import { dropTarget, layoutChain } from './layout.ts';
-import { createStage } from './stage.ts';
+import { STAGE_CHAIN, createStage } from './stage.ts';
 import { templateCode } from './templates.ts';
 
 /** The component as the backend would send it: stages from brace matching, byte offsets. */
@@ -47,7 +47,8 @@ function parse(source: string): ComponentData {
 }
 
 function open(source: string) {
-  const chain = openChain(source, parse(source));
+  const chain = openChain(source, parse(source), STAGE_CHAIN);
+  const stageData = (tree: Item[]) => chain.blocks(tree) as StageData[];
   /** The key of the stage whose text contains `text`, the innermost one. */
   const key = (text: string, tree: Item[] = chain.tree): number => {
     for (const item of tree) {
@@ -57,7 +58,7 @@ function open(source: string) {
     }
     throw new Error(text);
   };
-  return { chain, key };
+  return { chain, key, stageData };
 }
 
 function tree(result: Result): Item[] {
@@ -200,7 +201,7 @@ test('chain: refused operations', () => {
 });
 
 test('chain: the text of an added stage and what the graph shows', () => {
-  const { chain } = open(FILE);
+  const { chain, stageData } = open(FILE);
   const added = chain.add(chain.tree, { parent: null, index: 0, side: 'before' }, { comment: '', code: 'stage.x {}' });
   assert.ok('tree' in added);
   const edited = tree(chain.edit(added.tree, added.key, { comment: '', code: 'stage.y {}' }));
@@ -210,7 +211,7 @@ test('chain: the text of an added stage and what the graph shows', () => {
 });
 
 test('drop target: between stages, into a match, nowhere', () => {
-  const { chain, key } = open(FILE);
+  const { chain, key, stageData } = open(FILE);
   const { boxes } = layoutChain(stageData(chain.tree).map(createStage));
   const [one, two, match, three] = boxes;
   const drop = (x: number, y: number) => dropTarget(boxes, `s${key('stage.one')}`, { x, y });

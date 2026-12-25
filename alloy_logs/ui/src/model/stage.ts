@@ -1,5 +1,6 @@
 import type { StageData } from './api.ts';
 import { Block } from './block.ts';
+import type { ChainKind } from './chain.ts';
 
 export { literal } from './block.ts';
 
@@ -73,3 +74,16 @@ export function createStage(data: StageData): Stage {
   if (!declaration) return new UnknownStage(data);
   return declaration.cls ? new declaration.cls(data) : new SingleValueStage(data, declaration.key!);
 }
+
+/** The stages of a loki.process; those of a stage.match are a chain of their own. */
+export const STAGE_CHAIN: ChainKind = {
+  noun: 'stage',
+  of: (component) => component.stages,
+  children: (data) => (data as StageData).stages,
+  holds: (data) => (data as StageData).type === 'match',
+  saved: (data, stages) => ({ ...data, stages }) as StageData,
+  added: ({ comment, code }, key): StageData => ({
+    type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', comment, commentStart: 0, line: 0, start: key, end: key,
+    raw: code, args: [], stages: [],
+  }),
+};

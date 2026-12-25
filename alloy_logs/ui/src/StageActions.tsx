@@ -31,7 +31,7 @@ export function StageActions({ chain, tree, stage, onApply, onAdd }: Props) {
       {button('Move down', move(index + 1, 'after'), onApply)}
       {add('Add before', { parent, index, side: 'before' })}
       {add('Add after', { parent, index: index + 1, side: 'after' })}
-      {item.data?.type === 'match' && add('Add inside', { parent: stage, index: item.children.length, side: 'after' })}
+      {item.data && chain.kind.holds(item.data) && add('Add inside', { parent: stage, index: item.children.length, side: 'after' })}
       {button('Delete', chain.remove(tree, stage), onApply)}
     </>
   );

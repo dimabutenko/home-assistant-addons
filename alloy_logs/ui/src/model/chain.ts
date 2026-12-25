@@ -1,18 +1,35 @@
-// Add, delete and reorder the stages of one loki.process. Operations only change a tree of items; the new file is assembled from
-// the original lines and the final tree, so a change that is taken back gives the original bytes. Stages are handled as whole lines.
-import type { ComponentData, StageData } from './api.ts';
+// Add, delete and reorder the ordered child blocks of one component: the stages of a loki.process or the rules of a relabel
+// component. Operations only change a tree of items; the new file is assembled from the original lines and the final tree, so a
+// change that is taken back gives the original bytes. Blocks are handled as whole lines.
+import type { ComponentData, NodeData } from './api.ts';
 import type { Fields } from './edit.ts';
 import { blank, indentOf, indentUnit } from './lines.ts';
 
-/** Where an item that is not at its original place sticks: behind the stage before it or in front of the one after it. */
+/** What differs between the chains: where the blocks are and whether they nest. */
+export interface ChainKind {
+  /** What a block is called in messages. */
+  noun: string;
+  /** The chain of the component itself. */
+  of: (component: ComponentData) => NodeData[];
+  /** The nested chain of a saved block. */
+  children: (data: NodeData) => NodeData[];
+  /** Whether blocks can be put into this one. */
+  holds: (data: NodeData) => boolean;
+  /** A saved block with its chain as shown. */
+  saved: (data: NodeData, children: NodeData[]) => NodeData;
+  /** What an added block looks like until it is saved. */
+  added: (fields: Fields, key: number) => NodeData;
+}
+
+/** Where an item that is not at its original place sticks: behind the block before it or in front of the one after it. */
 export type Side = 'before' | 'after';
 
 export interface Item {
-  /** The byte offset of a saved stage, a negative number for an added one. */
+  /** The byte offset of a saved block, a negative number for an added one. */
   key: number;
-  /** A saved stage. */
-  data?: StageData;
-  /** An added stage. */
+  /** A saved block. */
+  data?: NodeData;
+  /** An added block. */
   added?: Fields;
   moved?: boolean;
   side: Side;
@@ -28,9 +45,7 @@ export interface Place {
 
 export type Result = { tree: Item[]; key: number } | { reason: string };
 
-const SHARED = 'Something else shares a line with the stage.';
 const ONE_LINE = 'The closing brace of the empty block is not on a line of its own.';
-const MULTILINE = 'A stage with a multi-line string cannot move to another level.';
 const NOT_SAVED = 'Save the new stage.match before putting stages into it.';
 
 interface Block {
@@ -183,21 +198,11 @@ function withChain(tree: Item[], parent: number | null, change: (chain: Item[]) 
 
 const insert = (chain: Item[], index: number, item: Item) => [...chain.slice(0, index), item, ...chain.slice(index)];
 
-/** The stages of the graph: saved ones as parsed, added ones with what their text tells. */
-export function stageData(tree: Item[]): StageData[] {
-  return tree.map((item) => {
-    if (item.data) return { ...item.data, stages: stageData(item.children) };
-    const { comment, code } = item.added!;
-    return {
-      type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', comment, commentStart: 0, line: 0, start: item.key, end: item.key,
-      raw: code, args: [], stages: [],
-    };
-  });
-}
-
 export type Chain = ReturnType<typeof openChain>;
 
-export function openChain(source: string, component: ComponentData) {
+export function openChain(source: string, component: ComponentData, kind: ChainKind) {
+  const shared = `Something else shares a line with the ${kind.noun}.`;
+  const multiline = `A ${kind.noun} with a multi-line string cannot move to another level.`;
   const bytes = encoder.encode(source);
   const lines = source.match(/[^\n]*\n|[^\n]+$/g) ?? [];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
@@ -230,8 +235,8 @@ export function openChain(source: string, component: ComponentData) {
     };
   };
 
-  const read = (stages: StageData[], depth: number): Item[] => stages.map((data) => {
-    const items = read(data.stages, depth + 1);
+  const read = (chain: NodeData[], depth: number): Item[] => chain.map((data) => {
+    const items = read(kind.children(data), depth + 1);
     const own = block(data.start, data.end, data.commentStart, items);
     const newline = bytes.indexOf(10, data.end);
     const before = text(starts[own.open], data.start);
@@ -246,7 +251,7 @@ export function openChain(source: string, component: ComponentData) {
     return { key: data.start, data, side: 'after', children: items };
   });
 
-  const tree = read(component.stages, 0);
+  const tree = read(kind.of(component), 0);
   const root = block(component.start, component.end, component.commentStart, tree);
   let lastKey = 0;
 
@@ -258,16 +263,16 @@ export function openChain(source: string, component: ComponentData) {
   /** Why the tree cannot be written by whole lines; undefined if it can. */
   const problem = (owner: Block, now: Item[], depth: number): string | undefined => {
     const { kept, before, after, loose } = arrange(owner.items, now);
-    if (owner.items.some((i) => !kept.has(i.key) && !saved.get(i.key)!.whole)) return SHARED;
-    if ([...before.keys(), ...after.keys()].some((key) => !saved.get(key)!.whole)) return SHARED;
+    if (owner.items.some((i) => !kept.has(i.key) && !saved.get(i.key)!.whole)) return shared;
+    if ([...before.keys(), ...after.keys()].some((key) => !saved.get(key)!.whole)) return shared;
     if (!owner.items.length && loose.length && !owner.closeAlone) return ONE_LINE;
     for (const item of now) {
       const stage = saved.get(item.key);
       if (!stage) continue;
-      if (stage.multiline && stage.depth !== depth) return MULTILINE;
+      if (stage.multiline && stage.depth !== depth) return multiline;
       const reason = problem(stage, item.children, depth + 1);
       if (reason) return reason;
-      if (!stage.whole && changed(stage, item.children)) return SHARED;
+      if (!stage.whole && changed(stage, item.children)) return shared;
     }
     return undefined;
   };
@@ -281,7 +286,7 @@ export function openChain(source: string, component: ComponentData) {
     if (!changed(owner, now)) return lines.slice(owner.first, owner.last + 1);
     const { kept, before, after, loose } = arrange(owner.items, now);
     const indent = chainIndent(owner);
-    // Stages are separated by blank lines if any two neighbours of the original chain are.
+    // Blocks are separated by blank lines if any two neighbours of the original chain are.
     const spaced = owner.items.some((item, i) => {
       const next = owner.items[i + 1];
       return next !== undefined && lines.slice(saved.get(item.key)!.last + 1, saved.get(next.key)!.first).some(blank);
@@ -308,7 +313,7 @@ export function openChain(source: string, component: ComponentData) {
     const current = new Map(now.map((item) => [item.key, item]));
     for (const item of owner.items) {
       const stage = saved.get(item.key)!;
-      // A stage on a shared line never changes: it is copied with the text around it.
+      // A block on a shared line never changes: it is copied with the text around it.
       if (!stage.whole) continue;
       copy(stage.first);
       if (kept.has(item.key)) {
@@ -356,9 +361,15 @@ export function openChain(source: string, component: ComponentData) {
 
   const intoNew = (now: Item[], parent: number | null) => parent !== null && !findItem(now, parent)?.data;
 
+  /** The blocks as shown: saved ones as parsed, added ones with what their text tells. */
+  const blocks = (now: Item[]): NodeData[] =>
+    now.map((item) => (item.data ? kind.saved(item.data, blocks(item.children)) : kind.added(item.added!, item.key)));
+
   return {
+    kind,
     tree,
     build,
+    blocks,
     /** The indent step of the file. */
     unit,
     add(now: Item[], place: Place, fields: Fields): Result {
@@ -373,7 +384,7 @@ export function openChain(source: string, component: ComponentData) {
     move(now: Item[], key: number, place: Place): Result {
       const from = locate(now, key)!;
       if (place.parent === key || (place.parent !== null && findItem(from.item.children, place.parent))) {
-        return { reason: 'A stage cannot be moved into itself.' };
+        return { reason: `A ${kind.noun} cannot be moved into itself.` };
       }
       if (intoNew(now, place.parent)) return { reason: NOT_SAVED };
       if (place.parent === from.parent && place.index === from.index) return { tree: now, key };
@@ -381,7 +392,7 @@ export function openChain(source: string, component: ComponentData) {
       const without = withChain(now, from.parent, (chain) => chain.filter((i) => i.key !== key));
       return checked(withChain(without, place.parent, (chain) => insert(chain, place.index, item)), key);
     },
-    /** The new text of an added stage. */
+    /** The new text of an added block. */
     edit(now: Item[], key: number, fields: Fields): Result {
       const { parent } = locate(now, key)!;
       return checked(withChain(now, parent, (chain) => chain.map((i) => (i.key === key ? { ...i, added: fields } : i))), key);

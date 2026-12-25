@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 0.19.1
 
 - Base images: rust 1.100.0 -> 1.100.1, node 24.22.3 -> 24.24.0 (patch releases). No other change.

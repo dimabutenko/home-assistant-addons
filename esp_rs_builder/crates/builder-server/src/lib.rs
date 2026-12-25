@@ -187,7 +187,7 @@ async fn peer_guard(State(s): State<AppState>, req: Request, next: Next) -> Resp
         if !peer.is_some_and(|ip| allowed.contains(&ip.to_canonical())) {
             // Name the refused address (first few only) so a wrong `BUILDER_ALLOWED_PEERS` is diagnosable.
             if REFUSED_LOGGED.fetch_add(1, Ordering::Relaxed) < 20 {
-                eprintln!("refused a request from {}", peer.map_or_else(|| "an unknown peer".to_owned(), |ip| ip.to_string()));
+                eprintln!("warning: refused a request from {}", peer.map_or_else(|| "an unknown peer".to_owned(), |ip| ip.to_string()));
             }
             return error(StatusCode::FORBIDDEN, "only the Home Assistant ingress may use this API");
         }

@@ -72,7 +72,7 @@ async fn main() {
             std::process::exit(2);
         }
     };
-    println!("builder-server {} listening on {bind}", env!("CARGO_PKG_VERSION"));
+    println!("info: builder-server {} listening on {bind}", env!("CARGO_PKG_VERSION"));
     if let Err(e) = axum::serve(listener, router(state).into_make_service_with_connect_info::<SocketAddr>()).await {
         eprintln!("error: {e}");
         std::process::exit(1);

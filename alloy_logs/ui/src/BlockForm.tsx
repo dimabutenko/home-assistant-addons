@@ -25,7 +25,7 @@ export function BlockForm({ file, block, editable, ...flow }: Props) {
 
   if (!editable) return <div className="editor">{inputs}</div>;
   return (
-    <EditFlow {...flow} file={base} content={content} dirty={dirty} invalid={invalid}>
+    <EditFlow {...flow} changes={[{ name: base.name, before: base, content }]} dirty={dirty} invalid={invalid}>
       {inputs}
     </EditFlow>
   );

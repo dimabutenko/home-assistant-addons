@@ -169,7 +169,8 @@ export function App() {
       return (
         <SidePanel title={`Changes of ${pending.componentId}`} where={pending.file.name}>
           <Review
-            key={pending.content} file={pending.file} content={pending.content} ready={pending.content !== pending.file.source}
+            key={pending.content} changes={[{ name: pending.file.name, before: pending.file, content: pending.content }]}
+            ready={pending.content !== pending.file.source}
             onSaved={() => onSaved(pending.file.name)} onReload={reloadAll}
           >
             {(busy) => <button type="button" disabled={busy} onClick={close}>Back</button>}

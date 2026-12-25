@@ -24,7 +24,7 @@ export function Editor({ file, element, ...flow }: Props) {
   const dirty = fields.comment !== draft.fields.comment || fields.code !== draft.fields.code;
 
   return (
-    <EditFlow {...flow} file={base} content={content} dirty={dirty} invalid={fields.code.trim() === ''}>
+    <EditFlow {...flow} changes={[{ name: base.name, before: base, content }]} dirty={dirty} invalid={fields.code.trim() === ''}>
       <Fields fields={fields} commentEditable={draft.commentEditable} onChange={setFields} />
     </EditFlow>
   );

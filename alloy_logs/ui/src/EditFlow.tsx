@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { FileData } from './model/api.ts';
-import { MAX_CONTENT, byteLength } from './model/edit.ts';
+import { changed, sizeProblem } from './model/change.ts';
+import type { FileChange } from './model/change.ts';
 import { Review } from './Review.tsx';
 
 interface Props {
-  /** The file as it was when editing began: `hash` must belong to the text that is edited. */
-  file: FileData;
-  /** The file with the changes. */
-  content: string;
+  changes: FileChange[];
   dirty: boolean;
   /** true: something must be corrected before the changes can be saved. */
   invalid: boolean;
@@ -33,10 +30,10 @@ export function useUnsaved(dirty: boolean, onDirty: (dirty: boolean) => void) {
 }
 
 /** Inputs, then the diff, then the save: the same for a text and for a form. */
-export function EditFlow({ file, content, dirty, invalid, onDirty, onCancel, onSaved, onReload, children }: Props) {
+export function EditFlow({ changes, dirty, invalid, onDirty, onCancel, onSaved, onReload, children }: Props) {
   const [review, setReview] = useState(false);
-  const tooLarge = byteLength(content) > MAX_CONTENT;
-  const ready = content !== file.source && !invalid && !tooLarge;
+  const tooLarge = sizeProblem(changes);
+  const ready = changes.some(changed) && !invalid && !tooLarge;
   const cancel = dirty ? 'Discard' : 'Cancel';
 
   useUnsaved(dirty, onDirty);
@@ -44,7 +41,7 @@ export function EditFlow({ file, content, dirty, invalid, onDirty, onCancel, onS
   return (
     <div className="editor">
       {review ? (
-        <Review file={file} content={content} ready={ready} onSaved={onSaved} onReload={onReload}>
+        <Review changes={changes} ready={ready} onSaved={onSaved} onReload={onReload}>
           {(busy) => (
             <>
               <button type="button" disabled={busy} onClick={() => setReview(false)}>Back</button>
@@ -55,7 +52,7 @@ export function EditFlow({ file, content, dirty, invalid, onDirty, onCancel, onS
       ) : (
         <>
           {children}
-          {tooLarge && <p className="failure">The file would be larger than {MAX_CONTENT / 1024} KiB.</p>}
+          {tooLarge && <p className="failure">{tooLarge}</p>}
           <div className="actions">
             <button type="button" disabled={!ready} onClick={() => setReview(true)}>Review changes</button>
             <button type="button" onClick={onCancel}>{cancel}</button>

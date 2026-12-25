@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -89,7 +91,15 @@ func (e *env) send(contentType, body string) (int, map[string]string) {
 }
 
 func (e *env) save(name, base, content string) (int, map[string]string) {
-	body, _ := json.Marshal(map[string]string{"name": name, "base": base, "content": content})
+	return e.saveFiles(file(name, base, content))
+}
+
+func file(name, base, content string) map[string]string {
+	return map[string]string{"name": name, "base": base, "content": content}
+}
+
+func (e *env) saveFiles(files ...map[string]string) (int, map[string]string) {
+	body, _ := json.Marshal(map[string]any{"files": files})
 	return e.send("application/json", string(body))
 }
 
@@ -122,7 +132,7 @@ func TestSave(t *testing.T) {
 	e := newEnv(t)
 	text := "// new: ключ <&>\r\nlogging {}" // no final newline
 	status, body := e.save("a.alloy", hashOf([]byte(oldText)), text)
-	if status != 200 || body["hash"] != hashOf([]byte(text)) {
+	if status != 200 {
 		t.Fatal(status, body)
 	}
 	if content(t, e.s.configDir, "a.alloy") != text || content(t, e.s.runningDir, "a.alloy") != text {
@@ -156,13 +166,30 @@ func TestRejected(t *testing.T) {
 		send   func(e *env) (int, map[string]string)
 	}{
 		{"bad JSON", 400, func(e *env) (int, map[string]string) { return e.send("application/json", "{") }},
-		{"no content", 400, func(e *env) (int, map[string]string) { return e.send("application/json", `{"name":"a.alloy"}`) }},
+		{"no content", 400, func(e *env) (int, map[string]string) {
+			return e.send("application/json", `{"files":[{"name":"a.alloy"}]}`)
+		}},
 		{"not JSON type", 400, func(e *env) (int, map[string]string) { return e.send("text/plain", "{}") }},
 		{"not UTF-8", 400, func(e *env) (int, map[string]string) {
-			return e.send("application/json", `{"name":"a.alloy","base":"`+base+`","content":"`+"\xff"+`"}`)
+			return e.send("application/json", `{"files":[{"name":"a.alloy","base":"`+base+`","content":"`+"\xff"+`"}]}`)
 		}},
 		{"too large", 400, func(e *env) (int, map[string]string) {
 			return e.save("a.alloy", base, strings.Repeat("x", maxContent+1))
+		}},
+		{"no files", 400, func(e *env) (int, map[string]string) { return e.saveFiles() }},
+		{"same file twice", 400, func(e *env) (int, map[string]string) {
+			return e.saveFiles(file("a.alloy", base, "// x"), file("a.alloy", base, "// y"))
+		}},
+		{"too large together", 400, func(e *env) (int, map[string]string) {
+			half := strings.Repeat("x", maxContent)
+			return e.saveFiles(file("a.alloy", base, half), file("c.alloy", "", half), file("d.alloy", "", "x"))
+		}},
+		{"new file exists", 409, func(e *env) (int, map[string]string) { return e.save("a.alloy", "", "// x") }},
+		{"one of two invalid", 422, func(e *env) (int, map[string]string) {
+			return e.saveFiles(file("c.alloy", "", "// c"), file("a.alloy", base, "INVALID"))
+		}},
+		{"one of two outdated", 409, func(e *env) (int, map[string]string) {
+			return e.saveFiles(file("c.alloy", "", "// c"), file("a.alloy", "00", "// x"))
 		}},
 		{"editing off", 403, func(e *env) (int, map[string]string) {
 			e.s.editable = false
@@ -185,6 +212,9 @@ func TestRejected(t *testing.T) {
 				t.Errorf("%q", body["error"])
 			}
 			e.untouched(t)
+			if _, err := os.Lstat(filepath.Join(e.s.configDir, "c.alloy")); err == nil {
+				t.Error("a file was created")
+			}
 		})
 	}
 }
@@ -204,6 +234,7 @@ func TestNotFound(t *testing.T) {
 		t.Log("cannot create symlinks here, not checked")
 	}
 	for _, name := range names {
+		// Without a base the file is to be created: a missing one with a good name is allowed.
 		if status, body := e.save(name, hashOf([]byte(oldText)), "// x"); status != 404 {
 			t.Error(name, status, body)
 		}
@@ -297,5 +328,54 @@ func TestPipelineSource(t *testing.T) {
 	}
 	if !p.Editable || p.Files[0].Source != oldText || p.Files[0].Hash != hashOf([]byte(oldText)) {
 		t.Error(p.Editable, p.Files[0])
+	}
+}
+
+func TestCreate(t *testing.T) {
+	e := newEnv(t)
+	if status, body := e.saveFiles(file("c.alloy", "", "// c\n"), file("a.alloy", hashOf([]byte(oldText)), "// new")); status != 200 {
+		t.Fatal(status, body)
+	}
+	for _, dir := range []string{e.s.configDir, e.s.runningDir} {
+		if content(t, dir, "c.alloy") != "// c\n" || content(t, dir, "a.alloy") != "// new" {
+			t.Error("not written", dir)
+		}
+	}
+	// Only the replaced file has a backup.
+	if len(backups(e)) != 1 {
+		t.Error(backups(e))
+	}
+	if left, _ := filepath.Glob(filepath.Join(e.s.configDir, ".*")); len(left) != 0 {
+		t.Error("temporary files left", left)
+	}
+}
+
+func TestCreateFileKeepsAnExistingOne(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.alloy")
+	put(t, path, "old")
+	if err := createFile(path, []byte("new"), 0o644); !errors.Is(err, fs.ErrExist) {
+		t.Fatal(err)
+	}
+	left, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "*"))
+	if content(t, "", path) != "old" || len(left) != 1 {
+		t.Error("changed", left)
+	}
+}
+
+// Two files are written, then the reload fails: the new one is removed and the replaced one restored.
+func TestTwoFilesRolledBack(t *testing.T) {
+	e := newEnv(t)
+	e.reloads = []int{400}
+	status, body := e.saveFiles(file("c.alloy", "", "// c"), file("a.alloy", hashOf([]byte(oldText)), "// new"))
+	if status != 502 {
+		t.Fatal(status, body)
+	}
+	if content(t, e.s.configDir, "a.alloy") != oldText {
+		t.Error("file not restored")
+	}
+	for _, dir := range []string{e.s.configDir, e.s.runningDir} {
+		if _, err := os.Lstat(filepath.Join(dir, "c.alloy")); !errors.Is(err, fs.ErrNotExist) {
+			t.Error("the new file is left", dir, err)
+		}
 	}
 }

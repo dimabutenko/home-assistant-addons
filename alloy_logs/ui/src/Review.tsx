@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { FileData } from './model/api.ts';
+import { changed, saveBody, sizeProblem } from './model/change.ts';
+import type { FileChange } from './model/change.ts';
 import { diffLines } from './model/diff.ts';
-import { MAX_CONTENT, byteLength } from './model/edit.ts';
 
 interface Failure {
   status: number;
@@ -10,9 +10,7 @@ interface Failure {
 }
 
 interface Props {
-  /** The file as it was when editing began: its `hash` belongs to the text that was edited. */
-  file: FileData;
-  content: string;
+  changes: FileChange[];
   ready: boolean;
   /** Buttons behind Save. */
   children: (busy: boolean) => ReactNode;
@@ -20,11 +18,11 @@ interface Props {
   onReload: () => void;
 }
 
-/** The diff of the file and the only Save button. */
-export function Review({ file, content, ready, children, onSaved, onReload }: Props) {
+/** The diff of the files and the only Save button. */
+export function Review({ changes, ready, children, onSaved, onReload }: Props) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>();
-  const tooLarge = byteLength(content) > MAX_CONTENT;
+  const tooLarge = sizeProblem(changes);
 
   const save = async () => {
     setBusy(true);
@@ -33,7 +31,7 @@ export function Review({ file, content, ready, children, onSaved, onReload }: Pr
       const response = await fetch('api/file', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: file.name, base: file.hash, content }),
+        body: saveBody(changes),
       });
       if (response.ok) return onSaved();
       const body = await response.json().catch(() => ({}));
@@ -49,18 +47,23 @@ export function Review({ file, content, ready, children, onSaved, onReload }: Pr
 
   return (
     <>
-      <pre className="diff">
-        {diffLines(file.source, content).map((l, i) => (
-          <span key={i} className={l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : l.kind === '@' ? 'hunk' : ''}>
-            {l.kind === '@' ? `@@ ${l.text}` : l.kind + l.text}
-            {'\n'}
-          </span>
-        ))}
-      </pre>
-      {tooLarge && <p className="failure">The file would be larger than {MAX_CONTENT / 1024} KiB.</p>}
+      {changes.filter(changed).map(({ name, before, content }) => (
+        <section key={name}>
+          <p className="where">{name}{!before && ' (new file)'}</p>
+          <pre className="diff">
+            {diffLines(before?.source ?? '', content).map((l, i) => (
+              <span key={i} className={l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : l.kind === '@' ? 'hunk' : ''}>
+                {l.kind === '@' ? `@@ ${l.text}` : l.kind + l.text}
+                {'\n'}
+              </span>
+            ))}
+          </pre>
+        </section>
+      ))}
+      {tooLarge && <p className="failure">{tooLarge}</p>}
       {failure && <pre className="failure">{failure.message}</pre>}
       <div className="actions">
-        <button type="button" disabled={busy || !ready || tooLarge} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" disabled={busy || !ready || !!tooLarge} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
         {children(busy)}
         {failure?.status === 409 && <button type="button" onClick={onReload}>Discard and reload</button>}
       </div>

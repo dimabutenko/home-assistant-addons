@@ -24,13 +24,15 @@ import (
 
 const (
 	maxContent = 512 << 10
+	// The content of all files of one save.
+	maxTotal = 2 * maxContent
 	// JSON escaping makes the body longer than the content.
-	maxBody     = 6*maxContent + 4<<10
+	maxBody     = 6*maxTotal + 4<<10
 	keepBackups = 10
 	backupTime  = "20060102T150405.000000000Z"
 )
 
-// saver replaces one *.alloy file of the config folder and makes Alloy load it. Nothing here logs file contents or Alloy's messages
+// saver replaces or creates *.alloy files of the config folder, all of them or none, and makes Alloy load them. Nothing here logs file contents or Alloy's messages
 // (they may quote secrets from the files).
 type saver struct {
 	configDir, runningDir, backupDir string
@@ -68,10 +70,14 @@ func reply(w http.ResponseWriter, status int, body map[string]string) {
 }
 
 func (s *saver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	name, hash, err := s.handle(w, r)
+	changes, err := s.handle(w, r)
+	names := make([]string, len(changes))
+	for i, c := range changes {
+		names[i] = c.Name
+	}
 	if err == nil {
-		log.Printf("saved %s", name)
-		reply(w, http.StatusOK, map[string]string{"hash": hash})
+		log.Printf("saved %q", names)
+		reply(w, http.StatusOK, map[string]string{})
 		return
 	}
 	status := http.StatusInternalServerError
@@ -79,119 +85,144 @@ func (s *saver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if errors.As(err, &se) {
 		status = se.status
 	}
-	log.Printf("save %q rejected with status %d", name, status)
+	log.Printf("save %q rejected with status %d", names, status)
 	reply(w, status, map[string]string{"error": err.Error()})
 }
 
-func (s *saver) handle(w http.ResponseWriter, r *http.Request) (name, hash string, err error) {
+func (s *saver) handle(w http.ResponseWriter, r *http.Request) ([]*change, error) {
 	if !s.enabled() {
-		return "", "", fail(http.StatusForbidden, "editing is off: it works only when config_dir is /config")
+		return nil, fail(http.StatusForbidden, "editing is off: it works only when config_dir is /config")
 	}
 	// Requiring the type also keeps other sites from sending a save without a CORS preflight.
 	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
-		return "", "", fail(http.StatusBadRequest, "the request must be application/json")
+		return nil, fail(http.StatusBadRequest, "the request must be application/json")
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {
-		return "", "", fail(http.StatusBadRequest, "cannot read the request: %v", err)
+		return nil, fail(http.StatusBadRequest, "cannot read the request: %v", err)
 	}
 	// The JSON decoder silently replaces invalid UTF-8, so it is checked on the raw body.
 	if !utf8.Valid(body) {
-		return "", "", fail(http.StatusBadRequest, "the content is not valid UTF-8")
+		return nil, fail(http.StatusBadRequest, "the content is not valid UTF-8")
 	}
 	var req struct {
-		Name    string  `json:"name"`
-		Base    string  `json:"base"`
-		Content *string `json:"content"`
+		Files []*change `json:"files"`
 	}
-	if err := json.Unmarshal(body, &req); err != nil || req.Content == nil {
-		return "", "", fail(http.StatusBadRequest, "bad JSON: name, base and content are required")
+	bad := fail(http.StatusBadRequest, "bad JSON: files with name and content are required")
+	if err := json.Unmarshal(body, &req); err != nil || len(req.Files) == 0 {
+		return nil, bad
 	}
-	if len(*req.Content) > maxContent {
-		return req.Name, "", fail(http.StatusBadRequest, "the content is larger than %d KiB", maxContent>>10)
+	total, seen := 0, map[string]bool{}
+	for _, c := range req.Files {
+		if c == nil || c.Content == nil || seen[c.Name] {
+			return nil, bad
+		}
+		seen[c.Name] = true
+		if len(*c.Content) > maxContent {
+			return req.Files, fail(http.StatusBadRequest, "%s is larger than %d KiB", c.Name, maxContent>>10)
+		}
+		total += len(*c.Content)
+	}
+	if total > maxTotal {
+		return req.Files, fail(http.StatusBadRequest, "the files are larger than %d KiB together", maxTotal>>10)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	hash, err = s.save(req.Name, req.Base, []byte(*req.Content))
-	return req.Name, hash, err
+	return req.Files, s.save(req.Files)
 }
 
-// current reads the file to be replaced and checks that it is still the version the edit is based on.
-func (s *saver) current(name, base string) ([]byte, fs.FileMode, error) {
-	notFound := fail(http.StatusNotFound, "no such config file")
-	if filepath.Base(name) != name || strings.ContainsAny(name, `/\:`) || strings.HasPrefix(name, ".") ||
-		!strings.HasSuffix(name, ".alloy") || name == generatedFile {
-		return nil, 0, notFound
+func (s *saver) check(changes []*change) error {
+	for _, c := range changes {
+		if err := c.check(s.configDir); err != nil {
+			return err
+		}
 	}
-	path := filepath.Join(s.configDir, name)
-	info, err := os.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
-		return nil, 0, notFound
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, 0, err
-	}
-	if hashOf(data) != base {
-		return nil, 0, fail(http.StatusConflict, "the file changed since it was loaded, reload the page")
-	}
-	return data, info.Mode().Perm(), nil
+	return nil
 }
 
-// save follows the order of docs/tasks/04-save-backend.md; the caller holds the lock.
-func (s *saver) save(name, base string, content []byte) (string, error) {
-	if _, _, err := s.current(name, base); err != nil {
-		return "", err
+// save follows the order of docs/tasks/04-save-backend.md; the caller holds the lock. The files are written in the order of the
+// request, so a new file that others refer to comes first.
+func (s *saver) save(changes []*change) error {
+	if err := s.check(changes); err != nil {
+		return err
 	}
-	staged, err := s.stage(name, content)
+	staged, err := s.stage(changes)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := s.validate(staged); err != nil {
-		return "", err
+		return err
 	}
-	old, mode, err := s.current(name, base)
-	if err != nil {
-		return "", err
+	// Again: validate takes a while.
+	if err := s.check(changes); err != nil {
+		return err
 	}
-	backup, err := s.backup(name, old)
-	if err != nil {
-		return "", fmt.Errorf("cannot back up the file: %w", err)
+	for _, c := range changes {
+		if c.created() {
+			continue
+		}
+		if c.backup, err = s.backup(c.Name, c.old); err != nil {
+			return fmt.Errorf("cannot back up the file: %w", err)
+		}
 	}
 	snapshot, err := readDir(s.runningDir)
 	if err != nil {
-		return "", fmt.Errorf("cannot read the running copy: %w", err)
-	}
-	path := filepath.Join(s.configDir, name)
-	if err := writeFile(path, content, mode); err != nil {
-		return "", fmt.Errorf("cannot write the file: %w", err)
+		return fmt.Errorf("cannot read the running copy: %w", err)
 	}
 
-	status, what := http.StatusInternalServerError, "cannot update the running copy"
-	err = replaceDir(s.runningDir, staged)
+	written := 0
+	status, what := http.StatusInternalServerError, "cannot write the file"
+	for _, c := range changes {
+		if err = c.write(s.configDir); err != nil {
+			break
+		}
+		written++
+	}
+	running := err == nil
+	if err == nil {
+		what = "cannot update the running copy"
+		err = replaceDir(s.runningDir, staged)
+	}
 	if err == nil {
 		status, what = http.StatusBadGateway, "Alloy did not reload"
 		err = s.reload()
 	}
 	if err == nil {
-		return hashOf(content), nil
+		return nil
 	}
-	restoreErr := errors.Join(writeFile(path, old, mode), replaceDir(s.runningDir, snapshot))
-	if restoreErr == nil {
-		restoreErr = s.reload()
+	var se *saveError
+	if errors.As(err, &se) {
+		status = se.status
 	}
-	if restoreErr != nil {
-		return "", fail(http.StatusInternalServerError, "%s: %v; restoring the previous state also failed: %v; the old file is in %s",
-			what, err, restoreErr, backup)
-	}
-	return "", fail(status, "%s, the previous state is restored: %v", what, err)
+	return s.rollBack(changes[:written], snapshot, running, status, fmt.Sprintf("%s: %v", what, err))
 }
 
-// stage is the folder Alloy would run after the save: the config files with the edited one, and the generated logging block.
-func (s *saver) stage(name string, content []byte) (map[string][]byte, error) {
+// rollBack restores the written files and, if it was touched, the running copy; it returns the error of the save.
+func (s *saver) rollBack(written []*change, snapshot map[string][]byte, running bool, status int, cause string) error {
+	var errs []error
+	var backups []string
+	for _, c := range written {
+		errs = append(errs, c.restore(s.configDir))
+		if c.backup != "" {
+			backups = append(backups, c.backup)
+		}
+	}
+	if running {
+		errs = append(errs, replaceDir(s.runningDir, snapshot))
+	}
+	err := errors.Join(errs...)
+	if err == nil && running {
+		err = s.reload()
+	}
+	if err != nil {
+		return fail(http.StatusInternalServerError, "%s; restoring the previous state also failed: %v; the old files are: %s",
+			cause, err, strings.Join(backups, ", "))
+	}
+	return fail(status, "%s; the previous state is restored", cause)
+}
+
+// stage is the folder Alloy would run after the save: the config files with the changes, and the generated logging block.
+func (s *saver) stage(changes []*change) (map[string][]byte, error) {
 	files, err := readDir(s.configDir)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the config folder: %w", err)
@@ -201,7 +232,9 @@ func (s *saver) stage(name string, content []byte) (map[string][]byte, error) {
 			delete(files, n)
 		}
 	}
-	files[name] = content
+	for _, c := range changes {
+		files[c.Name] = c.data()
+	}
 	delete(files, generatedFile)
 	logging, err := os.ReadFile(filepath.Join(s.runningDir, generatedFile))
 	if err == nil {
@@ -268,8 +301,26 @@ func (s *saver) backup(name string, data []byte) (string, error) {
 	return path, nil
 }
 
-// writeFile replaces path atomically. The temporary name does not end in .alloy, so Alloy and run.sh never pick it up.
-func writeFile(path string, data []byte, mode fs.FileMode) (err error) {
+// writeFile replaces path atomically.
+func writeFile(path string, data []byte, mode fs.FileMode) error {
+	return place(path, data, mode, os.Rename)
+}
+
+// createFile writes a new file atomically; it fails with fs.ErrExist instead of replacing one.
+func createFile(path string, data []byte, mode fs.FileMode) error {
+	return place(path, data, mode, func(temp, path string) error {
+		if err := os.Link(temp, path); err != nil {
+			return err
+		}
+		if err := os.Remove(temp); err != nil {
+			log.Print(err)
+		}
+		return nil
+	})
+}
+
+// place writes data to a temporary file and moves it to path. Its name does not end in .alloy, so Alloy and run.sh never pick it up.
+func place(path string, data []byte, mode fs.FileMode, move func(temp, path string) error) (err error) {
 	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
@@ -292,7 +343,7 @@ func writeFile(path string, data []byte, mode fs.FileMode) (err error) {
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return move(f.Name(), path)
 }
 
 // replaceDir makes the *.alloy files of dir equal to files.

@@ -61,6 +61,7 @@ func handler(s *saver, d *dryRunner) http.Handler {
 	mux.Handle("PUT /api/file", s)
 	mux.HandleFunc("POST /api/dryrun/rules", d.serveRules)
 	mux.HandleFunc("POST /api/dryrun/stages", d.serveStages)
+	mux.HandleFunc("POST /api/raw/compare", d.serveRaw(s))
 	mux.HandleFunc("GET /api/download", download(configDir))
 	mux.HandleFunc("GET /api/pipeline", func(w http.ResponseWriter, _ *http.Request) {
 		config, err := readDir(configDir)

@@ -140,12 +140,25 @@ no field (the add-on runs Alloy at the default stability level).
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 
-### Raw source fields (decided 2026-12-25, tasks 30-32, not implemented)
+### Raw source fields (decided 2026-12-25, tasks 30-32; task 30 implemented, nothing saves yet)
 - `__journal_*`, `__syslog_*` exist only inside the source, so one button per source changes the working config: the rules
   copy them to `raw_*`, a probe `loki.process` shows them, a strip step removes them before the old receivers.
 - Protections, all required: a marker label (no entry may become empty), a comparison of old and new wiring before saving,
   `alloy validate` with backup and rollback, the diff shown before saving, auto-off after 15 minutes, a removal that
   restores the exact old files.
+- As built (`backend/raw.go`, `raw_compare.go`), Alloy 1.23.0 behaviour read in its source:
+  - `relabel_rules` is an opaque value (`array.concat` fails), so the `labelmap` rule is inserted into the source's own
+    `loki.relabel`; a component used by anything else is refused. A source without rules gets its own in the new file
+    `raw.<kind>.<label>.alloy`, which also holds the probe and the strip step.
+  - Push copies the labels before the user's rules (they change them), journal and syslog after (`__*` live until the end).
+  - The journal and push sources drop an entry without labels and `loki.relabel` in the strip step does the same, so no
+    marker. The syslog source never drops (it also ignores `drop` rules): the strip step adds `alloy_raw_marker`, a
+    `loki.process` behind it removes it.
+  - Comparison: old and new wiring run one after the other in a temporary Alloy under the real component label (the
+    journal source puts it into `job`), `loki.echo` in place of the old receivers, its JSON log read from stderr
+    (`destination = "stderr"`: a Windows service would use the event log). Journal: the last hour, only the time both
+    runs read, at least 20 entries. Syslog and push: generated messages with incoming timestamps, TLS left out; push
+    label sets are made from the rules.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

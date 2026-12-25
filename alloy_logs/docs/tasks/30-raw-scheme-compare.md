@@ -34,6 +34,6 @@ The changed wiring:
 comparison must catch. Windows has no journal: the journal case can only be run on HA.
 
 ## Definition of Done
-- [ ] Checks green; version and CHANGELOG updated.
-- [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [x] Checks green; version and CHANGELOG updated.
+- [x] Committed; `00-index.md` and `HANDOFF.md` updated.
 - [ ] The comparison matched on HA for the user's three sources. Until then nothing may save the changed wiring.

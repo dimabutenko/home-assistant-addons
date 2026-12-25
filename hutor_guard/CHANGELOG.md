@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 0.1.6
 
 - Exits with code 0 on SIGTERM (stop / restart); before, the Supervisor saw exit 143 and warned.

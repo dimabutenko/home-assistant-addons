@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import guard as g
 
 logs = []
-g.log = lambda task, msg: logs.append(f"[{task}] {msg}")
+g.log = lambda task, msg, level="INFO": logs.append(f"[{task}] {msg}")
 clock = [1000.0]
 g.time.monotonic = lambda: clock[0]
 (g.SSH_KEY.with_suffix(".pub")).write_text("ssh-rsa AAAAKEY hutor-guard")

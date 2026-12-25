@@ -61,8 +61,8 @@ kroks_lock = threading.Lock()
 state_lock = threading.Lock()
 
 
-def log(task, message):
-    print(f"[{task}] {message}", flush=True)
+def log(task, message, level="INFO"):
+    print(f"[{task}] {level}: {message}", flush=True)
 
 
 # --- state -------------------------------------------------------------------
@@ -234,7 +234,7 @@ def collector_loop():
                 # Only a router that does not answer over SSH may lead to re-provisioning.
                 if unreachable_since is None:
                     unreachable_since = time.monotonic()
-                    log("modem", f"router poll failed: {error}")
+                    log("modem", f"router poll failed: {error}", "ERROR")
                 elif time.monotonic() - unreachable_since >= OPTIONS["unreachable_minutes"] * 60:
                     reprovision()
                 time.sleep(OPTIONS["poll_seconds"])
@@ -250,7 +250,7 @@ def collector_loop():
                 time.sleep(3)
             publish(STATE_TOPIC, modem_values(device))
         except Exception as error:  # noqa: BLE001 - the loop must survive anything
-            log("modem", f"failed: {error}")
+            log("modem", f"failed: {error}", "ERROR")
         time.sleep(OPTIONS["poll_seconds"])
 
 
@@ -333,7 +333,7 @@ def backup_loop():
             try:
                 job()
             except Exception as error:  # noqa: BLE001
-                log("backup", f"{job.__name__} failed: {error}")
+                log("backup", f"{job.__name__} failed: {error}", "ERROR")
                 failed = True
         time.sleep(900 if failed else OPTIONS["backup_hours"] * 3600)
 
@@ -372,21 +372,21 @@ def reprovision():
         return
     candidate = restore_candidate()
     if not candidate:
-        log("reprovision", "found a factory-default router but there is no good backup")
+        log("reprovision", "found a factory-default router but there is no good backup", "WARNING")
         return
     path, meta = candidate
     revision = ssh(". /etc/openwrt_release; echo $DISTRIB_REVISION", factory=True).decode().strip()
     if revision != meta["revision"]:
-        log("reprovision", f"firmware differs (router {revision}, backup {meta['revision']}): restore by hand")
+        log("reprovision", f"firmware differs (router {revision}, backup {meta['revision']}): restore by hand", "WARNING")
         return
     if not allowed("reprovision", 1800, 2):
         return
     record_action("reprovision")
     if mode != "on":
-        log("reprovision", f"DRY-RUN: would restore {path.name} to the factory-default router")
+        log("reprovision", f"DRY-RUN: would restore {path.name} to the factory-default router", "WARNING")
         return
 
-    log("reprovision", f"restoring {path.name}")
+    log("reprovision", f"restoring {path.name}", "WARNING")
     ssh(RESTORE_COMMAND, factory=True, data=path.read_bytes(), timeout=120)
     deadline = time.monotonic() + 420
     time.sleep(90)
@@ -458,9 +458,9 @@ def keenetic_step(failing):
     failing.since = None
     reason = f"the Kroks is online but there has been no internet here for {seconds:.0f}s"
     if mode != "on":
-        log("keenetic", f"DRY-RUN: would reboot Keenetic: {reason}")
+        log("keenetic", f"DRY-RUN: would reboot Keenetic: {reason}", "WARNING")
         return
-    log("keenetic", f"rebooting Keenetic: {reason}")
+    log("keenetic", f"rebooting Keenetic: {reason}", "WARNING")
     keenetic("system reboot")
 
 
@@ -470,7 +470,7 @@ def keenetic_loop():
         try:
             keenetic_step(failing)
         except Exception as error:  # noqa: BLE001
-            log("keenetic", f"check failed: {error}")
+            log("keenetic", f"check failed: {error}", "ERROR")
         time.sleep(60)
 
 
@@ -488,7 +488,7 @@ def sysrq_ready():
             subprocess.run(["mount", "-t", "proc", "proc", str(HOST_PROC)], check=True, capture_output=True)
         return os.access(HOST_PROC / "sysrq-trigger", os.W_OK)
     except (OSError, subprocess.CalledProcessError) as error:
-        log("pi", f"sysrq is not available: {error}")
+        log("pi", f"sysrq is not available: {error}", "ERROR")
         return False
 
 
@@ -510,7 +510,7 @@ def disk_ok(timeout=60):
                 os.fsync(handle.fileno())
             result.append(True)
         except OSError as error:
-            log("pi", f"disk write failed: {error}")
+            log("pi", f"disk write failed: {error}", "ERROR")
 
     thread = threading.Thread(target=probe, daemon=True)
     thread.start()
@@ -532,15 +532,15 @@ def reboot_host(reason, disk_broken):
             return
         record_action("host_reboot")
     if OPTIONS["pi_guard"] != "on":
-        log("pi", f"DRY-RUN: would reboot the host: {reason}")
+        log("pi", f"DRY-RUN: would reboot the host: {reason}", "WARNING")
         return
-    log("pi", f"rebooting the host: {reason}")
+    log("pi", f"rebooting the host: {reason}", "WARNING")
     try:
         api("/host/reboot", {}, timeout=60)
     except Exception as error:  # noqa: BLE001
-        log("pi", f"supervisor reboot failed: {error}")
+        log("pi", f"supervisor reboot failed: {error}", "ERROR")
     time.sleep(180)
-    log("pi", "still running, using sysrq")
+    log("pi", "still running, using sysrq", "WARNING")
     sysrq("s")  # emergency sync, does not block
     time.sleep(5)
     sysrq("b")
@@ -559,13 +559,13 @@ def pi_step(disk, core, core_restarted):
         core.since = None
     elif core_seconds >= OPTIONS["core_restart_minutes"] * 60 and not core_restarted:
         if OPTIONS["pi_guard"] == "on":
-            log("pi", f"Home Assistant down for {core_seconds:.0f}s, restarting it")
+            log("pi", f"Home Assistant down for {core_seconds:.0f}s, restarting it", "WARNING")
             try:
                 api("/core/restart", {}, timeout=600)
             except Exception as error:  # noqa: BLE001
-                log("pi", f"restart failed: {error}")
+                log("pi", f"restart failed: {error}", "ERROR")
         else:
-            log("pi", f"DRY-RUN: would restart Home Assistant (down for {core_seconds:.0f}s)")
+            log("pi", f"DRY-RUN: would restart Home Assistant (down for {core_seconds:.0f}s)", "WARNING")
         return True
     return core_restarted and core_seconds > 0
 
@@ -577,7 +577,7 @@ def pi_loop():
         try:
             core_restarted = pi_step(disk, core, core_restarted)
         except Exception as error:  # noqa: BLE001
-            log("pi", f"check failed: {error}")
+            log("pi", f"check failed: {error}", "ERROR")
         time.sleep(60)
 
 

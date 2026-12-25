@@ -1,8 +1,25 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Tasks 22-24 (stage forms, 0.16.0 - 0.18.0) are `IN_PROGRESS`: committed, not seen by the user. Every stage has a
-form. Next: the user updates the add-on, the agent checks 0.18.0 on HA (read-only), then the user's remarks.
+2026-12-25. Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: committed, not pushed. HA runs 0.18.0
+(version and `/metrics` read, the forms not opened); tasks 22-24 are pushed and wait for the user's remarks. Next: the push
+(ask), and the user's decision on the dry run below.
+
+## Task 25
+- `dropReason`/`dropsByReason` in `model/stage.ts`, `parseReasons` in `model/metrics.ts`, `StageGraph.tsx` reads `/metrics`.
+- Verified (Windows): `npm test` (92), `npm run build`, `tests/test_addon.py`; headless Edge behind the CSP against a local
+  Alloy 1.23.0 that dropped lines, also 420 px wide. Not run: `go vet`/`go test` (backend unchanged), Docker image, HA.
+
+## Experiment: dry run of stages and rules (2026-12-25, not designed, no code in the repo)
+- Stages: a temporary second Alloy with `loki.source.api` on localhost that forwards to one `loki.process` per prefix of the
+  stages (0..N); the results are read from `/api/v0/web/debug/loki.process.sN?sampleProb=1` (needs `livedebugging`).
+  41 stages of the real `journal` pipeline: 816 KiB of config, ready in 5.5 s, all 42 results 1 s after the push, about
+  410 MiB RSS (the rules run alone: about 125 MiB).
+- Rules: one `discovery.relabel` per prefix with the input labels as its target, `__*` labels too; the result is in
+  `exports.output` of the component API. 16 rules: ready in 0.5 s. No log line is needed.
+- Not tried: a line that a stage drops (expected: no `[OUT]` of that prefix), `multiline`, `limit`, `sampling`, `geoip`,
+  timestamps, Linux, the HA host (its free memory and speed are unknown), running next to the live Alloy in the add-on.
+- Alloy 1.23.0 on Windows often wrote no log to stderr when started from a script; live debugging did not depend on it.
 
 ## Tasks 23 and 24
 - Facts: the stage sources of Alloy v1.23.0. `DecimalField`, `NumberListField`, `check` and `slots` in `model/stage.ts`;

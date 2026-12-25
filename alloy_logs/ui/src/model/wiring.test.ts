@@ -112,6 +112,18 @@ test('the choices of a list are the blocks that offer the signal and close no lo
     ['loki.process.p.receiver', 'loki.write.w.receiver', 'loki.relabel.back.receiver']);
 });
 
+test('log lines that reach no loki.write are marked', () => {
+  const to = (header: string, ...refs: string[]) => block(header, `forward_to = [${refs.join(', ')}]`);
+  const w = wiring(
+    to('loki.source.journal "ok"', 'loki.process.p.receiver'), PROCESS, WRITE,
+    to('loki.source.journal "idle"'), to('loki.source.journal "dead"', 'loki.relabel.r.receiver'), RULES,
+    to('loki.source.journal "echo"', 'loki.echo.e.receiver'), block('loki.echo "e"'),
+    to('loki.source.journal "far"', 'otelcol.receiver.loki.o.receiver'), block('otelcol.receiver.loki "o"'),
+    block('loki.source.journal "code"', 'forward_to = concat([])'), block('loki.future "f"'), METRICS,
+  );
+  assert.deepEqual([...w.sendsNowhere()], ['loki.source.journal.idle', 'loki.source.journal.dead', 'loki.source.journal.echo']);
+});
+
 test('a reference in another attribute stays text', () => {
   const files = [file('0.alloy', block('loki.write "w"', 'external_labels = local.file.a.content')), file('1.alloy', block('local.file "a"'))];
   const [edge] = componentEdges(components({ files }));

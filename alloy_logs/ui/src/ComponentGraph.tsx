@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { ActionButton } from './ActionButton.tsx';
 import { KindIcon } from './icons.tsx';
-import { BUTTONS, INPUTS, LINES } from './model/controls.ts';
+import { BUTTONS, INPUTS, LINES, NOWHERE } from './model/controls.ts';
 import { componentEdges } from './model/graph.ts';
 import type { Component, ComponentEdge } from './model/graph.ts';
 import { createComponent } from './model/component.ts';
@@ -20,7 +20,7 @@ import type { Health } from './usePipeline.ts';
 const WIDTH = 250;
 const HEIGHT = 64;
 
-type ComponentNode = Node<{ component: Component; health?: string; counters?: Counters; rate?: number }, 'component'>;
+type ComponentNode = Node<{ component: Component; health?: string; counters?: Counters; rate?: number; nowhere: boolean }, 'component'>;
 
 function ComponentBox({ data }: NodeProps<ComponentNode>) {
   const { component, counters } = data;
@@ -31,6 +31,7 @@ function ComponentBox({ data }: NodeProps<ComponentNode>) {
       <strong>{title} · {component.label}</strong>
       <span>{component.name}</span>
       <p>{hint}</p>
+      {data.nowhere && <p>{NOWHERE.hint}</p>}
       <span>{component.file}, line {component.line}</span>
       {counters && (
         <dl>
@@ -48,6 +49,7 @@ function ComponentBox({ data }: NodeProps<ComponentNode>) {
       <div className="names">
         <strong>{title}</strong>
         <span>{component.label}</span>
+        {data.nowhere && <span className="nowhere">{NOWHERE.label}</span>}
       </div>
       {data.rate !== undefined && <i className="rate">{data.rate.toFixed(1)}/s</i>}
       <em className="count">{block.count()}</em>
@@ -71,6 +73,8 @@ interface Props {
     onConnect: (from: string, to: string) => void;
   };
   onLine: (line: ComponentEdge) => void;
+  /** The ids of the blocks whose log lines reach no output. */
+  nowhere: ReadonlySet<string>;
 }
 
 /** The hint of a line: it has no element of its own to wrap, so the flow reports the events. */
@@ -92,7 +96,7 @@ function useLineHint(links: ComponentEdge[]) {
   return { show, focus, close: tip.close, bubble: tip.bubble };
 }
 
-export function ComponentGraph({ components, health, onOpen, onAdd, wiring, onLine }: Props) {
+export function ComponentGraph({ components, health, onOpen, onAdd, wiring, onLine, nowhere }: Props) {
   const { before, now } = useMetrics();
   const { links, places, edges } = useMemo(() => {
     const links = componentEdges(components);
@@ -122,7 +126,7 @@ export function ComponentGraph({ components, health, onOpen, onAdd, wiring, onLi
   // The counters change every few seconds, the layout only with the files.
   const nodes: ComponentNode[] = components.map((c, i) => ({
     id: c.id, type: 'component', position: places[i], width: WIDTH, height: HEIGHT,
-    data: { component: c, health: health[c.id], counters: now?.counters[c.id], rate: rate(c.id, before, now) },
+    data: { component: c, health: health[c.id], counters: now?.counters[c.id], rate: rate(c.id, before, now), nowhere: nowhere.has(c.id) },
   }));
 
   return (

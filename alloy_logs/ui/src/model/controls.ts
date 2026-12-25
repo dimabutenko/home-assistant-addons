@@ -45,6 +45,9 @@ export const INPUTS = {
   expression: 'This value is not a plain text but code, such as a reference or sys.env(...). It is written as it is.',
 };
 
+/** The mark of a block whose log lines are lost. */
+export const NOWHERE = { label: 'sends nowhere', hint: 'No path leads from this block to a loki.write: its log lines are lost.' };
+
 export const PENDING = 'Changes of stages or rules are collected here and written only when you save them.';
 
 export interface LineKind {

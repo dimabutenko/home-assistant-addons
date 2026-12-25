@@ -89,6 +89,7 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .wirable .react-flow__handle { opacity: 1; width: 11px; height: 11px; background: var(--muted); border-color: var(--panel); }
 .wirable .react-flow__handle.connectingto.valid { background: var(--kind); }
 .react-flow__edge { cursor: pointer; }
+.component .names .nowhere { font-size: 11px; line-height: 12px; color: light-dark(#8a5300, #ffc46b); }
 .details { width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--panel); border-left: 1px solid var(--line); }
 .details h2 { margin: 0; font-size: 16px; }
 .details .close { float: right; }

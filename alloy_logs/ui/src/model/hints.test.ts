@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ROOT_DOC, createComponent } from './component.ts';
-import { BUTTONS, INPUTS, LINES, PENDING } from './controls.ts';
+import { BUTTONS, INPUTS, LINES, NOWHERE, PENDING } from './controls.ts';
 import type { BlockDoc } from './doc.ts';
 import { explain } from './explain.ts';
 import { ACTION_HINTS, RULE_FIELDS } from './rule.ts';
@@ -37,6 +37,7 @@ test('every field, action and control has a hint', () => {
   for (const [name, hint] of Object.entries(INPUTS)) said(hint, name);
   for (const line of Object.values(LINES)) said(line.legend, line.label);
   said(PENDING, 'pending');
+  said(NOWHERE.hint, NOWHERE.label);
 });
 
 test('a stage without a declaration still has a hint', () => {

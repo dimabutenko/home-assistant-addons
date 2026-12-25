@@ -55,6 +55,28 @@ export class Wiring {
     });
   }
 
+  /** The sources and processors of log lines that have no path to a `loki.write`. */
+  sendsNowhere(): Set<string> {
+    return new Set([...this.placed].flatMap(([id, { block }]) =>
+      block.kind !== 'rules' && this.forwardOf(block) && !this.reachesWrite(id) ? [id] : []));
+  }
+
+  private forwardOf(block: ComponentBlock): ReferenceField | undefined {
+    return block.references.find((f) => f.push && f.signal === 'logs');
+  }
+
+  /** true also where the path leaves what is known: an unknown type or an expression that stays text. */
+  private reachesWrite(id: string, seen = new Set<string>()): boolean {
+    const block = this.placed.get(id)?.block;
+    if (!block?.known || block.data.name === 'loki.write') return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const field = this.forwardOf(block);
+    if (!field) return false;
+    const refs = block.refsIn(field);
+    return !refs || refs.some((ref) => this.reachesWrite(ref.slice(0, ref.lastIndexOf('.')), seen));
+  }
+
   connect(from: string, to: string): Outcome {
     const plug = this.plug(from, to);
     if (!plug) return { reason: `${from} has nothing that ${to} can take.` };

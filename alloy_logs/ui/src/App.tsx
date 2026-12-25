@@ -60,6 +60,7 @@ export function App() {
   const [panel, setPanel] = useState<Panel>();
   const all = useMemo(() => (pipeline ? components(pipeline) : []), [pipeline]);
   const wiring = useMemo(() => new Wiring(pipeline?.files ?? []), [pipeline]);
+  const nowhere = useMemo(() => wiring.sendsNowhere(), [wiring]);
   const current = all.find((c) => c.id === routeId);
   // The page of the component in the address, if it has that page.
   const shown = useMemo(() => {
@@ -303,7 +304,7 @@ export function App() {
             )
             : pipeline && (
               <ComponentGraph
-                components={all} health={health} onOpen={openComponent}
+                components={all} health={health} nowhere={nowhere} onOpen={openComponent}
                 onAdd={editable && !pending ? () => open({ kind: 'create' }) : undefined}
                 onLine={(line) => open({ kind: 'line', line })}
                 wiring={editable && !pending && !dirty ? {

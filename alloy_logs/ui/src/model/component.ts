@@ -50,6 +50,11 @@ export class ComponentBlock extends Block<ComponentData> {
     return this.declaration.kind;
   }
 
+  /** false: nothing is declared about the type. */
+  get known(): boolean {
+    return Object.hasOwn(TYPES, this.data.name);
+  }
+
   /** The form a new component of the type starts with; undefined: it cannot be created. */
   get initial(): Form | undefined {
     const { create } = this.declaration;

@@ -1,11 +1,19 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 09 (release 0.5.0, stage operations) is `IN_PROGRESS`: implemented, checked on Windows and pushed; waiting for
-the user to update the add-on. The user checks the new features on the live system. Tasks up to 08 are `DONE`.
+2026-12-25. Task 10 (component cards, 0.6.0) is `IN_PROGRESS`: implemented, checked on Windows and committed, **not pushed**.
+Task 11 (header like the Alloy UI) is `TODO` and goes into the same 0.6.0. Task 09 (0.5.0) is `IN_PROGRESS`: the user's add /
+save / delete test and the two comparisons are left.
 
-Checks before the push: `tests/test_addon.py`, `go vet`, `go test` (cached, no Go changes), `npm test` (20), `npm run build`,
-`addon-check`. Not run: Docker image build (HA is its first run), anything on HA.
+## Verified for task 10 (Windows)
+`go vet`, `go test`, `npm test` (23), `npm run build`, `tests/test_addon.py`, addon-check. Headless Edge, built UI and backend
+behind the nginx paths and the CSP against a local Alloy 1.23.0: cards, counts, rate, hover box, click, dark and light, no errors.
+Not run: nginx itself, Docker image build, anything of 0.6.0 on HA, a red stripe, journal rates in the browser.
+The counter names were read on HA (0.5.0). `GET /metrics` there is allowed (user, 2026-12-25).
+
+## Open question of the user: what exactly was dropped, per stage?
+Alloy 1.23.0 only counts dropped lines by `reason`. Live debugging of `loki.process` publishes the entries that go in and out of
+the whole component, not of each stage. Not designed; a possible later task.
 
 ## HA checks of task 09 (0.5.0, read-only, 2026-12-25)
 - Agent part before the user test passed: 0.5.0 started, `editable` true, `stale` false, 10 components healthy, only the known nginx
@@ -110,12 +118,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user updates the add-on (backup option on). Then, on request, the read-only HA checks of `09-release-0.5.0.md`; mark it
-`DONE` after they pass.
-
-A new chat.
+Task 11 in a new chat, then push 0.6.0 after approval. HA script for the read-only checks: `C:\temp\alloy_ha\check.py <folder>`
+(temporary, may be gone).
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md and
-docs/tasks/09-release-0.5.0.md. 0.5.0 is pushed; after my update run the read-only HA checks. Do not push without approval.
+docs/tasks/11-header-like-alloy.md and implement it (approved). Show me a screenshot. Do not push without approval.
 ```

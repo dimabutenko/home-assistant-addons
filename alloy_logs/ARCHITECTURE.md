@@ -146,8 +146,17 @@ no field (the add-on runs Alloy at the default stability level).
   sources whose `relabel_rules` take the rules. No backend, nothing stored.
 - Next (decided by the user, 2026-12-25): a sample of lines through the dry run of stages with counts per stage and a
   comparison before and after a change. The spike of task 33 is done (matching by a `__dr_line` structured metadata entry,
-  numbers and the proposed design in `docs/tasks/33-sample-run-spike.md`, not yet approved). Then a live feed on the pages
-  of the sources.
+  numbers in `docs/tasks/33-sample-run-spike.md`), designed below. Then a live feed on the pages of the sources.
+
+### Sample dry run (tasks 34-36, designed, not implemented)
+- Up to 50 captured lines through the same prefix method: one temporary Alloy per batch of prefixes, all lines in one
+  push. A structured metadata entry `__dr_line` matches every result with its line; the backend removes it.
+- A job (start, poll, cancel), not one long request: `journal` needs 241 prefixes, 148 s on the development PC, so the
+  limits of the one-line run (150 prefixes, 120 s) do not apply to it. It is kept in memory only.
+- The answer is per stage the numbers of the lines that reached it, were changed, dropped or joined (`stage.multiline`);
+  the entries of one line are read on request.
+- Batch of 5 prefixes above 10 lines (peak 220 instead of 288 MiB at 50 lines, Windows); to be confirmed on HA.
+- Before and after: the next run takes the lines of the last one and reuses the results of prefixes with the same text.
 
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.

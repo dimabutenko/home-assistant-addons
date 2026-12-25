@@ -26,7 +26,20 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - 50 lines through the real `journal` pipeline work: 148 s, peak 288 MiB (Windows), 241 prefixes, over `maxRuns` 150 and
   the 120 s limit of today. 0 differences against lines run alone (2 lines). `stage.multiline` joins lines.
 - HA runs 0.26.0 (read-only check, 2026-12-25). HA host not measured.
-- Next: the user decides on the design; then write the implementation tasks (backend, then page). No new dependency.
+- Specs written (2026-12-25) from the recommended design: tasks 34 (backend), 35 (page, 0.27.0), 36 (comparison,
+  0.28.0); `ARCHITECTURE.md`, "Sample dry run". The user's own changes to the design were not given (the prompt had only
+  a placeholder). No new dependency, no code.
+- Choices made in the specs, open to the user's remarks: batch of 5 prefixes above 10 lines; limits 600 prefixes, 10 min;
+  a job nobody polls for 60 s is cancelled; the comparison is against the last finished run.
+- Next: task 34. No blockers.
+
+Next-session prompt:
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run",
+    "Sample dry run"), HANDOFF.md ("Task 33") and do docs/tasks/34-sample-run-backend.md. Do not change Home Assistant
+    and do not push without approval.
+
+## Earlier prompt of task 33 (done)
 
     Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run",
     "Captured lines"), HANDOFF.md ("Task 33") and docs/tasks/33-sample-run-spike.md ("Result"). Write the task specs for

@@ -64,6 +64,7 @@ var uncheckable = map[string]string{
 
 type dryStage struct {
 	id        int
+	kind      string
 	text      string   // the block; empty when it is left out of the run
 	head      []string // stage.match with stages: its other statements
 	children  []*dryStage
@@ -122,9 +123,8 @@ func dryStageOf(src string, b *ast.BlockStmt, count *int) (*dryStage, error) {
 		return nil, fail(http.StatusBadRequest, "more than %d stages", maxStages)
 	}
 	start, end := span(b)
-	s := &dryStage{id: *count, text: src[start:end]}
-	kind := b.Name[1]
-	switch kind {
+	s := &dryStage{id: *count, kind: b.Name[1], text: src[start:end]}
+	switch s.kind {
 	case "multiline":
 		s.text = shortMultiline(src, b)
 	case "geoip":
@@ -153,7 +153,7 @@ func dryStageOf(src string, b *ast.BlockStmt, count *int) (*dryStage, error) {
 			s.children = append(s.children, child)
 		}
 	default:
-		if reason, ok := uncheckable[kind]; ok {
+		if reason, ok := uncheckable[s.kind]; ok {
 			s.text, s.unchecked = "", reason
 		}
 	}
@@ -372,16 +372,16 @@ func (s *stream) text() string {
 	return s.data.String()
 }
 
-// send pushes the line to the source and returns, per component, what came in and what came out (nil: dropped).
-func send(a *tempAlloy, n int, push string, body []byte) ([]*Entry, []*Entry, error) {
+// subscribe opens the debug streams of the components p0 to p<n-1>. stop ends them; it must be called.
+func subscribe(a *tempAlloy, n int) (streams []*stream, stop func(), err error) {
 	ctx, cancel := context.WithCancel(a.ctx)
 	var wg sync.WaitGroup
-	defer func() {
+	stop = func() {
 		cancel()
 		wg.Wait()
-	}()
-	streams := make([]*stream, n)
-	// Alloy answers a debug request with its first flush, after it has subscribed: only then the line may be sent.
+	}
+	streams = make([]*stream, n)
+	// Alloy answers a debug request with its first flush, after it has subscribed: only then the lines may be sent.
 	subscribed := make(chan error, n)
 	for i := range streams {
 		streams[i] = &stream{}
@@ -407,16 +407,19 @@ func send(a *tempAlloy, n int, push string, body []byte) ([]*Entry, []*Entry, er
 		}()
 	}
 	for range streams {
-		if err := <-subscribed; err != nil {
-			return nil, nil, err
+		if e := <-subscribed; e != nil && err == nil {
+			err = e
 		}
 	}
+	return streams, stop, err
+}
 
+func pushLines(a *tempAlloy, url string, body []byte) error {
 	// The source may start to listen a moment after Alloy is ready.
 	for {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, push, bytes.NewReader(body))
+		req, err := http.NewRequestWithContext(a.ctx, http.MethodPost, url, bytes.NewReader(body))
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
 		req.Header.Set("Content-Type", "application/json")
 		res, err := a.client.Do(req)
@@ -424,15 +427,27 @@ func send(a *tempAlloy, n int, push string, body []byte) ([]*Entry, []*Entry, er
 			message, _ := io.ReadAll(io.LimitReader(res.Body, 1<<10))
 			res.Body.Close()
 			if res.StatusCode/100 != 2 {
-				return nil, nil, fail(http.StatusUnprocessableEntity, "Alloy refused the line: %s", strings.TrimSpace(string(message)))
+				return fail(http.StatusUnprocessableEntity, "Alloy refused the line: %s", strings.TrimSpace(string(message)))
 			}
-			break
+			return nil
 		}
 		select {
-		case <-ctx.Done():
-			return nil, nil, ctx.Err()
+		case <-a.ctx.Done():
+			return a.ctx.Err()
 		case <-time.After(100 * time.Millisecond):
 		}
+	}
+}
+
+// send pushes the line to the source and returns, per component, what came in and what came out (nil: dropped).
+func send(a *tempAlloy, n int, push string, body []byte) ([]*Entry, []*Entry, error) {
+	streams, stop, err := subscribe(a, n)
+	defer stop()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := pushLines(a, push, body); err != nil {
+		return nil, nil, err
 	}
 
 	in, out := make([]*Entry, n), make([]*Entry, n)
@@ -461,8 +476,8 @@ func send(a *tempAlloy, n int, push string, body []byte) ([]*Entry, []*Entry, er
 			}
 		}
 		select {
-		case <-ctx.Done():
-			return nil, nil, ctx.Err()
+		case <-a.ctx.Done():
+			return nil, nil, a.ctx.Err()
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
@@ -476,6 +491,8 @@ type StageStep struct {
 	Extracted map[string]string `json:"extracted,omitempty"`
 	// Unmatched: the selector of this stage.match did not match, its stages did not run.
 	Unmatched bool `json:"unmatched,omitempty"`
+	// Joined: stage.multiline added the line to an earlier one. Only in a sample, with Dropped.
+	Joined bool `json:"joined,omitempty"`
 	// Unchecked says why the effect of the stage is not shown; the line is taken to pass it.
 	Unchecked string `json:"unchecked,omitempty"`
 	// Steps are those of the stages inside a stage.match that the line entered.
@@ -490,6 +507,23 @@ type stagesResult struct {
 	runStats
 }
 
+// takeProbe removes the entry of the probe from a result. It returns the extracted values that are strings and all of them,
+// the markers of the matches included.
+func takeProbe(e *Entry) (map[string]string, map[string]any, error) {
+	values := map[string]any{}
+	if err := json.Unmarshal([]byte(e.Metadata[probeKey]), &values); err != nil {
+		return nil, nil, fmt.Errorf("no extracted values in the result: %w", err)
+	}
+	delete(e.Metadata, probeKey)
+	extracted := map[string]string{}
+	for name, v := range values {
+		if s, ok := v.(string); ok && name != "Entry" && !strings.HasPrefix(name, reserved) {
+			extracted[name] = s
+		}
+	}
+	return extracted, values, nil
+}
+
 // fill writes the result of a prefix into its step. It reports whether its stage is a match with stages the line entered.
 func fill(p prefix, out *Entry) (bool, error) {
 	if out == nil {
@@ -499,17 +533,11 @@ func fill(p prefix, out *Entry) (bool, error) {
 		}
 		return p.stage.children != nil, nil
 	}
-	values := map[string]any{}
-	if err := json.Unmarshal([]byte(out.Metadata[probeKey]), &values); err != nil {
-		return false, fmt.Errorf("no extracted values in the result: %w", err)
+	extracted, values, err := takeProbe(out)
+	if err != nil {
+		return false, err
 	}
-	delete(out.Metadata, probeKey)
-	p.step.Entry, p.step.Extracted = out, map[string]string{}
-	for name, v := range values {
-		if s, ok := v.(string); ok && name != "Entry" && !strings.HasPrefix(name, reserved) {
-			p.step.Extracted[name] = s
-		}
-	}
+	p.step.Entry, p.step.Extracted = out, extracted
 	if p.stage.children == nil {
 		return false, nil
 	}
@@ -529,26 +557,35 @@ func cut(steps []*StageStep) []*StageStep {
 	return steps
 }
 
+// checkLine refuses an input line that a dry run cannot take.
+func checkLine(line string, labels map[string]string) error {
+	bad := func(format string, args ...any) error { return fail(http.StatusBadRequest, format, args...) }
+	if len(line) > maxLine {
+		return bad("the line is longer than %d KiB", maxLine>>10)
+	}
+	// loki.source.api drops a line without labels and says nothing.
+	if len(labels) == 0 {
+		return bad("at least one label is needed")
+	}
+	if len(labels) > maxLabels {
+		return bad("more than %d labels", maxLabels)
+	}
+	for name := range labels {
+		if !labelName.MatchString(name) || strings.HasPrefix(name, "__") {
+			return bad("%q cannot be a label of a log line", name)
+		}
+	}
+	return nil
+}
+
 func (d *dryRunner) stages(ctx context.Context, component, line string, labels map[string]string) (stagesResult, error) {
 	result := stagesResult{Steps: []*StageStep{}}
 	stages, err := processStages(component)
 	if err != nil {
 		return result, err
 	}
-	if len(line) > maxLine {
-		return result, fail(http.StatusBadRequest, "the line is longer than %d KiB", maxLine>>10)
-	}
-	// loki.source.api drops a line without labels and says nothing.
-	if len(labels) == 0 {
-		return result, fail(http.StatusBadRequest, "at least one label is needed")
-	}
-	if len(labels) > maxLabels {
-		return result, fail(http.StatusBadRequest, "more than %d labels", maxLabels)
-	}
-	for name := range labels {
-		if !labelName.MatchString(name) || strings.HasPrefix(name, "__") {
-			return result, fail(http.StatusBadRequest, "%q cannot be a label of a log line", name)
-		}
+	if err := checkLine(line, labels); err != nil {
+		return result, err
 	}
 	todo := level(stages, func(s string) string { return s }, &result.Steps, nil)
 	if len(todo) == 0 {
@@ -636,7 +673,7 @@ func (d *dryRunner) batchRun(ctx context.Context, batch []prefix, body []byte) (
 	if err != nil {
 		return nil, nil, stats, err
 	}
-	stats, err = d.start(ctx, stagesConfig(batch, host, port), func(a *tempAlloy) (err error) {
+	stats, err = d.start(ctx, d.timeout, stagesConfig(batch, host, port), func(a *tempAlloy) (err error) {
 		in, out, err = send(a, len(batch), "http://"+address+"/loki/api/v1/push", body)
 		return err
 	})

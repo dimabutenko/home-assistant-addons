@@ -148,9 +148,12 @@ no field (the add-on runs Alloy at the default stability level).
   comparison before and after a change. The spike of task 33 is done (matching by a `__dr_line` structured metadata entry,
   numbers in `docs/tasks/33-sample-run-spike.md`), designed below. Then a live feed on the pages of the sources.
 
-### Sample dry run (tasks 34-36, designed, not implemented)
+### Sample dry run (task 34 implemented, tasks 35-36 designed)
 - Up to 50 captured lines through the same prefix method: one temporary Alloy per batch of prefixes, all lines in one
-  push. A structured metadata entry `__dr_line` matches every result with its line; the backend removes it.
+  push. A structured metadata entry `__dr_line` (one character per line, so that no `stage.truncate` can cut it) matches
+  every result with its line; the backend removes it.
+- `backend/dryrun_sample.go`: `POST api/dryrun/sample`, `GET`/`DELETE api/dryrun/sample/{id}`,
+  `GET .../{id}/lines/{n}`. The job holds the one dry run lock until it ends. Details: task 34, "As built".
 - A job (start, poll, cancel), not one long request: `journal` needs 241 prefixes, 148 s on the development PC, so the
   limits of the one-line run (150 prefixes, 120 s) do not apply to it. It is kept in memory only.
 - The answer is per stage the numbers of the lines that reached it, were changed, dropped or joined (`stage.multiline`);

@@ -46,12 +46,18 @@ type dryRunner struct {
 	goMemLimit string
 	batch      int
 
-	mu sync.Mutex
+	mu sync.Mutex // held while a dry run is in progress
+
+	// The job of the sample dry run (dryrun_sample.go).
+	sampleAlloyTimeout, sampleIdle, sampleKeep time.Duration
+	jobMu                                 sync.Mutex
+	job                                   *sampleJob
 }
 
 func newDryRunner(alloy string, minMemoryMiB uint64) *dryRunner {
 	return &dryRunner{alloy: alloy, memInfo: "/proc/meminfo", minMemory: minMemoryMiB << 20, timeout: dryRunTimeout,
-		goMemLimit: dryRunGoMemLimit, batch: dryRunBatch}
+		goMemLimit: dryRunGoMemLimit, batch: dryRunBatch,
+		sampleAlloyTimeout: sampleRunTimeout, sampleIdle: sampleIdle, sampleKeep: sampleKeep}
 }
 
 type runStats struct {
@@ -155,11 +161,11 @@ func (d *dryRunner) run(ctx context.Context, config string, read func(*tempAlloy
 		return runStats{}, err
 	}
 	defer d.mu.Unlock()
-	return d.start(ctx, config, read)
+	return d.start(ctx, d.timeout, config, read)
 }
 
 // start is run for a caller that holds the lock.
-func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAlloy) error) (runStats, error) {
+func (d *dryRunner) start(ctx context.Context, timeout time.Duration, config string, read func(*tempAlloy) error) (runStats, error) {
 	var stats runStats
 	if err := d.checkMemory(); err != nil {
 		return stats, err
@@ -178,7 +184,7 @@ func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAll
 		return stats, err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, d.timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	var stderr tail
 	cmd := exec.CommandContext(ctx, d.alloy, "run", "--server.http.listen-addr="+address,
@@ -225,7 +231,7 @@ func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAll
 		return io.ReadAll(res.Body)
 	}
 	timedOut := func() error {
-		return fail(http.StatusGatewayTimeout, "Alloy did not answer in %s and was stopped", d.timeout)
+		return fail(http.StatusGatewayTimeout, "Alloy did not answer in %s and was stopped", timeout)
 	}
 	for {
 		if _, err := get("/-/ready"); err == nil {
@@ -255,11 +261,15 @@ func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAll
 
 // readRequest reads a small JSON request of a dry run.
 func readRequest(w http.ResponseWriter, r *http.Request, into any) error {
+	return readRequestOf(w, r, maxDryRunBody, into)
+}
+
+func readRequestOf(w http.ResponseWriter, r *http.Request, limit int64, into any) error {
 	// Requiring the type also keeps other sites from starting a run without a CORS preflight.
 	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
 		return fail(http.StatusBadRequest, "the request must be application/json")
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxDryRunBody))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		return fail(http.StatusBadRequest, "cannot read the request: %v", err)
 	}

@@ -35,6 +35,6 @@
 | 31 | [Own Alloy build: live debugging for every source](31-patched-alloy.md) | DONE |
 | 32 | [Capture real lines for the dry runs](32-capture-lines.md) | IN_PROGRESS |
 | 33 | [Spike: a sample of lines through the stage dry run](33-sample-run-spike.md) | DONE |
-| 34 | [Sample dry run: backend](34-sample-run-backend.md) | TODO |
+| 34 | [Sample dry run: backend](34-sample-run-backend.md) | DONE |
 | 35 | [Sample dry run: page](35-sample-run-ui.md) | TODO |
 | 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | TODO |

@@ -61,6 +61,10 @@ func handler(s *saver, d *dryRunner) http.Handler {
 	mux.Handle("PUT /api/file", s)
 	mux.HandleFunc("POST /api/dryrun/rules", d.serveRules)
 	mux.HandleFunc("POST /api/dryrun/stages", d.serveStages)
+	mux.HandleFunc("POST /api/dryrun/sample", d.serveSampleStart)
+	mux.HandleFunc("GET /api/dryrun/sample/{id}", d.serveSample)
+	mux.HandleFunc("GET /api/dryrun/sample/{id}/lines/{n}", d.serveSampleLine)
+	mux.HandleFunc("DELETE /api/dryrun/sample/{id}", d.serveSampleCancel)
 	mux.HandleFunc("GET /api/download", download(configDir))
 	mux.HandleFunc("GET /api/pipeline", func(w http.ResponseWriter, _ *http.Request) {
 		config, err := readDir(configDir)

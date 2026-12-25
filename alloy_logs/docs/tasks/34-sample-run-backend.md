@@ -51,6 +51,32 @@ not checkable. By hand: 50 made-up lines through a pipeline of the size of `jour
 Cannot run here: the Linux memory guards on a real host, HA.
 
 ## Definition of Done
-- [ ] Checks green, API as above, numbers of the run by hand written here.
-- [ ] Committed (no version change: nothing is visible until task 35).
-- [ ] `00-index.md`, `HANDOFF.md` and, if the API differs, `ARCHITECTURE.md` updated.
+- [x] Checks green, API as above, numbers of the run by hand written here.
+- [x] Committed (no version change: nothing is visible until task 35).
+- [x] `00-index.md`, `HANDOFF.md` and, if the API differs, `ARCHITECTURE.md` updated.
+
+## As built (2026-12-25)
+The API is as above, with these details for task 35:
+- The five lists of a step are always arrays; `unchecked` and `steps` are left out when empty. A step appears once its
+  prefix is done, so a running job has a growing list. A stage that no line can reach is counted in `done` without a run.
+- `DELETE` answers `200` with the status, after the temporary Alloy is gone. An unknown or dropped id, or a line number
+  out of range: `404`.
+- The line answer is `{input, steps, peakRss, durationMs}`; a step of a joined line is `{dropped: true, joined: true}`.
+- A missing line at a `stage.match` is counted as `joined` when a `stage.multiline` inside it joined the line. Until the
+  inside has run, a running job shows it as `dropped`.
+- Marker: its value is one character per line (`0-9A-Za-z`). With two digits, `stage.truncate` of structured metadata
+  with `limit = "1B"` cut "10" to "1". 1B is the smallest limit Alloy accepts, so no stage is reported as not checkable.
+  `structured_metadata_drop` takes names, and names starting with `__dr_` are refused; `label_drop`, `label_keep`,
+  `labels` and `pack` keep the marker.
+
+## Run by hand (2026-12-25, this PC, Windows, Alloy 1.23.0)
+The `journal` pipeline of HA (read through the ingress API, 50 KB, not in the repository), 50 made-up lines over the
+containers its selectors name, batch of 5: **243 prefixes, 269 s, peak 229 MiB** (peak working set of the temporary
+Alloy, sampled from outside), status answer 31 KiB.
+
+```
+cd backend && ALLOY_CONFIG_DIR=<folder with the pipeline> DRYRUN_SAMPLE=1 go test -run DryRunSampleReal -v .
+```
+
+Not run: the Linux memory guards on a real host, HA. HA is slower than this PC, so `journal` may come close to the
+10 minute limit of a job there.

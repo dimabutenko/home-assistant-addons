@@ -10,3 +10,4 @@
 | 06 | [Move to the add-on config folder, release 0.4.0](06-release-0.4.0.md) | DONE |
 | 07 | [Add, remove and reorder stages in the UI](07-stage-operations.md) | DONE |
 | 08 | [Remove the `homeassistant_config` mapping, release 0.4.1](08-drop-ha-config-mapping.md) | DONE |
+| 09 | [Release 0.5.0: stage operations](09-release-0.5.0.md) | IN_PROGRESS |

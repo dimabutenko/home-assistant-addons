@@ -31,7 +31,16 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 The page "Pipeline graph" (button at the bottom right of the Alloy UI, path `/pipeline/`) draws the files of `config_dir`: the components and the references between them, coloured on the left by the health Alloy reports. Click a `loki.process` to see its stages from top to bottom in the order they run; a `stage.match` is a frame around its nested stages. A click on a box shows the comment above it and its source text. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
 
 ## Editing
-**Edit** in the details panel opens the comment and the source text of a component or a stage (add, remove or reorder stages by editing the whole `loki.process`). **Review changes** shows the diff, **Save** is there. The whole folder is checked with `alloy validate`, the old file is backed up, the new one is written and Alloy reloads; if the reload fails, the old file is restored. A save is refused when the file changed since the page loaded it. Errors that only show at run time (for example a taken port) are not rolled back: the component turns red. **Download** gives a zip of all config files.
+**Edit** in the details panel opens the comment and the source text of a component or a stage. **Review changes** shows the diff, **Save** is there. The whole folder is checked with `alloy validate`, the old file is backed up, the new one is written and Alloy reloads; if the reload fails, the old file is restored. A save is refused when the file changed since the page loaded it. Errors that only show at run time (for example a taken port) are not rolled back: the component turns red. **Download** gives a zip of all config files.
+
+### Stages
+On the stage page of a `loki.process`:
+
+- Drag a box to move a stage, also into or out of a `stage.match`; **Move up** and **Move down** in the details panel do the same one step at a time.
+- **Add before**, **Add after**, **Add inside** (a `stage.match`) add a stage next to the selected one; **Source** in the header, then **Add stage**, adds one at the end. A new stage starts from a template of the chosen type: set its values before the save.
+- **Delete** removes the stage. A comment directly above a stage moves and is deleted with it.
+
+These changes are pending until saved: the banner has **Review changes** (the diff of the file, with **Save**), **Undo** (the last change) and **Discard all**. While they are pending, saved text cannot be edited. An added `stage.match` takes further nested stages only after it is saved. An operation that cannot be done is disabled and says why.
 
 ## syslog-ng
 

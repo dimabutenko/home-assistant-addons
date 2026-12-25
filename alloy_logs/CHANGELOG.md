@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- On the stage page of a `loki.process` stages can be added, deleted and reordered, also into and out of `stage.match`. All pending changes are shown as one diff and saved together, with the same check, backup and restore as in 0.4.0.
+- An added `stage.match` takes further nested stages only after it is saved.
+
 ## 0.4.1
 - The add-on no longer has access to the HA config folder. Updating from 0.3.x: install 0.4.0 first (it copies the files), or put the `*.alloy` files into the add-on config folder by hand.
 

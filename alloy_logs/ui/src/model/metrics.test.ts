@@ -28,5 +28,5 @@ test('metrics: rate between two samples', () => {
 
 test('kinds: known and unknown components', () => {
   assert.deepEqual(describe('loki.source.journal'), { kind: 'source', title: 'Journal Reader' });
-  assert.deepEqual(describe('prometheus.scrape'), { kind: 'other', title: 'prometheus.scrape' });
+  assert.deepEqual(describe('prometheus.exporter.unix'), { kind: 'other', title: 'prometheus.exporter.unix' });
 });

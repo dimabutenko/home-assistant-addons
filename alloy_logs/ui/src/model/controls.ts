@@ -18,6 +18,7 @@ export const BUTTONS = {
   remove: control('Delete', (noun) => `Remove this ${noun}. Nothing is written until you save.`),
   addRule: control('Add rule', () => 'Add a rule at the end of the list.'),
   addStage: control('Add stage', () => 'Add a stage at the end of the chain.'),
+  disconnect: control('Disconnect', () => 'Take this connection out of the configuration. Nothing is written until you save.'),
   addBlock: control('+ Add block', () => 'Create a new component in a file of its own.'),
   addNested: control('Add block', (noun) => `Add a ${noun} block.`),
   removeBlock: control('Remove', (noun) => `Remove this ${noun} block. Nothing is written until you save.`),
@@ -34,6 +35,7 @@ export const BUTTONS = {
 };
 
 export const INPUTS = {
+  wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   comment: 'A note for people, kept as // lines above the block. Alloy ignores it.',
   code: 'The text of the block in the Alloy configuration language.',
   label: 'The name of the new component. Other blocks refer to it by type and label.',

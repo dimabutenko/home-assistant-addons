@@ -8,7 +8,7 @@ import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
 import type { FileData, StageData } from './model/api.ts';
 import type { Block } from './model/block.ts';
-import { BUTTONS, PENDING } from './model/controls.ts';
+import { BUTTONS, LINES, PENDING } from './model/controls.ts';
 import { ChainActions } from './ChainActions.tsx';
 import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
@@ -16,8 +16,9 @@ import { RelabelComponent, createComponent } from './model/component.ts';
 import type { ComponentBlock, Page } from './model/component.ts';
 import type { Added } from './model/draft.ts';
 import { components } from './model/graph.ts';
-import type { Component } from './model/graph.ts';
+import type { Component, ComponentEdge } from './model/graph.ts';
 import type { Drop } from './model/layout.ts';
+import { Wiring } from './model/wiring.ts';
 import { Review } from './Review.tsx';
 import { RulesPage } from './RulesPage.tsx';
 import { RulePanel } from './RulePanel.tsx';
@@ -26,6 +27,7 @@ import { StagePanel } from './StagePanel.tsx';
 import { StageGraph } from './StageGraph.tsx';
 import { Hint, Tooltip } from './Tooltip.tsx';
 import { useChain } from './useChain.ts';
+import { WirePanel } from './WirePanel.tsx';
 import { usePipeline } from './usePipeline.ts';
 
 /** What the side panel shows. Stages and rules are named by their key: they move while changes are pending. */
@@ -35,6 +37,8 @@ type Panel =
   | { kind: 'block'; title: string; where: string; file: FileData; block: Block }
   | { kind: 'add'; place: Place }
   | { kind: 'create' }
+  | { kind: 'connect'; from: string; to: string }
+  | { kind: 'line'; line: ComponentEdge }
   | { kind: 'review' };
 
 /** The page is `#/` (components) or `#/<page>/<component id>`. */
@@ -54,6 +58,7 @@ export function App() {
   const { page, id: routeId } = useRoute();
   const [panel, setPanel] = useState<Panel>();
   const all = useMemo(() => (pipeline ? components(pipeline) : []), [pipeline]);
+  const wiring = useMemo(() => new Wiring(pipeline?.files ?? []), [pipeline]);
   const current = all.find((c) => c.id === routeId);
   // The page of the component in the address, if it has that page.
   const shown = useMemo(() => {
@@ -173,6 +178,26 @@ export function App() {
         />
       );
     }
+    if (panel.kind === 'connect' || panel.kind === 'line') {
+      const wired = { onClose: close, onReload: reloadAll, onSaved };
+      const writable = editable && !pending;
+      if (panel.kind === 'connect') {
+        const { from, to } = panel;
+        return (
+          <WirePanel
+            key={`${from}>${to}`} {...wired} title="Connect" about={`${from} → ${to}`}
+            outcome={writable ? wiring.connect(from, to) : undefined}
+          />
+        );
+      }
+      const { line } = panel;
+      return (
+        <WirePanel
+          key={line.id} {...wired} title="Connection" about={LINES[line.data ? 'data' : 'config'].hint(line.source, line.target)}
+          ask={BUTTONS.disconnect} outcome={writable ? wiring.disconnect(line) : undefined}
+        />
+      );
+    }
     if (panel.kind === 'block') {
       const { file, block } = panel;
       return (
@@ -279,6 +304,11 @@ export function App() {
               <ComponentGraph
                 components={all} health={health} onOpen={openComponent}
                 onAdd={editable && !pending ? () => open({ kind: 'create' }) : undefined}
+                onLine={(line) => open({ kind: 'line', line })}
+                wiring={editable && !pending && !dirty ? {
+                  matches: (from, to) => wiring.matches(from, to),
+                  onConnect: (from, to) => open({ kind: 'connect', from, to }),
+                } : undefined}
               />
             )}
         </div>

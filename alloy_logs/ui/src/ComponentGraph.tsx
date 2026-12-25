@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import type { SyntheticEvent } from 'react';
 import { ActionButton } from './ActionButton.tsx';
 import { KindIcon } from './icons.tsx';
-import { BUTTONS, LINES } from './model/controls.ts';
+import { BUTTONS, INPUTS, LINES } from './model/controls.ts';
 import { componentEdges } from './model/graph.ts';
 import type { Component, ComponentEdge } from './model/graph.ts';
 import { createComponent } from './model/component.ts';
@@ -65,6 +65,12 @@ interface Props {
   onOpen: (component: Component) => void;
   /** Absent: nothing can be added now. */
   onAdd?: () => void;
+  /** Absent: nothing can be connected now. */
+  wiring?: {
+    matches: (from: string, to: string) => boolean;
+    onConnect: (from: string, to: string) => void;
+  };
+  onLine: (line: ComponentEdge) => void;
 }
 
 /** The hint of a line: it has no element of its own to wrap, so the flow reports the events. */
@@ -86,7 +92,7 @@ function useLineHint(links: ComponentEdge[]) {
   return { show, focus, close: tip.close, bubble: tip.bubble };
 }
 
-export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
+export function ComponentGraph({ components, health, onOpen, onAdd, wiring, onLine }: Props) {
   const { before, now } = useMetrics();
   const { links, places, edges } = useMemo(() => {
     const links = componentEdges(components);
@@ -106,6 +112,13 @@ export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
 
   const line = useLineHint(links);
 
+  const pick = (id: string | null | undefined) => {
+    const link = links.find((e) => e.id === id);
+    if (!link) return;
+    line.close();
+    onLine(link);
+  };
+
   // The counters change every few seconds, the layout only with the files.
   const nodes: ComponentNode[] = components.map((c, i) => ({
     id: c.id, type: 'component', position: places[i], width: WIDTH, height: HEIGHT,
@@ -114,10 +127,16 @@ export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
 
   return (
     <ReactFlow
-      nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false} nodesConnectable={false}
+      nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false}
+      className={wiring ? 'wirable' : ''} nodesConnectable={!!wiring} connectOnClick={false}
+      isValidConnection={(c) => !!wiring?.matches(c.source, c.target)}
+      onConnect={(c) => wiring?.onConnect(c.source, c.target)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') pick((e.target as Element).closest('.react-flow__edge')?.getAttribute('data-id'));
+      }}
       onNodeClick={(_, node) => onOpen(node.data.component)} onFocus={line.focus} onBlur={line.close}
       onEdgeMouseEnter={(e, edge) => line.show(edge.id, e.clientX, e.clientY)} onEdgeMouseLeave={line.close}
-      onEdgeClick={(e, edge) => line.show(edge.id, e.clientX, e.clientY)}
+      onEdgeClick={(_, edge) => pick(edge.id)}
     >
       {onAdd && (
         <Panel position="top-left">
@@ -133,6 +152,7 @@ export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
             <i className={kind} />{LINES[kind].label}<Hint about={LINES[kind].label} text={LINES[kind].legend} />
           </div>
         ))}
+        {wiring && <div className="line-kind">Connect<Hint about="Connect" text={INPUTS.wiring} /></div>}
         <small>Left stripe: green = healthy, red = failed</small>
       </Panel>
       {line.bubble}

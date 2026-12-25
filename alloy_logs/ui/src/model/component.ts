@@ -170,9 +170,15 @@ const cacheSize = (value: string) => new NumberField('max_cache_size', {
 });
 
 
+/** A source that only sends on what it reads. */
+const sends = (title: string, hint: string): Declaration => ({ kind: 'source', title, hint, fields: [forwardLogs] });
+
+/** Such a source that reads what a list of targets names. */
+const reads = (title: string, hint: string): Declaration => ({ kind: 'source', title, hint, fields: [forwardLogs, targets] });
+
 /** The sources that accept `relabel_rules` (`alloy validate` of v1.23.0). */
-const withRules = (title: string, hint: string, doc: Omit<BlockDoc, 'hint'> = {}): Declaration =>
-  ({ kind: 'source', title, hint, fields: [relabelRules], ...doc });
+const withRules = (title: string, hint: string, doc: Omit<FormDoc, 'hint'> = {}): Declaration =>
+  ({ kind: 'source', title, hint, fields: [forwardLogs, relabelRules], ...doc });
 
 /** Such a source with a form for all its settings. */
 const creatable = (title: string, hint: string, doc: Omit<FormDoc, 'hint'>): Declaration => ({
@@ -180,6 +186,10 @@ const creatable = (title: string, hint: string, doc: Omit<FormDoc, 'hint'>): Dec
 });
 
 const TYPES: Record<string, Declaration> = {
+  'discovery.docker': {
+    kind: 'source', title: 'Docker Discovery', hint: 'Finds the running Docker containers: targets for other blocks.',
+    offers: { targets: 'targets' },
+  },
   'discovery.relabel': {
     kind: 'rules', title: 'Target Rules', cls: RelabelComponent, fields: [targets],
     offers: { output: 'targets', rules: 'rules' },
@@ -192,7 +202,7 @@ const TYPES: Record<string, Declaration> = {
   },
   'loki.enrich': {
     kind: 'processing', title: 'Enricher', hint: 'Adds labels to log lines from a matching discovered target.',
-    offers: { receiver: 'logs' },
+    fields: [forwardLogs, targets], offers: { receiver: 'logs' },
   },
   'loki.process': {
     kind: 'processing', title: 'Processor', cls: ProcessComponent, fields: [forwardLogs], create: { forward_to: '[]' },
@@ -213,7 +223,7 @@ const TYPES: Record<string, Declaration> = {
   },
   'loki.secretfilter': {
     kind: 'processing', title: 'Secret Filter', hint: 'Finds passwords and keys in log lines and hides them.',
-    offers: { receiver: 'logs' },
+    fields: [forwardLogs], offers: { receiver: 'logs' },
   },
   'loki.source.api': creatable('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
     fields: API_FIELDS,
@@ -227,8 +237,9 @@ const TYPES: Record<string, Declaration> = {
   }),
   'loki.source.awsfirehose': withRules('Firehose Receiver', 'Receives log lines from Amazon Data Firehose.'),
   'loki.source.azure_event_hubs': withRules('Event Hubs Reader', 'Reads log lines from Azure Event Hubs.'),
-  'loki.source.cloudflare': { kind: 'source', title: 'Cloudflare Reader', hint: 'Pulls logs from Cloudflare.' },
+  'loki.source.cloudflare': sends('Cloudflare Reader', 'Pulls logs from Cloudflare.'),
   'loki.source.docker': withRules('Docker Reader', 'Reads the logs of Docker containers.', {
+    fields: [forwardLogs, targets, relabelRules],
     attrs: {
       host: 'The address of the Docker daemon.',
       targets: 'The containers to read, usually from a discovery.docker block.',
@@ -242,7 +253,7 @@ const TYPES: Record<string, Declaration> = {
     },
   }),
   'loki.source.file': {
-    kind: 'source', title: 'File Reader', hint: 'Reads log lines from files and follows them.',
+    ...reads('File Reader', 'Reads log lines from files and follows them.'),
     attrs: {
       targets: 'The files to read; __path__ is the path of a file.',
       encoding: 'The character encoding of the files.',
@@ -289,19 +300,13 @@ const TYPES: Record<string, Declaration> = {
     },
   }),
   'loki.source.kafka': withRules('Kafka Reader', 'Reads messages from Kafka.'),
-  'loki.source.kubernetes': {
-    kind: 'source', title: 'Pod Log Reader', hint: 'Reads the logs of Kubernetes containers over the Kubernetes API.',
-  },
-  'loki.source.kubernetes_events': {
-    kind: 'source', title: 'Kubernetes Events', hint: 'Turns Kubernetes events into log lines.',
-  },
-  'loki.source.podlogs': {
-    kind: 'source', title: 'PodLogs Reader', hint: 'Reads the pods that PodLogs resources of Kubernetes describe.',
-  },
+  'loki.source.kubernetes': reads('Pod Log Reader', 'Reads the logs of Kubernetes containers over the Kubernetes API.'),
+  'loki.source.kubernetes_events': sends('Kubernetes Events', 'Turns Kubernetes events into log lines.'),
+  'loki.source.podlogs': sends('PodLogs Reader', 'Reads the pods that PodLogs resources of Kubernetes describe.'),
   'loki.source.syslog': creatable('Syslog Receiver', 'Receives syslog messages from devices and servers over TCP or UDP.', {
     slots: LISTENERS,
   }),
-  'loki.source.windowsevent': { kind: 'source', title: 'Windows Events', hint: 'Reads the Windows event log.' },
+  'loki.source.windowsevent': sends('Windows Events', 'Reads the Windows event log.'),
   'loki.write': {
     kind: 'output', title: 'Loki Output', hint: 'Sends log lines to a Loki server. This is where the logs leave Alloy.',
     fields: WRITE_FIELDS,
@@ -322,6 +327,10 @@ const TYPES: Record<string, Declaration> = {
       },
     },
   },
+  'local.file_match': {
+    kind: 'source', title: 'File Finder', hint: 'Finds files by path patterns: targets for other blocks.',
+    offers: { targets: 'targets' },
+  },
   'prometheus.relabel': {
     kind: 'rules', title: 'Metric Rules', cls: PrometheusRelabelComponent,
     hint: 'Changes the labels of metrics with a list of rules and sends them on.',
@@ -334,6 +343,14 @@ const TYPES: Record<string, Declaration> = {
     ],
     blocks: { rule: RULE_DOC },
     offers: { receiver: 'metrics', rules: 'rules' },
+  },
+  'prometheus.remote_write': {
+    kind: 'output', title: 'Metrics Output', hint: 'Sends metrics to a Prometheus server.',
+    offers: { receiver: 'metrics' },
+  },
+  'prometheus.scrape': {
+    kind: 'source', title: 'Metrics Scraper', hint: 'Reads the metrics of a list of targets and sends them on.',
+    fields: [forwardMetrics, targets],
   },
 };
 

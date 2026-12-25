@@ -86,6 +86,9 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .health-unhealthy, .health-exited { border-left-color: #d64545; }
 .react-flow__edge.config .react-flow__edge-path { stroke-dasharray: 6 4; }
 .react-flow__handle { opacity: 0; }
+.wirable .react-flow__handle { opacity: 1; width: 11px; height: 11px; background: var(--muted); border-color: var(--panel); }
+.wirable .react-flow__handle.connectingto.valid { background: var(--kind); }
+.react-flow__edge { cursor: pointer; }
 .details { width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--panel); border-left: 1px solid var(--line); }
 .details h2 { margin: 0; font-size: 16px; }
 .details .close { float: right; }

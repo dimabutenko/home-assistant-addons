@@ -48,7 +48,7 @@ export class NewComponent {
   labelProblem(label: string): string | undefined {
     if (!label) return 'Required.';
     if (!/^[A-Za-z_]\w*$/.test(label)) return 'Letters, digits and _, not starting with a digit.';
-    const taken = components({ files: this.files, stale: false, editable: true }).find((c) => c.id === this.id(label));
+    const taken = components({ files: this.files }).find((c) => c.id === this.id(label));
     if (taken) return `${taken.id} is already in ${taken.file}.`;
     return this.files.some((f) => f.name === this.fileName(label)) ? `${this.fileName(label)} already exists.` : undefined;
   }

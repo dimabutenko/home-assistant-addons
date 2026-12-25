@@ -379,3 +379,71 @@ func TestTwoFilesRolledBack(t *testing.T) {
 		}
 	}
 }
+
+func removal(name, base string) map[string]any {
+	return map[string]any{"name": name, "base": base, "delete": true}
+}
+
+func (e *env) sendFiles(files ...any) (int, map[string]string) {
+	body, _ := json.Marshal(map[string]any{"files": files})
+	return e.send("application/json", string(body))
+}
+
+func missing(t *testing.T, dir, name string) {
+	t.Helper()
+	if _, err := os.Lstat(filepath.Join(dir, name)); !errors.Is(err, fs.ErrNotExist) {
+		t.Error(name, "is still there", err)
+	}
+}
+
+func TestDelete(t *testing.T) {
+	e := newEnv(t)
+	put(t, filepath.Join(e.s.configDir, "c.alloy"), "// c\n")
+	code, body := e.sendFiles(file("a.alloy", hashOf([]byte(oldText)), "// new\n"), removal("c.alloy", hashOf([]byte("// c\n"))))
+	if code != http.StatusOK {
+		t.Fatal(code, body)
+	}
+	missing(t, e.s.configDir, "c.alloy")
+	missing(t, e.s.runningDir, "c.alloy")
+	if _, ok := e.seen[0]["c.alloy"]; ok || content(t, e.s.configDir, "a.alloy") != "// new\n" {
+		t.Error("wrong files at the reload")
+	}
+	if len(backups(e)) != 2 {
+		t.Error("backups", backups(e))
+	}
+}
+
+func TestDeleteRolledBack(t *testing.T) {
+	e := newEnv(t)
+	e.reloads = []int{http.StatusBadRequest}
+	code, body := e.sendFiles(removal("a.alloy", hashOf([]byte(oldText))))
+	if code != http.StatusBadGateway {
+		t.Fatal(code, body)
+	}
+	if content(t, e.s.configDir, "a.alloy") != oldText || content(t, e.s.runningDir, "a.alloy") != oldText {
+		t.Error("not restored")
+	}
+}
+
+func TestDeleteRejected(t *testing.T) {
+	base := hashOf([]byte(oldText))
+	for name, c := range map[string]struct {
+		change map[string]any
+		status int
+	}{
+		"no base":        {removal("a.alloy", ""), http.StatusBadRequest},
+		"with content":   {map[string]any{"name": "a.alloy", "base": base, "content": "", "delete": true}, http.StatusBadRequest},
+		"no content":     {map[string]any{"name": "a.alloy", "base": base}, http.StatusBadRequest},
+		"changed":        {removal("a.alloy", "0"), http.StatusConflict},
+		"missing":        {removal("c.alloy", base), http.StatusNotFound},
+		"generated file": {removal(generatedFile, base), http.StatusNotFound},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			if code, body := e.sendFiles(c.change); code != c.status {
+				t.Fatal(code, body)
+			}
+			e.untouched(t)
+		})
+	}
+}

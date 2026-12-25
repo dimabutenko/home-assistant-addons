@@ -32,7 +32,7 @@ const (
 	backupTime  = "20060102T150405.000000000Z"
 )
 
-// saver replaces or creates *.alloy files of the config folder, all of them or none, and makes Alloy load them. Nothing here logs file contents or Alloy's messages
+// saver replaces, creates or deletes *.alloy files of the config folder, all of them or none, and makes Alloy load them. Nothing here logs file contents or Alloy's messages
 // (they may quote secrets from the files).
 type saver struct {
 	configDir, runningDir, backupDir string
@@ -108,16 +108,19 @@ func (s *saver) handle(w http.ResponseWriter, r *http.Request) ([]*change, error
 	var req struct {
 		Files []*change `json:"files"`
 	}
-	bad := fail(http.StatusBadRequest, "bad JSON: files with name and content are required")
+	bad := fail(http.StatusBadRequest, "bad JSON: files with name and either content or delete with base are required")
 	if err := json.Unmarshal(body, &req); err != nil || len(req.Files) == 0 {
 		return nil, bad
 	}
 	total, seen := 0, map[string]bool{}
 	for _, c := range req.Files {
-		if c == nil || c.Content == nil || seen[c.Name] {
+		if c == nil || !c.complete() || seen[c.Name] {
 			return nil, bad
 		}
 		seen[c.Name] = true
+		if c.Delete {
+			continue
+		}
 		if len(*c.Content) > maxContent {
 			return req.Files, fail(http.StatusBadRequest, "%s is larger than %d KiB", c.Name, maxContent>>10)
 		}
@@ -233,7 +236,11 @@ func (s *saver) stage(changes []*change) (map[string][]byte, error) {
 		}
 	}
 	for _, c := range changes {
-		files[c.Name] = c.data()
+		if c.Delete {
+			delete(files, c.Name)
+		} else {
+			files[c.Name] = c.data()
+		}
 	}
 	delete(files, generatedFile)
 	logging, err := os.ReadFile(filepath.Join(s.runningDir, generatedFile))

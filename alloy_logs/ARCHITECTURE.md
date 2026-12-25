@@ -105,7 +105,7 @@ whose rules it takes. A type is connectable only if it is declared.
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.
 - Existing files are not split or merged. Labels are unique per component name across the folder.
-- A save takes a list of files (`PUT /api/file`, `{"files": [{name, base, content}]}`, no `base`: a new file) and applies all or
+- A save takes a list of files (`PUT /api/file`, `{"files": [{name, base, content}]}`, no `base`: a new file; `{name, base, "delete": true}`: a file to remove) and applies all or
   none: validate the folder with all changes, back up, write in the order of the list, reload, roll everything back on failure.
   A new file is created with a hard link from a temporary file, so an existing one is never overwritten.
 - A source that gets new rules is disconnected from the old ones; their component stays in its file, unconnected.

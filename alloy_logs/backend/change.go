@@ -9,11 +9,13 @@ import (
 	"strings"
 )
 
-// change is one file of a save: a new version of a file, or without a base a file that must not exist yet.
+// change is one file of a save: a new version of a file, a file to delete, or without a base a file that must not exist yet.
 type change struct {
 	Name    string  `json:"name"`
 	Base    string  `json:"base"`
 	Content *string `json:"content"`
+	// Delete is explicit: a missing content alone never removes a file.
+	Delete bool `json:"delete"`
 
 	// What check found and keep wrote, for the way back.
 	old    []byte
@@ -22,6 +24,14 @@ type change struct {
 }
 
 func (c *change) created() bool { return c.Base == "" }
+
+// complete: either a content, or a deletion of a version that the edit knows.
+func (c *change) complete() bool {
+	if c.Delete {
+		return c.Content == nil && !c.created()
+	}
+	return c.Content != nil
+}
 
 func (c *change) data() []byte { return []byte(*c.Content) }
 
@@ -69,7 +79,10 @@ func exists(name string) error {
 
 func (c *change) write(dir string) error {
 	path := filepath.Join(dir, c.Name)
-	if !c.created() {
+	switch {
+	case c.Delete:
+		return os.Remove(path)
+	case !c.created():
 		return writeFile(path, c.data(), c.mode)
 	}
 	err := createFile(path, c.data(), c.mode)
@@ -79,7 +92,7 @@ func (c *change) write(dir string) error {
 	return err
 }
 
-// restore takes back a write.
+// restore takes back a write or a deletion.
 func (c *change) restore(dir string) error {
 	path := filepath.Join(dir, c.Name)
 	if c.created() {

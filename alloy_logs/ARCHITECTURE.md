@@ -147,6 +147,8 @@ The add-on does not change the config to show the source fields; only the stock 
   `05-journal-raw.alloy` was removed from HA at the user's request.
 - syslog: the live debugging of `loki.source.syslog` shows the message, the `Original` labels (all `__syslog_*`) and the
   `Mapped` ones (read in the source of Alloy 1.23.0, not opened on HA).
+- Decided after that (task 31, not implemented): an own Alloy build that adds live debugging to the journal and push
+  sources, carried over to every new Alloy version.
 - push: `loki.source.api` has no live debugging; the labels are what the clients send.
 - Never copy the fields into ordinary labels in the working chain: they would reach Loki as stream labels. The default
   limits (15 label names, values of 2048 characters) reject such entries, and per-entry values make a stream each.

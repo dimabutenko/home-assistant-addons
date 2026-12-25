@@ -18,7 +18,14 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `loki.source.syslog.syslog`; journal fields are not shown anywhere.
 - `05-journal-raw.alloy` removed from HA (user's request, the add-on's save): `/-/ready` 200, `journal_raw` gone, the
   `journal` source answers.
-- No task is planned next.
+- Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
+  (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+Next-session prompt:
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Raw source fields"),
+    HANDOFF.md ("Raw fields scheme") and docs/tasks/31-patched-alloy.md, then propose how you will implement task 31 and
+    implement it after my approval. Do not change Home Assistant and do not push without approval.
 
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,

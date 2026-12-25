@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0
+- **+ Add block** also creates a Journal Reader, a Syslog Receiver, an HTTP Receiver, a Processor and a Loki Output, with forms for their settings, including `listener`, `http`, `endpoint` and `basic_auth` blocks.
+- **Settings** in the side panel of a component edits it in the same form; an empty processor has an **Add stage** button.
+- The form warns when a listener port is not the published 3500/tcp. It has no fields for passwords or tokens.
+
 ## 0.10.0
 - The pipeline page explains itself: what each component, stage, rule action, form field, button and line means, as a hint on hover, keyboard focus or tap (the `?` marks).
 - In the source text of a component the underlined names and references say what they are.

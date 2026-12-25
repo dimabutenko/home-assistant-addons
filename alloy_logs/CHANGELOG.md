@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+- The pipeline page explains itself: what each component, stage, rule action, form field, button and line means, as a hint on hover, keyboard focus or tap (the `?` marks).
+- In the source text of a component the underlined names and references say what they are.
+
 ## 0.9.0
 - **+ Add block** on the component graph creates a new component in a file of its own. For now the only type is Label Rules (`loki.relabel`), unconnected or used by a source. Rules the source used before are disconnected; their block stays.
 - A save can change several files: all of them are applied or none.

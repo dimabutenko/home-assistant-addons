@@ -18,4 +18,4 @@
 | 14 | [Create label rules from the component graph](14-create-label-rules.md) | IN_PROGRESS |
 | 15 | [Create sources, processing and output, and connect them](15-create-and-connect.md) | TODO |
 | 16 | [Delete a component](16-delete-component.md) | TODO |
-| 17 | [Explain what is what: hints](17-hints.md), before 15 | TODO |
+| 17 | [Explain what is what: hints](17-hints.md), before 15 | IN_PROGRESS |

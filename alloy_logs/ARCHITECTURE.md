@@ -67,6 +67,8 @@ Field                      name, default, required, parse(raw), format(value), v
 └─ StringField, NumberField, ListField, EnumField, MapField, ReferenceField
 ```
 
+- **Hints** are part of the declarations (`hint`; `attrs` and `blocks` describe the source text), checked by `hints.test.ts`.
+  One `Tooltip` shows them.
 - **A new type is a declaration** (fields, summary) in the table of its kind (`STAGES` in `stage.ts`, `TYPES` in `component.ts`). It needs no new form, tile or save code.
 - **UI: composition, not React inheritance.** One form renders any `Block` from its fields, with one input per `Field` type; one
   tile list, one side panel, one pending-changes and save flow. Logic that differs by type lives in the model classes; a

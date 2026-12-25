@@ -1,9 +1,22 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 14 (create label rules, 0.9.0) is `IN_PROGRESS`: implemented and committed, not pushed, not run on HA, the user
-has not seen it. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15-17 are `TODO`; 17 (hints, asked by the user) is next. Tasks 10 and 11 (0.6.0) and 09
-(0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
+2026-12-25. Task 17 (hints, 0.10.0) is `IN_PROGRESS`: implemented and committed, the user has not seen it. Task 14 (0.9.0) is
+`IN_PROGRESS` the same way. Neither is pushed or run on HA. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15
+and 16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
+
+## Task 17
+- Texts: `hint` in the declarations (`TYPES`, `STAGES`, rule `ACTIONS`, `Field`), `model/sharedDocs.ts` (blocks several types
+  share), `model/controls.ts` (buttons, inputs, lines). A declaration is also a `BlockDoc` (`attrs`, `blocks`), from which
+  `model/explain.ts` explains a source text. A new type (task 15) brings `hint`, `attrs` and `blocks`.
+- UI: `Tooltip.tsx` (the only tooltip), `ActionButton.tsx`, `SourceText.tsx`. It replaced the card popup and `title` attributes.
+- Attributes are described for `loki.process` stages, the relabel components, `loki.write`, `loki.source.journal`, `syslog`,
+  `api`, `docker`, `file` (chosen with the user); other types have only their own hint. Back, Cancel, Discard and OK have none.
+- Facts: the reference pages of the `v1.23.0` tag of grafana/alloy.
+- Verified (Windows): `npm test` (52), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0: hover, keyboard focus, tap and a 420 px touch window, form and chain save. Only console
+  error: the missing `favicon.ico`. Not run: nginx, Docker image build, HA, Firefox, a real touch device, a screen reader.
+  The legend style was corrected afterwards and looked at again.
 
 ## Task 14
 - Backend: `change.go` (one file of a save), `save.go` takes a list and rolls all back; `createFile` uses `os.Link`. Limits 512 KiB
@@ -155,12 +168,12 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user looks at task 14 (then `DONE`) and approves the push. Then task 17 in a new chat, then 15 (large: split it at the start into forms
-and creation, then connections).
-Separately: the HA checks of 0.6.0 - 0.9.0 (read-only) after the user updates the add-on.
+The user looks at tasks 14 and 17 (then `DONE`) and approves the push. Then task 15 in a new chat (large: split it at the start
+into forms and creation, then connections). Separately: the HA checks of 0.6.0 - 0.10.0 (read-only) after the user updates the
+add-on.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/17-hints.md, propose the implementation and wait for approval. Keep it OOP, no
-copy-paste. Do not push without approval.
+docs/tasks/15-create-and-connect.md, split the task into forms and creation, then connections, propose the implementation and
+wait for approval. Keep it OOP, no copy-paste. Do not push without approval.
 ```

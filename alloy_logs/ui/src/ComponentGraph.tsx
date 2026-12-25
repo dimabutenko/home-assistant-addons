@@ -131,6 +131,8 @@ export function ComponentGraph({ components, health, onOpen, onAdd, wiring, onLi
 
   return (
     <ReactFlow
+      // Other blocks or lines make another layout: the view is fitted to it again.
+      key={[...components.map((c) => c.id), ...links.map((e) => e.id)].join()}
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false}
       className={wiring ? 'wirable' : ''} nodesConnectable={!!wiring} connectOnClick={false}
       isValidConnection={(c) => !!wiring?.matches(c.source, c.target)}

@@ -1,5 +1,6 @@
 // Builds the new content of a file from the edited text of one element. All offsets are byte offsets into the UTF-8 file;
 // everything outside the edited comment and element is copied byte for byte.
+import { lineStartAt } from './lines.ts';
 
 export const MAX_CONTENT = 512 * 1024;
 
@@ -36,7 +37,7 @@ export function openElement(source: string, element: Element): Draft {
   const bytes = encoder.encode(source);
   const text = (from: number, to?: number) => decoder.decode(bytes.subarray(from, to));
   const { start, end, commentStart } = element;
-  const lineStart = bytes.lastIndexOf(10, start - 1) + 1;
+  const lineStart = lineStartAt(bytes, start);
   const before = text(lineStart, start);
   // A byte order mark in front of the first element is not something else on its line.
   const commentEditable = /^\ufeff?[ \t]*$/.test(before);

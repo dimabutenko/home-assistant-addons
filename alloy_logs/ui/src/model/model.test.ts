@@ -123,3 +123,9 @@ test('diff: changed lines with their context', () => {
   assert.deepEqual(lines, ['@line 2', ' l2', '-l3', '+x', ' l4', '@line 15', ' l15', '+y', ' l16']);
   assert.deepEqual(diffLines(before, before), []);
 });
+
+test('edit: an element at the very start of the file', () => {
+  const source = 'a {}\nb {}\n';
+  const draft = openElement(source, element(source, 'a {}'));
+  assert.equal(draft.build({ ...draft.fields, comment: 'why' }), '// why\n' + source);
+});

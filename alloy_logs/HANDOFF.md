@@ -1,6 +1,20 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-25. Task 15 (forms and creation, 0.11.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the
+user. Next: task 18 (connections). The paragraph below is older.
+
+## Task 15
+- `model/settings.ts` (nested blocks as declarations, `Form`), `model/settingsTypes.ts`, `BlockFields.tsx`; `writeBlock` is
+  recursive. Decisions with the user: no `password`/`bearer_token` fields; connections by graph and list (task 18).
+- `alloy validate` 1.23.0 requires a `listener` for syslog, although the reference page calls it optional.
+- Verified (Windows): `npm test` (61), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0, from an empty folder: create all five types, add a stage, edit endpoint and basic_auth,
+  add and remove blocks, 420 px window. Console 404s: favicon and `/metrics` of the test proxy. Not run: nginx, Docker image
+  build, HA, Firefox, touch, a screen reader.
+- An added attribute with a longer name is not aligned (`alloy fmt` would align it).
+- A test stand of an earlier session (`C:\temp\al05`, `e2e.py serve`, ports 12346, 12347, 12399) was still running.
+
 2026-12-25. Task 17 (hints, 0.10.0) is `IN_PROGRESS`: implemented and committed, the user has not seen it. Task 14 (0.9.0) is
 `IN_PROGRESS`: pushed, not seen by the user. Task 17 is pushed too. Neither is run on HA. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15
 and 16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.

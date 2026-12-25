@@ -1,8 +1,19 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 12 (label rules page, 0.7.0) is `DONE`: committed, not pushed, not run on HA. Tasks 13-16 are `TODO`. Tasks 10
-and 11 (0.6.0, pushed in `8ce6e60`) and 09 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
+2026-12-25. Task 13 (rule operations, 0.8.0) is `IN_PROGRESS`: committed, not pushed, not run on HA; the user has not seen it yet.
+Task 12 (0.7.0) is `DONE` and pushed. Tasks 14-16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks
+and the user's tests are left.
+
+## Task 13
+- `model/chain.ts` + `ChainKind`, `model/draft.ts`, `useChain.ts`, `ChainActions.tsx`, `StagePanel.tsx`, `RulePanel.tsx`,
+  `DraftForm.tsx`, `BlockInputs.tsx`, `SidePanel.tsx`, `OpButton.tsx`.
+- Verified (Windows): `npm test` (39), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the CSP
+  against a local Alloy 1.23.0: drag, add, edit of an added rule, copy, delete, undo, save, a 420 px window, and on the stage page
+  move, add, delete, undo, save. The only 404s come from the test proxy (no Alloy API, no favicon). Not run: nginx, Docker image
+  build, HA, Firefox, touch input, dragging on the stage page, `discovery.relabel` and `prometheus.relabel` in the browser.
+- A saved rule is still saved on its own from its form; while changes are pending it is read-only. Added and copied rules are
+  edited in the pending changes.
 
 ## Task 12
 - Model: `model/block.ts`, `fields.ts`, `rule.ts`, `component.ts` (types table), `write.ts` (changed attributes only), `lines.ts`.
@@ -135,11 +146,11 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-Task 13, in a new chat (this one is heavy). Before it: the user looks at the screenshot of task 12 and approves the push.
-Separately: the HA checks of 0.6.0 / 0.7.0 (read-only) after the user updates the add-on.
+The user looks at the screenshot of task 13 and approves the push; then task 13 is `DONE` and task 14 starts in a new chat.
+Separately: the HA checks of 0.6.0 - 0.8.0 (read-only) after the user updates the add-on.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/13-rules-operations.md and implement it (approved). Keep it OOP, no copy-paste. Show me a screenshot. Do not push
+docs/tasks/14-create-label-rules.md, propose the implementation and wait for approval. Keep it OOP, no copy-paste. Do not push
 without approval.
 ```

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0
+- On the label rules page rules can be added, copied, deleted and moved: drag a tile, or use the buttons on it and in the side panel. A rule moves with its comment. All changes are shown as one diff and saved together; **Undo** takes back the last one.
+
 ## 0.7.0
 - A click on a label rules card (`loki.relabel`, `discovery.relabel`, `prometheus.relabel`) opens its page: the rules as tiles in order, with the component settings on top. A rule and the settings are edited in a form; fields the action does not allow are off and say why. Only the changed attributes are rewritten.
 - Fixed: editing a component at the very start of a file without a comment duplicated the file content in the preview.

@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12 is done)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12 and 13 are done)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -78,8 +78,11 @@ Field                      name, default, required, parse(raw), format(value), v
   not written. A value that is not a literal (`sys.env(...)`, a reference in a string field) is shown and kept as an expression.
 - The backend describes blocks the same way: one `Node` struct (comment, range, args) embedded in components, stages and rules.
 
-Exists after task 12: `Block`, the field classes, `Stage`, `ComponentBlock` with `ProcessComponent`, `RelabelComponent`, `PrometheusRelabelComponent`,
-`Rule`; `write.ts` writes a block back. The other classes of the tree come with the tasks that need them.
+Exists after task 13: `Block`, the field classes, `Stage`, `ComponentBlock` with `ProcessComponent`, `RelabelComponent`,
+`PrometheusRelabelComponent`, `Rule`; `write.ts` writes a block back. The other classes of the tree come with the tasks that need
+them. `chain.ts` works on the child blocks that a `ChainKind` describes (`STAGE_CHAIN`, `RULE_CHAIN`); a component returns its
+kind. `draft.ts` holds a block that is not in a file yet (new or copied): its form writes into the text it started from.
+`useChain.ts` is the only pending-changes flow.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

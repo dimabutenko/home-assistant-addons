@@ -14,7 +14,7 @@
 | 10 | [Component cards with type, counts and counters, release 0.6.0](10-component-cards.md) | IN_PROGRESS |
 | 11 | [Header of the graph page like the Alloy UI](11-header-like-alloy.md) | IN_PROGRESS |
 | 12 | [Label rules page: rule tiles and a form](12-rules-page.md) | DONE |
-| 13 | [Add, delete, copy and drag rules](13-rules-operations.md) | TODO |
+| 13 | [Add, delete, copy and drag rules](13-rules-operations.md) | IN_PROGRESS |
 | 14 | [Create label rules from the component graph](14-create-label-rules.md) | TODO |
 | 15 | [Create sources, processing and output, and connect them](15-create-and-connect.md) | TODO |
 | 16 | [Delete a component](16-delete-component.md) | TODO |

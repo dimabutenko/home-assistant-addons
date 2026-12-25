@@ -1,7 +1,9 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: pushed, not checked on HA, not seen by the user.
+2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: on HA, waiting for the user's remarks on the forms.
+0.15.0 on HA (read-only, 2026-12-25): started, `editable` true, `stale` false, 10 components healthy, one known nginx buffering
+warning (last 400 log lines). The forms were not opened on HA.
 Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: on HA, the user's remark became task 21. Task 20 (replace syslog-ng) is
 `TODO`, low priority.
 Task 16 (0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).

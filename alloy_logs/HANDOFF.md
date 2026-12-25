@@ -1,13 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: committed, waiting for the push approval.
+2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: pushed, not checked on HA, not seen by the user.
 Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: on HA, the user's remark became task 21. Task 20 (replace syslog-ng) is
 `TODO`, low priority.
 Task 16 (0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
 
 ## Task 21
-- 0.15.0, committed, not pushed. A click on a block opens its form (`showForm` in `App.tsx`); Code and Delete are in the form
+- 0.15.0, pushed. A click on a block opens its form (`showForm` in `App.tsx`); Code and Delete are in the form
   panel; Processor: the header button is **Settings**; Label Rules: no header button.
 - Verified (Windows): `npm test` (80), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
   CSP against a local Alloy 1.23.0: every click path, Code and back, Delete up to the diff, unsaved input; no console errors.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- A click on a label rules card (`loki.relabel`, `discovery.relabel`, `prometheus.relabel`) opens its page: the rules as tiles in order, with the component settings on top. A rule and the settings are edited in a form; fields the action does not allow are off and say why. Only the changed attributes are rewritten.
+- Fixed: editing a component at the very start of a file without a comment duplicated the file content in the preview.
+
 ## 0.6.0
 - The top bar of the pipeline page looks like the one of the Alloy UI, with its logo and font.
 - The component graph shows what each component is: an icon, a colour and a readable name per type, a legend, the number of stages or label rules, and lines per second of the sources and of the Loki output.

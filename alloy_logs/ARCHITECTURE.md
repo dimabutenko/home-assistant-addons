@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (planned, 0.7.0, tasks 12-16)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12 is done)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -59,7 +59,7 @@ Block                      comment, byte range, fields, summary(), validate(), t
 │  ├─ ProcessComponent     ordered stages
 │  ├─ WriteComponent       endpoints
 │  └─ UnknownComponent     text editor only
-├─ Stage                   the existing subclasses (MatchStage, ValuesStage, ..., UnknownStage)
+├─ Stage                   MatchStage, SingleValueStage (the argument is declared), UnknownStage
 ├─ Rule                    one class; which fields an action allows is a table, not eleven subclasses
 └─ SettingsBlock           listener, http, endpoint: described by their fields alone
 
@@ -67,7 +67,7 @@ Field                      name, default, required, parse(raw), format(value), v
 └─ StringField, NumberField, ListField, EnumField, MapField, ReferenceField
 ```
 
-- **A new type is a declaration** (name, fields, summary) and one line in the registry. It needs no new form, tile or save code.
+- **A new type is a declaration** (fields, summary) in the table of its kind (`STAGES` in `stage.ts`, `TYPES` in `component.ts`). It needs no new form, tile or save code.
 - **UI: composition, not React inheritance.** One form renders any `Block` from its fields, with one input per `Field` type; one
   tile list, one side panel, one pending-changes and save flow. Logic that differs by type lives in the model classes; a
   component must not branch on a type name.
@@ -77,6 +77,9 @@ Field                      name, default, required, parse(raw), format(value), v
   ranges. Unknown attributes and blocks, comments and formatting stay. A value equal to its default that was not in the file is
   not written. A value that is not a literal (`sys.env(...)`, a reference in a string field) is shown and kept as an expression.
 - The backend describes blocks the same way: one `Node` struct (comment, range, args) embedded in components, stages and rules.
+
+Exists after task 12: `Block`, the field classes, `Stage`, `ComponentBlock` with `ProcessComponent`, `RelabelComponent`, `PrometheusRelabelComponent`,
+`Rule`; `write.ts` writes a block back. The other classes of the tree come with the tasks that need them.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

@@ -1,9 +1,19 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Tasks 10 (component cards) and 11 (header like the Alloy UI), both 0.6.0, are `IN_PROGRESS`: implemented, checked
-on Windows, committed and pushed (`8ce6e60`). Tasks 12-16 are `TODO`. Task 09 (0.5.0) is
-`IN_PROGRESS`: the user's add / save / delete test and the two comparisons are left.
+2026-12-25. Task 12 (label rules page, 0.7.0) is `DONE`: committed, not pushed, not run on HA. Tasks 13-16 are `TODO`. Tasks 10
+and 11 (0.6.0, pushed in `8ce6e60`) and 09 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
+
+## Task 12
+- Model: `model/block.ts`, `fields.ts`, `rule.ts`, `component.ts` (types table), `write.ts` (changed attributes only), `lines.ts`.
+- UI: `RulesPage.tsx`, `BlockForm.tsx`, `FieldInput.tsx`, `EditFlow.tsx` (review and save, shared with `Editor.tsx`), `BlockText.tsx`.
+- Backend: `Node` struct; `args` on components, `rules` for the three relabel components; `nameStart` on arguments.
+- Rule fields are off exactly where `Validate()` of Alloy v1.23.0 rejects them, so `keep`/`drop` leave `target_label` and
+  `replacement` on although Alloy ignores them there. Target label syntax is left to `alloy validate`.
+- Verified (Windows): `npm test` (33), `tsc`, `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind
+  the CSP against a local Alloy 1.23.0: edit and save of a rule and of `max_cache_size`, off fields, narrow window, stage page
+  and text editor. Only console error: missing `favicon.ico`. Not run: nginx, Docker image build, HA, `discovery.relabel` and
+  `prometheus.relabel` in the browser.
 
 ## Task 11
 - `ui/src/assets/`: logo and Roboto 400 (latin) from Alloy 1.23.0; origin, license and trademark note in `NOTICE.md` there.
@@ -125,13 +135,11 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-Task 12, in a new chat (this one is heavy). Tasks 12-16 and the class design are approved by the user (2026-12-25): tile page
-for rules, one component per file, no required first block, OOP with as little repeated code as possible.
-Forms for `stage.*` are not in tasks 12-16; the base classes make them a small later task.
-Separately: the HA checks of 0.6.0 (read-only) after the user updates the add-on.
+Task 13, in a new chat (this one is heavy). Before it: the user looks at the screenshot of task 12 and approves the push.
+Separately: the HA checks of 0.6.0 / 0.7.0 (read-only) after the user updates the add-on.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/12-rules-page.md and implement it (approved). Keep it OOP, no copy-paste. Show me a screenshot. Do not push
+docs/tasks/13-rules-operations.md and implement it (approved). Keep it OOP, no copy-paste. Show me a screenshot. Do not push
 without approval.
 ```

@@ -22,6 +22,8 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
 ## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
+- HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,
+  peak 194 MiB (task 35, "On HA"). Not the `journal` pipeline by its size; **Compare** not run.
 - `IN_PROGRESS` only for the HA check. Details and what was verified: `docs/tasks/36-sample-run-compare.md`, "As built".
   No new dependency. Tasks 34-36 are pushed.
 - To the user: update to 0.28.0, capture 50 `journal` lines, **Run all** (write duration and peak

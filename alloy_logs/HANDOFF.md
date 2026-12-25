@@ -11,6 +11,15 @@ last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
 
+## Picking real lines for the dry run (request of the user, 2026-12-25, no task file yet)
+- Stages page: the lines come from the live debugging `IN` stream of the component of the card; earlier rules and stages are
+  already applied. The source is shown, not chosen; dynamic filters; at most 50 lines; click a line, then Run.
+- Rules page: proposed `journalctl` in the add-on (all `__journal_*` fields, history), not approved yet. A `loki.relabel`
+  used only through `relabel_rules` has no live debugging data.
+- Done on HA (approved): `livedebugging { enabled = true }` appended to `00-write.alloy` with the add-on's save; `/-/ready`
+  200, the stream of `loki.process.syslog` answers and carries data (it was 500 before).
+- The header of `00-write.alloy` names a test outside this repository: a copy of the config kept elsewhere lacks the block.
+
 ## Task 27
 - `backend/dryrun_stages.go` and its test; `dryrun.go`: `start` under a lock held by the caller, the reader gets `tempAlloy`;
   `proxy_read_timeout 150s`. No new dependency. Decisions: see "As built" in the task file.

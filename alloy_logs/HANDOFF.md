@@ -2,7 +2,7 @@
 
 ## Status
 2026-12-25. Task 17 (hints, 0.10.0) is `IN_PROGRESS`: implemented and committed, the user has not seen it. Task 14 (0.9.0) is
-`IN_PROGRESS` the same way. Neither is pushed or run on HA. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15
+`IN_PROGRESS`: pushed, not seen by the user. Task 17 is not pushed. Neither is run on HA. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15
 and 16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
 
 ## Task 17
@@ -168,7 +168,7 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user looks at tasks 14 and 17 (then `DONE`) and approves the push. Then task 15 in a new chat (large: split it at the start
+The user looks at tasks 14 and 17 (then `DONE`) and approves the push of 0.10.0. Then task 15 in a new chat (large: split it at the start
 into forms and creation, then connections). Separately: the HA checks of 0.6.0 - 0.10.0 (read-only) after the user updates the
 add-on.
 

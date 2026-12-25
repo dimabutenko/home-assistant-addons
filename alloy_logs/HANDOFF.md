@@ -1,9 +1,20 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: implemented and pushed, not seen by the user.
-Next: the user looks at it. Task 20 (replace syslog-ng) is `TODO`, low priority.
+2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: committed, waiting for the push approval.
+Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: on HA, the user's remark became task 21. Task 20 (replace syslog-ng) is
+`TODO`, low priority.
 Task 16 (0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
+
+## Task 21
+- 0.15.0, committed, not pushed. A click on a block opens its form (`showForm` in `App.tsx`); Code and Delete are in the form
+  panel; Processor: the header button is **Settings**; Label Rules: no header button.
+- Verified (Windows): `npm test` (80), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0: every click path, Code and back, Delete up to the diff, unsaved input; no console errors.
+  Not run: nginx, Docker image build, HA.
+- Seen, not changed: the card's hint stays over the form until the pointer moves.
+- 0.14.0 on HA (read-only, 2026-12-25): started, `editable` true, `stale` false, 10 components healthy, no new warnings.
+  The forms were not opened on HA.
 
 ## Task 19
 - `model/clientSettings.ts`, `serverSettings.ts`, `sourceSettings.ts` (replace `sharedDocs.ts`); `TargetsField`,

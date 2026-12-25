@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.15.0
+- A click on a block opens its form. **Code** (the text of the block) and **Delete** are buttons of the form.
+
 ## 0.14.0
 - **+ Add block** also creates Docker Discovery (`discovery.docker`), Docker Reader (`loki.source.docker`), File Reader (`loki.source.file`) and File Finder (`local.file_match`), with forms for their settings.
 - The forms of the journal, syslog and HTTP sources have the settings they missed: `legacy_position`, `grpc`, the other `http` settings, `tls` and `tls_config`, `max_send_message_size`, `graceful_shutdown_timeout`.

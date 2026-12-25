@@ -21,4 +21,5 @@
 | 16 | [Delete a component](16-delete-component.md) | IN_PROGRESS |
 | 19 | [Complete forms for the sources](19-source-forms.md) | IN_PROGRESS |
 | 17 | [Explain what is what: hints](17-hints.md), before 15 | IN_PROGRESS |
+| 21 | [A click on a block opens its form](21-click-opens-form.md), before 20 | IN_PROGRESS |
 | 20 | [Receive device syslog without the syslog-ng add-on](20-replace-syslog-ng.md), low priority | TODO |

@@ -35,7 +35,7 @@ import { usePipeline } from './usePipeline.ts';
 type Panel =
   | { kind: 'component'; id: string; selection: Selection }
   | { kind: 'item'; key: number }
-  | { kind: 'block'; title: string; where: string; file: FileData; block: Block }
+  | { kind: 'block'; id: string; where: string; file: FileData; block: Block }
   | { kind: 'add'; place: Place }
   | { kind: 'create' }
   | { kind: 'connect'; from: string; to: string }
@@ -106,23 +106,22 @@ export function App() {
     reloadAll();
   };
 
-  const showComponent = (c: Component) => {
-    const file = pipeline!.files.find((f) => f.name === c.file)!;
-    open({ kind: 'component', id: c.id, selection: { title: c.id, hint: createComponent(c).hint, where: `${c.file}:${c.line}`, file, element: c } });
+  const fileOf = (c: Component) => pipeline!.files.find((f) => f.name === c.file)!;
+  /** The text of a component. */
+  const showCode = (c: Component) => open({
+    kind: 'component', id: c.id,
+    selection: { title: c.id, hint: createComponent(c).hint, where: `${c.file}:${c.line}`, file: fileOf(c), element: c },
+  });
+  /** The form of a component; its text if the type has no form. */
+  const showForm = (c: Component) => {
+    const block = createComponent(c);
+    if (!block.configurable) return showCode(c);
+    open({ kind: 'block', id: c.id, where: `${c.file}:${c.line}`, file: fileOf(c), block });
   };
   const openComponent = (c: Component) => {
     const { page: own } = createComponent(c);
     if (own) location.hash = `#/${own}/${c.id}`;
-    else showComponent(c);
-  };
-  const openSettings = (block: ComponentBlock, file: FileData) =>
-    open({ kind: 'block', title: 'Settings', where: `${file.name}:${block.data.line}`, file, block });
-  const showSettings = () => openSettings(shown!, file!);
-  /** For the side panel of a component whose type has a form and which has no page with a settings tile. */
-  const settingsOf = (id: string, file: FileData) => {
-    const component = all.find((c) => c.id === id);
-    const block = component && createComponent(component);
-    return block?.configurable && block.page !== 'rules' ? () => openSettings(block, file) : undefined;
+    else showForm(c);
   };
 
   const place = (drop: Drop): Place =>
@@ -149,22 +148,26 @@ export function App() {
 
   const locked = pending && <p className="where">Save or discard the pending changes to edit saved text.</p>;
 
+  const deleteOf = (id: string) => (editable && !pending ? () => open({ kind: 'delete', id }) : undefined);
+  const addStageOf = (id: string) => editor?.operable && page === 'process' && id === current?.id && (
+    <ActionButton control={BUTTONS.addStage} onClick={addAtEnd} />
+  );
+
   const side = () => {
     if (!panel) return undefined;
     if (panel.kind === 'component') {
       const { selection } = panel;
+      const component = all.find((c) => c.id === panel.id);
+      const form = component && createComponent(component).configurable ? () => showForm(component) : undefined;
       return (
         <Details
           key={`${selection.file.name}:${selection.element.start}`} selection={selection} editable={editable && !pending}
           onDirty={setDirty} onClose={close} onReload={reloadAll} onSaved={onSaved}
-          onSettings={editable && !pending ? settingsOf(panel.id, selection.file) : undefined}
-          onDelete={editable && !pending ? () => open({ kind: 'delete', id: panel.id }) : undefined}
+          onSettings={form} onDelete={form ? undefined : deleteOf(panel.id)}
           actions={
             <>
               {locked}
-              {editor?.operable && page === 'process' && panel.id === current?.id && (
-                <ActionButton control={BUTTONS.addStage} onClick={addAtEnd} />
-              )}
+              {addStageOf(panel.id)}
             </>
           }
         />
@@ -222,11 +225,20 @@ export function App() {
       );
     }
     if (panel.kind === 'block') {
-      const { file, block } = panel;
+      const { id, file, block } = panel;
+      const component = all.find((c) => c.id === id);
+      const remove = deleteOf(id);
       return (
-        <SidePanel key={`${file.name}:${file.hash}:${block.data.start}`} title={panel.title} hint={block.hint} where={panel.where}
+        <SidePanel key={`${file.name}:${file.hash}:${block.data.start}`} title={id} hint={block.hint} where={panel.where}
           dirty={dirty} onClose={close}
         >
+          {!dirty && component && (
+            <div className="actions">
+              <ActionButton control={BUTTONS.source} onClick={() => showCode(component)} />
+              {remove && <ActionButton control={BUTTONS.deleteComponent} onClick={remove} />}
+              {addStageOf(id)}
+            </div>
+          )}
           {locked}
           <BlockForm
             file={file} block={block} editable={editable && !pending} onDirty={setDirty} onCancel={close} onReload={reloadAll}
@@ -278,7 +290,8 @@ export function App() {
           {current && (
             <>
               <span>{current.id}</span>
-              <ActionButton control={BUTTONS.source} onClick={() => showComponent(current)} />
+              {/* The page of rules has a tile for this. */}
+              {page !== 'rules' && <ActionButton control={BUTTONS.settings} onClick={() => showForm(current)} />}
             </>
           )}
         </nav>
@@ -310,7 +323,7 @@ export function App() {
           {shown instanceof RelabelComponent && editor
             ? (
               <RulesPage
-                key={shown.data.id} component={shown} editor={editor} onSettings={showSettings} onApply={applyShown}
+                key={shown.data.id} component={shown} editor={editor} onSettings={() => showForm(current!)} onApply={applyShown}
                 selected={panel?.kind === 'block' ? panel.block.data.start : panel?.kind === 'item' ? panel.key : undefined}
                 onRule={(key) => open({ kind: 'item', key })} onAdd={addAtEnd}
               />

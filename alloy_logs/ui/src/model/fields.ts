@@ -63,6 +63,11 @@ export abstract class Field {
     return value.expression && !value.text.trim() ? 'The expression is empty.' : undefined;
   }
 
+  /** The values to choose from, each with what it means; undefined: the value is typed. */
+  get choices(): Readonly<Record<string, string>> | undefined {
+    return undefined;
+  }
+
   /** undefined: `raw` is not a literal of this field. */
   protected abstract literal(raw: string): string | undefined;
 
@@ -81,14 +86,29 @@ export class StringField extends Field {
 }
 
 export class EnumField extends StringField {
-  readonly options: readonly string[];
-  /** What each option means. */
-  readonly optionHints: Readonly<Record<string, string>>;
+  private readonly meanings: Readonly<Record<string, string>>;
 
-  constructor(name: string, choices: Readonly<Record<string, string>>, options: FieldOptions) {
+  constructor(name: string, meanings: Readonly<Record<string, string>>, options: FieldOptions) {
     super(name, options);
-    this.options = Object.keys(choices);
-    this.optionHints = choices;
+    this.meanings = meanings;
+  }
+
+  override get choices() {
+    return this.meanings;
+  }
+}
+
+export class BoolField extends Field {
+  override get choices() {
+    return { true: '', false: '' };
+  }
+
+  protected literal(raw: string) {
+    return /^(true|false)$/.test(raw) ? raw : undefined;
+  }
+
+  protected code(text: string) {
+    return text;
   }
 }
 
@@ -137,3 +157,35 @@ export class ReferenceField extends Field {
     return text.trim();
   }
 }
+
+const PAIR = new RegExp(`(?:([A-Za-z_]\\w*)|(${STRING.source}))\\s*=\\s*(${STRING.source})`, 'g');
+const OBJECT = new RegExp(`^\\{\\s*(?:(?:${PAIR.source})\\s*(?:,\\s*|(?=\\})))*\\}$`);
+const ENTRY = /^\s*([^=,]*?)\s*=\s*(.*?)\s*$/;
+
+/** A map of strings, shown as `name=value` with commas between them. */
+export class MapField extends Field {
+  protected literal(raw: string) {
+    if (!OBJECT.test(raw)) return undefined;
+    const pairs = [...raw.matchAll(PAIR)].map((m) => [m[1] ?? stringLiteral(m[2]), stringLiteral(m[3])]);
+    // What could not be told from a separator stays an expression.
+    const plain = (text: string | undefined, separators: RegExp) => text !== undefined && !separators.test(text) && text === text.trim();
+    return pairs.every(([key, value]) => plain(key, /[,=]/) && plain(value, /,/))
+      ? pairs.map(([key, value]) => `${key}=${value}`).join(', ')
+      : undefined;
+  }
+
+  protected code(text: string) {
+    const pairs = entries(text).map((item) => {
+      const [, key, value] = ENTRY.exec(item)!;
+      return `${/^[A-Za-z_]\w*$/.test(key) ? key : JSON.stringify(key)} = ${JSON.stringify(value)}`;
+    });
+    return `{${pairs.join(', ')}}`;
+  }
+
+  override check(value: Value): string | undefined {
+    const wrong = !value.expression && entries(value.text).some((item) => !ENTRY.exec(item)?.[1]);
+    return wrong ? 'name=value, with commas between them.' : super.check(value);
+  }
+}
+
+const entries = (text: string) => text.split(',').filter((item) => item.trim());

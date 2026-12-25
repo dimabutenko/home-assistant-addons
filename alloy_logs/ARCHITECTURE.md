@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12-14 are implemented)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16 and 18; 12-15 are implemented)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -85,6 +85,12 @@ Exists after task 13: `Block`, the field classes, `Stage`, `ComponentBlock` with
 them. `chain.ts` works on the child blocks that a `ChainKind` describes (`STAGE_CHAIN`, `RULE_CHAIN`); a component returns its
 kind. `draft.ts` holds a block that is not in a file yet (new or copied): its form writes into the text it started from.
 `useChain.ts` is the only pending-changes flow.
+
+Exists after task 15: nested settings blocks are declarations (`settings.ts`: `SettingsType` with fields, `slots`, `required`,
+`repeats`, warnings) and one `SettingsBlock` class instead of a class per type; `writeBlock` changes, adds and removes them
+recursively. No class per source or `loki.write`: the declaration is enough. Fields for secrets (`password`, `bearer_token`)
+are deliberately absent. A nested block has no comment field (the backend sends none); its comments stay. Connections
+(task 18): graph drag and a choice list in the form, one model operation for both.
 
 Exists after task 14: `SourceComponent` (`relabel_rules` only so far) and `NewComponent` (`create.ts`). A type is creatable
 when its declaration has `create`, the starting attributes of its form; the **Add block** list is built from these

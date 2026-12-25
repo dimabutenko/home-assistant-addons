@@ -27,13 +27,15 @@ const files = () => [
 ];
 
 const fresh = () => new NewComponent('loki.relabel', files());
-const start = (component: NewComponent) => ({ comment: '', values: component.block.initial! });
+const start = (component: NewComponent) => ({ comment: '', ...component.block.initial! });
 
 test('label rules can be created', () => {
-  assert.deepEqual(CREATABLE, ['loki.relabel']);
+  assert.deepEqual(CREATABLE, [
+    'loki.process', 'loki.relabel', 'loki.source.api', 'loki.source.journal', 'loki.source.syslog', 'loki.write',
+  ]);
   const component = fresh();
   assert.equal(component.block.title, 'Label Rules');
-  assert.deepEqual(component.block.validate(component.block.initial!), {});
+  assert.deepEqual(component.block.validate(component.block.initial!.values), {});
 });
 
 test('a label is an identifier that is free', () => {

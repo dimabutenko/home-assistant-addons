@@ -18,7 +18,7 @@ interface Props {
 
 /** The form of a block that is not saved yet; it only goes into the pending changes. */
 export function DraftForm({ block, fresh, onDirty, onApply, onCancel }: Props) {
-  const { comment, values, dirty, invalid, inputs } = useBlockInputs(block, true, true);
+  const { comment, values, dirty, invalid, inputs } = useBlockInputs(block, { commentEditable: true, editable: true });
   const [reason, setReason] = useState<string>();
   useUnsaved(dirty, onDirty);
 

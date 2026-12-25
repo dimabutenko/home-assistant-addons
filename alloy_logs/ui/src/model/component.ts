@@ -5,17 +5,18 @@ import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { NumberField, ReferenceField, StringField } from './fields.ts';
-import type { Field } from './fields.ts';
 import type { Kind } from './kinds.ts';
 import { RULE_CHAIN, RULE_DOC } from './rule.ts';
-import { GRPC_SERVER, HTTP_CLIENT_ATTRS, HTTP_CLIENT_BLOCKS, HTTP_SERVER } from './sharedDocs.ts';
+import { docOf, startForm } from './settings.ts';
+import type { Form, FormDoc } from './settings.ts';
+import { API_FIELDS, ENDPOINTS, HTTP_SERVERS, JOURNAL_FIELDS, LISTENERS, WRITE_FIELDS, unreachable } from './settingsTypes.ts';
+import { GRPC_SERVER, HTTP_CLIENT_ATTRS, HTTP_CLIENT_BLOCKS } from './sharedDocs.ts';
 import { STAGE_BLOCKS, STAGE_CHAIN } from './stage.ts';
 import { writeBlock } from './write.ts';
 
-interface Declaration extends BlockDoc {
+interface Declaration extends FormDoc {
   kind: Kind;
   title: string;
-  fields?: readonly Field[];
   cls?: typeof ComponentBlock;
   /** A component of the type can be created; the attributes its form starts with, as Alloy text. */
   create?: Record<string, string>;
@@ -32,7 +33,7 @@ export class ComponentBlock extends Block<ComponentData> {
   private readonly declaration: Declaration;
 
   constructor(data: ComponentData, declaration: Declaration) {
-    super(data, declaration.fields);
+    super(data, declaration.fields, declaration.slots);
     this.declaration = declaration;
   }
 
@@ -48,10 +49,21 @@ export class ComponentBlock extends Block<ComponentData> {
     return this.declaration.kind;
   }
 
-  /** The values a new component of the type starts with; undefined: it cannot be created. */
-  get initial(): Values | undefined {
+  /** The form a new component of the type starts with; undefined: it cannot be created. */
+  get initial(): Form | undefined {
     const { create } = this.declaration;
-    return create && Object.fromEntries(this.fields.flatMap((f) => (f.name in create ? [[f.name, f.read(create[f.name])]] : [])));
+    if (!create) return undefined;
+    const values = this.fields.flatMap((f) => (f.name in create ? [[f.name, f.read(create[f.name])]] : []));
+    return startForm(this, Object.fromEntries(values));
+  }
+
+  get configurable(): boolean {
+    return this.fields.length > 0 || Object.keys(this.slots).length > 0;
+  }
+
+  /** By slot name, why a block that is not there should be. */
+  get missing(): Readonly<Record<string, string>> {
+    return this.declaration.missing ?? {};
   }
 
   get givesRules(): boolean {
@@ -158,12 +170,15 @@ const cacheSize = (value: string) => new NumberField('max_cache_size', {
   default: value, hint: `How many results of the rules are remembered to save work. Default: ${value}.`,
 });
 
-const labels = 'Fixed labels for every line of this source.';
-const incomingTime = 'true: keep the time the sender gave; false (default): use the time of arrival.';
 
 /** The sources that accept `relabel_rules` (`alloy validate` of v1.23.0). */
 const withRules = (title: string, hint: string, doc: Omit<BlockDoc, 'hint'> = {}): Declaration =>
   ({ kind: 'source', title, hint, cls: SourceComponent, fields: [relabelRules], ...doc });
+
+/** Such a source with a form for all its settings. */
+const creatable = (title: string, hint: string, doc: Omit<FormDoc, 'hint'>): Declaration => ({
+  ...withRules(title, hint), ...doc, fields: [forwardTo, relabelRules, ...doc.fields ?? []], create: { forward_to: '[]' },
+});
 
 const TYPES: Record<string, Declaration> = {
   'discovery.relabel': {
@@ -176,7 +191,7 @@ const TYPES: Record<string, Declaration> = {
     kind: 'processing', title: 'Enricher', hint: 'Adds labels to log lines from a matching discovered target.',
   },
   'loki.process': {
-    kind: 'processing', title: 'Processor', cls: ProcessComponent,
+    kind: 'processing', title: 'Processor', cls: ProcessComponent, fields: [forwardTo], create: { forward_to: '[]' },
     hint: 'Changes, filters and labels log lines in a chain of stages, then sends them on.',
     blocks: STAGE_BLOCKS,
   },
@@ -194,14 +209,15 @@ const TYPES: Record<string, Declaration> = {
   'loki.secretfilter': {
     kind: 'processing', title: 'Secret Filter', hint: 'Finds passwords and keys in log lines and hides them.',
   },
-  'loki.source.api': withRules('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
+  'loki.source.api': creatable('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
+    fields: API_FIELDS,
+    slots: HTTP_SERVERS,
+    missing: { http: unreachable('8080') },
     attrs: {
-      labels,
-      use_incoming_timestamp: incomingTime,
       max_send_message_size: 'The largest request that is accepted. Default: "100MiB".',
       graceful_shutdown_timeout: 'How long the server may take to stop. Default: "30s".',
     },
-    blocks: { http: HTTP_SERVER, grpc: GRPC_SERVER },
+    blocks: { grpc: GRPC_SERVER },
   }),
   'loki.source.awsfirehose': withRules('Firehose Receiver', 'Receives log lines from Amazon Data Firehose.'),
   'loki.source.azure_event_hubs': withRules('Event Hubs Reader', 'Reads log lines from Azure Event Hubs.'),
@@ -257,14 +273,8 @@ const TYPES: Record<string, Declaration> = {
   'loki.source.gcplog': withRules('GCP Log Reader', 'Reads logs of Google Cloud.'),
   'loki.source.gelf': withRules('GELF Receiver', 'Receives messages in the Graylog format over UDP.'),
   'loki.source.heroku': withRules('Heroku Receiver', 'Receives messages from Heroku.'),
-  'loki.source.journal': withRules('Journal Reader', 'Reads the systemd journal: the log of the host and its services.', {
-    attrs: {
-      labels,
-      matches: 'Read only the journal entries with these FIELD=VALUE pairs. Default: all.',
-      max_age: 'How far back from its start Alloy reads. Default: "7h".',
-      path: 'The folder of the journal. Default: the standard places.',
-      format_as_json: 'true: the line is the whole journal entry as JSON. Default: false.',
-    },
+  'loki.source.journal': creatable('Journal Reader', 'Reads the systemd journal: the log of the host and its services.', {
+    fields: JOURNAL_FIELDS,
     blocks: {
       legacy_position: {
         hint: 'Take over the position file of an older tool.',
@@ -282,90 +292,17 @@ const TYPES: Record<string, Declaration> = {
   'loki.source.podlogs': {
     kind: 'source', title: 'PodLogs Reader', hint: 'Reads the pods that PodLogs resources of Kubernetes describe.',
   },
-  'loki.source.syslog': withRules('Syslog Receiver', 'Receives syslog messages from devices and servers over TCP or UDP.', {
-    blocks: {
-      listener: {
-        hint: 'One port that accepts syslog messages.',
-        attrs: {
-          address: 'host:port to listen on.',
-          protocol: '"tcp" (default) or "udp".',
-          labels: 'Fixed labels for the messages of this port.',
-          syslog_format: 'The format of the messages. Default: "rfc5424".',
-          idle_timeout: 'An idle TCP connection is closed after this time. Default: "120s".',
-          label_structured_data: 'Turn the structured data of a message into labels. Default: false.',
-          max_message_length: 'The longest message. Default: 8192.',
-          use_incoming_timestamp: incomingTime,
-          use_rfc5424_message: 'Keep the whole syslog message as the line, not only its text. Default: false.',
-          rfc3164_default_to_current_year: 'Give old-format messages the current year. Default: false.',
-          rfc5424_allow_empty_msg: 'Keep messages without text. Default: false.',
-          udp_host_cache_size: 'How many host names of UDP senders are remembered. Default: 128.',
-          udp_queue_size: 'How many UDP messages may wait. Default: 10.',
-        },
-        blocks: {
-          raw_format_options: {
-            hint: 'Options of the raw format.',
-            attrs: { use_null_terminator_delimiter: 'Messages end with a zero byte, not a line break. Default: false.' },
-          },
-          rfc3164_cisco_components: {
-            hint: 'The extensions of Cisco devices to the old syslog format.',
-            attrs: {
-              enable_all: 'Read all of them. Default: false.',
-              message_counter: 'Read the message counter. Default: false.',
-              sequence_number: 'Read the sequence number. Default: false.',
-              hostname: 'Read the host name. Default: false.',
-              second_fractions: 'Read milliseconds in the time. Default: false.',
-            },
-          },
-          tls_config: {
-            hint: 'Accept TCP connections with TLS only.',
-            attrs: {
-              cert_file: 'File with the certificate of this server.',
-              key_file: 'File with the key of the certificate.',
-              ca_file: 'File with the CA that checks the senders.',
-              min_version: 'The oldest TLS version that is accepted.',
-            },
-          },
-        },
-      },
-    },
+  'loki.source.syslog': creatable('Syslog Receiver', 'Receives syslog messages from devices and servers over TCP or UDP.', {
+    slots: LISTENERS,
   }),
   'loki.source.windowsevent': { kind: 'source', title: 'Windows Events', hint: 'Reads the Windows event log.' },
   'loki.write': {
     kind: 'output', title: 'Loki Output', hint: 'Sends log lines to a Loki server. This is where the logs leave Alloy.',
-    attrs: {
-      external_labels: 'Labels added to every line that is sent.',
-      max_streams: 'The most label sets at the same time. Default: 0, no limit.',
-    },
+    fields: WRITE_FIELDS,
+    slots: ENDPOINTS,
+    create: {},
+    attrs: { max_streams: 'The most label sets at the same time. Default: 0, no limit.' },
     blocks: {
-      endpoint: {
-        hint: 'One Loki server to send to.',
-        attrs: {
-          ...HTTP_CLIENT_ATTRS,
-          url: 'The full push address of Loki.',
-          name: 'A name of this server in the metrics of Alloy.',
-          tenant_id: 'The Loki tenant of the lines.',
-          batch_size: 'A batch is sent when it is this large. Default: "1MiB".',
-          batch_wait: 'A batch is sent at the latest after this time. Default: "1s".',
-          headers: 'Own HTTP headers for each request.',
-          remote_timeout: 'The longest wait for an answer. Default: "10s".',
-          min_backoff_period: 'The first wait before a retry. Default: "500ms".',
-          max_backoff_period: 'The longest wait between retries. Default: "5m".',
-          max_backoff_retries: 'How often a batch is retried; 0: forever. Default: 10.',
-          retry_on_http_429: 'Retry when Loki says "too many requests". Default: true.',
-        },
-        blocks: {
-          ...HTTP_CLIENT_BLOCKS,
-          queue_config: {
-            hint: 'The queue of batches that wait to be sent.',
-            attrs: {
-              capacity: 'The size of the queue. Default: "10MiB".',
-              min_shards: 'The fewest batches sent at the same time. Default: 1.',
-              drain_timeout: 'How long the queue is sent out on shutdown. Default: "15s".',
-              block_on_overflow: 'When the queue is full: true (default) wait, false drop lines.',
-            },
-          },
-        },
-      },
       wal: {
         hint: 'Keep the lines on disk until they are sent (write-ahead log).',
         attrs: {
@@ -397,11 +334,7 @@ export const ROOT_DOC: BlockDoc = {
   hint: '',
   blocks: {
     ...STAGE_BLOCKS,
-    // The fields of the form are attributes of the text too.
-    ...Object.fromEntries(Object.entries(TYPES).map(([name, declaration]) => {
-      const fields = Object.fromEntries((declaration.fields ?? []).map((f) => [f.name, f.hint]));
-      return [name, { ...declaration, attrs: { ...fields, ...declaration.attrs } }];
-    })),
+    ...Object.fromEntries(Object.entries(TYPES).map(([name, declaration]) => [name, docOf(declaration)])),
   },
 };
 

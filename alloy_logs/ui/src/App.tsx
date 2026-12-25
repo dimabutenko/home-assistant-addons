@@ -13,7 +13,7 @@ import { ChainActions } from './ChainActions.tsx';
 import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
 import { RelabelComponent, createComponent } from './model/component.ts';
-import type { Page } from './model/component.ts';
+import type { ComponentBlock, Page } from './model/component.ts';
 import type { Added } from './model/draft.ts';
 import { components } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
@@ -107,9 +107,14 @@ export function App() {
     if (own) location.hash = `#/${own}/${c.id}`;
     else showComponent(c);
   };
-  const showSettings = () => {
-    const block = shown!;
-    open({ kind: 'block', title: 'Settings', where: `${file!.name}:${block.data.line}`, file: file!, block });
+  const openSettings = (block: ComponentBlock, file: FileData) =>
+    open({ kind: 'block', title: 'Settings', where: `${file.name}:${block.data.line}`, file, block });
+  const showSettings = () => openSettings(shown!, file!);
+  /** For the side panel of a component whose type has a form and which has no page with a settings tile. */
+  const settingsOf = (id: string, file: FileData) => {
+    const component = all.find((c) => c.id === id);
+    const block = component && createComponent(component);
+    return block?.configurable && block.page !== 'rules' ? () => openSettings(block, file) : undefined;
   };
 
   const place = (drop: Drop): Place =>
@@ -144,6 +149,7 @@ export function App() {
         <Details
           key={`${selection.file.name}:${selection.element.start}`} selection={selection} editable={editable && !pending}
           onDirty={setDirty} onClose={close} onReload={reloadAll} onSaved={onSaved}
+          onSettings={editable && !pending ? settingsOf(panel.id, selection.file) : undefined}
           actions={
             <>
               {locked}
@@ -266,6 +272,7 @@ export function App() {
               <StageGraph
                 key={shown.data.id} stages={editor.blocks as StageData[]} draggable={editor.operable} canDrop={canDrop}
                 onDrop={onDrop} onSelect={(s) => open({ kind: 'item', key: s.data.start })}
+                onAdd={editor.operable && !editor.blocks.length ? addAtEnd : undefined}
               />
             )
             : pipeline && (

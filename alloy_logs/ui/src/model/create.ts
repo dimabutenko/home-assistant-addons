@@ -73,10 +73,10 @@ export class NewComponent {
   }
 
   /** The new file, and the file of the source that is to use it. The new one is first: the other refers to it. */
-  changes(label: string, { comment, values }: Changes, sourceId?: string): FileChange[] {
+  changes(label: string, changes: Changes, sourceId?: string): FileChange[] {
     const block = createComponent(blank(this.name, label));
     const unit = indentUnit(this.files.flatMap((f) => f.source.split('\n')));
-    const content = `${writeBlock(block.data.raw, block, { comment, values }, unit)}\n`;
+    const content = `${writeBlock(block.data.raw, block, changes, unit)}\n`;
     const out: FileChange[] = [{ name: this.fileName(label), content }];
     const chosen = this.sourceBlocks().find((s) => s.source.data.id === sourceId);
     if (chosen) {

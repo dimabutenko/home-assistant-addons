@@ -3,6 +3,7 @@
 import type { NodeData } from './api.ts';
 import { stringLiteral } from './fields.ts';
 import type { Field, Value } from './fields.ts';
+import type { Slots } from './settings.ts';
 
 /** By field name; undefined: the attribute is not there. */
 export type Values = Record<string, Value | undefined>;
@@ -15,10 +16,13 @@ export function literal(raw: string): string {
 export abstract class Block<D extends NodeData = NodeData> {
   readonly data: D;
   readonly fields: readonly Field[];
+  /** The nested blocks that have a form, by name. */
+  readonly slots: Slots;
 
-  constructor(data: D, fields: readonly Field[] = []) {
+  constructor(data: D, fields: readonly Field[] = [], slots: Slots = {}) {
     this.data = data;
     this.fields = fields;
+    this.slots = slots;
   }
 
   abstract get title(): string;
@@ -40,6 +44,20 @@ export abstract class Block<D extends NodeData = NodeData> {
       const arg = this.data.args.find((a) => a.name === field.name);
       return [field.name, arg && field.read(arg.raw)];
     }));
+  }
+
+  /** The data of the nested blocks of this name, in their order. */
+  nested(name: string): NodeData[] {
+    const { args } = this.data;
+    // A block begins with its name, an attribute has its value behind it.
+    return args.filter((a) => a.name === name && a.nameStart === a.start).map((a) => ({
+      comment: '', commentStart: a.start, line: 0, start: a.start, end: a.end, raw: a.raw, args: a.args ?? [],
+    }));
+  }
+
+  /** What can be saved but may not work, by field name. */
+  warnings(_values: Values): Record<string, string> {
+    return {};
   }
 
   /** The fields that cannot be set with these values, each with the reason. */

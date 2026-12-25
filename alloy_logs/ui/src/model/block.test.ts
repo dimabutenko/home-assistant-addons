@@ -113,7 +113,7 @@ test('rule: every action says what it allows and needs, and writes nothing else'
   const source = 'rule {\n\tsource_labels = ["a"]\n\tseparator = "+"\n\tregex = "r"\n\ttarget_label = "t"\n\treplacement = "p"\n\tmodulus = 3\n}\n';
   const block = rule(source);
   const options = block.fields[0];
-  assert.deepEqual(ACTIONS.map(([a]) => a).sort(), [...(options as unknown as { options: string[] }).options].sort());
+  assert.deepEqual(ACTIONS.map(([a]) => a).sort(), Object.keys((options as unknown as { choices: object }).choices).sort());
   for (const [action, allowed, needed] of ACTIONS) {
     const values: Values = { ...block.values(), action: { text: action, expression: false } };
     assert.deepEqual(Object.keys(block.disabled(values)).sort(), ALL.filter((f) => !allowed.includes(f)).sort(), action);

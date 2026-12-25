@@ -33,9 +33,11 @@ interface Props {
   onReload: () => void;
   /** Buttons that change the stages; hidden while the text is edited. */
   actions?: ReactNode;
+  /** Opens the form; absent: there is none. */
+  onSettings?: () => void;
 }
 
-export function Details({ selection, editable, onDirty, onClose, onSaved, onReload, actions }: Props) {
+export function Details({ selection, editable, onDirty, onClose, onSaved, onReload, actions, onSettings }: Props) {
   const { file, element } = selection;
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -56,6 +58,7 @@ export function Details({ selection, editable, onDirty, onClose, onSaved, onRelo
         />
       ) : (
         <>
+          {onSettings && <ActionButton control={BUTTONS.settings} onClick={onSettings} />}
           {editable && <ActionButton control={BUTTONS.edit} onClick={() => setEditing(true)} />}
           {actions}
           {element.comment && <p className="comment">{element.comment}</p>}

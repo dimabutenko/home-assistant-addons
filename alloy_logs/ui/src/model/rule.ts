@@ -70,7 +70,7 @@ export const RULE_DOC: BlockDoc = {
 };
 
 /** The hints of the actions, by name. */
-export const ACTION_HINTS = (RULE_FIELDS[0] as EnumField).optionHints;
+export const ACTION_HINTS = (RULE_FIELDS[0] as EnumField).choices;
 
 export class Rule extends Block {
   constructor(data: NodeData) {

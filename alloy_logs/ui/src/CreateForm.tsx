@@ -13,16 +13,18 @@ interface Props {
   onReload: () => void;
 }
 
-/** The label, the fields and, for rules, the source that is to use them; then one diff and one save. */
+/** The label, the form and, for rules, the source that is to use them; then one diff and one save. */
 export function CreateForm({ component, onSaved, ...flow }: Props) {
   const [label, setLabel] = useState('');
   const [sourceId, setSourceId] = useState('');
   const [sources] = useState(() => component.sources());
-  const { comment, values, dirty, invalid, inputs } = useBlockInputs(component.block, true, true, component.block.initial);
+  const { comment, values, children, dirty, invalid, inputs } = useBlockInputs(component.block, {
+    commentEditable: true, editable: true, start: component.block.initial, missing: component.block.missing,
+  });
   const problem = component.labelProblem(label);
   const changes = useMemo(
-    () => (problem ? [] : component.changes(label, { comment, values }, sourceId)),
-    [component, problem, label, comment, values, sourceId],
+    () => (problem ? [] : component.changes(label, { comment, values, children }, sourceId)),
+    [component, problem, label, comment, values, children, sourceId],
   );
   const source = sources.find((s) => s.id === sourceId);
 

@@ -1,8 +1,10 @@
-import { Handle, MarkerType, Position, ReactFlow, useNodesState } from '@xyflow/react';
+import { Handle, MarkerType, Panel, Position, ReactFlow, useNodesState } from '@xyflow/react';
 import type { Edge, Node, NodeProps, ReactFlowInstance } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { BlockText } from './BlockText.tsx';
+import { BUTTONS } from './model/controls.ts';
 import { dropTarget, layoutChain } from './model/layout.ts';
 import type { Drop } from './model/layout.ts';
 import { createStage } from './model/stage.ts';
@@ -36,11 +38,13 @@ interface Props {
   /** false: the stage cannot go there, the place is not marked. */
   canDrop: (key: number, drop: Drop) => boolean;
   onDrop: (key: number, drop: Drop) => void;
+  /** Given for an empty chain, which has no stage to add from. */
+  onAdd?: () => void;
 }
 
 const key = (id: string) => Number(id.slice(1));
 
-export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop }: Props) {
+export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop, onAdd }: Props) {
   const { boxes, initial, edges } = useMemo(() => {
     const { boxes, links } = layoutChain(stages.map(createStage));
     const initial: StageNode[] = boxes.map((b) => ({
@@ -87,6 +91,8 @@ export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop }: Pro
         setNodes(initial);
         if (drop) onDrop(key(node.id), drop);
       }}
-    />
+    >
+      {onAdd && <Panel position="top-left"><ActionButton control={BUTTONS.addStage} onClick={onAdd} /></Panel>}
+    </ReactFlow>
   );
 }

@@ -1,5 +1,5 @@
 import { INPUTS } from './model/controls.ts';
-import { EnumField, NumberField } from './model/fields.ts';
+import { NumberField } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { Hint, Hinted } from './Tooltip.tsx';
 
@@ -9,32 +9,34 @@ interface Props {
   /** Why the field is off. */
   off?: string;
   problem?: string;
+  /** Why it may not work; it can be saved. */
+  warning?: string;
   onChange: (value: Value | undefined) => void;
 }
 
 /** One field of a block form: the input follows the class of the field, an expression is edited as code. */
-export function FieldInput({ field, value, off, problem, onChange }: Props) {
+export function FieldInput({ field, value, off, problem, warning, onChange }: Props) {
   const text = value?.text ?? '';
   const expression = !!value?.expression;
   const typed = (next: string) => (next ? { text: next, expression } : undefined);
   const placeholder = value ? '""' : field.default ?? '';
 
-  const options = field instanceof EnumField && !expression ? field : undefined;
+  const options = expression ? undefined : field.choices;
   const hint = (
     <>
       <p>{field.hint}</p>
-      {options && <dl>{options.options.map((o) => <div key={o}><dt>{o}</dt><dd>{options.optionHints[o]}</dd></div>)}</dl>}
+      {options && <dl>{Object.entries(options).filter(([, meaning]) => meaning).map(([o, meaning]) => <div key={o}><dt>{o}</dt><dd>{meaning}</dd></div>)}</dl>}
       {expression && <p>{INPUTS.expression}</p>}
     </>
   );
   /** What the chosen option means. */
-  const chosen = options?.optionHints[value?.text ?? field.default ?? ''];
+  const chosen = options?.[value?.text ?? field.default ?? ''];
 
   const input = () => {
-    if (field instanceof EnumField && !expression) {
+    if (options) {
       return (
         <select value={value?.text ?? field.default} disabled={!!off} onChange={(e) => onChange(typed(e.target.value))}>
-          {field.options.map((o) => <option key={o} value={o}>{o === field.default ? `${o} (default)` : o}</option>)}
+          {Object.keys(options).map((o) => <option key={o} value={o}>{o === field.default ? `${o} (default)` : o}</option>)}
         </select>
       );
     }
@@ -77,6 +79,7 @@ export function FieldInput({ field, value, off, problem, onChange }: Props) {
       )}
       {off && <small>{off}{value && !field.isDefault(value) && ' It is removed on save.'}</small>}
       {!off && problem && <small className="failure">{problem}</small>}
+      {!off && !problem && warning && <small className="warning">{warning}</small>}
     </Hinted>
   );
 }

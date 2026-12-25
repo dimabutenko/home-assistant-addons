@@ -129,6 +129,12 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .editor input[type="text"], .editor select { box-sizing: border-box; display: block; width: 100%; padding: 5px 6px; font: inherit;
   color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
 .field { margin-bottom: 12px; }
+.slot { margin-bottom: 12px; }
+.slot h3 { margin: 0 0 8px; font-size: 13px; }
+.slot > small { display: block; margin-bottom: 8px; }
+.nested { margin-bottom: 8px; padding: 8px 0 8px 10px; border-left: 2px solid var(--muted); }
+.field small.warning, small.warning { color: light-dark(#8a5300, #ffc46b); }
+small.failure { color: light-dark(#a12622, #ff8f8a); }
 .editor .field label { margin-bottom: 0; }
 .field em { margin-left: 8px; font-size: 11.5px; color: var(--accent); }
 .field small { display: block; color: var(--muted); }

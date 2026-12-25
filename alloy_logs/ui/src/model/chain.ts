@@ -2,13 +2,16 @@
 // component. Operations only change a tree of items; the new file is assembled from the original lines and the final tree, so a
 // change that is taken back gives the original bytes. Blocks are handled as whole lines.
 import type { ComponentData, NodeData } from './api.ts';
-import type { Fields } from './edit.ts';
+import { originOf } from './draft.ts';
+import type { Added } from './draft.ts';
 import { blank, indentOf, indentUnit } from './lines.ts';
 
 /** What differs between the chains: where the blocks are and whether they nest. */
 export interface ChainKind {
   /** What a block is called in messages. */
   noun: string;
+  /** Whether a block can be copied: its text alone must show what it is. */
+  copies: boolean;
   /** The chain of the component itself. */
   of: (component: ComponentData) => NodeData[];
   /** The nested chain of a saved block. */
@@ -18,7 +21,7 @@ export interface ChainKind {
   /** A saved block with its chain as shown. */
   saved: (data: NodeData, children: NodeData[]) => NodeData;
   /** What an added block looks like until it is saved. */
-  added: (fields: Fields, key: number) => NodeData;
+  added: (added: Added, key: number) => NodeData;
 }
 
 /** Where an item that is not at its original place sticks: behind the block before it or in front of the one after it. */
@@ -30,7 +33,7 @@ export interface Item {
   /** A saved block. */
   data?: NodeData;
   /** An added block. */
-  added?: Fields;
+  added?: Added;
   moved?: boolean;
   side: Side;
   children: Item[];
@@ -99,7 +102,7 @@ export function rawStringLines(text: string): Set<number> {
 }
 
 /** The lines of an added stage, without indentation and line ends. */
-function addedLines({ comment, code }: Fields): string[] {
+function addedLines({ comment, code }: Added): string[] {
   const own = comment.replace(/\n+$/, '');
   const lines = own ? own.split('\n').map((l) => (l ? `// ${l}` : '//')) : [];
   return [...lines, ...code.replace(/\s+$/, '').split('\n')];
@@ -185,6 +188,14 @@ export function locate(tree: Item[], key: number, parent: number | null = null):
     if (found) return found;
   }
   return undefined;
+}
+
+/** Where `dragged` goes when it is dropped on the upper or lower half of `over`; undefined: nowhere. */
+export function placeBeside(tree: Item[], dragged: number, over: number, lower: boolean): Place | undefined {
+  const found = locate(tree, over);
+  if (!found || dragged === over) return undefined;
+  const index = found.siblings.filter((i) => i.key !== dragged).findIndex((i) => i.key === over);
+  return { parent: found.parent, index: index + (lower ? 1 : 0), side: lower ? 'after' : 'before' };
 }
 
 /** The tree with the chain of `parent` replaced. */
@@ -365,6 +376,12 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
   const blocks = (now: Item[]): NodeData[] =>
     now.map((item) => (item.data ? kind.saved(item.data, blocks(item.children)) : kind.added(item.added!, item.key)));
 
+  const add = (now: Item[], place: Place, added: Added): Result => {
+    if (intoNew(now, place.parent)) return { reason: NOT_SAVED };
+    const item: Item = { key: --lastKey, added, side: place.side, children: [] };
+    return checked(withChain(now, place.parent, (chain) => insert(chain, place.index, item)), item.key);
+  };
+
   return {
     kind,
     tree,
@@ -372,10 +389,15 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
     blocks,
     /** The indent step of the file. */
     unit,
-    add(now: Item[], place: Place, fields: Fields): Result {
-      if (intoNew(now, place.parent)) return { reason: NOT_SAVED };
-      const item: Item = { key: --lastKey, added: fields, side: place.side, children: [] };
-      return checked(withChain(now, place.parent, (chain) => insert(chain, place.index, item)), item.key);
+    add,
+    /** The same block once more, behind the original. */
+    copy(now: Item[], key: number): Result {
+      const { item, parent, index } = locate(now, key)!;
+      const added = item.added ?? (() => {
+        const origin = originOf(source, item.data!);
+        return { comment: item.data!.comment, code: origin.code, args: origin.args, origin };
+      })();
+      return add(now, { parent, index: index + 1, side: 'after' }, added);
     },
     remove(now: Item[], key: number): Result {
       const { parent } = locate(now, key)!;
@@ -393,9 +415,9 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
       return checked(withChain(without, place.parent, (chain) => insert(chain, place.index, item)), key);
     },
     /** The new text of an added block. */
-    edit(now: Item[], key: number, fields: Fields): Result {
+    edit(now: Item[], key: number, added: Added): Result {
       const { parent } = locate(now, key)!;
-      return checked(withChain(now, parent, (chain) => chain.map((i) => (i.key === key ? { ...i, added: fields } : i))), key);
+      return checked(withChain(now, parent, (chain) => chain.map((i) => (i.key === key ? { ...i, added } : i))), key);
     },
   };
 }

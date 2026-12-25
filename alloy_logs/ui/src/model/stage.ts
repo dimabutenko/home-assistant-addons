@@ -78,6 +78,7 @@ export function createStage(data: StageData): Stage {
 /** The stages of a loki.process; those of a stage.match are a chain of their own. */
 export const STAGE_CHAIN: ChainKind = {
   noun: 'stage',
+  copies: false,
   of: (component) => component.stages,
   children: (data) => (data as StageData).stages,
   holds: (data) => (data as StageData).type === 'match',

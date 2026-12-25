@@ -2,6 +2,7 @@
 import type { NodeData } from './api.ts';
 import { Block, literal } from './block.ts';
 import type { Values } from './block.ts';
+import type { ChainKind } from './chain.ts';
 import { EnumField, ListField, NumberField, StringField } from './fields.ts';
 
 interface Action {
@@ -86,3 +87,15 @@ export class Rule extends Block {
     return problems;
   }
 }
+
+/** The rules of a relabel component. */
+export const RULE_CHAIN: ChainKind = {
+  noun: 'rule',
+  copies: true,
+  of: (component) => component.rules,
+  children: () => [],
+  holds: () => false,
+  saved: (data) => data,
+  added: ({ comment, code, args = [] }, key) =>
+    ({ comment, commentStart: 0, line: 0, start: key, end: key, raw: code, args }),
+};

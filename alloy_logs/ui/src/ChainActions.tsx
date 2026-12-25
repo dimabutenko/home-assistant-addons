@@ -10,7 +10,7 @@ interface Props {
   onAdd: (place: Place) => void;
 }
 
-/** Move, add and delete for one block; an operation that cannot be done is off and says why. */
+/** Move, add, copy and delete for one block; an operation that cannot be done is off and says why. */
 export function ChainActions({ editor: { chain, tree }, item: key, onApply, onAdd }: Props) {
   const { item, parent, index, siblings } = locate(tree, key)!;
   const move = (to: number, side: Place['side']) =>
@@ -28,6 +28,7 @@ export function ChainActions({ editor: { chain, tree }, item: key, onApply, onAd
     ['Move up', move(index - 1, 'before'), onApply],
     ['Move down', move(index + 1, 'after'), onApply],
     ...adds.map(([label, place]): [string, Result, () => void] => [label, probe(place), () => onAdd(place)]),
+    ...(chain.kind.copies ? [['Copy', chain.copy(tree, key), onApply] as [string, Result, typeof onApply]] : []),
     ['Delete', chain.remove(tree, key), onApply],
   ];
   const reasons = new Set(operations.flatMap(([, result]) => (result && 'reason' in result ? [result.reason] : [])));

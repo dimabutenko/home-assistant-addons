@@ -11,12 +11,13 @@ import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
 import { RelabelComponent, createComponent } from './model/component.ts';
 import type { Page } from './model/component.ts';
-import type { Fields } from './model/edit.ts';
+import type { Added } from './model/draft.ts';
 import { components } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
 import type { Drop } from './model/layout.ts';
 import { Review } from './Review.tsx';
 import { RulesPage } from './RulesPage.tsx';
+import { RulePanel } from './RulePanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { StagePanel } from './StagePanel.tsx';
 import { StageGraph } from './StageGraph.tsx';
@@ -101,8 +102,9 @@ export function App() {
     if (own) location.hash = `#/${own}/${c.id}`;
     else showComponent(c);
   };
-  const showBlock = (block: Block, title: string) => {
-    open({ kind: 'block', title, where: `${file!.name}:${block.data.line}`, file: file!, block });
+  const showSettings = () => {
+    const block = shown!;
+    open({ kind: 'block', title: 'Settings', where: `${file!.name}:${block.data.line}`, file: file!, block });
   };
 
   const place = (drop: Drop): Place =>
@@ -120,7 +122,7 @@ export function App() {
   };
   const addAt = (to: Place) => open({ kind: 'add', place: to });
   const addAtEnd = () => addAt({ parent: null, index: editor!.tree.length, side: 'after' });
-  const add = (to: Place, added: Fields) => {
+  const add = (to: Place, added: Added) => {
     const result = editor!.chain.add(editor!.tree, to, added);
     const reason = editor!.apply(result);
     if (!('reason' in result)) setPanel({ kind: 'item', key: result.key });
@@ -176,8 +178,9 @@ export function App() {
       );
     }
     if (!editor) return undefined;
+    const ItemPanel = page === 'rules' ? RulePanel : StagePanel;
     return (
-      <StagePanel
+      <ItemPanel
         editor={editor} target={panel.kind === 'add' ? { place: panel.place } : { key: panel.key }}
         editable={editable && !pending} dirty={dirty} onAdd={add} onDirty={setDirty} onClose={close} onSaved={onSaved}
         onReload={reloadAll}
@@ -228,11 +231,12 @@ export function App() {
       )}
       <main>
         <div className="canvas">
-          {shown instanceof RelabelComponent
+          {shown instanceof RelabelComponent && editor
             ? (
               <RulesPage
-                component={shown} selected={panel?.kind === 'block' ? panel.block.data.start : undefined}
-                onOpen={showBlock}
+                key={shown.data.id} component={shown} editor={editor} onSettings={showSettings} onApply={applyShown}
+                selected={panel?.kind === 'block' ? panel.block.data.start : panel?.kind === 'item' ? panel.key : undefined}
+                onRule={(key) => open({ kind: 'item', key })} onAdd={addAtEnd}
               />
             )
             : shown && editor

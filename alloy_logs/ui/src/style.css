@@ -69,6 +69,7 @@ main { display: flex; flex: 1; min-height: 0; }
 .mark { height: 100%; border-radius: 2px; background: var(--accent); }
 .pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.details > .actions { margin-bottom: 12px; }
 .editor label { display: block; margin-bottom: 12px; color: var(--muted); }
 .editor textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
@@ -83,7 +84,14 @@ main { display: flex; flex: 1; min-height: 0; }
 .rules { box-sizing: border-box; height: 100%; overflow: auto; padding: 16px; }
 .rules ol, .rules h3, .rules > p { max-width: 720px; margin: 0 auto; padding: 0; list-style: none; }
 .rules h3 { margin-top: 20px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
-.rules li { margin-bottom: 8px; }
+.rules li { position: relative; max-width: 720px; margin: 0 auto 8px; }
+.rules li.added .tile { border-style: dashed; border-color: var(--kind); }
+.rules li.drop-before::before, .rules li.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 4px;
+  border-radius: 2px; background: var(--accent); }
+.rules li.drop-before::before { top: -6px; }
+.rules li.drop-after::after { bottom: -6px; }
+.rules li .tile { padding-right: 140px; }
+.rules li .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
 .tile { box-sizing: border-box; display: flex; flex-direction: column; position: relative; width: 100%; max-width: 720px; margin: 0 auto;
   padding: 10px 14px 10px 46px; min-height: 58px; text-align: left; font: inherit; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-left: 6px solid var(--kind); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }

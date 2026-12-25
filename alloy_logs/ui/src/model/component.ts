@@ -6,7 +6,7 @@ import type { ChainKind } from './chain.ts';
 import { NumberField, ReferenceField, StringField } from './fields.ts';
 import type { Field } from './fields.ts';
 import type { Kind } from './kinds.ts';
-import { Rule } from './rule.ts';
+import { RULE_CHAIN } from './rule.ts';
 import { STAGE_CHAIN } from './stage.ts';
 
 interface Declaration {
@@ -80,8 +80,8 @@ export class RelabelComponent extends ComponentBlock {
     return 'rules';
   }
 
-  get rules(): Rule[] {
-    return this.data.rules.map((data) => new Rule(data));
+  override get chain(): ChainKind {
+    return RULE_CHAIN;
   }
 
   override count(): string {

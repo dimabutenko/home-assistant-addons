@@ -23,7 +23,8 @@ const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 export const sameValues = (a: Values, b: Values) =>
   Object.keys({ ...a, ...b }).every((name) => a[name]?.text === b[name]?.text && a[name]?.expression === b[name]?.expression);
 
-export function writeBlock(source: string, block: Block, { comment, values }: Changes): string {
+/** `unit` is the indent step for a text that shows none, the text of a single block without attributes. */
+export function writeBlock(source: string, block: Block, { comment, values }: Changes, unit?: string): string {
   const bytes = encoder.encode(source);
   const text = (from: number, to?: number) => decoder.decode(bytes.subarray(from, to));
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
@@ -68,10 +69,11 @@ export function writeBlock(source: string, block: Block, { comment, values }: Ch
     const outer = indentOf(text(lineStart(start), start));
     const last = attributes.at(-1);
     const own = last && text(lineStart(last.nameStart), last.nameStart);
-    const indent = own !== undefined && !/\S/.test(own) ? own : outer + indentUnit(source.split('\n'));
-    // Attributes with aligned `=` stay aligned.
+    const indent = own !== undefined && !/\S/.test(own) ? own : outer + (unit ?? indentUnit(source.split('\n')));
+    // Attributes with aligned `=` stay aligned; a block without attributes gets them aligned, as `alloy fmt` writes them.
     const columns = new Set(attributes.map((a) => text(a.nameStart, a.start).indexOf('=')));
-    const width = columns.size === 1 ? [...columns][0] - 1 : 0;
+    const width = !attributes.length ? Math.max(...added.map(([name]) => name.length))
+      : columns.size === 1 ? [...columns][0] - 1 : 0;
     const lines = added.map(([name, code]) => `${indent}${name.padEnd(width)} = ${code}`);
 
     const anchor = lineEnd(last ? last.end : bytes.indexOf(123, start));

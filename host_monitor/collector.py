@@ -9,9 +9,14 @@ container; every INTERVAL_S seconds it writes one logfmt line per container to L
   rss_mb                  sum of the RSS of its processes (shared pages are counted once per process)
   mem_peak_mb swap_peak_mb  the highest value seen at any sample inside the interval (catches short spikes)
   peak_since_start_mb     the kernel's own high-water mark of the container (memory.peak)
-  procs top_proc top_mb   number of processes and the biggest one (by RSS) with its size
+  procs                   number of processes
   disk_read_mb disk_write_mb  bytes the processes read from / wrote to block devices during the interval
   net_rx_kb net_tx_kb     traffic of the container network namespace during the interval (not for host-network containers)
+
+The figures the Grafana panels use are ALSO pushed to VictoriaMetrics (victoria_url, /api/v1/import/prometheus, Prometheus text format) as
+host_monitor_*_bytes gauges and host_monitor_*_bytes_total counters with the single label container=<name> (source/site are set by the
+VM relabel rules, rule 7 of smart-home instances/home/vm/relabel.yml). The counters sum the per-interval deltas since the collector start.
+A value that is not readable (-1 above) is not pushed at all.
 
 Usage: collector.py [--once] [--dry]   (--once: one interval, then exit; --dry: print instead of pushing to Loki)
 """
@@ -32,6 +37,7 @@ except OSError:
     pass
 
 LOKI = os.environ.get("HM_LOKI", OPTS.get("loki_url", ""))
+VM = os.environ.get("HM_VM", OPTS.get("victoria_url", ""))
 INTERVAL_S = int(os.environ.get("HM_INTERVAL", OPTS.get("metrics_interval_s", 60)))
 SAMPLE_S = int(os.environ.get("HM_SAMPLE", OPTS.get("metrics_sample_s", 10)))
 DOCKER_SOCK = "/run/docker.sock"
@@ -164,6 +170,42 @@ def loki_streams(lines, ts):
              "values": [[ts, v]]} for k, v in lines]
 
 
+def _esc(v):
+    return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def vm_samples(k, d, peak_k, tot):
+    """-> [(metric, container, value)] for one container. Not readable (None) is left out. tot = running totals
+    {"rd", "wr", "rx", "tx"} (rx/tx None for host-network containers)."""
+    swap_b = d.get("cg_swap") if d.get("cg_swap") is not None else d["swap"] * 1024
+    out = [("host_monitor_swap_bytes", swap_b),
+           ("host_monitor_memory_peak_bytes", peak_k["mem"] or None),
+           ("host_monitor_memory_peak_since_start_bytes", d.get("cg_peak")),
+           ("host_monitor_disk_read_bytes_total", tot["rd"]),
+           ("host_monitor_disk_write_bytes_total", tot["wr"]),
+           ("host_monitor_net_rx_bytes_total", tot.get("rx")),
+           ("host_monitor_net_tx_bytes_total", tot.get("tx"))]
+    return [(m, k, v) for m, v in out if v is not None]
+
+
+def prometheus_text(samples, ts_ms):
+    return "".join('%s{container="%s"} %d %d\n' % (m, _esc(k), v, ts_ms) for m, k, v in samples)
+
+
+def push_vm(samples):
+    text = prometheus_text(samples, int(time.time() * 1000))
+    if DRY or not VM:
+        if DRY:
+            print(text, end="")
+        return
+    req = urllib.request.Request(VM.rstrip("/") + "/api/v1/import/prometheus", data=text.encode(),
+                                 method="POST", headers={"Content-Type": "text/plain"})
+    try:
+        urllib.request.urlopen(req, timeout=20).read()
+    except Exception as ex:
+        log(f"ERROR: VictoriaMetrics push failed: {ex}")
+
+
 def push(lines):
     if DRY or not LOKI:
         for k, v in lines:
@@ -182,13 +224,14 @@ def push(lines):
 def main():
     global HOST_NET
     HOST_NET = netns(1)
-    log(f"collector started: interval={INTERVAL_S}s sample={SAMPLE_S}s loki={'dry-run' if DRY else (LOKI or 'off')}")
+    log(f"collector started: interval={INTERVAL_S}s sample={SAMPLE_S}s loki={'dry-run' if DRY else (LOKI or 'off')} vm={'dry-run' if DRY else (VM or 'off')}")
     names = container_names()
     names_at = time.time()
     last_io, _ = {}, None
     _, first_io = scan(names)
     last_io = {pid: (r, w) for pid, (k, r, w) in first_io.items()}  # counters since process start are not this interval
     net_last = {}
+    totals = {}  # container -> running totals since the collector start (counters for VictoriaMetrics)
     while True:
         peak = {}
         disk = {}
@@ -222,24 +265,32 @@ def main():
                 break
             time.sleep(SAMPLE_S)
         lines = []
+        vm = []
         for k, d in sorted(last.items()):
             net = ""
+            tot = totals.setdefault(k, {"rd": 0, "wr": 0})
+            drx = dtx = None
             ns = netns(d["pid0"])
             if k != "host" and ns and ns != HOST_NET:
                 rx, tx = net_bytes(d["pid0"])
                 prx, ptx = net_last.get(k, (rx, tx))
-                net = f" net_rx_kb={max(rx - prx, 0) // 1024} net_tx_kb={max(tx - ptx, 0) // 1024}"
+                drx, dtx = max(rx - prx, 0), max(tx - ptx, 0)
+                net = f" net_rx_kb={drx // 1024} net_tx_kb={dtx // 1024}"
+                tot["rx"], tot["tx"] = tot.get("rx", 0) + drx, tot.get("tx", 0) + dtx
                 net_last[k] = (rx, tx)
             rd, wr = disk.get(k, [0, 0])
+            tot["rd"] += rd
+            tot["wr"] += wr
+            vm += vm_samples(k, d, peak[k], tot)
             mb = lambda v: "-1" if v is None else str(v // 1048576)
             swap_b = d.get("cg_swap") if d.get("cg_swap") is not None else d["swap"] * 1024
             lines.append((k, "mem_mb={} swap_mb={} rss_mb={} mem_peak_mb={} swap_peak_mb={} peak_since_start_mb={} procs={} "
-                          "top_proc={} top_mb={} disk_read_mb={} disk_write_mb={}{}".format(
+                          "disk_read_mb={} disk_write_mb={}{}".format(
                               mb(d.get("cg_mem")), swap_b // 1048576, d["rss"] // 1024, mb(peak[k]["mem"] or None),
                               peak[k]["swap"] // 1048576, mb(d.get("cg_peak")), d["procs"],
-                              re.sub(r"[^A-Za-z0-9_.:-]", "_", d["top"])[:40] or "-", d["top_kb"] // 1024,
                               rd // 1048576, wr // 1048576, net)))
         push(lines)
+        push_vm(vm)
         if ONCE:
             return
         # the loop above already slept for the interval

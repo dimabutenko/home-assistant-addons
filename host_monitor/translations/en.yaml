@@ -8,6 +8,9 @@ configuration:
   loki_url:
     name: Loki URL
     description: Loki push URL, empty = no Loki
+  victoria_url:
+    name: VictoriaMetrics URL
+    description: Base URL of VictoriaMetrics (per-container metrics go to /api/v1/import/prometheus), empty = no VictoriaMetrics
   metrics:
     name: Per-container metrics
     description: Collect memory, swap, disk and network of every add-on

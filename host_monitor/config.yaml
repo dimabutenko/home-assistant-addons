@@ -1,8 +1,8 @@
 name: Host Monitor
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.4.1
+version: 0.5.0
 slug: host_monitor
-description: "Read-only host monitor: NVMe SMART sensors in Home Assistant, and per-add-on memory, swap, peaks, disk and network in Loki"
+description: "Read-only host monitor: NVMe SMART sensors in Home Assistant, and per-add-on memory, swap, peaks, disk and network in VictoriaMetrics and Loki"
 arch: ["aarch64"]
 startup: application
 boot: auto
@@ -21,6 +21,7 @@ options:
   device: /dev/nvme0
   interval_s: 300
   loki_url: "http://896c87a1-alloy-logs:3500/loki/api/v1/push"
+  victoria_url: "http://1bd4a9fb-victoria-metrics:8428"
   metrics: true
   metrics_interval_s: 60
   metrics_sample_s: 10
@@ -28,6 +29,7 @@ schema:
   device: str
   interval_s: int(30,86400)
   loki_url: str?
+  victoria_url: str?
   metrics: bool
   metrics_interval_s: int(10,3600)
   metrics_sample_s: int(2,300)

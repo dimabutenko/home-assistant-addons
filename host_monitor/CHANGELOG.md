@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Per-container figures are also pushed to VictoriaMetrics (new option `victoria_url`, `/api/v1/import/prometheus`): gauges `host_monitor_swap_bytes`, `host_monitor_memory_peak_bytes`, `host_monitor_memory_peak_since_start_bytes` and counters `host_monitor_disk_read_bytes_total`, `host_monitor_disk_write_bytes_total`, `host_monitor_net_rx_bytes_total`, `host_monitor_net_tx_bytes_total` (sums since the collector start), one label `container=<name>`. `source="host-monitor"` and `site="home"` are set by the VM relabel rules (rule 7 in smart-home `relabel.yml`, deploy it first). A value that is not readable is not pushed. Needs the rule deployed before the first start.
+- The Loki line no longer has `top_proc` and `top_mb` (the biggest process is dropped). The other fields stay in Loki for the transition; they will be switched off once the Grafana panels read VictoriaMetrics.
+
 ## 0.4.1
 
 - Stops cleanly on SIGTERM (exit 0): before, the Supervisor killed the add-on after 10 s (exit 137) and left it in state "error".

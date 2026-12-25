@@ -1,6 +1,5 @@
-"""Tests for host_monitor: VictoriaMetrics text of the collector and the label set of the NVMe SMART Loki line."""
+"""Tests for host_monitor: VictoriaMetrics text of the collector."""
 import os
-import re
 import sys
 import unittest
 from pathlib import Path
@@ -33,16 +32,6 @@ class VictoriaMetricsText(unittest.TestCase):
 
     def test_label_escape(self):
         self.assertEqual(collector.prometheus_text([("m", 'a"b\\c', 1)], 5), 'm{container="a\\"b\\\\c"} 1 5\n')
-
-
-class NvmeLabels(unittest.TestCase):
-    def test_run_sh_stream_labels(self):
-        # jq is not needed: the label object is a literal in run.sh
-        src = (HERE.parent / "run.sh").read_text(encoding="utf-8")
-        m = re.search(r"stream: \{([^}]*)\}", src)
-        self.assertIsNotNone(m)
-        labels = dict(re.findall(r'(\w+): "([^"]*)"', m.group(1)))
-        self.assertEqual(labels, {"producer": "nvme-smart"})
 
 
 if __name__ == "__main__":

@@ -1,15 +1,14 @@
 name: Host Monitor
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.6.0
+version: 0.7.0
 slug: host_monitor
-description: "Read-only host monitor: NVMe SMART sensors in Home Assistant, and per-add-on memory, swap, peaks, disk and network in VictoriaMetrics"
+description: "Read-only host monitor: NVMe SMART and per-add-on memory, swap, peaks, disk and network, both in VictoriaMetrics"
 arch: ["aarch64"]
 startup: application
 boot: auto
 init: false
 host_pid: true
 docker_api: true
-homeassistant_api: true
 apparmor: false
 privileged:
   - SYS_ADMIN

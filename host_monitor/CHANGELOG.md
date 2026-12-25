@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- NVMe SMART goes to VictoriaMetrics directly (`smart.py`, same `victoria_url`), as 13 metrics `host_monitor_nvme_*` without labels (gauges `temperature_celsius`, `percentage_used`, `available_spare_percent`, `critical_warning`; counters `{unsafe_shutdowns,power_cycles,power_on_hours,media_errors,error_log_entries,host_read_commands,host_write_commands}_total`, `data_{read,written}_bytes_total`). `controller_busy_time` is no longer exported.
+- The `sensor.nvme_smart_*` entities in Home Assistant are no longer created (delete the leftovers with `DELETE /api/states/...` or a restart of Home Assistant), and the SMART line to Loki and the `OK ...` line of the add-on log are gone. Only `WARN` (growth of `unsafe_shutdowns` / error log) and `ERROR` lines remain in the log.
+- The option `loki_url` is not used any more (kept in the schema so that saved options stay valid).
+
 ## 0.6.0
 
 - The per-container lines are no longer written to Loki: the figures live in VictoriaMetrics only (0.5.0 metrics). `mem_mb`, `rss_mb`, `swap_peak_mb` and `procs` are not exported anywhere any more. The Loki line of the NVMe SMART part and the add-on log are unchanged. `loki_url` now serves only the NVMe SMART line.

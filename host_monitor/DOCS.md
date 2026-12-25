@@ -1,53 +1,38 @@
 # Host Monitor
 
-(Formerly "NVMe SMART", slug `nvme_smart`. The sensors of the SMART part kept their names; the Loki labels changed in 0.3.0.)
+(Formerly "NVMe SMART", slug `nvme_smart`.)
 
-Two read-only jobs in one add-on: NVMe SMART health (below) and per-add-on memory / swap / disk / network (section "Per-container metrics").
+Two read-only jobs in one add-on, both write to VictoriaMetrics only: NVMe SMART health (below) and per-add-on memory / swap / disk / network (section "Per-container metrics").
 
 ## NVMe SMART
 
-Reads the SMART health log of an NVMe drive every few minutes and publishes it:
-
-- as **sensors in Home Assistant** (with history), and
-- as **one log line in Loki** per poll (`logfmt`, `source="nvme-smart"`), so the counters can be graphed in Grafana next to the kernel log.
+`smart.py` reads the SMART health log of an NVMe drive every `interval_s` seconds (only `nvme log smart`, read-only) and pushes it to
+VictoriaMetrics (`victoria_url`, `/api/v1/import/prometheus`). There are no labels; `source="host-monitor"` and `site="home"` are set by the
+relabel rule 7 of VictoriaMetrics. Since 0.7.0 nothing is written to Home Assistant (no `sensor.nvme_smart_*`) or to Loki.
 
 It was written to find out why an NVMe drive on a Raspberry Pi 5 is reset several times a day: the counters that matter are
-`unsafe_shutdowns` and `power_cycles`, they grow with every reset of the drive. The add-on only runs `nvme smart-log` (read-only).
+`unsafe_shutdowns` and `power_cycles`, they grow with every reset of the drive.
 
-## Sensors
+### Metrics
 
-All are created through the Home Assistant API (no MQTT needed), entity ids `sensor.nvme_smart_*`:
-
-| Entity | Meaning |
-|---|---|
-| `unsafe_shutdowns` | power losses / resets of the drive without a clean shutdown (the key counter) |
-| `power_cycles` | power cycles of the drive |
-| `power_on_hours` | hours the drive was powered on |
-| `percentage_used` | wear, % of the rated endurance |
-| `available_spare` | spare cells left, % |
-| `media_errors` | unrecoverable media errors |
-| `error_log_entries` | entries in the error log of the drive |
-| `critical_warning` | critical warning bit field (0 = none) |
-| `data_written`, `data_read` | TB written / read |
-| `temperature` | composite temperature, °C |
-
-The sensors have no unique id (they are not in the entity registry): after a restart of Home Assistant they appear again within one
-poll (5 minutes by default) and keep their history.
+| Metric | Type | Meaning |
+|---|---|---|
+| `host_monitor_nvme_unsafe_shutdowns_total` | counter | power losses / resets of the drive without a clean shutdown (the key counter) |
+| `host_monitor_nvme_power_cycles_total` | counter | power cycles of the drive |
+| `host_monitor_nvme_power_on_hours_total` | counter | hours the drive was powered on |
+| `host_monitor_nvme_percentage_used` | gauge | wear, % of the rated endurance |
+| `host_monitor_nvme_available_spare_percent` | gauge | spare cells left, % |
+| `host_monitor_nvme_media_errors_total` | counter | unrecoverable media errors |
+| `host_monitor_nvme_error_log_entries_total` | counter | entries in the error log of the drive |
+| `host_monitor_nvme_critical_warning` | gauge | critical warning bit field (0 = none) |
+| `host_monitor_nvme_data_written_bytes_total`, `..._data_read_bytes_total` | counter | bytes written / read (data units x 512000) |
+| `host_monitor_nvme_host_write_commands_total`, `..._host_read_commands_total` | counter | commands issued by the host |
+| `host_monitor_nvme_temperature_celsius` | gauge | composite temperature, °C |
 
 ## Logs
 
-Every poll writes one line to the add-on log and to Loki, e.g.
-
-```
-unsafe_shutdowns=1041 power_cycles=1135 power_on_hours=1318 percent_used=2 avail_spare=100 media_errors=0 err_log_entries=0 critical_warning=0 temp_c=40 data_written_tb=12.06 ...
-```
-
-When `unsafe_shutdowns` (or the error log) grew since the previous poll, a `WARN` line is written. In Grafana (Loki):
-
-```
-max_over_time({source="nvme-smart"} | logfmt | unwrap unsafe_shutdowns [5m])
-{source="nvme-smart"} |= "WARN"
-```
+The add-on log has a line only for a problem: `ERROR` (the drive could not be read, the push failed) and `WARN` when `unsafe_shutdowns`
+(or the error log) grew since the previous poll. Nothing is written on success.
 
 ## Per-container metrics
 
@@ -81,7 +66,7 @@ Note: a container's counters come from a process of that container, so a contain
 |---|---|---|
 | `device` | `/dev/nvme0` | NVMe controller to read |
 | `interval_s` | `300` | seconds between two polls (30 to 86400) |
-| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Push URL of the Alloy add-on (`40-push.alloy` masks secrets and sets the labels); empty = no Loki; used only by the NVMe SMART line since 0.6.0 |
+| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Not used since 0.7.0 (kept so that saved options stay valid) |
 | `victoria_url` | `http://1bd4a9fb-victoria-metrics:8428` | Base URL of VictoriaMetrics; empty = no VictoriaMetrics |
 | `metrics` | `true` | per-container metrics on/off |
 | `metrics_interval_s` | `60` | seconds between two lines per container (10 to 3600) |
@@ -92,6 +77,4 @@ Note: a container's counters come from a process of that container, so a contain
 1. Add the repository, install the add-on.
 2. **Turn off "Protection mode"** on the add-on's Info tab (the add-on needs `SYS_ADMIN` and `SYS_RAWIO` to send the SMART request to
    the drive, `SYS_PTRACE` + `host_pid` + `docker_api` to read the other containers; the drive access is only `/dev/nvme0`).
-3. Replacing the old "NVMe SMART" add-on (`nvme_smart`): install this one, start it, then uninstall the old one (both write the same sensors,
-   so nothing is lost; the history stays because the entity ids did not change).
-4. Start it. The sensors appear after the first poll, the per-container lines after the first interval.
+3. Start it. The SMART metrics appear in VictoriaMetrics after the first poll, the per-container ones after the first interval.

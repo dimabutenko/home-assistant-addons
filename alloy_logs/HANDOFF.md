@@ -27,11 +27,9 @@ The user asked to reuse blocks (credential masking) as modules and finds the `jo
 `loki.process` in front works today; `declare` custom components give separate outputs, not run here; the pages do not show
 or edit `declare`. A task only if the user asks.
 
-## Readable text for stages (request of the user, 2026-12-25, not designed)
-The user wants `stage.replace` and "everything like it" to have readable text, "as done for the rules". Today a rule tile shows
-`summary()` of `model/rule.ts` (`sources ~ regex → target = replacement`), a stage tile one argument or the attribute names
-(`model/stage.ts`). Not clear yet whether that compact form or a sentence in words is meant: propose both on the real journal
-stages and let the user choose, before task 28 or with it (the same tiles).
+## Readable stage names (request of the user, 2026-12-25, proposed, not approved)
+A stage card shows the type name (`Replace`, `Static labels`), not `stage.replace`; the same for similar places. Today the
+title is `get title()` in `ui/src/model/stage.ts`; component cards already have names (`model/component.ts`).
 
 ## Task 26
 - `backend/dryrun.go` (runner for tasks 27, 28: `dryRunner.run(ctx, config, read)`), `dryrun_rules.go`, `dryrun_linux.go`

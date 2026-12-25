@@ -7,6 +7,12 @@ the user to update the add-on. The user checks the new features on the live syst
 Checks before the push: `tests/test_addon.py`, `go vet`, `go test` (cached, no Go changes), `npm test` (20), `npm run build`,
 `addon-check`. Not run: Docker image build (HA is its first run), anything on HA.
 
+## HA checks of task 09 (0.5.0, read-only, 2026-12-25)
+- Agent part before the user test passed: 0.5.0 started, `editable` true, `stale` false, 10 components healthy, only the known nginx
+  buffering warnings. Baseline copies of the five files: `E:\src\alloy_ha_check\before` (outside the repo; delete after task 09).
+- Left: the user's add / save / delete steps of the spec and the two agent comparisons.
+- The user asked next for much more information on the component graph page; a proposal is waiting for approval.
+
 ## Completed by task 07
 `ui/src/model/chain.ts` + `chain.test.ts`, `model/templates.ts`, `dropTarget` in `model/layout.ts`; `StageGraph.tsx` (drag and
 drop), `App.tsx` (pending changes), new `StageActions.tsx`, `StageForm.tsx`, `Fields.tsx`, `Review.tsx` (diff and Save, shared with

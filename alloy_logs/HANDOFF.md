@@ -2,7 +2,7 @@
 
 ## Status
 2026-12-25. Task 14 (create label rules, 0.9.0) is `IN_PROGRESS`: implemented and committed, not pushed, not run on HA, the user
-has not seen it. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15, 16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09
+has not seen it. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15-17 are `TODO`; 17 (hints, asked by the user) is next. Tasks 10 and 11 (0.6.0) and 09
 (0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
 
 ## Task 14
@@ -155,12 +155,12 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user looks at task 14 (then `DONE`) and approves the push. Then task 15, in a new chat; it is large, split it at the start
-(forms and creation, then connections).
+The user looks at task 14 (then `DONE`) and approves the push. Then task 17 in a new chat, then 15 (large: split it at the start into forms
+and creation, then connections).
 Separately: the HA checks of 0.6.0 - 0.9.0 (read-only) after the user updates the add-on.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/15-create-and-connect.md, split it if needed, propose the implementation and wait for approval. Keep it OOP, no
+docs/tasks/17-hints.md, propose the implementation and wait for approval. Keep it OOP, no
 copy-paste. Do not push without approval.
 ```

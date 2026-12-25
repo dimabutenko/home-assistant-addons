@@ -12,12 +12,12 @@
 Done 2026-12-26: installed on Home, options set (broker via `!secret`), started; log clean, 36
 `*.baby_monitor_*` entities with live values. Writes still not tried. Watchdog is off.
 
-1. Done 2026-12-26: Generic Camera `camera.baby_monitor` added (TCP); the add-on log shows the stream starting and
-   stopping. HLS has no audio (PCMU). WebRTC through HA delivers 1280x720 video and the full audio stream, but at
-   about -62 dBFS (peak 24-32 of 32768): a quiet room or a level problem in the add-on, not known yet. Check with a
-   real sound in the room.
-2. Done 2026-12-26: view `baby` on the Overview dashboard of Home. The user likes it. The video has blinking frames: red on motion,
-   yellow on sound or cry (`/config/www/baby-frame-*.svg`). Not seen firing: no motion or sound event observed yet.
+1. Done 2026-12-26: `camera.baby_monitor` (`/camera`) and `camera.baby_monitor_alerts` (`/camera_alert`, 0.2.0,
+   installed on Home). Over WebRTC: frames visible 1.7 s after the test button, audio stream complete; Supervisor shows
+   about 13 % CPU for the add-on while watched, 1.6 % idle. Real motion events arrive with "Motion alert" on.
+   Not checked: a real sound or cry event, sound level with a real sound (about -62 dBFS in a quiet room),
+   picture-in-picture in the user's browser, added video delay.
+2. Done 2026-12-26: view `baby` on the Overview dashboard of Home, using the alert stream.
 3. Feasibility stages B (reboot, internet blocked, P2P password stability) and C (writes, alerts, parallel
    sessions), daytime, each with the user's permission: `E:\src\avent-local\docs\feasibility.md`.
 4. Talkback; lullaby track selection.

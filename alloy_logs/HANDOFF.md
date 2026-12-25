@@ -4,7 +4,7 @@
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
 the user updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
-here. Task 29 (option `live_debugging`, 0.24.0) is on HA, a restart and a check are left; then the picking of dry-run lines.
+here. Task 29 (option `live_debugging`, 0.24.0) is on HA and works; then the picking of dry-run lines.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.
@@ -19,6 +19,13 @@ HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM n
   stream of `loki.process.syslog`.
 - Docs of `loki.source.journal`: `__journal_*` labels are dropped before `forward_to`, so a `loki.relabel` in the chain
   does not see them.
+
+## Raw journal source (on HA, approved as a trial, 2026-12-25)
+- `05-journal-raw.alloy`: a second `loki.source.journal` "journal_raw", `labelmap` of `__journal_(.*)` to `raw_$1`, into
+  `loki.process.journal_raw` with no outputs. Verified on HA: saved, `/-/ready` 200, live debugging shows the `raw_*` labels.
+  Add-on memory before: 61 MiB (one reading, right after a restart).
+- The user looks at it and decides whether to keep it. If kept, the line picker of the rules page reads its `IN` and needs
+  no `journalctl` (only new entries, no history). The copy of the configs in the smart-home repo does not have the file.
 
 ## Picking real lines for the dry run (request of the user, 2026-12-25, no task file yet)
 - Stages page: the lines come from the live debugging `IN` stream of the component of the card; earlier rules and stages are

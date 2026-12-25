@@ -43,3 +43,44 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - The files are in the add-on's own config folder (`app_config:rw`, `/config`), so no write access to the HA config folder and no
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
+
+## Stage 3: forms and building pipelines (planned, 0.7.0, tasks 12-16)
+
+### One model for every block
+Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
+in `ui/src/model/` (no React there):
+
+```
+Block                      comment, byte range, fields, summary(), validate(), template(), edit -> new text
+├─ Component               id, label, kind, title, what it exports and what it can be connected to
+│  ├─ RelabelComponent     loki.relabel (also discovery.relabel, prometheus.relabel): ordered rules
+│  ├─ SourceComponent      forward_to, relabel_rules
+│  │  ├─ JournalSource  ├─ SyslogSource  └─ ApiSource
+│  ├─ ProcessComponent     ordered stages
+│  ├─ WriteComponent       endpoints
+│  └─ UnknownComponent     text editor only
+├─ Stage                   the existing subclasses (MatchStage, ValuesStage, ..., UnknownStage)
+├─ Rule                    one class; which fields an action allows is a table, not eleven subclasses
+└─ SettingsBlock           listener, http, endpoint: described by their fields alone
+
+Field                      name, default, required, parse(raw), format(value), validate(value)
+└─ StringField, NumberField, ListField, EnumField, MapField, ReferenceField
+```
+
+- **A new type is a declaration** (name, fields, summary) and one line in the registry. It needs no new form, tile or save code.
+- **UI: composition, not React inheritance.** One form renders any `Block` from its fields, with one input per `Field` type; one
+  tile list, one side panel, one pending-changes and save flow. Logic that differs by type lives in the model classes; a
+  component must not branch on a type name.
+- **One operation on ordered child blocks.** `chain.ts` becomes generic over blocks: stages (nested) and rules (flat) use the
+  same add, delete, move and write-back by whole lines.
+- **A form edits the text, it never regenerates it.** Only changed attributes are replaced, added or removed by their byte
+  ranges. Unknown attributes and blocks, comments and formatting stay. A value equal to its default that was not in the file is
+  not written. A value that is not a literal (`sys.env(...)`, a reference in a string field) is shown and kept as an expression.
+- The backend describes blocks the same way: one `Node` struct (comment, range, args) embedded in components, stages and rules.
+
+### Files
+- A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
+  unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.
+- Existing files are not split or merged. Labels are unique per component name across the folder.
+- No component has to come first: each one is valid alone with its required settings, `forward_to = []` included
+  (checked with Alloy 1.23.0 `validate` and a load, Windows). Connecting edits only the file of the referring component.

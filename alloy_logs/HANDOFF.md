@@ -2,7 +2,7 @@
 
 ## Status
 2026-12-25. Tasks 10 (component cards) and 11 (header like the Alloy UI), both 0.6.0, are `IN_PROGRESS`: implemented, checked
-on Windows, committed and pushed (`8ce6e60`). Task 11 waits for the user to accept the screenshot. Task 09 (0.5.0) is
+on Windows, committed and pushed (`8ce6e60`). Tasks 12-16 are `TODO`. Task 09 (0.5.0) is
 `IN_PROGRESS`: the user's add / save / delete test and the two comparisons are left.
 
 ## Task 11
@@ -125,10 +125,13 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-After the user updates the add-on to 0.6.0, check it on HA (read-only). HA script for the
-read-only checks: `C:\temp\alloy_ha\check.py <folder>` (temporary, may be gone).
+Task 12, in a new chat (this one is heavy). Tasks 12-16 and the class design are approved by the user (2026-12-25): tile page
+for rules, one component per file, no required first block, OOP with as little repeated code as possible.
+Forms for `stage.*` are not in tasks 12-16; the base classes make them a small later task.
+Separately: the HA checks of 0.6.0 (read-only) after the user updates the add-on.
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md. 0.6.0 is pushed:
-after the add-on is updated run the read-only HA checks of tasks 10 and 11.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
+docs/tasks/12-rules-page.md and implement it (approved). Keep it OOP, no copy-paste. Show me a screenshot. Do not push
+without approval.
 ```

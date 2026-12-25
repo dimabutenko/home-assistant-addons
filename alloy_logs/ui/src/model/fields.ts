@@ -143,8 +143,42 @@ export class ListField extends Field {
   }
 }
 
-/** Exports of other components (`forward_to`, `targets`): always an expression. */
-export class ReferenceField extends Field {
+/** What goes along a connection between components. */
+export type Signal = 'logs' | 'metrics' | 'targets' | 'rules';
+
+const REFERENCE = /[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+/g;
+const ONE = new RegExp(`^(?:${REFERENCE.source})$`);
+const LIST = new RegExp(`^\\[\\s*(?:(?:${REFERENCE.source})\\s*(?:,\\s*|(?=\\])))*\\]$`);
+
+/** Exports of other components (`<component id>.<export>`): always an expression. */
+export abstract class ReferenceField extends Field {
+  readonly signal: Signal;
+  /** true: it names the blocks that receive from this one; false: the ones that this one takes from. */
+  abstract readonly push: boolean;
+  /** The expression that can be read as references, for messages. */
+  abstract readonly shape: string;
+
+  constructor(name: string, signal: Signal, options: FieldOptions) {
+    super(name, options);
+    this.signal = signal;
+  }
+
+  /** The references of an expression; undefined: it is not in the shape of the field and stays text. */
+  abstract refs(raw: string): string[] | undefined;
+
+  /** The references with `ref` connected. */
+  abstract plug(refs: readonly string[], ref: string): string[];
+
+  /** The value that names `refs`; undefined: no attribute. `previous` is the expression it replaces. */
+  valueOf(refs: readonly string[], previous?: string): Value | undefined {
+    const old = previous === undefined ? undefined : this.refs(previous);
+    const same = old?.length === refs.length && old.every((ref, i) => ref === refs[i]);
+    const text = same ? previous : this.format(refs, previous);
+    return text === undefined ? undefined : { text, expression: true };
+  }
+
+  protected abstract format(refs: readonly string[], previous?: string): string | undefined;
+
   override read(raw: string): Value {
     return { text: raw, expression: true };
   }
@@ -155,6 +189,49 @@ export class ReferenceField extends Field {
 
   protected code(text: string) {
     return text.trim();
+  }
+}
+
+/** A list of receivers (`forward_to`). */
+export class ForwardField extends ReferenceField {
+  readonly push = true;
+  readonly shape = 'a list of references';
+
+  refs(raw: string) {
+    return LIST.test(raw) ? raw.match(REFERENCE) ?? [] : undefined;
+  }
+
+  plug(refs: readonly string[], ref: string) {
+    return [...refs, ref];
+  }
+
+  protected format(refs: readonly string[], previous = '') {
+    // A list with one item per line stays so.
+    const indent = this.refs(previous)?.length ? /\n([ \t]*)\S/.exec(previous)?.[1] : undefined;
+    if (indent === undefined || !refs.length) return `[${refs.join(', ')}]`;
+    const eol = previous.includes('\r\n') ? '\r\n' : '\n';
+    const close = /\n([ \t]*)\]$/.exec(previous)?.[1] ?? '';
+    return `[${refs.map((ref) => `${eol}${indent}${ref},`).join('')}${eol}${close}]`;
+  }
+}
+
+/** One export that the block takes (`relabel_rules`, `targets`). */
+export class TakeField extends ReferenceField {
+  readonly push = false;
+  readonly shape = 'a reference to one component';
+
+  refs(raw: string) {
+    if (ONE.test(raw)) return [raw];
+    return /^\[\s*\]$/.test(raw) ? [] : undefined;
+  }
+
+  plug(_refs: readonly string[], ref: string) {
+    return [ref];
+  }
+
+  protected format(refs: readonly string[]) {
+    // A required attribute takes the empty list, any other one goes.
+    return refs[0] ?? (this.required ? '[]' : undefined);
   }
 }
 

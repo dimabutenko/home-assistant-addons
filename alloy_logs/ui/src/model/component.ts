@@ -4,7 +4,8 @@ import { Block } from './block.ts';
 import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
-import { NumberField, ReferenceField, StringField } from './fields.ts';
+import { ForwardField, NumberField, ReferenceField, StringField, TakeField } from './fields.ts';
+import type { Signal } from './fields.ts';
 import type { Kind } from './kinds.ts';
 import { RULE_CHAIN, RULE_DOC } from './rule.ts';
 import { docOf, startForm } from './settings.ts';
@@ -20,8 +21,8 @@ interface Declaration extends FormDoc {
   cls?: typeof ComponentBlock;
   /** A component of the type can be created; the attributes its form starts with, as Alloy text. */
   create?: Record<string, string>;
-  /** Sources can use its export `rules`. */
-  givesRules?: boolean;
+  /** By export name, what other components can take from it or send to it. */
+  offers?: Readonly<Record<string, Signal>>;
 }
 
 /** The page that opens for a component, `#/<page>/<id>`; without one, its text is shown in the side panel. */
@@ -66,8 +67,20 @@ export class ComponentBlock extends Block<ComponentData> {
     return this.declaration.missing ?? {};
   }
 
-  get givesRules(): boolean {
-    return !!this.declaration.givesRules;
+  /** The export that carries the signal; undefined: it has none. */
+  portOf(signal: Signal): string | undefined {
+    return Object.entries(this.declaration.offers ?? {}).find(([, carried]) => carried === signal)?.[0];
+  }
+
+  /** The attributes that connect it to other components. */
+  get references(): ReferenceField[] {
+    return this.fields.filter((f) => f instanceof ReferenceField);
+  }
+
+  /** What the attribute names now; undefined: an expression that stays text. */
+  refsIn(field: ReferenceField): string[] | undefined {
+    const raw = this.data.args.find((a) => a.name === field.name)?.raw;
+    return raw === undefined ? [] : field.refs(raw);
   }
 
   get page(): Page | undefined {
@@ -107,22 +120,6 @@ export class ProcessComponent extends ComponentBlock {
   }
 }
 
-/** A source that can use the rules of another component (`relabel_rules`). */
-export class SourceComponent extends ComponentBlock {
-  /** The component whose rules it uses; undefined: none; null: an expression that is not one such reference. */
-  rulesFrom(): string | null | undefined {
-    const value = this.value('relabel_rules');
-    if (!value) return undefined;
-    return /^([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)\.rules$/.exec(value)?.[1] ?? null;
-  }
-
-  /** Its file with the rules of `id` in place of the ones it used; the component they came from stays. */
-  useRules(source: string, id: string): string {
-    const values = { ...this.values(), relabel_rules: { text: `${id}.rules`, expression: true } };
-    return writeBlock(source, this, { comment: this.data.comment, values });
-  }
-}
-
 /** An ordered list of rules. */
 export class RelabelComponent extends ComponentBlock {
   override get page(): Page {
@@ -152,19 +149,21 @@ export class PrometheusRelabelComponent extends RelabelComponent {
   }
 }
 
-const forwardTo = new ReferenceField('forward_to', {
+const forwardHint = {
   required: true,
   hint: 'Where the log lines go next: the receivers of other blocks. [] sends them nowhere, as in a block of rules that '
     + 'a source applies itself.',
-});
-const relabelRules = new ReferenceField('relabel_rules', {
+};
+const forwardLogs = new ForwardField('forward_to', 'logs', forwardHint);
+const forwardMetrics = new ForwardField('forward_to', 'metrics', forwardHint);
+const relabelRules = new TakeField('relabel_rules', 'rules', {
   hint: 'The rules this source applies to its labels before it sends a line, taken from a Label Rules block. Default: none.',
 });
-const targets = new ReferenceField('targets', { required: true, hint: 'The list of targets this block works on.' });
+const targets = new TakeField('targets', 'targets', { required: true, hint: 'The list of targets this block works on.' });
 
 /** The attributes that mean the same in every type. */
 export const COMMON_ATTRS: Record<string, string> =
-  Object.fromEntries([forwardTo, relabelRules, targets].map((f) => [f.name, f.hint]));
+  Object.fromEntries([forwardLogs, relabelRules, targets].map((f) => [f.name, f.hint]));
 
 const cacheSize = (value: string) => new NumberField('max_cache_size', {
   default: value, hint: `How many results of the rules are remembered to save work. Default: ${value}.`,
@@ -173,25 +172,31 @@ const cacheSize = (value: string) => new NumberField('max_cache_size', {
 
 /** The sources that accept `relabel_rules` (`alloy validate` of v1.23.0). */
 const withRules = (title: string, hint: string, doc: Omit<BlockDoc, 'hint'> = {}): Declaration =>
-  ({ kind: 'source', title, hint, cls: SourceComponent, fields: [relabelRules], ...doc });
+  ({ kind: 'source', title, hint, fields: [relabelRules], ...doc });
 
 /** Such a source with a form for all its settings. */
 const creatable = (title: string, hint: string, doc: Omit<FormDoc, 'hint'>): Declaration => ({
-  ...withRules(title, hint), ...doc, fields: [forwardTo, relabelRules, ...doc.fields ?? []], create: { forward_to: '[]' },
+  ...withRules(title, hint), ...doc, fields: [forwardLogs, relabelRules, ...doc.fields ?? []], create: { forward_to: '[]' },
 });
 
 const TYPES: Record<string, Declaration> = {
   'discovery.relabel': {
     kind: 'rules', title: 'Target Rules', cls: RelabelComponent, fields: [targets],
+    offers: { output: 'targets', rules: 'rules' },
     hint: 'Changes the labels of discovered targets with a list of rules, before something reads them.',
     blocks: { rule: RULE_DOC },
   },
-  'loki.echo': { kind: 'output', title: 'Console Output', hint: 'Prints the log lines to the output of Alloy, for testing.' },
+  'loki.echo': {
+    kind: 'output', title: 'Console Output', hint: 'Prints the log lines to the output of Alloy, for testing.',
+    offers: { receiver: 'logs' },
+  },
   'loki.enrich': {
     kind: 'processing', title: 'Enricher', hint: 'Adds labels to log lines from a matching discovered target.',
+    offers: { receiver: 'logs' },
   },
   'loki.process': {
-    kind: 'processing', title: 'Processor', cls: ProcessComponent, fields: [forwardTo], create: { forward_to: '[]' },
+    kind: 'processing', title: 'Processor', cls: ProcessComponent, fields: [forwardLogs], create: { forward_to: '[]' },
+    offers: { receiver: 'logs' },
     hint: 'Changes, filters and labels log lines in a chain of stages, then sends them on.',
     blocks: STAGE_BLOCKS,
   },
@@ -199,15 +204,16 @@ const TYPES: Record<string, Declaration> = {
     kind: 'rules', title: 'Label Rules', cls: RelabelComponent,
     hint: 'Changes the labels of log entries with a list of rules. It either receives lines and sends them on, or a source '
       + 'takes its rules and applies them itself.',
-    fields: [forwardTo, cacheSize('10000')],
+    fields: [forwardLogs, cacheSize('10000')],
     blocks: { rule: RULE_DOC },
-    create: { forward_to: '[]' }, givesRules: true,
+    create: { forward_to: '[]' }, offers: { receiver: 'logs', rules: 'rules' },
   },
   'loki.rules.kubernetes': {
     kind: 'other', title: 'Kubernetes Rules', hint: 'Loads the alerting and recording rules of Kubernetes into Loki.',
   },
   'loki.secretfilter': {
     kind: 'processing', title: 'Secret Filter', hint: 'Finds passwords and keys in log lines and hides them.',
+    offers: { receiver: 'logs' },
   },
   'loki.source.api': creatable('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
     fields: API_FIELDS,
@@ -300,6 +306,7 @@ const TYPES: Record<string, Declaration> = {
     kind: 'output', title: 'Loki Output', hint: 'Sends log lines to a Loki server. This is where the logs leave Alloy.',
     fields: WRITE_FIELDS,
     slots: ENDPOINTS,
+    offers: { receiver: 'logs' },
     create: {},
     attrs: { max_streams: 'The most label sets at the same time. Default: 0, no limit.' },
     blocks: {
@@ -319,13 +326,14 @@ const TYPES: Record<string, Declaration> = {
     kind: 'rules', title: 'Metric Rules', cls: PrometheusRelabelComponent,
     hint: 'Changes the labels of metrics with a list of rules and sends them on.',
     fields: [
-      forwardTo, cacheSize('100000'),
+      forwardMetrics, cacheSize('100000'),
       new StringField('cache_ttl', {
         default: '0',
         hint: 'Remember results for this time instead of up to max_cache_size. One of the two must be 0. Default: 0, off.',
       }),
     ],
     blocks: { rule: RULE_DOC },
+    offers: { receiver: 'metrics', rules: 'rules' },
   },
 };
 

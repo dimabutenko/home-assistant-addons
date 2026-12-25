@@ -1,11 +1,12 @@
 // A component that is not in any file yet. It gets a file of its own, and a source can be connected to it in the same save.
 import type { ComponentData, FileData } from './api.ts';
 import type { FileChange } from './change.ts';
-import { SourceComponent, createComponent } from './component.ts';
+import { createComponent } from './component.ts';
 import type { ComponentBlock } from './component.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import { components } from './graph.ts';
 import { indentUnit } from './lines.ts';
+import { rewire } from './wiring.ts';
 import { writeBlock } from './write.ts';
 import type { Changes } from './write.ts';
 
@@ -54,21 +55,22 @@ export class NewComponent {
 
   /** The sources it can be connected to; none if its type gives no rules. */
   sources(): SourceChoice[] {
-    if (!this.block.givesRules) return [];
-    return this.sourceBlocks().map(({ source }) => {
-      const from = source.rulesFrom();
+    if (!this.block.portOf('rules')) return [];
+    return this.sourceBlocks().map(({ block, field }) => {
+      const refs = block.refsIn(field);
       return {
-        id: source.data.id,
-        from: from ?? undefined,
-        blocked: from === null ? 'its relabel_rules is not a reference to one component' : undefined,
+        id: block.data.id,
+        from: refs?.[0]?.replace(/\.[^.]+$/, ''),
+        blocked: refs ? undefined : `its ${field.name} is not ${field.shape}`,
       };
     });
   }
 
   private sourceBlocks() {
     return this.files.flatMap((file) => file.components.flatMap((data) => {
-      const source = createComponent(data);
-      return source instanceof SourceComponent ? [{ source, file }] : [];
+      const block = createComponent(data);
+      const field = block.references.find((f) => f.signal === 'rules');
+      return field ? [{ block, field, file }] : [];
     }));
   }
 
@@ -78,10 +80,10 @@ export class NewComponent {
     const unit = indentUnit(this.files.flatMap((f) => f.source.split('\n')));
     const content = `${writeBlock(block.data.raw, block, changes, unit)}\n`;
     const out: FileChange[] = [{ name: this.fileName(label), content }];
-    const chosen = this.sourceBlocks().find((s) => s.source.data.id === sourceId);
+    const chosen = this.sourceBlocks().find((s) => s.block.data.id === sourceId);
     if (chosen) {
-      const { source, file } = chosen;
-      out.push({ name: file.name, before: file, content: source.useRules(file.source, this.id(label)) });
+      const ref = `${this.id(label)}.${this.block.portOf('rules')}`;
+      out.push(rewire(chosen, chosen.field, chosen.field.plug(chosen.block.refsIn(chosen.field) ?? [], ref)));
     }
     return out;
   }

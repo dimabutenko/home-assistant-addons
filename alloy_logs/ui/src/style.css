@@ -37,6 +37,9 @@ main { display: flex; flex: 1; min-height: 0; }
 .kind-processing { --kind: light-dark(#9a7a00, #e0b400); }
 .kind-output { --kind: light-dark(#007575, #2fb3b3); }
 .kind-other { --kind: var(--muted); }
+.add-block { font: inherit; padding: 6px 12px; cursor: pointer; }
+.types { display: flex; flex-direction: column; gap: 8px; }
+.types .tile { margin: 0; padding-left: 14px; }
 .component, .legend span { background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
 .icon { flex: none; width: 26px; height: 26px; color: var(--kind); }
 .component .names { flex: 1; min-width: 0; display: flex; flex-direction: column; }

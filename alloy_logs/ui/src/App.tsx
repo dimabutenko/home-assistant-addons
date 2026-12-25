@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AddBlock } from './AddBlock.tsx';
 import logo from './assets/alloy-logo.svg';
 import { BlockForm } from './BlockForm.tsx';
 import { ComponentGraph } from './ComponentGraph.tsx';
@@ -30,6 +31,7 @@ type Panel =
   | { kind: 'item'; key: number }
   | { kind: 'block'; title: string; where: string; file: FileData; block: Block }
   | { kind: 'add'; place: Place }
+  | { kind: 'create' }
   | { kind: 'review' };
 
 /** The page is `#/` (components) or `#/<page>/<component id>`. */
@@ -150,6 +152,18 @@ export function App() {
         />
       );
     }
+    if (panel.kind === 'create') {
+      if (!pipeline) return undefined;
+      return (
+        <AddBlock
+          files={pipeline.files} dirty={dirty} onDirty={setDirty} onClose={close} onReload={reloadAll}
+          onSaved={(names, page, id) => {
+            onSaved(names);
+            if (page) location.hash = `#/${page}/${id}`;
+          }}
+        />
+      );
+    }
     if (panel.kind === 'block') {
       const { file, block } = panel;
       return (
@@ -247,7 +261,12 @@ export function App() {
                 onDrop={onDrop} onSelect={(s) => open({ kind: 'item', key: s.data.start })}
               />
             )
-            : pipeline && <ComponentGraph components={all} health={health} onOpen={openComponent} />}
+            : pipeline && (
+              <ComponentGraph
+                components={all} health={health} onOpen={openComponent}
+                onAdd={editable && !pending ? () => open({ kind: 'create' }) : undefined}
+              />
+            )}
         </div>
         {side()}
       </main>

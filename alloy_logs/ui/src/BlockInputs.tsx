@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { FieldInput } from './FieldInput.tsx';
 import { CommentField } from './Fields.tsx';
-import type { Block } from './model/block.ts';
+import type { Block, Values } from './model/block.ts';
 import type { Value } from './model/fields.ts';
 import { sameValues } from './model/write.ts';
 
-/** The inputs of any block, built from its fields, and what has been put into them. */
-export function useBlockInputs(block: Block, commentEditable: boolean, editable: boolean) {
-  const [initial] = useState(() => block.values());
+/** The inputs of any block, built from its fields, and what has been put into them. `start` replaces the values of the block. */
+export function useBlockInputs(block: Block, commentEditable: boolean, editable: boolean, start?: Values) {
+  const [initial] = useState(() => start ?? block.values());
   const [values, setValues] = useState(initial);
   const [comment, setComment] = useState(block.data.comment);
 

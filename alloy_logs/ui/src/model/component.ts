@@ -8,12 +8,17 @@ import type { Field } from './fields.ts';
 import type { Kind } from './kinds.ts';
 import { RULE_CHAIN } from './rule.ts';
 import { STAGE_CHAIN } from './stage.ts';
+import { writeBlock } from './write.ts';
 
 interface Declaration {
   kind: Kind;
   title: string;
   fields?: readonly Field[];
   cls?: typeof ComponentBlock;
+  /** A component of the type can be created; the attributes its form starts with, as Alloy text. */
+  create?: Record<string, string>;
+  /** Sources can use its export `rules`. */
+  givesRules?: boolean;
 }
 
 /** The page that opens for a component, `#/<page>/<id>`; without one, its text is shown in the side panel. */
@@ -35,6 +40,16 @@ export class ComponentBlock extends Block<ComponentData> {
 
   get kind(): Kind {
     return this.declaration.kind;
+  }
+
+  /** The values a new component of the type starts with; undefined: it cannot be created. */
+  get initial(): Values | undefined {
+    const { create } = this.declaration;
+    return create && Object.fromEntries(this.fields.flatMap((f) => (f.name in create ? [[f.name, f.read(create[f.name])]] : [])));
+  }
+
+  get givesRules(): boolean {
+    return !!this.declaration.givesRules;
   }
 
   get page(): Page | undefined {
@@ -74,6 +89,22 @@ export class ProcessComponent extends ComponentBlock {
   }
 }
 
+/** A source that can use the rules of another component (`relabel_rules`). */
+export class SourceComponent extends ComponentBlock {
+  /** The component whose rules it uses; undefined: none; null: an expression that is not one such reference. */
+  rulesFrom(): string | null | undefined {
+    const value = this.value('relabel_rules');
+    if (!value) return undefined;
+    return /^([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)\.rules$/.exec(value)?.[1] ?? null;
+  }
+
+  /** Its file with the rules of `id` in place of the ones it used; the component they came from stays. */
+  useRules(source: string, id: string): string {
+    const values = { ...this.values(), relabel_rules: { text: `${id}.rules`, expression: true } };
+    return writeBlock(source, this, { comment: this.data.comment, values });
+  }
+}
+
 /** An ordered list of rules. */
 export class RelabelComponent extends ComponentBlock {
   override get page(): Page {
@@ -104,6 +135,10 @@ export class PrometheusRelabelComponent extends RelabelComponent {
 }
 
 const forwardTo = new ReferenceField('forward_to', { required: true });
+const relabelRules = new ReferenceField('relabel_rules');
+
+/** The sources that accept `relabel_rules` (`alloy validate` of v1.23.0). */
+const withRules = (title: string): Declaration => ({ kind: 'source', title, cls: SourceComponent, fields: [relabelRules] });
 
 const TYPES: Record<string, Declaration> = {
   'discovery.relabel': {
@@ -115,24 +150,25 @@ const TYPES: Record<string, Declaration> = {
   'loki.relabel': {
     kind: 'rules', title: 'Label Rules', cls: RelabelComponent,
     fields: [forwardTo, new NumberField('max_cache_size', { default: '10000' })],
+    create: { forward_to: '[]' }, givesRules: true,
   },
   'loki.rules.kubernetes': { kind: 'other', title: 'Kubernetes Rules' },
   'loki.secretfilter': { kind: 'processing', title: 'Secret Filter' },
-  'loki.source.api': { kind: 'source', title: 'HTTP Receiver' },
-  'loki.source.awsfirehose': { kind: 'source', title: 'Firehose Receiver' },
-  'loki.source.azure_event_hubs': { kind: 'source', title: 'Event Hubs Reader' },
+  'loki.source.api': withRules('HTTP Receiver'),
+  'loki.source.awsfirehose': withRules('Firehose Receiver'),
+  'loki.source.azure_event_hubs': withRules('Event Hubs Reader'),
   'loki.source.cloudflare': { kind: 'source', title: 'Cloudflare Reader' },
-  'loki.source.docker': { kind: 'source', title: 'Docker Reader' },
+  'loki.source.docker': withRules('Docker Reader'),
   'loki.source.file': { kind: 'source', title: 'File Reader' },
-  'loki.source.gcplog': { kind: 'source', title: 'GCP Log Reader' },
-  'loki.source.gelf': { kind: 'source', title: 'GELF Receiver' },
-  'loki.source.heroku': { kind: 'source', title: 'Heroku Receiver' },
-  'loki.source.journal': { kind: 'source', title: 'Journal Reader' },
-  'loki.source.kafka': { kind: 'source', title: 'Kafka Reader' },
+  'loki.source.gcplog': withRules('GCP Log Reader'),
+  'loki.source.gelf': withRules('GELF Receiver'),
+  'loki.source.heroku': withRules('Heroku Receiver'),
+  'loki.source.journal': withRules('Journal Reader'),
+  'loki.source.kafka': withRules('Kafka Reader'),
   'loki.source.kubernetes': { kind: 'source', title: 'Pod Log Reader' },
   'loki.source.kubernetes_events': { kind: 'source', title: 'Kubernetes Events' },
   'loki.source.podlogs': { kind: 'source', title: 'PodLogs Reader' },
-  'loki.source.syslog': { kind: 'source', title: 'Syslog Receiver' },
+  'loki.source.syslog': withRules('Syslog Receiver'),
   'loki.source.windowsevent': { kind: 'source', title: 'Windows Events' },
   'loki.write': { kind: 'output', title: 'Loki Output' },
   'prometheus.relabel': {
@@ -140,6 +176,9 @@ const TYPES: Record<string, Declaration> = {
     fields: [forwardTo, new NumberField('max_cache_size', { default: '100000' }), new StringField('cache_ttl', { default: '0' })],
   },
 };
+
+/** The types a component can be created of. */
+export const CREATABLE: readonly string[] = Object.keys(TYPES).filter((name) => TYPES[name].create);
 
 export function createComponent(data: ComponentData): ComponentBlock {
   const declaration = TYPES[data.name] ?? { kind: 'other', title: data.name };

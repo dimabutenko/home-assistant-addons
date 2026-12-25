@@ -59,9 +59,11 @@ interface Props {
   components: Component[];
   health: Health;
   onOpen: (component: Component) => void;
+  /** Absent: nothing can be added now. */
+  onAdd?: () => void;
 }
 
-export function ComponentGraph({ components, health, onOpen }: Props) {
+export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
   const { before, now } = useMetrics();
   const { places, edges } = useMemo(() => {
     const links = componentEdges(components);
@@ -90,6 +92,11 @@ export function ComponentGraph({ components, health, onOpen }: Props) {
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false} nodesConnectable={false}
       onNodeClick={(_, node) => onOpen(node.data.component)}
     >
+      {onAdd && (
+        <Panel position="top-left">
+          <button type="button" className="add-block" onClick={onAdd}>+ Add block</button>
+        </Panel>
+      )}
       <Panel position="bottom-left" className="legend">
         {(Object.keys(KINDS) as Exclude<Kind, 'other'>[]).map((kind) => (
           <span key={kind} className={`kind-${kind}`}><KindIcon kind={kind} />{KINDS[kind]}</span>

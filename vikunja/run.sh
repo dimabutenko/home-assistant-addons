@@ -48,7 +48,7 @@ if [ ! -s "$DATA_DIR/autologin" ]; then
     sed "s/$AL_PASS/***/g" "$RUN_DIR/create.log" >&2
     exit 1
   fi
-  echo "Auto sign-in user created."
+  echo "INFO: Auto sign-in user created."
 fi
 . "$DATA_DIR/autologin"
 
@@ -58,7 +58,7 @@ printf 'proxy_set_body \x27{"username":"%s","password":"%s","long_token":true}\x
 printf 'sub_filter \x27</head>\x27 \x27<script>%s</script></head>\x27;\n' "$(tr -d '\r\n' < "$AUTOLOGIN_JS")" > "$RUN_DIR/inject.conf"
 chmod 600 "$RUN_DIR/login-body.conf"
 else
-  echo "Auto sign-in is off: normal Vikunja login."
+  echo "INFO: Auto sign-in is off: normal Vikunja login."
   # /_autologin answers 404 and nothing is injected into the pages.
   printf 'return 404;\n' > "$RUN_DIR/login-body.conf"
   : > "$RUN_DIR/inject.conf"

@@ -1,6 +1,6 @@
 name: Vikunja
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.2.2
+version: 0.2.3
 slug: vikunja
 description: "Vikunja to-do app in the Home Assistant sidebar, signed in automatically through ingress"
 arch: ["aarch64"]

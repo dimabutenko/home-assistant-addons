@@ -8,3 +8,6 @@ configuration:
   log_level:
     name: Log level
     description: Alloy log level
+  live_debugging:
+    name: Live debugging
+    description: Shows the entries that pass through a component on its page, before and after it (also lines that are not masked yet)

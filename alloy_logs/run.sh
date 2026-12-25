@@ -7,6 +7,7 @@ OPTS=/data/options.json
 LOKI_URL="$(jq -r '.loki_url' "$OPTS")"
 CONFIG_DIR="$(jq -r '.config_dir // "/config"' "$OPTS")"
 LOG_LEVEL="$(jq -r '.log_level // "info"' "$OPTS")"
+LIVE_DEBUGGING="$(jq -r '.live_debugging != false' "$OPTS")"
 
 JOURNAL_PATH=/var/log/journal
 if [ ! -d "$JOURNAL_PATH" ] || [ -z "$(ls -A "$JOURNAL_PATH" 2>/dev/null)" ]; then
@@ -29,6 +30,12 @@ RUN_DIR=/tmp/alloy-config
 rm -rf "$RUN_DIR" && mkdir -p "$RUN_DIR"
 cp "$CONFIG_DIR"/*.alloy "$RUN_DIR"/
 printf 'logging {\n  level = "%s"\n}\n' "$LOG_LEVEL" > "$RUN_DIR/zz-logging.alloy"
+# BEGIN live debugging
+# Not added when a file already has the block: Alloy refuses a second one.
+if [ "$LIVE_DEBUGGING" = true ] && ! grep -qsE '^[[:space:]]*livedebugging([[:space:]{]|$)' "$RUN_DIR"/*.alloy; then
+  printf 'livedebugging {\n  enabled = true\n}\n' >> "$RUN_DIR/zz-logging.alloy"
+fi
+# END live debugging
 
 echo "INFO: Alloy Logs: config $CONFIG_DIR ($(ls "$RUN_DIR" | wc -l) files), journal $JOURNAL_PATH, Loki ${LOKI_URL%%\?*}"
 alloy validate "$RUN_DIR" || { echo "ERROR: the Alloy config is not valid"; exit 1; }

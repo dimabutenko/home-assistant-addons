@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.24.0
+- New option **Live debugging**, on by default: the pages of the components can show the entries that pass through them. A `livedebugging` block in your own files still works and wins over the option.
+
 ## 0.23.0
 - **Dry run** on the page of a `loki.process`: enter a log line and labels; every stage then says whether it changed the line, dropped it, did not run or cannot be checked, and a click shows the line, labels, structured metadata, timestamp and extracted values before and after it. Changes that are not saved are run too.
 

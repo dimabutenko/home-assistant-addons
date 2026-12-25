@@ -1,5 +1,5 @@
 """Offline consistency checks of the alloy_logs add-on (needs PyYAML, Pillow; `sh` for the syntax check of run.sh)."""
-import os, re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys, tempfile
 import yaml
 from PIL import Image
 
@@ -65,6 +65,18 @@ if sh:
         script = 'set -eu\nCONFIG_DIR="%s"\n%secho "$CONFIG_DIR"\n' % (stored, step)
         r = subprocess.run([sh, "-c", script], capture_output=True, text=True)
         check(r.returncode == 0 and r.stdout.strip() == used, "config folder step: %s %s" % (stored, r.stderr))
+    # The live debugging step of run.sh.
+    step = run.split("# BEGIN live debugging\n")[1].split("# END live debugging")[0]
+    for option, own, added in (("true", "", True), ("false", "", False), ("true", "// livedebugging {}\n", True),
+                               ("true", "livedebugging {\n  enabled = false\n}\n", False), ("true", "  livedebugging{}\n", False)):
+        with tempfile.TemporaryDirectory() as tmp:
+            open(os.path.join(tmp, "a.alloy"), "w", newline="\n").write(own)
+            script = 'set -eu\nLIVE_DEBUGGING=%s\nRUN_DIR="%s"\n%s' % (option, tmp.replace("\\", "/"), step)
+            r = subprocess.run([sh, "-c", script], capture_output=True, text=True)
+            generated = os.path.join(tmp, "zz-logging.alloy")
+            text = open(generated).read() if os.path.exists(generated) else ""
+            check(r.returncode == 0 and ("enabled = true" in text) == added, "live debugging step: %s %r %s" % (option, own, r.stderr))
+check(opts["live_debugging"] is True and schema["live_debugging"] == "bool", "live_debugging default")
 check(Image.open(os.path.join(D, "icon.png")).size == (128, 128), "icon size")
 check(Image.open(os.path.join(D, "logo.png")).size == (250, 100), "logo size")
 for f in ("README.md", "DOCS.md"):

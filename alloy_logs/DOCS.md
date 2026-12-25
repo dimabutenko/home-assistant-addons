@@ -19,6 +19,7 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 | `loki_url` | `http://71dadad1-grafana-loki:3100/loki/api/v1/push` | Loki push URL, passed to the files as the environment variable `LOKI_URL` |
 | `config_dir` | `/config` | folder with the `*.alloy` files; saving from the UI works only for the default |
 | `log_level` | `info` | Alloy log level (written as an extra `logging` block; do not put one in your files) |
+| `live_debugging` | `true` | Live debugging on the component pages of the Alloy UI. The entries are shown as they enter and leave a component, so also before masking. A `livedebugging` block in your files wins over the option |
 
 ## What it reads / writes
 

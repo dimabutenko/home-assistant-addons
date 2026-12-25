@@ -9,6 +9,9 @@
 | alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline`; saves them, `PUT /api/file` |
 | nginx | 12345, Supervisor only | Ingress front: stock Alloy UI, `/pipeline/` (static `ui/`), `/pipeline/api/` |
 
+`run.sh` adds one generated file to the copy, `zz-logging.alloy`: the `logging` block and, with the option `live_debugging`,
+the `livedebugging` block (not when a config file has one).
+
 Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI must never restart log collection.
 
 ## Pipeline graph

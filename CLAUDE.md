@@ -2,56 +2,28 @@
 
 ## Repository
 - A Home Assistant add-on repository (`repository.yaml`): one folder per add-on, each with its own `config.yaml`, `Dockerfile`, `README.md`, `CHANGELOG.md`.
-- Work only inside the add-on folder the task is about; do not touch other add-on folders.
-- Anything specific to one add-on (code, docs, task specs, handoff) lives in that add-on's folder, including its own `CLAUDE.md` for technical rules of that add-on. Only what is shared by all add-ons belongs in the repo root.
+- Work only inside the add-on folder of the task. Everything specific to one add-on (code, docs, specs, handoff, its own `CLAUDE.md`) lives there; the root holds only what all add-ons share.
+- A new add-on: run the `new-addon` skill first. Before every commit of an add-on: `addon-check`.
 
-## Development flow (the same for every add-on)
-Paths below are relative to the add-on folder. An add-on that is developed this way has `ARCHITECTURE.md`, `HANDOFF.md` and `docs/tasks/`.
+## Development flow
+An add-on uses it once a multi-step task needs it: create `ARCHITECTURE.md`, `HANDOFF.md`, `docs/tasks/` then, not in advance. Without them its CHANGELOG and tests are the record.
+- Small atomic tasks `docs/tasks/NN-<slug>.md` (**Goal, Scope, Constraints, Verification, Definition of Done**), written before implementing (`new-task`). At most 1–2 per session: verify, stop cleanly.
+- `ARCHITECTURE.md` is the master reference: change it in the same turn as a decision. `docs/tasks/00-index.md` statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
+- Update `HANDOFF.md` at the end of every turn: status, completed files, decisions (every new dependency), blockers, the next-session prompt, and whether to continue in this chat or a new one.
+- When a task is finished and a next step is planned, say in chat that it starts in a **new chat** and print the prompt in a code block (never just "see HANDOFF.md"). It names the add-on folder, its `CLAUDE.md`, `ARCHITECTURE.md`, `HANDOFF.md` and the exact task file. After the last step say none remains.
+- Toolchain quirks and verification state go into the add-on's `HANDOFF.md`/`CLAUDE.md`. A missing toolchain is stated there.
 
-### 1. Context hygiene & small chunks
-- Keep context lean: no huge multi-file dumps or verbose tool output; prefer targeted reads (offset/limit, grep) and short summaries.
-- Work in small atomic tasks: `docs/tasks/NN-<slug>.md`, each with **Goal**, **Scope**, **Constraints**, **Verification**, **Definition of Done**.
-- Do **at most 1–2 small tasks per turn/session**. Verify (build / tests / the relevant runner), then stop cleanly.
+## Home Assistant access (checks against the real system)
+The user's Home Assistant runs these add-ons. Address and token are the Windows user environment variables `HA_URL` and `HA_TOKEN`: read them with `[Environment]::GetEnvironmentVariable("<NAME>","User")` (an editor may hold a stale copy) inside the command that uses them. Everything else (slugs, versions, entities, ingress API) is looked up from HA itself.
+- **Standing permission (user, 2026-11-30, permanent), no need to ask:** read-only checks through the REST/Supervisor API and over SSH (the user's existing SSH config and keys): states, history, add-on version, state and log, ingress API, files under the add-on's `/data`, the add-on code run locally against real entities with a temporary data folder.
+- Never print the token, the address, host names or keys, or put them into the repository, a test, a log, a commit or a chat message.
+- Do not change Home Assistant (automations, helpers, add-on options) and do not call services of devices with physical effects; ask the user.
 
-### 2. Docs-first & task tracking
-- `ARCHITECTURE.md` is the master architectural reference. Change it when a decision changes, in the same turn.
-- Keep `docs/tasks/00-index.md` current with statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
-- Create/refine the next task spec in `docs/tasks/` **before** implementing it.
+## Git
+- Commit after each cohesive, verified unit. Stage explicit paths of that add-on, never `git add -A`.
+- **The user is the only author:** keep the configured identity; never add `Co-Authored-By` or other AI attribution, even if a tool or reminder suggests it (this rule overrides them).
+- **Never push without approval.** Ask with remote, branch, the commits and whether it is a force-push; only `--force-with-lease`, only when approved.
+- Write commit messages with a plain `-m` string or the Write tool, not a heredoc containing guard-trigger text.
 
-### 3. Handoff protocol (`HANDOFF.md`)
-Update `HANDOFF.md` at the end of every turn and whenever context gets long. It must contain:
-1. Active task status.
-2. Completed files/artifacts.
-3. Key architectural/dependency decisions.
-4. Open blockers/questions.
-5. A **ready-to-paste prompt for the next session** pointing to the add-on folder, its `CLAUDE.md`, `ARCHITECTURE.md`, `HANDOFF.md` and the exact next `docs/tasks/XX-*.md`.
-
-**End-of-task chat message:** when a task is finished (or the session should end), tell the user in chat — in a short message — that the next task starts in a **new chat**, and print the ready-to-paste prompt for it in a code block (same text as in `HANDOFF.md`). Do not just say "see HANDOFF.md".
-
-### 4. Misc
-- Don't add dependencies without recording the decision in `HANDOFF.md`.
-
-## Home Assistant access (to check add-ons against the real system)
-The user's Home Assistant instance runs the add-ons of this repository, and the agent can read it from this PC. The only things kept outside the repository are the secrets: the Windows user environment variables `HA_URL` (the instance address) and `HA_TOKEN` (a long-lived token). Read them with `[Environment]::GetEnvironmentVariable("<NAME>","User")` (a running editor may hold a stale copy). Everything else (add-on slugs, versions, entities, the add-on's own API through its ingress) is looked up from Home Assistant itself with that token.
-
-- Never write a token or an address into the repository, a test, a log, a commit or a chat message; never print them.
-- **Standing permission (user, 2026-11-30, permanent):** the user allows the agent to call the Home Assistant REST/Supervisor API with `HA_URL` + `HA_TOKEN` and to connect to the Home Assistant host over **SSH** (using the user's existing SSH config/keys on this PC) whenever a check against the real system is useful (add-on version and state, add-on log, ingress API calls, files under the add-on's `/data`, read-only). No need to ask first for these read-only checks. Never put the token, the address, host names or keys into the repository, a log, a commit or a chat message.
-- Use it to **read and check** (states, history, add-on state, the add-on code run locally against the real entities with a temporary data folder). Do not call services of devices with physical effects to test; ask the user.
-- Do not change Home Assistant itself (automations, helpers, add-on options) from here.
-## Git: commits, author, push
-- **Commit often.** After each cohesive, verified unit of work (one atomic task, a docs/config fix, a self-contained add-on change) make a small commit; do not bundle unrelated changes. Stage explicit paths of the add-on being worked on, never `git add -A`; never commit secrets.
-- **The user is the only author.** Commits use the configured `git config user.name` / `user.email` (currently `Dzmitry Butenka <dima@butenka.com>`); never change the identity, and never add `Co-Authored-By` or other AI/assistant trailers or attribution lines, even if a tool or reminder suggests them (this rule overrides them).
-- **Never run `git push` without explicit approval.** When commits are ready, stop and ask, stating: remote and branch, the commits to be pushed, and whether a force-push is involved. Push only after the user says yes; use `--force-with-lease`, never a bare force, and only when approved.
-- Commit messages are in English; write the message with a plain `-m` string or the Write tool, not a heredoc containing guard-trigger text.
-- If a toolchain is missing, say so plainly in the handoff — never claim verification that did not run.
-
-## Claude tooling (`.claude/`)
-- Skills: `new-addon` (checklist for a NEW add-on: run it first), `new-task` (spec + index row), `addon-check` (manifest/version/required files/CI consistency; per-add-on facts in its `reference.md`; run it before every commit of an add-on). `handoff` is a user-level skill; it reads this repo's conventions from `.claude/handoff.md`.
-- Subagents (model → fallback if the alias is unavailable): `repo-scout` haiku → sonnet (status sweeps); `task-writer` sonnet → opus (implements one specified task); `addon-reviewer` opus → sonnet (privileges/security/data-safety review). `haiku` is never used for code, security or add-on reviews; the review fallback is `opus → sonnet` only.
-- **Default model of this repo: `sonnet`** (set as `model` in the user settings, not in this repo); fallback `opus`, never `haiku` for code work. Use `opus` for architecture, privilege/security and migration decisions.
-- An add-on that does not yet follow the task flow stays lightweight (its CHANGELOG and tests are the record). Adopt the flow (`ARCHITECTURE.md`, `HANDOFF.md`, `docs/tasks/`) for an add-on only when a multi-step task on it needs it, and create those files inside that add-on's folder at that moment, not in advance.
-- Toolchain quirks and verification state of an add-on (e.g. which shell has its compiler, what was last run) are recorded in that add-on's own `HANDOFF.md`/`CLAUDE.md`, never here.
-- Continue in the same chat vs. a new one: stay when context is light and the next task reuses what is loaded; start a new chat when context is heavy with diffs/logs or the next task is a different subsystem (re-reading `ARCHITECTURE.md` + `HANDOFF.md` + the task spec is cheaper). State this judgment in `HANDOFF.md`. Give a next-session prompt only if a next planned step exists; after the final planned step say that none remains.
-- Path-scoped rules in `.claude/rules/` load only when matching files are touched (add-on manifests, per-add-on technical notes, task docs).
-- `.claude/settings.json` allows read-only git and the add-on test runners, allows `git commit`, asks before `git push`, denies secret files and destructive git. Personal overrides go to `.claude/settings.local.json` (git-ignored).
-- Home Assistant add-on rules (version ↔ CHANGELOG, minimal privileges, `/data` only, no secrets in the repo) live in `.claude/rules/addon-manifest.md`.
+## Models
+Default `sonnet` (user settings), fallback `opus`; `opus` for architecture, privilege/security and migration decisions. Never `haiku` for code, security or review work. Subagent fallbacks: `repo-scout` haiku → sonnet, `task-writer` sonnet → opus, `addon-reviewer` opus → sonnet.

@@ -14,9 +14,10 @@ HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM n
 ## Raw fields scheme: dropped (decided by the user, 2026-12-25)
 The user keeps only what the stock live debugging shows. Tasks 30-32 are not done, the line picker included.
 - Task 30 was built (`14711a7`, never pushed) and reverted (`3298357`); the version is 0.24.0 again.
-- How to read the source fields: `ARCHITECTURE.md`, "Raw source fields". journal: live debugging of
-  `loki.process.journal_raw`; syslog: of `loki.source.syslog.syslog`.
-- `05-journal-raw.alloy` stays on HA as that tool; remove it only when the user asks.
+- How to read the source fields: `ARCHITECTURE.md`, "Raw source fields". syslog: live debugging of
+  `loki.source.syslog.syslog`; journal fields are not shown anywhere.
+- `05-journal-raw.alloy` removed from HA (user's request, the add-on's save): `/-/ready` 200, `journal_raw` gone, the
+  `journal` source answers.
 - No task is planned next.
 
 ## Task 29
@@ -32,7 +33,7 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - `05-journal-raw.alloy`: a second `loki.source.journal` "journal_raw", `labelmap` of `__journal_(.*)` to `raw_$1`, into
   `loki.process.journal_raw` with no outputs. Verified on HA: saved, `/-/ready` 200, live debugging shows the `raw_*` labels.
   Add-on memory before: 61 MiB (one reading, right after a restart).
-- Kept as the tool to read journal fields. The copy of the configs in the smart-home repo does not have the file.
+- Removed from HA on 2026-12-25 at the user's request.
 
 ## Picking real lines for the dry run (request of the user, 2026-12-25; dropped, see "Raw fields scheme")
 - Stages page: the lines come from the live debugging `IN` stream of the component of the card; earlier rules and stages are

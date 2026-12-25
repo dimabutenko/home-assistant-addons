@@ -142,9 +142,9 @@ no field (the add-on runs Alloy at the default stability level).
 
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.
-- journal: `__journal_*` are visible in no component of the working pipeline. A branch with no output shows them: a second
-  `loki.source.journal` with a `labelmap` to `raw_*` into a `loki.process` without `forward_to`
-  (`05-journal-raw.alloy` on HA). Nothing from it reaches Loki; it reads the journal a second time.
+- journal: `__journal_*` are visible in no component of the working pipeline. A branch with no output would show them (a
+  second `loki.source.journal` with a `labelmap` to `raw_*` into a `loki.process` without `forward_to`); the trial file
+  `05-journal-raw.alloy` was removed from HA at the user's request.
 - syslog: the live debugging of `loki.source.syslog` shows the message, the `Original` labels (all `__syslog_*`) and the
   `Mapped` ones (read in the source of Alloy 1.23.0, not opened on HA).
 - push: `loki.source.api` has no live debugging; the labels are what the clients send.

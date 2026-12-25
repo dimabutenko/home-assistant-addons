@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 0.2.1
 - MQTT broker options for hosts without a Supervisor MQTT service; a broker problem no longer stops the radio release.
 - Entity ids are `hutor_` + the id on the Hutor server (history can be moved back).

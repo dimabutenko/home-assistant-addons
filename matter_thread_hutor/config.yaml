@@ -1,5 +1,5 @@
 name: Matter Thread Hutor
-version: "0.2.1"
+version: "0.2.2"
 slug: matter_thread_hutor
 description: "Temporary Thread border router and Matter controller for the Hutor network through its network radio (restored from backup)"
 url: https://github.com/dimabutenko/home-assistant-addons/tree/main/matter_thread_hutor

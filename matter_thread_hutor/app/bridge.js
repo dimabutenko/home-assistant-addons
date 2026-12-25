@@ -77,7 +77,7 @@ function connectMatter(client) {
   ws.onopen = () => send('get_nodes');
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
-    if (d.error_code !== undefined) return console.error(`Matter error ${d.message_id}: ${d.details}`);
+    if (d.error_code !== undefined) return console.error(`ERROR: Matter error ${d.message_id}: ${d.details}`);
     if (!d.message_id?.startsWith('get_nodes:')) return;
     client.publish(`${ROOT}/bridge`, 'online', { retain: true });
     d.result.forEach((n) => publishNode(client, n));
@@ -108,15 +108,15 @@ async function startMqtt() {
   try {
     found = await broker();
   } catch (e) {
-    console.error(`MQTT: ${e.message}, retrying`);
+    console.error(`WARNING: MQTT: ${e.message}, retrying`);
     return setTimeout(startMqtt, CHECK_MS);
   }
   const { url, ...auth } = found;
   const client = mqtt.connect(url, { ...auth, will: { topic: `${ROOT}/bridge`, payload: 'offline', retain: true } });
-  client.on('error', (e) => console.error(`MQTT: ${e.message}`));
+  client.on('error', (e) => console.error(`ERROR: MQTT: ${e.message}`));
   client.on('connect', () => { published.clear(); client.subscribe(`${ROOT}/+/set`); send('get_nodes'); });
   client.on('message', (t, p, packet) => {
-    try { command(t, p.toString(), packet); } catch (e) { console.error(`Bad command on ${t}: ${e.message}`); }
+    try { command(t, p.toString(), packet); } catch (e) { console.error(`ERROR: Bad command on ${t}: ${e.message}`); }
   });
   connectMatter(client);
   setInterval(() => send('get_nodes'), 15000);
@@ -128,7 +128,7 @@ async function startMqtt() {
   // Release the radio after 2 answers of the Hutor server, take it back after 10 silent checks
   // (a plain reboot of that server must not make us grab the radio).
   const s6 = (...args) => new Promise((resolve) => execFile('/command/s6-rc', args, (e, out, err) => {
-    if (e) console.error(`s6-rc ${args.join(' ')}: ${err || e.message}`);
+    if (e) console.error(`ERROR: s6-rc ${args.join(' ')}: ${err || e.message}`);
     resolve(!e);
   }));
   let released = false;
@@ -137,10 +137,10 @@ async function startMqtt() {
     const up = await alive(opts.hutor_server);
     streak = up !== released ? streak + 1 : 0; // counts answers that contradict the current mode
     if (!released && streak >= 2) {
-      console.log('The Hutor server is back: releasing the radio');
+      console.log('INFO: The Hutor server is back: releasing the radio');
       if (await s6('-d', 'change', 'matter-server', 'otbr-agent', 'socat-otbr-tcp')) { released = true; streak = 0; }
     } else if (released && streak >= 10) {
-      console.log('The Hutor server is silent: taking the radio back');
+      console.log('WARNING: The Hutor server is silent: taking the radio back');
       if (await s6('-u', 'change', 'user')) { released = false; streak = 0; }
     }
     setTimeout(check, CHECK_MS);

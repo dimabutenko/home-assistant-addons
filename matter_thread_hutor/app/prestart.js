@@ -4,7 +4,7 @@ const { execFileSync } = require('child_process');
 const { options, alive, CHECK_MS } = require('./common');
 
 const BUNDLE = '/share/matter_thread_hutor/restore.tar.gz';
-const refuse = (why) => { console.error(`REFUSED TO START: ${why}`); process.exit(1); };
+const refuse = (why) => { console.error(`ERROR: REFUSED TO START: ${why}`); process.exit(1); };
 const filled = (dir) => fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
 
 (async () => {
@@ -20,13 +20,13 @@ const filled = (dir) => fs.existsSync(dir) && fs.readdirSync(dir).length > 0;
     execFileSync('tar', ['-xzf', BUNDLE, '-C', '/data', 'thread', 'matter']);
     if (!filled('/data/thread') || !filled('/data/matter')) refuse('restore bundle is incomplete');
     fs.rmSync(BUNDLE); // it holds the network keys
-    console.log('Restored thread and matter data, bundle deleted');
+    console.log('INFO: Restored thread and matter data, bundle deleted');
   }
 
   // Standby: the radio belongs to the Hutor server as long as it answers.
   process.on('SIGTERM', () => process.exit(143));
   for (let first = true; await alive(o.hutor_server); first = false) {
-    if (first) console.log(`${o.hutor_server} answers, standing by`);
+    if (first) console.log(`INFO: ${o.hutor_server} answers, standing by`);
     await new Promise((resolve) => setTimeout(resolve, CHECK_MS));
   }
 })();

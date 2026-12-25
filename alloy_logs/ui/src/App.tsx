@@ -3,6 +3,7 @@ import { ActionButton, ButtonsHint } from './ActionButton.tsx';
 import { AddBlock } from './AddBlock.tsx';
 import logo from './assets/alloy-logo.svg';
 import { BlockForm } from './BlockForm.tsx';
+import { ChangePanel } from './ChangePanel.tsx';
 import { ComponentGraph } from './ComponentGraph.tsx';
 import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
@@ -28,7 +29,6 @@ import { StagePanel } from './StagePanel.tsx';
 import { StageGraph } from './StageGraph.tsx';
 import { Hint, Tooltip } from './Tooltip.tsx';
 import { useChain } from './useChain.ts';
-import { WirePanel } from './WirePanel.tsx';
 import { usePipeline } from './usePipeline.ts';
 
 /** What the side panel shows. Stages and rules are named by their key: they move while changes are pending. */
@@ -186,16 +186,16 @@ export function App() {
       if (panel.kind === 'connect') {
         const { from, to } = panel;
         return (
-          <WirePanel
-            key={`${from}>${to}`} {...wired} title="Connect" about={`${from} → ${to}`}
+          <ChangePanel
+            key={`${from}>${to}`} {...wired} title="Connect" about={<p>{`${from} → ${to}`}</p>}
             outcome={writable ? wiring.connect(from, to) : undefined}
           />
         );
       }
       const { line } = panel;
       return (
-        <WirePanel
-          key={line.id} {...wired} title="Connection" about={LINES[line.data ? 'data' : 'config'].hint(line.source, line.target)}
+        <ChangePanel
+          key={line.id} {...wired} title="Connection" about={<p>{LINES[line.data ? 'data' : 'config'].hint(line.source, line.target)}</p>}
           ask={BUTTONS.disconnect} outcome={writable ? wiring.disconnect(line) : undefined}
         />
       );

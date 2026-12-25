@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ActionButton } from './ActionButton.tsx';
 import type { Control } from './model/controls.ts';
 import type { Outcome } from './model/wiring.ts';
@@ -7,7 +8,7 @@ import { SidePanel } from './SidePanel.tsx';
 
 interface Props {
   title: string;
-  about: string;
+  about: ReactNode;
   /** The button that asks for the change; absent: the panel opens with it. */
   ask?: Control;
   /** Absent: nothing can be changed now. */
@@ -17,8 +18,8 @@ interface Props {
   onReload: () => void;
 }
 
-/** One line of the component graph, to be drawn or removed: the diff of the file, then the save. */
-export function WirePanel({ title, about, ask, outcome, onClose, onSaved, onReload }: Props) {
+/** A change that the page works out itself (a line drawn or removed): the diff of its files, then the save. */
+export function ChangePanel({ title, about, ask, outcome, onClose, onSaved, onReload }: Props) {
   const [asked, setAsked] = useState(!ask);
 
   const change = () => {
@@ -26,7 +27,9 @@ export function WirePanel({ title, about, ask, outcome, onClose, onSaved, onRelo
     if (ask && !asked) return <ActionButton control={ask} onClick={() => setAsked(true)} />;
     if ('reason' in outcome) return <p className="failure">{outcome.reason}</p>;
     return (
-      <Review changes={[outcome.change]} ready onSaved={() => onSaved(outcome.change.name)} onReload={onReload}>
+      <Review
+        changes={outcome.changes} ready onSaved={() => onSaved(outcome.changes.map((c) => c.name).join(', '))} onReload={onReload}
+      >
         {(busy) => <button type="button" disabled={busy} onClick={onClose}>Cancel</button>}
       </Review>
     );
@@ -34,7 +37,7 @@ export function WirePanel({ title, about, ask, outcome, onClose, onSaved, onRelo
 
   return (
     <SidePanel title={title} onClose={onClose}>
-      <p>{about}</p>
+      {about}
       {change()}
     </SidePanel>
   );

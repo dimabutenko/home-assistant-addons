@@ -21,8 +21,8 @@ export function rewire({ block, file }: Placed, field: ReferenceField, refs: rea
   return { name: file.name, before: file, content };
 }
 
-/** The changed file, or why nothing can be changed. */
-export type Outcome = { change: FileChange } | { reason: string };
+/** The changed files, or why nothing can be changed. */
+export type Outcome = { changes: FileChange[] } | { reason: string };
 
 /** The attribute that a line from one component to another goes into. */
 interface Plug {
@@ -87,7 +87,7 @@ export class Wiring {
     if (refs.includes(ref)) return { reason: `${from} and ${to} are connected already.` };
     const other = id === from ? to : from;
     if (this.dependsOn(other, id)) return { reason: 'This would close a loop: Alloy does not load such a configuration.' };
-    return { change: rewire(holder, field, field.plug(refs, ref)) };
+    return { changes: [rewire(holder, field, field.plug(refs, ref))] };
   }
 
   disconnect({ source, target, data, attr }: ComponentEdge): Outcome {
@@ -97,7 +97,7 @@ export class Wiring {
     if (!holder || !field) return { reason: `${attr} of ${id} is not edited here: change its text.` };
     const refs = holder.block.refsIn(field);
     if (!refs) return { reason: asText(id, field) };
-    return { change: rewire(holder, field, refs.filter((ref) => !ref.startsWith(`${other}.`))) };
+    return { changes: [rewire(holder, field, refs.filter((ref) => !ref.startsWith(`${other}.`)))] };
   }
 
   private plug(from: string, to: string): Plug | undefined {

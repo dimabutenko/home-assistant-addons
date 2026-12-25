@@ -31,8 +31,9 @@ const wiring = (...sources: string[]) => new Wiring(sources.map((source, i) => f
 const all = () => wiring(JOURNAL, DOCKER, PROCESS, WRITE, RULES, FOUND, METRICS);
 
 function content(outcome: ReturnType<Wiring['connect']>): string {
-  assert.ok('change' in outcome, 'reason' in outcome ? outcome.reason : '');
-  return outcome.change.content;
+  assert.ok('changes' in outcome, 'reason' in outcome ? outcome.reason : '');
+  assert.equal(outcome.changes.length, 1);
+  return outcome.changes[0].content;
 }
 const reason = (outcome: ReturnType<Wiring['connect']>) => ('reason' in outcome ? outcome.reason : '');
 

@@ -25,10 +25,13 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Approved: arm64 only, sha256 pinned in the `Dockerfile`, two stages (task file). Branch `alloy_logs/task31`, not pushed.
 - Verified (Windows, Alloy v1.23.0): `go test` of `loki/source/api` with the patch; the journal `TestTailer*` tests in a
   temporary copy of the package with a pure Go `sdjournal` stub; both patches apply to a clean clone.
-- Not run: the workflow, the Linux journal code with the real `sdjournal`, the arm64 build (upstream cross-compiles it from
-  amd64; here it is native on `ubuntu-24.04-arm`), whether the runner has enough disk and memory.
-- Next: push the branch (needs approval), fix CI, merge into `main` (publishes the release, needs approval), then stage 2:
-  `Dockerfile` with the pinned sha256, `arch: ["aarch64"]`, 0.25.0, CHANGELOG, DOCS, `tests/test_addon.py`.
+- CI on the branch (run 51820149727, pushed with approval): passed in 11 min on `ubuntu-24.04-arm`, the journal
+  `TestTailer*` with the real `sdjournal`, binary `v1.23.0+alloylogs.1`. The binary was not run on HA.
+- Next: merge into `main` (needs approval; the run there publishes release `alloy-v1.23.0-patch1`), then stage 2:
+  `Dockerfile` with the sha256 from the release's `SHA256SUMS` (the run on `main` builds anew), `arch: ["aarch64"]`,
+  0.25.0, CHANGELOG, DOCS, `tests/test_addon.py`.
+- After the patch works on HA (user, 2026-12-25): a PR to `grafana/alloy`, to drop the own build later. Open it only on
+  the user's go-ahead.
 
 Next-session prompt:
 

@@ -27,7 +27,7 @@ the add-on runs its own build of Alloy and the patch is carried to every new All
   build linux arm64, publish the binaries with `SHA256SUMS` as a release of this repository (it is public).
 - The add-on `Dockerfile` downloads that release instead of the official one and checks the checksum; the version says it
   is patched. The image of the add-on is still built on the host.
-- Out: the upstream issue and PR (only when the user asks), any change of the configs or pages.
+- Out: the upstream issue and PR (planned by the user once the patch works on HA; open only when asked), any change of the configs or pages.
 
 ## Constraints
 - No push, release or tag without approval; the workflow runs only after a push.

@@ -27,6 +27,7 @@ import (
 )
 
 const (
+	// The limit of one temporary Alloy.
 	dryRunTimeout = 30 * time.Second
 	// A soft limit of the Go heap of the temporary Alloy.
 	dryRunGoMemLimit = "256MiB"
@@ -41,12 +42,16 @@ type dryRunner struct {
 	memInfo   string
 	minMemory uint64 // bytes of MemAvailable below which a run is refused
 	timeout   time.Duration
+	// goMemLimit and batch bound the memory of a temporary Alloy: batch is the number of stage prefixes in one.
+	goMemLimit string
+	batch      int
 
 	mu sync.Mutex
 }
 
 func newDryRunner(alloy string, minMemoryMiB uint64) *dryRunner {
-	return &dryRunner{alloy: alloy, memInfo: "/proc/meminfo", minMemory: minMemoryMiB << 20, timeout: dryRunTimeout}
+	return &dryRunner{alloy: alloy, memInfo: "/proc/meminfo", minMemory: minMemoryMiB << 20, timeout: dryRunTimeout,
+		goMemLimit: dryRunGoMemLimit, batch: dryRunBatch}
 }
 
 type runStats struct {
@@ -88,8 +93,8 @@ func (d *dryRunner) checkMemory() error {
 
 // The environment of the temporary Alloy: what the config files may read and what a process needs. Not the tokens of the add-on,
 // which a rule could copy into a label.
-func dryRunEnv() []string {
-	env := []string{"GOMEMLIMIT=" + dryRunGoMemLimit}
+func dryRunEnv(goMemLimit string) []string {
+	env := []string{"GOMEMLIMIT=" + goMemLimit}
 	for _, name := range []string{"PATH", "HOME", "HOSTNAME", "TMPDIR", "TEMP", "TMP", "SystemRoot", "LOKI_URL", "JOURNAL_PATH"} {
 		if value, ok := os.LookupEnv(name); ok {
 			env = append(env, name+"="+value)
@@ -128,13 +133,34 @@ func loadProblem(stderr []byte) string {
 	return "it wrote no message"
 }
 
-// run starts Alloy with the config, waits until it has loaded it, calls read with a getter of its API and stops it.
-func (d *dryRunner) run(ctx context.Context, config string, read func(get func(path string) ([]byte, error)) error) (runStats, error) {
-	var stats runStats
+// tempAlloy is what the reader of a run gets.
+type tempAlloy struct {
+	ctx    context.Context // ends at the time limit of the run
+	client *http.Client
+	base   string // the URL of its API
+	get    func(path string) ([]byte, error)
+}
+
+// lock allows one dry run at a time.
+func (d *dryRunner) lock() error {
 	if !d.mu.TryLock() {
-		return stats, fail(http.StatusConflict, "another dry run is in progress")
+		return fail(http.StatusConflict, "another dry run is in progress")
+	}
+	return nil
+}
+
+// run starts Alloy with the config, waits until it has loaded it, calls read and stops it.
+func (d *dryRunner) run(ctx context.Context, config string, read func(*tempAlloy) error) (runStats, error) {
+	if err := d.lock(); err != nil {
+		return runStats{}, err
 	}
 	defer d.mu.Unlock()
+	return d.start(ctx, config, read)
+}
+
+// start is run for a caller that holds the lock.
+func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAlloy) error) (runStats, error) {
+	var stats runStats
 	if err := d.checkMemory(); err != nil {
 		return stats, err
 	}
@@ -157,7 +183,7 @@ func (d *dryRunner) run(ctx context.Context, config string, read func(get func(p
 	var stderr tail
 	cmd := exec.CommandContext(ctx, d.alloy, "run", "--server.http.listen-addr="+address,
 		"--storage.path="+filepath.Join(dir, "data"), "--disable-reporting", file)
-	cmd.Dir, cmd.Env, cmd.Stderr = dir, dryRunEnv(), &stderr
+	cmd.Dir, cmd.Env, cmd.Stderr = dir, dryRunEnv(d.goMemLimit), &stderr
 	cmd.WaitDelay = 2 * time.Second
 	dieWithParent(cmd)
 	// The signal of dieWithParent follows the thread that started the process.
@@ -216,7 +242,7 @@ func (d *dryRunner) run(ctx context.Context, config string, read func(get func(p
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
-	err = read(get)
+	err = read(&tempAlloy{ctx: ctx, client: client, base: "http://" + address, get: get})
 	if status, e := os.ReadFile(proc + "/status"); e == nil {
 		stats.PeakRSS, _ = kibLine(status, "VmHWM")
 	}

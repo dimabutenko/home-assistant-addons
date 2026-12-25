@@ -182,9 +182,9 @@ func (d *dryRunner) rules(ctx context.Context, component string, labels map[stri
 	if len(rules) == 0 {
 		return result, nil
 	}
-	result.runStats, err = d.run(ctx, rulesConfig(rules, labels), func(get func(string) ([]byte, error)) error {
+	result.runStats, err = d.run(ctx, rulesConfig(rules, labels), func(a *tempAlloy) error {
 		for n := 1; n <= len(rules); n++ {
-			body, err := get(fmt.Sprintf("/api/v0/web/components/discovery.relabel.p%d", n))
+			body, err := a.get(fmt.Sprintf("/api/v0/web/components/discovery.relabel.p%d", n))
 			if err != nil {
 				return err
 			}

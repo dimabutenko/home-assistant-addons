@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.21.0
+- Backend of the dry run of stages (`POST /api/dryrun/stages`): what a log line is after each stage of a `loki.process`. The page for it follows in a later version.
+
 ## 0.20.0
 - **Dry run** on the page of a relabel component: enter labels and see them after every rule, or the rule that drops the target, also for rules that are not saved. A temporary second Alloy does it; it needs memory of the host for a moment and is refused when less than 300 MiB are available.
 

@@ -1,14 +1,37 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 26 (dry run of relabel rules, 0.20.0) is `IN_PROGRESS`: committed, not pushed, not run on HA. Next: the user
-pushes (after approval), updates the add-on and runs a dry run; write its peak memory and duration here. Then task 27. Remarks
-on 0.19.0 and the stage forms are still not given.
+2026-12-25. Task 27 (backend of the stage dry run, 0.21.0) is `DONE`: committed, not pushed, no UI yet, not run on HA. Task 26
+(dry run of rules, 0.20.0) is `IN_PROGRESS`: not run on HA. Next: task 28. The user has not given remarks on 0.19.0, the stage
+forms or the dry run.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
+
+## Task 27
+- `backend/dryrun_stages.go` and its test; `dryrun.go`: `start` under a lock held by the caller, the reader gets `tempAlloy`;
+  `proxy_read_timeout 150s`. No new dependency. Decisions: see "As built" in the task file.
+- Real `journal` pipeline, one line that enters 5 matches at the top (Windows, peak working set / duration):
+  batch 5: 191 MiB / 42 s; batch 10: 248 MiB / 27 s (chosen); batch 20: 328 MiB / 21 s. Without `GOMEMLIMIT`: 197, 243,
+  307 MiB, same times; 256 MiB stays as a guard. 9 runs of Alloy at batch 10. Another session ran Alloy on this PC
+  at times, so single peak values may be off.
+- Verified (Windows, Alloy 1.23.0): `go vet` (also `GOOS=linux`), `go test`, `tests/test_addon.py`; on the real pipeline the
+  masking, the jobhunt block, the labels and the audit drop. `?token=abc` stays: rule 3 masks values of 6+ characters.
+  Not run: Linux, nginx, Docker image build, HA (slower there, the duration is unknown).
+- For task 28: at least one label is required; a run takes tens of seconds, the page must show that it is working.
+
+## Modules (question of the user, 2026-12-25, not designed)
+The user asked to reuse blocks (credential masking) as modules and finds the `journal` pipeline big. Answered: a shared
+`loki.process` in front works today; `declare` custom components give separate outputs, not run here; the pages do not show
+or edit `declare`. A task only if the user asks.
+
+## Readable text for stages (request of the user, 2026-12-25, not designed)
+The user wants `stage.replace` and "everything like it" to have readable text, "as done for the rules". Today a rule tile shows
+`summary()` of `model/rule.ts` (`sources ~ regex → target = replacement`), a stage tile one argument or the attribute names
+(`model/stage.ts`). Not clear yet whether that compact form or a sentence in words is meant: propose both on the real journal
+stages and let the user choose, before task 28 or with it (the same tiles).
 
 ## Task 26
 - `backend/dryrun.go` (runner for tasks 27, 28: `dryRunner.run(ctx, config, read)`), `dryrun_rules.go`, `dryrun_linux.go`
@@ -291,10 +314,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-After the dry run was tried on HA, in a new chat:
+In a new chat:
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run"), HANDOFF.md
-("Status", "Task 26", "Experiment") and implement docs/tasks/27-dry-run-stages-backend.md. If I give remarks on the dry run,
-0.19.0 or the stage forms, handle them first. Do not push without approval.
+("Status", "Task 27") and implement docs/tasks/28-dry-run-stages-ui.md. If I give remarks on the dry run, 0.19.0 or the stage
+forms, handle them first. Do not push without approval.
 ```

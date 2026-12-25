@@ -30,5 +30,18 @@ and without `GOMEMLIMIT`; choose the values from the numbers. `python tests/test
 image, HA.
 
 ## Definition of Done
-- [ ] Checks green; measurements in `HANDOFF.md`; version and CHANGELOG updated.
-- [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [x] Checks green; measurements in `HANDOFF.md`; version and CHANGELOG updated.
+- [x] Committed; `00-index.md` and `HANDOFF.md` updated.
+
+## As built (differs from Scope; reasons from runs with Alloy 1.23.0)
+- Extracted values: `stage.structured_metadata` alone **moves** a label that has the name of a source. So each prefix ends with
+  `stage.template` (`{{ toJson . }}`, the whole extracted map, into `__dr_x`) and `stage.structured_metadata` for that one key.
+  No names are collected.
+- The real `journal` pipeline has about 370 `stage.*` blocks with the nested ones. The stages of the pipeline run first; then
+  only those inside the `match` blocks that the line entered (a `stage.template` marker tells), one depth after another. An
+  unmatched `match` has no inner steps. Limits: 1000 stages, 150 prefixes per run, 120 s (nginx: 150 s).
+- `loki.source.api`: its gRPC server listens on all addresses unless set; a line without labels is silently dropped, so at
+  least one label is required; labels starting with `__` are refused.
+- Not checkable, left out of the run: `limit`, `sampling`, `metrics`, `tenant`, `geoip` when `db` is not a plain path of an
+  existing file. `multiline`: run with `max_wait_time = "100ms"`, a single line is not changed by it. `timestamp`: the step
+  carries the timestamp. `output`, `pack`, `match` with `drop`: visible as they are.

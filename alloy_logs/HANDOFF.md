@@ -21,12 +21,12 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 32: capture lines (0.26.0, not pushed, 2026-12-25)
+## Task 32: capture lines (0.26.0, pushed, not run on HA, 2026-12-25)
 - Built as in `docs/tasks/32-capture-lines.md`. No new dependency, backend unchanged.
 - Verified (Windows): `npm test` (106), `npm run build`, `tests/test_addon.py`; headless Edge behind the CSP (a Python
   proxy instead of nginx) with a local Alloy 1.23.0 and syslog: capture and dry run on a stage and a rules page, 420 px.
   Not run: journal and push streams of the patched build (parser tested on texts only), nginx, Docker image, HA.
-- Next: push with the user's approval, the user tries it on HA; then task 33 (spike). The dry runs of tasks 26 and 28
+- Next: the user tries it on HA (journal and push lines; duration and memory of a dry run); then task 33 (spike). The dry runs of tasks 26 and 28
   are still not confirmed on HA.
 
 Next-session prompt:

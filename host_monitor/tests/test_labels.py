@@ -1,4 +1,4 @@
-"""Label-set tests for the Loki streams of host_monitor (raw input labels producer/name; Alloy 40-push.alloy sets the final scheme)."""
+"""Tests for host_monitor: VictoriaMetrics text of the collector and the label set of the NVMe SMART Loki line."""
 import os
 import re
 import sys
@@ -7,18 +7,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-os.environ.setdefault("HM_LOKI", "")
 import collector  # noqa: E402  (module level only reads optional /data/options.json)
-
-
-class CollectorLabels(unittest.TestCase):
-    def test_container_streams(self):
-        lines = [("addon_grafana-loki", "mem_mb=1"), ("host", "mem_mb=2")]
-        streams = collector.loki_streams(lines, "1700000000000000000")
-        self.assertEqual(len(streams), 2)
-        for s, (name, text) in zip(streams, lines):
-            self.assertEqual(s["stream"], {"producer": "host-monitor", "name": name})
-            self.assertEqual(s["values"], [["1700000000000000000", text]])
 
 
 class VictoriaMetricsText(unittest.TestCase):

@@ -53,47 +53,27 @@ max_over_time({source="nvme-smart"} | logfmt | unwrap unsafe_shutdowns [5m])
 
 Added in 0.2.0 to answer "who ate the memory and who holds the swap" (Home Assistant itself only exposes memory and CPU percent per
 add-on, sampled slowly). The add-on sees the host processes (`host_pid`) and the Docker container list (`docker_api`, read-only), sums
-the processes per container every `metrics_sample_s` seconds and writes one line per container to Loki every `metrics_interval_s`
-seconds, stream `{source="host-monitor", service_name="<add-on container name>"}` (`service_name="host"` = processes that are not in an add-on container):
+the processes per container every `metrics_sample_s` seconds and pushes the figures below to VictoriaMetrics every `metrics_interval_s`
+seconds (`container="host"` = processes that are not in an add-on container). Until 0.5.0 the same data was also written to Loki as
+logfmt lines (`source="host-monitor"`); since 0.6.0 it is not, and `mem_mb`, `rss_mb`, `swap_peak_mb`, `procs` are not exported any more.
 
-```
-mem_mb=943 swap_mb=836 rss_mb=875 mem_peak_mb=943 swap_peak_mb=836 peak_since_start_mb=1355 procs=47 disk_read_mb=0 disk_write_mb=2 net_rx_kb=12 net_tx_kb=40
-```
+### VictoriaMetrics
 
-| Field | Meaning |
+Pushed every interval to `victoria_url` (`/api/v1/import/prometheus`), one label `container=<container name>`:
+
+| Metric | Type |
 |---|---|
-| `mem_mb`, `swap_mb` | the container's own cgroup counters (`memory.current` includes the page cache; `swap_mb` is the swap the container holds, compressed zswap pages included), -1 if not readable |
-| `rss_mb` | sum of the RSS of its processes (shared pages counted once per process, so it can exceed the cgroup value) |
-| `mem_peak_mb`, `swap_peak_mb` | the highest value at any sample inside the interval (catches spikes shorter than the poll interval of other tools) |
-| `peak_since_start_mb` | the kernel's own high-water mark of the container (`memory.peak`) since it was started |
-| `procs` | number of processes |
-| `disk_read_mb`, `disk_write_mb` | bytes the container's processes read from / wrote to block devices during the interval |
-| `net_rx_kb`, `net_tx_kb` | traffic of the container network namespace during the interval (absent for host-network containers) |
+| `host_monitor_swap_bytes` | gauge |
+| `host_monitor_memory_peak_bytes` | gauge |
+| `host_monitor_memory_peak_since_start_bytes` | gauge |
+| `host_monitor_disk_read_bytes_total`, `host_monitor_disk_write_bytes_total` | counter |
+| `host_monitor_net_rx_bytes_total`, `host_monitor_net_tx_bytes_total` | counter |
 
-Grafana (Loki), one series per add-on:
-
-```
-max by (service_name) (max_over_time({source="host-monitor"} | logfmt | unwrap swap_mb [1m]))
-max by (service_name) (max_over_time({source="host-monitor"} | logfmt | unwrap mem_peak_mb [1m]))
-```
-
-### VictoriaMetrics (since 0.5.0)
-
-The figures the Grafana panels use are also pushed every interval to VictoriaMetrics (`victoria_url`, `/api/v1/import/prometheus`), one label `container=<container name>` (same value as Loki `service_name`; `host` = processes outside add-on containers):
-
-| Metric | Type | From |
-|---|---|---|
-| `host_monitor_swap_bytes` | gauge | `swap_mb` |
-| `host_monitor_memory_peak_bytes` | gauge | `mem_peak_mb` |
-| `host_monitor_memory_peak_since_start_bytes` | gauge | `peak_since_start_mb` |
-| `host_monitor_disk_read_bytes_total`, `host_monitor_disk_write_bytes_total` | counter | `disk_read_mb`, `disk_write_mb` |
-| `host_monitor_net_rx_bytes_total`, `host_monitor_net_tx_bytes_total` | counter | `net_rx_kb`, `net_tx_kb` (not for host-network containers) |
-
-The counters are sums of the per-interval deltas since the add-on start (use `rate()` / `increase()`). A value that is not readable (-1 in Loki) is not pushed. `source="host-monitor"` and `site="home"` come from the VM relabel rule (smart-home `instances/home/vm/relabel.yml`, rule 7): deploy the rule before the first start. The biggest process (`top_proc`, `top_mb`) is no longer collected.
+The counters are sums of the per-interval deltas since the add-on start (use `rate()` / `increase()`). A value that is not readable is not pushed. Memory is the cgroup peak; swap includes compressed zswap pages. `source="host-monitor"` and `site="home"` come from the VM relabel rule (smart-home `instances/home/vm/relabel.yml`, rule 7): deploy the rule before the first start. 
 
 Nothing is written into the host or the containers: the add-on only reads `/proc` and the cgroup files. Cost: one pass over the
 process list every `metrics_sample_s` seconds (about 500 small reads). Set `metrics: false` to turn the whole part off.
-Note: a container's counters come from a process of that container, so a container with no processes has no line.
+Note: a container's counters come from a process of that container, so a container with no processes has no series.
 
 ## Options
 
@@ -101,7 +81,7 @@ Note: a container's counters come from a process of that container, so a contain
 |---|---|---|
 | `device` | `/dev/nvme0` | NVMe controller to read |
 | `interval_s` | `300` | seconds between two polls (30 to 86400) |
-| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Push URL of the Alloy add-on (`40-push.alloy` masks secrets and sets the labels); empty = no Loki (the per-container lines go nowhere then) |
+| `loki_url` | `http://896c87a1-alloy-logs:3500/loki/api/v1/push` | Push URL of the Alloy add-on (`40-push.alloy` masks secrets and sets the labels); empty = no Loki; used only by the NVMe SMART line since 0.6.0 |
 | `victoria_url` | `http://1bd4a9fb-victoria-metrics:8428` | Base URL of VictoriaMetrics; empty = no VictoriaMetrics |
 | `metrics` | `true` | per-container metrics on/off |
 | `metrics_interval_s` | `60` | seconds between two lines per container (10 to 3600) |

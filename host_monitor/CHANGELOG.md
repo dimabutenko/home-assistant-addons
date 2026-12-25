@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- The per-container lines are no longer written to Loki: the figures live in VictoriaMetrics only (0.5.0 metrics). `mem_mb`, `rss_mb`, `swap_peak_mb` and `procs` are not exported anywhere any more. The Loki line of the NVMe SMART part and the add-on log are unchanged. `loki_url` now serves only the NVMe SMART line.
+
 ## 0.5.0
 
 - Per-container figures are also pushed to VictoriaMetrics (new option `victoria_url`, `/api/v1/import/prometheus`): gauges `host_monitor_swap_bytes`, `host_monitor_memory_peak_bytes`, `host_monitor_memory_peak_since_start_bytes` and counters `host_monitor_disk_read_bytes_total`, `host_monitor_disk_write_bytes_total`, `host_monitor_net_rx_bytes_total`, `host_monitor_net_tx_bytes_total` (sums since the collector start), one label `container=<name>`. `source="host-monitor"` and `site="home"` are set by the VM relabel rules (rule 7 in smart-home `relabel.yml`, deploy it first). A value that is not readable is not pushed. Needs the rule deployed before the first start.

@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 15 (forms and creation, 0.11.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the
+2026-12-25. Task 15 (forms and creation, 0.11.0) is `IN_PROGRESS`: implemented and pushed, not seen by the
 user. Next: task 18 (connections). The paragraph below is older.
 
 ## Task 15

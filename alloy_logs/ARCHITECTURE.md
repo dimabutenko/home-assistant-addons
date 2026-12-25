@@ -140,6 +140,13 @@ no field (the add-on runs Alloy at the default stability level).
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 
+### Raw source fields (decided 2026-12-25, tasks 30-32, not implemented)
+- `__journal_*`, `__syslog_*` exist only inside the source, so one button per source changes the working config: the rules
+  copy them to `raw_*`, a probe `loki.process` shows them, a strip step removes them before the old receivers.
+- Protections, all required: a marker label (no entry may become empty), a comparison of old and new wiring before saving,
+  `alloy validate` with backup and rollback, the diff shown before saving, auto-off after 15 minutes, a removal that
+  restores the exact old files.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

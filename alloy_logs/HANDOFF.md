@@ -11,6 +11,22 @@ last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
 
+## Raw fields scheme (decided by the user, 2026-12-25)
+The user chose one scheme for all sources that changes the working config, with all protections (`ARCHITECTURE.md`, "Raw
+source fields"), comparison first. Declined: a separate copy of the journal, a temporary Alloy for the view.
+- 30: generate and compare (`docs/tasks/30-raw-scheme-compare.md`), next. No code yet.
+- 31 (spec later): one button to add and to remove, auto-off, the probe drawn as a separate collapsible group.
+- 32 (spec later): the line picker (at most 50 lines, filters from the fields that arrived). Stage pages read the `IN` of
+  their own `loki.process` (needs no scheme); rules pages read the probe, else manual input as today.
+- Syslog and push can be compared on generated messages only, not on real traffic.
+- The trial file `05-journal-raw.alloy` is still on HA; remove it when task 31 is run there, or when the user asks.
+
+Next-session prompt:
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Raw source fields"),
+    HANDOFF.md ("Raw fields scheme") and docs/tasks/30-raw-scheme-compare.md, then implement task 30. Do not change Home
+    Assistant and do not push without approval.
+
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,
   `go test`, `alloy validate` of the generated blocks. Not run: Docker image build, HA. UI not changed.

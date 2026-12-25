@@ -1,6 +1,7 @@
 import { useContext } from 'react';
 import { INPUTS } from './model/controls.ts';
-import { NumberField, ReferenceField } from './model/fields.ts';
+import { MapInput } from './MapInput.tsx';
+import { MapField, NumberField, ReferenceField } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { Choices, ReferenceInput } from './ReferenceInput.tsx';
 import { Hint, Hinted } from './Tooltip.tsx';
@@ -75,6 +76,18 @@ export function FieldInput({ field, holder, value, initial, off, problem, warnin
         />
       );
     }
+  }
+
+  if (field instanceof MapField && !expression) {
+    return (
+      <Hinted about={field.name} text={hint} className={off ? 'field off' : 'field'}>
+        <span>{field.name}{field.required && ' *'}</span>
+        <MapInput name={field.name} text={text} disabled={!!off} onChange={(next) => onChange(typed(next))} />
+        {off && <small>{off}</small>}
+        {!off && problem && <small className="failure">{problem}</small>}
+        {!off && !problem && warning && <small className="warning">{warning}</small>}
+      </Hinted>
+    );
   }
 
   return (

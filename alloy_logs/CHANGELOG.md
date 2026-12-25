@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+- A click on a `match`, `replace`, `static_labels`, `template`, `labels`, `regex`, `label_drop`, `multiline` or `structured_metadata` stage opens a form, with **Code** for its text. The other stages are still edited as text.
+- A new stage of these types is filled in its form instead of a text template; **empty** still starts from code.
+- Names and values, such as labels, are edited as a table, in the forms of the sources too.
+
 ## 0.15.0
 - A click on a block opens its form. **Code** (the text of the block) and **Delete** are buttons of the form.
 

@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-25. Task 22 (stage forms, part 1, 0.16.0) is `IN_PROGRESS`: committed, not pushed, not seen by the user.
+
+## Task 22
+- `fields` for 9 stage types in `model/stage.ts`, `NewStage.tsx`, `MapInput.tsx` (every map field, also of the sources);
+  `templates.ts` is gone. A list or map with one item per line stays so.
+- Verified (Windows): `npm test` (86), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0: the nine forms open clean, save of `replace` and of a map row, Code and back, a new stage
+  of each type and `empty` saved and loaded, `match` with `drop` and inner stages is refused (file unchanged). Not run: nginx,
+  Docker image build, HA, Firefox, touch, a screen reader.
+- Left: forms for the other 22 types (a later task; `sampling` and `limit` need a fractional number field).
+
 2026-12-25. Task 21 (a click opens the form, 0.15.0) is `IN_PROGRESS`: on HA, waiting for the user's remarks on the forms.
 0.15.0 on HA (read-only, 2026-12-25): started, `editable` true, `stale` false, 10 components healthy, one known nginx buffering
 warning (last 400 log lines). The forms were not opened on HA.

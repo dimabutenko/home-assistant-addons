@@ -152,8 +152,8 @@ export class ListField extends Field {
     return items.some((i) => i === undefined || i.includes(',') || i !== i.trim()) ? undefined : items.join(', ');
   }
 
-  protected code(text: string) {
-    return `[${text.split(',').map((i) => i.trim()).filter(Boolean).map((i) => JSON.stringify(i)).join(', ')}]`;
+  protected code(text: string, previous?: string) {
+    return arrayOf(text.split(',').map((i) => i.trim()).filter(Boolean).map((i) => JSON.stringify(i)), previous);
   }
 }
 
@@ -272,12 +272,10 @@ export class MapField extends Field {
       : undefined;
   }
 
-  protected code(text: string) {
-    const pairs = entries(text).map((item) => {
-      const [, key, value] = ENTRY.exec(item)!;
-      return `${/^[A-Za-z_]\w*$/.test(key) ? key : JSON.stringify(key)} = ${JSON.stringify(value)}`;
-    });
-    return `{${pairs.join(', ')}}`;
+  protected code(text: string, previous?: string) {
+    const pairs = mapRows(text).map(([key, value]) =>
+      [/^[A-Za-z_]\w*$/.test(key) ? key : JSON.stringify(key), JSON.stringify(value)]);
+    return objectOf(pairs, previous);
   }
 
   override check(value: Value): string | undefined {
@@ -287,6 +285,22 @@ export class MapField extends Field {
 }
 
 const entries = (text: string) => text.split(',').filter((item) => item.trim());
+
+/** The names and values of the text of a map; an item without `=` is a name alone. */
+export const mapRows = (text: string): [string, string][] => entries(text).map((item) => {
+  const [, key, value] = ENTRY.exec(item) ?? [item, item.trim(), ''];
+  return [key, value];
+});
+
+/** An object of these pairs; `previous` is the one it replaces: one with a pair per line stays so, `=` aligned. */
+function objectOf(pairs: string[][], previous = ''): string {
+  const indent = /\n([ \t]*)\S/.exec(previous)?.[1];
+  if (indent === undefined || !pairs.length) return `{${pairs.map(([key, value]) => `${key} = ${value}`).join(', ')}}`;
+  const eol = previous.includes('\r\n') ? '\r\n' : '\n';
+  const close = /\n([ \t]*)\}$/.exec(previous)?.[1] ?? '';
+  const width = Math.max(...pairs.map(([key]) => key.length));
+  return `{${pairs.map(([key, value]) => `${eol}${indent}${key.padEnd(width)} = ${value},`).join('')}${eol}${close}}`;
+}
 
 const PATHS = new MapField('target', { hint: '' });
 const lines = (text: string) => text.split('\n').filter((line) => line.trim());

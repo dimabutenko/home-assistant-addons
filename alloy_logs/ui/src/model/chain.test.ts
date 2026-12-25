@@ -4,8 +4,7 @@ import type { ComponentData, StageData } from './api.ts';
 import { locate, openChain, rawStringLines } from './chain.ts';
 import type { Item, Result } from './chain.ts';
 import { dropTarget, layoutChain } from './layout.ts';
-import { STAGE_CHAIN, createStage } from './stage.ts';
-import { templateCode } from './templates.ts';
+import { STAGE_CHAIN, createStage, newOrigin } from './stage.ts';
 
 /** The component as the backend would send it: stages from brace matching, byte offsets. */
 function parse(source: string): ComponentData {
@@ -223,7 +222,7 @@ test('drop target: between stages, into a match, nowhere', () => {
   assert.equal(drop(10, match.y + match.height + 500), undefined);
 });
 
-test('templates use the indent step of the file', () => {
+test('a new stage uses the indent step of the file', () => {
   assert.equal(open(FILE).chain.unit, '  ');
-  assert.equal(templateCode('labels', '  '), 'stage.labels {\n  values = { name = "" }\n}');
+  assert.equal(newOrigin('match', {}, '  ').code, 'stage.match {\n\n  stage.label_drop {\n    values = ["name"]\n  }\n}');
 });

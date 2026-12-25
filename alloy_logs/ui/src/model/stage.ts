@@ -1,7 +1,14 @@
 import type { StageData } from './api.ts';
 import { Block } from './block.ts';
+import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
+import { emptyOrigin, originNode } from './draft.ts';
+import type { Origin } from './draft.ts';
+import { EnumField, ListField, flag, map, number, text } from './fields.ts';
+import { StringField } from './fields.ts';
+import { docOf } from './settings.ts';
+import type { FormDoc } from './settings.ts';
 
 export { literal } from './block.ts';
 
@@ -10,7 +17,7 @@ export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
   constructor(data: StageData) {
-    super(data);
+    super(data, STAGES[data.type]?.fields);
     this.children = data.stages.map(createStage);
   }
 
@@ -49,14 +56,22 @@ export class MatchStage extends Stage {
     const action = this.value('action');
     return this.value('selector') + (action === 'drop' ? '  → drop' : '');
   }
+
+  override warnings(values: Values): Record<string, string> {
+    return values.action?.text === 'drop' && this.data.stages.length
+      ? { action: 'With drop there can be no inner stages: Alloy rejects the file. Delete them first.' }
+      : {};
+  }
 }
 
-interface Declaration extends BlockDoc {
+interface Declaration extends FormDoc {
   /** The argument of the summary. */
   key?: string;
   cls?: new (data: StageData) => Stage;
-  /** The starting text of an added stage (see templates.ts); absent: it is not offered. */
-  template?: string;
+  /** Where a new stage is offered; only a type with fields has one. */
+  group?: 'Parse' | 'Change' | 'Labels' | 'Filter';
+  /** The text a new stage starts from, indented with tabs; absent: an empty block. */
+  start?: (values: Values) => string | undefined;
 }
 
 const source = 'The extracted value that is read. Default: the log line.';
@@ -119,17 +134,20 @@ export const STAGES: Record<string, Declaration> = {
     },
   },
   label_drop: {
-    key: 'values', template: 'stage.label_drop {\n\tvalues = ["name"]\n}',
-    hint: 'Removes these labels.', attrs: { values: 'The names of the labels.' },
+    key: 'values', group: 'Labels', hint: 'Removes these labels.',
+    fields: [new ListField('values', { hint: 'The names of the labels, with commas between them.' })],
   },
   label_keep: { hint: 'Removes all labels except these.', attrs: { values: 'The names of the labels that stay.' } },
   labels: {
-    key: 'values', template: 'stage.labels {\n\tvalues = { name = "" }\n}',
+    key: 'values', group: 'Labels',
     hint: 'Turns extracted values into labels. Loki indexes labels, so keep the number of different values small.',
-    attrs: {
-      values: 'Label name = name of the extracted value; "" means the same name.',
-      source_type: 'Where the values come from: "extracted" (default) or "structured_metadata".',
-    },
+    fields: [
+      map('values', 'Label name = name of the extracted value; an empty value means the same name.'),
+      new EnumField('source_type', {
+        extracted: 'Values that earlier stages took out of the line.',
+        structured_metadata: 'Values of the structured metadata of the entry.',
+      }, { default: 'extracted', hint: 'Where the values come from. Default: extracted.' }),
+    ],
   },
   limit: {
     hint: 'Limits how many lines per second pass.',
@@ -160,15 +178,18 @@ export const STAGES: Record<string, Declaration> = {
     },
   },
   match: {
-    cls: MatchStage,
-    template: 'stage.match {\n\tselector = "{job=\\"name\\"}"\n\n\tstage.label_drop {\n\t\tvalues = ["name"]\n\t}\n}',
+    cls: MatchStage, key: 'selector', group: 'Filter',
     hint: 'Runs the stages inside it only for the lines that the selector picks, or drops those lines.',
-    attrs: {
-      selector: 'A LogQL selector such as {job="name"}, with optional line filters.',
-      action: '"keep" (default): run the inner stages; "drop": drop the lines.',
-      drop_counter_reason: dropReason,
-      pipeline_name: 'A name for the inner pipeline.',
-    },
+    fields: [
+      new StringField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
+      new EnumField('action', { keep: 'Run the inner stages on these lines.', drop: 'Drop these lines.' },
+        { default: 'keep', hint: 'What happens to the lines that are picked. Default: keep.' }),
+      text('drop_counter_reason', 'The reason under which dropped lines are counted. Default: "match_stage".', 'match_stage'),
+      text('pipeline_name', 'A name for the inner pipeline.'),
+    ],
+    // Alloy does not load an empty match that keeps its lines, and none with stages that drops them.
+    start: (values) => (values.action?.text === 'drop'
+      ? undefined : 'stage.match {\n\n\tstage.label_drop {\n\t\tvalues = ["name"]\n\t}\n}'),
   },
   metrics: {
     hint: 'Builds Prometheus metrics from the lines. The lines stay as they are.',
@@ -193,14 +214,13 @@ export const STAGES: Record<string, Declaration> = {
     },
   },
   multiline: {
-    key: 'firstline', template: 'stage.multiline {\n\tfirstline = "^\\\\S"\n}',
-    hint: 'Joins several lines into one entry, for example a stack trace.',
-    attrs: {
-      firstline: 'A regular expression that finds the first line of an entry.',
-      max_wait_time: 'The longest wait for more lines. Default: "3s".',
-      max_lines: 'The most lines in one entry. Default: 128.',
-      trim_newlines: 'Whether line breaks at the end of each line are removed. Default: true.',
-    },
+    key: 'firstline', group: 'Parse', hint: 'Joins several lines into one entry, for example a stack trace.',
+    fields: [
+      new StringField('firstline', { required: true, hint: 'A regular expression that finds the first line of an entry.' }),
+      number('max_lines', 'The most lines in one entry. Default: 128.', '128'),
+      text('max_wait_time', 'The longest wait for more lines. Default: "3s".', '3s'),
+      flag('trim_newlines', 'Whether line breaks at the end of each line are removed. Default: true.', 'true'),
+    ],
   },
   output: { hint: 'Replaces the log line with an extracted value.', attrs: { source: 'The extracted value that becomes the line.' } },
   pack: {
@@ -219,22 +239,25 @@ export const STAGES: Record<string, Declaration> = {
     },
   },
   regex: {
-    key: 'expression', template: 'stage.regex {\n\texpression = "(?P<name>\\\\S+)"\n}',
-    hint: 'Takes values out of the line with a regular expression.',
-    attrs: {
-      expression: 'A regular expression (RE2) with named groups (?P<name>...); each group becomes an extracted value.',
-      source,
-      labels_from_groups: 'Whether the named groups also become labels. Default: false.',
-    },
+    key: 'expression', group: 'Parse', hint: 'Takes values out of the line with a regular expression.',
+    fields: [
+      new StringField('expression', {
+        required: true,
+        hint: 'A regular expression (RE2) with named groups (?P<name>...); each group becomes an extracted value.',
+      }),
+      text('source', 'The extracted value that is read. Default: the log line.'),
+      flag('labels_from_groups', 'Whether the named groups also become labels. Default: false.'),
+    ],
   },
   replace: {
-    key: 'expression', template: 'stage.replace {\n\texpression = "(secret)"\n\treplace    = "***"\n}',
-    hint: 'Changes parts of the line, for example to hide a secret.',
-    attrs: {
-      expression: 'A regular expression (RE2); what its groups in parentheses match is replaced.',
-      replace: 'The new text.',
-      source,
-    },
+    key: 'expression', group: 'Change', hint: 'Changes parts of the line, for example to hide a secret.',
+    fields: [
+      new StringField('expression', {
+        required: true, hint: 'A regular expression (RE2); what its groups in parentheses match is replaced.',
+      }),
+      new StringField('replace', { emptyAllowed: true, hint: 'The new text. Without it the matched part is removed.' }),
+      text('source', 'The extracted value that is read and written back. Default: the log line.'),
+    ],
   },
   sampling: {
     hint: 'Lets only a random share of the lines pass.',
@@ -242,22 +265,24 @@ export const STAGES: Record<string, Declaration> = {
   },
   split_json: { hint: 'Splits a JSON array into one entry per element.', attrs: { source: 'What is split.' } },
   static_labels: {
-    key: 'values', template: 'stage.static_labels {\n\tvalues = { name = "value" }\n}',
-    hint: 'Adds labels with fixed values.', attrs: { values: 'Label name = value.' },
+    key: 'values', group: 'Labels', hint: 'Adds labels with fixed values.',
+    fields: [map('values', 'Label name = value.')],
   },
   structured_metadata: {
-    key: 'values', template: 'stage.structured_metadata {\n\tvalues = { name = "" }\n}',
+    key: 'values', group: 'Labels',
     hint: 'Attaches extracted values to the entry without indexing them, for values that differ a lot.',
-    attrs: {
-      values: 'Name = name of the extracted value; "" means the same name.',
-      regex: 'Also attach the extracted values that match this.',
-    },
+    fields: [
+      map('values', 'Name = name of the extracted value; an empty value means the same name.'),
+      text('regex', 'Also attach the extracted values that match this.'),
+    ],
   },
   structured_metadata_drop: { hint: 'Removes structured metadata.', attrs: { values: 'The names to remove.' } },
   template: {
-    key: 'source', template: 'stage.template {\n\tsource   = "name"\n\ttemplate = "{{ .Value }}"\n}',
-    hint: 'Builds or changes an extracted value with a Go template.',
-    attrs: { source: 'The extracted value; it is created if missing.', template: 'The template; .Value is the current value.' },
+    key: 'source', group: 'Change', hint: 'Builds or changes an extracted value with a Go template.',
+    fields: [
+      new StringField('source', { required: true, hint: 'The extracted value; it is created if missing.' }),
+      new StringField('template', { required: true, hint: 'The template; .Value is the current value.' }),
+    ],
   },
   tenant: {
     hint: 'Sets the Loki tenant of the entry. Give one of the three settings.',
@@ -293,8 +318,8 @@ export const STAGES: Record<string, Declaration> = {
 
 /** The stage blocks as they are written, for a loki.process and for a stage.match. */
 export const STAGE_BLOCKS: Record<string, BlockDoc> =
-  Object.fromEntries(Object.entries(STAGES).map(([type, declaration]) => [`stage.${type}`, declaration]));
-STAGES.match.blocks = STAGE_BLOCKS;
+  Object.fromEntries(Object.entries(STAGES).map(([type, declaration]) => [`stage.${type}`, docOf(declaration)]));
+STAGE_BLOCKS['stage.match'].blocks = STAGE_BLOCKS;
 
 const UNKNOWN_HINT = 'A step of loki.process: each entry passes the stages from top to bottom.';
 
@@ -304,6 +329,15 @@ export function createStage(data: StageData): Stage {
   if (declaration.cls) return new declaration.cls(data);
   return declaration.key ? new SingleValueStage(data, declaration.key) : new UnknownStage(data);
 }
+
+/** The text a new stage of this type starts from, in the indent step of the file. */
+export function newOrigin(type: string, values: Values, unit: string): Origin {
+  const start = STAGES[type].start?.(values);
+  return start ? { code: start.replace(/^\t+/gm, (tabs) => unit.repeat(tabs.length)), args: [] } : emptyOrigin(`stage.${type}`);
+}
+
+/** The stage of a text that is not in a file yet. */
+export const draftStage = (type: string, origin: Origin) => createStage({ ...originNode(origin), type, stages: [] });
 
 /** The stages of a loki.process; those of a stage.match are a chain of their own. */
 export const STAGE_CHAIN: ChainKind = {

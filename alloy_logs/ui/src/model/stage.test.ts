@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { StageData } from './api.ts';
+import { draft } from './draft.ts';
+import { MapField, ListField } from './fields.ts';
+import type { Values } from './block.ts';
+import { STAGES, createStage, draftStage, newOrigin } from './stage.ts';
+import { node } from './testing.ts';
+import { writeBlock } from './write.ts';
+
+const value = (text: string) => ({ text, expression: false });
+const added = (type: string, values: Values) => {
+  const origin = newOrigin(type, values, '  ');
+  return draft(origin, () => draftStage(type, origin), { comment: '', values }, '  ').code;
+};
+const saved = (type: string, source: string) => createStage({ ...node(source, `stage.${type}`), type, stages: [] } as StageData);
+
+test('a new stage is written from the values of its form', () => {
+  assert.equal(added('replace', { expression: value('a=(\\S+)'), replace: value('') }),
+    'stage.replace {\n  expression = "a=(\\\\S+)"\n  replace    = ""\n}');
+  assert.equal(added('labels', { values: value('level=, unit=name'), source_type: value('extracted') }),
+    'stage.labels {\n  values = {level = "", unit = "name"}\n}');
+});
+
+test('a new match has an inner stage only when it keeps its lines', () => {
+  assert.equal(added('match', { selector: value('{a="b"}') }),
+    'stage.match {\n  selector = "{a=\\"b\\"}"\n\n  stage.label_drop {\n    values = ["name"]\n  }\n}');
+  assert.equal(added('match', { selector: value('{a="b"}'), action: value('drop') }),
+    'stage.match {\n  selector = "{a=\\"b\\"}"\n  action   = "drop"\n}');
+});
+
+test('a form changes only what was changed and keeps a raw string raw', () => {
+  const source = 'stage.regex {\n  // keep me\n  expression = `(?P<a>\\S+)`\n}';
+  const block = saved('regex', source);
+  const values = { ...block.values(), expression: value('(?P<b>\\d+)') };
+  assert.equal(writeBlock(source, block, { comment: '', values }), source.replace('(?P<a>\\S+)', '(?P<b>\\d+)'));
+});
+
+test('a list or map with one item per line stays so', () => {
+  const object = '{\n    a   = "1",\n    bbb = "2",\n  }';
+  assert.equal(new MapField('values', { hint: '' }).write(value('a=1, cc=3'), object), '{\n    a  = "1",\n    cc = "3",\n  }');
+  assert.equal(new ListField('values', { hint: '' }).write(value('a, b'), '[\n    "a",\n  ]'), '[\n    "a",\n    "b",\n  ]');
+});
+
+test('a match that drops warns about its inner stages', () => {
+  const source = 'stage.match {\n  selector = "{a=\\"b\\"}"\n}';
+  const data = { ...node(source, 'stage.match'), type: 'match', stages: [{} as StageData] } as StageData;
+  data.stages = [{ ...data, type: 'drop', stages: [] }];
+  assert.ok(createStage(data).warnings({ action: value('drop') }).action);
+});
+
+test('every stage that is offered has a form', () => {
+  for (const [type, d] of Object.entries(STAGES)) assert.equal(!!d.group, !!d.fields, type);
+});

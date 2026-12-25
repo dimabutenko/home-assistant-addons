@@ -152,3 +152,5 @@ small.failure { color: light-dark(#a12622, #ff8f8a); }
   main { flex-direction: column; }
   .details, .details.editing { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }
 }
+.map-row { display: grid; grid-template-columns: 2fr 3fr auto; gap: 6px; margin: 4px 0; }
+.map-row button { padding: 0 8px; }

@@ -4,7 +4,7 @@
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
 the user updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
-here. Task 29 (option `live_debugging`, 0.24.0) is pushed, not run on HA; then the picking of dry-run lines.
+here. Task 29 (option `live_debugging`, 0.24.0) is on HA, a restart and a check are left; then the picking of dry-run lines.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.
@@ -14,9 +14,11 @@ HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM n
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,
   `go test`, `alloy validate` of the generated blocks. Not run: Docker image build, HA. UI not changed.
-- After the user updates: remove the hand-added block from `00-write.alloy` on HA with the add-on's save, restart the
-  add-on (only a start generates the file), check the stream of `loki.process.syslog` again. The copy of the configs in the
-  smart-home repo then needs no change.
+- HA (2026-12-25): the user updated to 0.24.0 (option on); the hand-added block is removed from `00-write.alloy` with the
+  add-on's save, `/-/ready` 200. Next: the user restarts the add-on (only a start generates the block), then check the
+  stream of `loki.process.syslog`.
+- Docs of `loki.source.journal`: `__journal_*` labels are dropped before `forward_to`, so a `loki.relabel` in the chain
+  does not see them.
 
 ## Picking real lines for the dry run (request of the user, 2026-12-25, no task file yet)
 - Stages page: the lines come from the live debugging `IN` stream of the component of the card; earlier rules and stages are

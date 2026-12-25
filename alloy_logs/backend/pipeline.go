@@ -172,7 +172,8 @@ func (s *source) node(b *ast.BlockStmt) Node {
 	comment, commentStart := s.commentAbove(line, start)
 	return Node{
 		Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end),
-		Args: s.args(b.Body),
+		// The rules of a relabel component are listed apart; those of stage.truncate are inner blocks like any other.
+		Args: s.args(b.Body, strings.Join(b.Name, ".") != "stage.truncate"),
 	}
 }
 
@@ -210,8 +211,8 @@ func (s *source) stages(body ast.Body) []Stage {
 	return out
 }
 
-// args lists the attributes and inner blocks of a block, without the nested stages and rules.
-func (s *source) args(body ast.Body) []Arg {
+// args lists the attributes and inner blocks of a block, without the nested stages and, with skipRules, the rules.
+func (s *source) args(body ast.Body, skipRules bool) []Arg {
 	out := []Arg{}
 	for _, stmt := range body {
 		switch n := stmt.(type) {
@@ -219,7 +220,7 @@ func (s *source) args(body ast.Body) []Arg {
 			start, end := span(n.Value)
 			out = append(out, Arg{Name: n.Name.Name, Raw: s.text(start, end), Start: start, End: end, NameStart: ast.StartPos(n).Position().Offset})
 		case *ast.BlockStmt:
-			if (len(n.Name) == 2 && n.Name[0] == "stage") || strings.Join(n.Name, ".") == "rule" {
+			if (len(n.Name) == 2 && n.Name[0] == "stage") || (skipRules && strings.Join(n.Name, ".") == "rule") {
 				continue
 			}
 			start, end := span(n)
@@ -227,7 +228,7 @@ func (s *source) args(body ast.Body) []Arg {
 			if n.Label != "" {
 				name += "." + n.Label
 			}
-			out = append(out, Arg{Name: name, Raw: s.text(start, end), Start: start, End: end, NameStart: start, Args: s.args(n.Body)})
+			out = append(out, Arg{Name: name, Raw: s.text(start, end), Start: start, End: end, NameStart: start, Args: s.args(n.Body, skipRules)})
 		}
 	}
 	return out

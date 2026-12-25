@@ -5,8 +5,9 @@ import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
-import { DecimalField, EnumField, ListField, NumberField, flag, map, needed, number, text } from './fields.ts';
+import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
 import { StringField } from './fields.ts';
+import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
 
@@ -17,7 +18,7 @@ export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
   constructor(data: StageData) {
-    super(data, STAGES[data.type]?.fields);
+    super(data, STAGES[data.type]?.fields, STAGES[data.type]?.slots);
     this.children = data.stages.map(createStage);
   }
 
@@ -78,7 +79,7 @@ interface Declaration extends FormDoc {
   key?: string;
   cls?: new (data: StageData) => Stage;
   /** Where a new stage is offered; only a type with fields has one. */
-  group?: 'Parse' | 'Change' | 'Labels' | 'Filter';
+  group?: 'Parse' | 'Change' | 'Labels' | 'Filter' | 'Metrics';
   /** By field name, a combination of values that Alloy rejects. */
   check?: (values: Values) => Record<string, string>;
   /** The text a new stage starts from, indented with tabs; absent: an empty block. */
@@ -87,14 +88,18 @@ interface Declaration extends FormDoc {
 
 const source = 'The extracted value that is read. Default: the log line.';
 const dropReason = 'The reason under which dropped lines are counted.';
-const metric = {
-  name: 'The name of the metric.',
-  description: 'The help text of the metric.',
-  prefix: 'Put in front of the name. Default: "loki_process_custom_".',
-  source: 'The extracted value the metric reads. Default: the name of the metric.',
-  value: 'The metric changes only when the source is equal to this.',
-  max_idle_duration: 'A metric without updates is removed after this time. Default: "5m".',
-};
+/** The attributes of every metric block, with those of one kind in their place. */
+const metric = (...own: Field[]) => [
+  needed('name', 'The name of the metric.'),
+  ...own,
+  text('description', 'The help text of the metric.'),
+  text('prefix', 'Put in front of the name. Default: "loki_process_custom_".', 'loki_process_custom_'),
+  text('source', 'The extracted value the metric reads. Default: the name of the metric.'),
+  text('value', 'The metric changes only when the source is equal to this.'),
+  text('max_idle_duration', 'A metric without updates is removed after this time; at least "1s". Default: "5m".', '5m'),
+];
+const action = (meanings: Record<string, string>) =>
+  new EnumField('action', meanings, { required: true, hint: 'What a line does to the metric.' });
 const windowsEvent = [
   text('source', 'The extracted value that is read. Default: "message".'),
   flag('drop_invalid_labels', 'Whether fields with invalid label names are left out. Default: false.'),
@@ -219,24 +224,29 @@ export const STAGES: Record<string, Declaration> = {
       ? undefined : 'stage.match {\n\n\tstage.label_drop {\n\t\tvalues = ["name"]\n\t}\n}'),
   },
   metrics: {
-    hint: 'Builds Prometheus metrics from the lines. The lines stay as they are.',
-    blocks: {
+    group: 'Metrics', hint: 'Builds Prometheus metrics from the lines. The lines stay as they are.',
+    fields: [],
+    slots: {
       'metric.counter': {
-        hint: 'A number that only grows.',
-        attrs: {
-          ...metric,
-          action: '"inc" adds 1, "add" adds the value.',
-          match_all: 'Count every line without looking at the source. Default: false.',
-          count_entry_bytes: 'Count the bytes of the lines. Default: false.',
-        },
+        hint: 'A number that only grows.', repeats: true,
+        fields: [
+          ...metric(action({ inc: 'Add 1.', add: 'Add the value.' })),
+          flag('match_all', 'Count every line without looking at the source. Default: false.'),
+          flag('count_entry_bytes', 'Count the bytes of the lines. Default: false.'),
+        ],
+        warn: (values): Record<string, string> => ({
+          ...(values.match_all?.text === 'true' && values.value && { value: 'Alloy rejects a value together with match_all.' }),
+          ...(values.count_entry_bytes?.text === 'true' && values.match_all?.text !== 'true' && values.action?.text !== 'add'
+            && { count_entry_bytes: 'Alloy needs match_all or the action add for this.' }),
+        }),
       },
       'metric.gauge': {
-        hint: 'A number that goes up and down.',
-        attrs: { ...metric, action: '"inc", "dec", "set", "add" or "sub".' },
+        hint: 'A number that goes up and down.', repeats: true,
+        fields: metric(action({ set: 'Take the value.', inc: 'Add 1.', dec: 'Subtract 1.', add: 'Add the value.', sub: 'Subtract the value.' })),
       },
       'metric.histogram': {
-        hint: 'Counts how the values spread over ranges.',
-        attrs: { ...metric, buckets: 'The upper limits of the ranges.' },
+        hint: 'Counts how the values spread over ranges.', repeats: true,
+        fields: metric(new NumberListField('buckets', { required: true, hint: 'The upper limits of the ranges, with commas between them.' })),
       },
     },
   },
@@ -347,16 +357,21 @@ export const STAGES: Record<string, Declaration> = {
     ],
   },
   truncate: {
-    hint: 'Cuts values that are too long.',
-    blocks: {
+    group: 'Change', hint: 'Cuts values that are too long.',
+    fields: [],
+    slots: {
       rule: {
-        hint: 'One limit.',
-        attrs: {
-          limit: 'The longest length.',
-          source_type: 'What is cut. Default: "line".',
-          sources: 'The names to cut. Default: all.',
-          suffix: 'Added to a value that was cut.',
-        },
+        hint: 'One limit.', required: true, repeats: true,
+        fields: [
+          needed('limit', 'The longest length, such as "8KiB".'),
+          new EnumField('source_type', {
+            line: 'The log line.', label: 'Labels.', structured_metadata: 'Structured metadata.', extracted: 'Extracted values.',
+          }, { default: 'line', hint: 'What is cut. Default: line.' }),
+          new ListField('sources', { hint: 'The names to cut, with commas between them. Default: all.' }),
+          text('suffix', 'Added to a value that was cut.'),
+        ],
+        warn: (values): Record<string, string> => (values.sources && (values.source_type?.text ?? 'line') === 'line'
+          ? { sources: 'Alloy rejects sources with the source_type line.' } : {}),
       },
     },
   },

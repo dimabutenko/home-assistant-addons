@@ -178,6 +178,25 @@ export class ListField extends Field {
   }
 }
 
+const NUMBERS = /^\[\s*(?:\d+(?:\.\d+)?\s*(?:,\s*|(?=\])))*\]$/;
+const items = (text: string) => text.split(',').map((i) => i.trim()).filter(Boolean);
+
+/** A list of numbers, shown with commas between them. */
+export class NumberListField extends Field {
+  protected literal(raw: string) {
+    return NUMBERS.test(raw) ? items(raw.slice(1, -1)).join(', ') : undefined;
+  }
+
+  protected code(text: string, previous?: string) {
+    return arrayOf(items(text), previous);
+  }
+
+  override check(value: Value): string | undefined {
+    if (value.expression) return super.check(value);
+    return items(value.text).every((i) => /^\d+(\.\d+)?$/.test(i)) ? undefined : 'Numbers with commas between them, such as 0.1, 1, 10.';
+  }
+}
+
 /** What goes along a connection between components. */
 export type Signal = 'logs' | 'metrics' | 'targets' | 'rules';
 

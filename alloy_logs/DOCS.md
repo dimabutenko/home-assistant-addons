@@ -52,7 +52,7 @@ On the stage page of a `loki.process`:
 
 - Drag a box to move a stage, also into or out of a `stage.match`; **Move up** and **Move down** in the details panel do the same one step at a time.
 - **Add before**, **Add after**, **Add inside** (a `stage.match`) add a stage next to the selected one; **Settings** in the header, then **Add stage**, adds one at the end. A new stage is filled in the form of the chosen type; **empty** starts from code, for every other type.
-- A click on a stage opens its form, with **Code** for the text; `stage.metrics`, `stage.truncate` and types the page does not know show their text. Names and values are rows of a table: a name or value cannot hold a comma there, such a map is edited as code. Changing values in a form of a `stage.match` does not touch its nested stages; with `action` `drop` it cannot have any.
+- A click on a stage opens its form, with **Code** for the text; a type the page does not know shows its text. The metrics of `stage.metrics` and the rules of `stage.truncate` are added and removed in the form. Names and values are rows of a table: a name or value cannot hold a comma there, such a map is edited as code. Changing values in a form of a `stage.match` does not touch its nested stages; with `action` `drop` it cannot have any.
 - **Delete** removes the stage. A comment directly above a stage moves and is deleted with it.
 
 These changes are pending until saved: the banner has **Review changes** (the diff of the file, with **Save**), **Undo** (the last change) and **Discard all**. While they are pending, saved text cannot be edited. An added `stage.match` takes further nested stages only after it is saved. An operation that cannot be done is disabled and says why.

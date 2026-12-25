@@ -172,6 +172,14 @@ func TestCommentStart(t *testing.T) {
 	}
 }
 
+func TestTruncateRulesAreArgs(t *testing.T) {
+	data := []byte("loki.process \"t\" {\n\tstage.truncate {\n\t\trule {\n\t\t\tlimit = \"1KiB\"\n\t\t}\n\t}\n}\n")
+	stage := parseFiles(map[string][]byte{"a.alloy": data})[0].Components[0].Stages[0]
+	if len(stage.Args) != 1 || stage.Args[0].Name != "rule" || len(stage.Args[0].Args) != 1 {
+		t.Errorf("rules of truncate: %+v", stage.Args)
+	}
+}
+
 func TestRulesAndComponentArgs(t *testing.T) {
 	for _, name := range []string{"loki.relabel", "discovery.relabel", "prometheus.relabel"} {
 		src := []byte(name + " \"a\" {\n\tforward_to = []\n\t// Ключ.\n\trule {\n\t\ttarget_label = \"x\"\n\t}\n\t// rule {}\n\n\trule {}\n}\n")

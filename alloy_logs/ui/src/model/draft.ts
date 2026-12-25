@@ -17,6 +17,8 @@ export interface Added extends Fields {
   /** For a block that has a form: its attributes as `code` has them, and the text they are written into. */
   args?: ArgData[];
   origin?: Origin;
+  /** The nested blocks of its form; they are written into `origin` again on each change. */
+  children?: Changes['children'];
 }
 
 export const emptyOrigin = (name: string): Origin => ({ code: `${name} {\n}`, args: [] });
@@ -42,9 +44,9 @@ export const originNode = ({ code, args }: Origin): NodeData =>
   ({ comment: '', commentStart: 0, line: 0, start: 0, end: byteLength(code), raw: code, args });
 
 /** `origin` with the changes of a form; `unit` is the indent step of the file the block goes into. */
-export function draft(origin: Origin, create: (data: NodeData) => Block, { comment, values }: Changes, unit: string): Added {
+export function draft(origin: Origin, create: (data: NodeData) => Block, { comment, values, children }: Changes, unit: string): Added {
   const block = create(originNode(origin));
-  const code = writeBlock(origin.code, block, { comment: '', values }, unit);
+  const code = writeBlock(origin.code, block, { comment: '', values, children }, unit);
   const after = block.effective(values);
   const args = block.fields.flatMap((field) => {
     const value = after[field.name];
@@ -53,5 +55,5 @@ export function draft(origin: Origin, create: (data: NodeData) => Block, { comme
       ? [{ name: field.name, raw: field.write(value, old?.raw), start: 0, end: 0, nameStart: 0 }]
       : [];
   });
-  return { comment, code, args, origin };
+  return { comment, code, args, origin, children };
 }

@@ -3,12 +3,13 @@ import { DraftForm } from './DraftForm.tsx';
 import { INPUTS } from './model/controls.ts';
 import { draft } from './model/draft.ts';
 import type { Added } from './model/draft.ts';
+import { startForm } from './model/settings.ts';
 import { STAGES, draftStage, newOrigin } from './model/stage.ts';
 import { SidePanel } from './SidePanel.tsx';
 import { StageForm } from './StageForm.tsx';
 import { Hinted } from './Tooltip.tsx';
 
-const GROUPS = ['Parse', 'Change', 'Labels', 'Filter'] as const;
+const GROUPS = ['Parse', 'Change', 'Labels', 'Filter', 'Metrics'] as const;
 const CODE = 'empty';
 
 interface Props {
@@ -25,6 +26,8 @@ interface Props {
 export function NewStage({ unit, dirty, onDirty, onAdd, onClose }: Props) {
   const [type, setType] = useState('regex');
   const hint = STAGES[type]?.hint;
+  // A required block is in the form from the start.
+  const fresh = type === CODE ? undefined : draftStage(type, newOrigin(type, {}, unit));
 
   return (
     <SidePanel title="New stage" dirty={dirty} onClose={onClose}>
@@ -46,11 +49,11 @@ export function NewStage({ unit, dirty, onDirty, onAdd, onClose }: Props) {
           {hint && <small>{hint}</small>}
         </Hinted>
       </div>
-      {type === CODE
+      {!fresh
         ? <StageForm onDirty={onDirty} onApply={onAdd} onCancel={onClose} />
         : (
           <DraftForm
-            key={type} fresh block={draftStage(type, newOrigin(type, {}, unit))} onDirty={onDirty} onCancel={onClose}
+            key={type} fresh block={fresh} start={startForm(fresh, fresh.values())} onDirty={onDirty} onCancel={onClose}
             onApply={(changes) => {
               const origin = newOrigin(type, changes.values, unit);
               return onAdd(draft(origin, () => draftStage(type, origin), changes, unit));

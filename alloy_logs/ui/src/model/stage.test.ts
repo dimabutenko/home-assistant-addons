@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StageData } from './api.ts';
 import { draft } from './draft.ts';
-import { MapField, ListField } from './fields.ts';
+import { MapField, ListField, NumberListField } from './fields.ts';
+import { formOf, startForm } from './settings.ts';
 import type { Values } from './block.ts';
 import { STAGES, createStage, draftStage, newOrigin } from './stage.ts';
 import { node } from './testing.ts';
@@ -58,6 +59,35 @@ test('a combination that Alloy rejects cannot be added', () => {
   assert.deepEqual(problems('limit', { rate: value('0.5'), burst: value('2'), by_label_name: value('a') }), ['drop']);
   assert.deepEqual(problems('sampling', { rate: value('1.5') }), ['rate']);
   assert.deepEqual(problems('sampling', { rate: value('0.25') }), []);
+});
+
+test('a new stage is written with its nested blocks', () => {
+  const origin = newOrigin('truncate', {}, '  ');
+  const form = startForm(draftStage('truncate', origin), {});
+  assert.equal(form.children.rule.length, 1);
+  form.children.rule[0].values = { limit: value('8KiB') };
+  const stage = draft(origin, () => draftStage('truncate', origin), { comment: '', ...form }, '  ');
+  assert.equal(stage.code, 'stage.truncate {\n  rule {\n    limit = "8KiB"\n  }\n}');
+  assert.equal(stage.children?.rule.length, 1);
+});
+
+test('a nested block of a saved stage is changed and removed', () => {
+  const source = 'stage.metrics {\n  metric.counter {\n    name   = "a"\n    action = "inc"\n  }\n}';
+  const block = saved('metrics', source);
+  const form = formOf(block);
+  const [child] = form.children['metric.counter'];
+  const changed = { ...child, values: { ...child.values, name: value('b') } };
+  const write = (list: typeof form.children[string]) =>
+    writeBlock(source, block, { comment: '', values: {}, children: { ...form.children, 'metric.counter': list } });
+  assert.equal(write([changed]), source.replace('"a"', '"b"'));
+  assert.equal(write([]), 'stage.metrics {\n}');
+});
+
+test('buckets are a list of numbers', () => {
+  const field = new NumberListField('buckets', { hint: '' });
+  assert.deepEqual(field.read('[0.5, 1, 10]'), value('0.5, 1, 10'));
+  assert.equal(field.write(value('1,2.5')), '[1, 2.5]');
+  assert.ok(field.check(value('1, a')));
 });
 
 test('every stage that is offered has a form', () => {

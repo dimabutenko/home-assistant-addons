@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.0
+- Forms for `metrics` and `truncate`: their `metric.counter`, `metric.gauge`, `metric.histogram` and `rule` blocks are added, changed and removed in the form. Every stage now has a form.
+
 ## 0.17.0
 - Forms for the stages `cri`, `decolorize`, `docker`, `drop`, `eventlogmessage`, `geoip`, `json`, `label_keep`, `limit`, `logfmt`, `luhn`, `output`, `pack`, `pattern`, `sampling`, `split_json`, `structured_metadata_drop`, `tenant`, `timestamp` and `windowsevent`, also for new stages.
 - A form says which settings Alloy would reject together, for example in `drop` or `tenant`.

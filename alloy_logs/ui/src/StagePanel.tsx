@@ -8,6 +8,7 @@ import type { StageData } from './model/api.ts';
 import { locate } from './model/chain.ts';
 import { BUTTONS } from './model/controls.ts';
 import { draft } from './model/draft.ts';
+import { startForm } from './model/settings.ts';
 import { createStage, draftStage } from './model/stage.ts';
 import { NewStage } from './NewStage.tsx';
 import { SidePanel } from './SidePanel.tsx';
@@ -66,6 +67,7 @@ export function StagePanel({ editor, target, editable, dirty, actions, onAdd, on
   }
 
   const added = item.added!;
+  const block = createStage({ ...stage.data, args: added.args ?? [] });
   // A stage that was edited as text has no form any more.
   const origin = text ? undefined : added.origin;
   const type = stage.data.type;
@@ -75,7 +77,8 @@ export function StagePanel({ editor, target, editable, dirty, actions, onAdd, on
       {actions}
       {origin ? (
         <DraftForm
-          key={`${added.comment}\n${added.code}`} block={createStage({ ...stage.data, args: added.args ?? [] })}
+          key={`${added.comment}\n${added.code}`} block={block}
+          start={{ values: block.values(), children: added.children ?? startForm(block, {}).children }}
           onDirty={onDirty} onCancel={onClose}
           onApply={(changes) => editor.apply(chain.edit(tree, item.key, draft(origin, () => draftStage(type, origin), changes, chain.unit)))}
         />

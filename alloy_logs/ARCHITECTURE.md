@@ -103,6 +103,10 @@ whose rules it takes. A type is connectable only if it is declared.
 
 Exists after task 22: **stage forms** for the types whose declaration in `STAGES` has `fields` (`group` offers a new one,
 `start` is its first text if an empty block would not load). The form components of components and rules render them.
+Exists after tasks 23 and 24: every known stage has `fields` (empty for those without settings). `check` names a combination
+of values that Alloy rejects. `metrics` and `truncate` declare `slots`, the nested blocks of the component forms; a stage
+that is not saved keeps them in `Added.children` and writes them into its first text again on each change. The backend lists
+the `rule` blocks of `stage.truncate` as inner blocks, unlike those of the relabel components.
 
 Exists after task 16: **removal**. `Wiring.remove` takes a component and every reference to it out as one set of file changes
 (a change without content removes the file). A use counts as removable only when it is an item of a declared `ReferenceField`;

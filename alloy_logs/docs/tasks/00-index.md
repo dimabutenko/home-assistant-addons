@@ -25,4 +25,4 @@
 | 20 | [Receive device syslog without the syslog-ng add-on](20-replace-syslog-ng.md), low priority | TODO |
 | 22 | [Forms for the processing stages, part 1](22-stage-forms.md) | IN_PROGRESS |
 | 23 | [Forms for the processing stages, part 2](23-stage-forms-flat.md) | IN_PROGRESS |
-| 24 | [Forms for metrics and truncate](24-stage-forms-blocks.md) | TODO |
+| 24 | [Forms for metrics and truncate](24-stage-forms-blocks.md) | IN_PROGRESS |

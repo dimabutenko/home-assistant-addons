@@ -3,7 +3,7 @@ import type { ArgData, ComponentData, FileData, NodeData } from './api.ts';
 import { Wiring } from './wiring.ts';
 
 // A comment or a string to skip, a nested block, or an attribute.
-const STATEMENT = /\/\/[^\n]*|(\w+)[ \t]*\{|(\w+)([ \t]*=[ \t]*)("(?:\\.|[^"\\\n])*"|`[^`]*`|\[[^\]]*\]|\{[^}]*\}|[^\s}]+(?:\([^)]*\))?)/g;
+const STATEMENT = /\/\/[^\n]*|([\w.]+)[ \t]*\{|(\w+)([ \t]*=[ \t]*)("(?:\\.|[^"\\\n])*"|`[^`]*`|\[[^\]]*\]|\{[^}]*\}|[^\s}]+(?:\([^)]*\))?)/g;
 
 function closing(source: string, open: number): number {
   let depth = 0;
@@ -58,7 +58,8 @@ export function node(source: string, header: string): NodeData {
   }
   const open = source.indexOf('{', start) + 1;
   // Like the backend: a component does not list its rules.
-  const body = source.slice(open, end - 1).replace(/^\s*rule \{[^{}]*\}/gm, (m) => m.replace(/[^\n]/g, ' '));
+  const inner = source.slice(open, end - 1);
+  const body = header === 'stage.truncate' ? inner : inner.replace(/^\s*rule \{[^{}]*\}/gm, (m) => m.replace(/[^\n]/g, ' '));
   const args = statements(source.slice(0, open) + body + source.slice(end - 1), open, end - 1, bytes);
   return {
     comment: comment.join('\n'), commentStart: bytes(commentStart), line: 1, start: bytes(start), end: bytes(end),

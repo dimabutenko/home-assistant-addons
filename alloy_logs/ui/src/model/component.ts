@@ -10,8 +10,9 @@ import type { Kind } from './kinds.ts';
 import { RULE_CHAIN, RULE_DOC } from './rule.ts';
 import { docOf, startForm } from './settings.ts';
 import type { Form, FormDoc } from './settings.ts';
-import { API_FIELDS, ENDPOINTS, HTTP_SERVERS, JOURNAL_FIELDS, LISTENERS, WRITE_FIELDS, unreachable } from './settingsTypes.ts';
-import { GRPC_SERVER, HTTP_CLIENT_ATTRS, HTTP_CLIENT_BLOCKS } from './sharedDocs.ts';
+import { SERVERS, unreachable } from './serverSettings.ts';
+import { API_FIELDS, ENDPOINTS, JOURNAL_FIELDS, JOURNAL_SLOTS, LISTENERS, WRITE_FIELDS } from './settingsTypes.ts';
+import { DOCKER_DISCOVERY, DOCKER_READER, FILE_FINDER, FILE_READER } from './sourceSettings.ts';
 import { STAGE_BLOCKS, STAGE_CHAIN } from './stage.ts';
 import { writeBlock } from './write.ts';
 
@@ -102,6 +103,10 @@ export class ComponentBlock extends Block<ComponentData> {
     return '';
   }
 
+  override warnings(values: Values): Record<string, string> {
+    return this.declaration.warn?.(values) ?? {};
+  }
+
   summary(): string {
     return this.fields
       .map((f) => [f.name, this.value(f.name)])
@@ -183,18 +188,17 @@ const reads = (title: string, hint: string): Declaration => ({ kind: 'source', t
 
 /** The sources that accept `relabel_rules` (`alloy validate` of v1.23.0). */
 const withRules = (title: string, hint: string, doc: Omit<FormDoc, 'hint'> = {}): Declaration =>
-  ({ kind: 'source', title, hint, fields: [forwardLogs, relabelRules], ...doc });
+  ({ kind: 'source', title, hint, ...doc, fields: [forwardLogs, relabelRules, ...doc.fields ?? []] });
 
-/** Such a source with a form for all its settings. */
-const creatable = (title: string, hint: string, doc: Omit<FormDoc, 'hint'>): Declaration => ({
-  ...withRules(title, hint), ...doc, fields: [forwardLogs, relabelRules, ...doc.fields ?? []], create: { forward_to: '[]' },
-});
+/** A type that can be created: `attrs` is what its form starts with. */
+const creatable = (declaration: Declaration, create: Record<string, string> = { forward_to: '[]' }): Declaration =>
+  ({ ...declaration, create });
 
 const TYPES: Record<string, Declaration> = {
-  'discovery.docker': {
+  'discovery.docker': creatable({
     kind: 'source', title: 'Docker Discovery', hint: 'Finds the running Docker containers: targets for other blocks.',
-    offers: { targets: 'targets' },
-  },
+    offers: { targets: 'targets' }, ...DOCKER_DISCOVERY,
+  }, {}),
   'discovery.relabel': {
     kind: 'rules', title: 'Target Rules', cls: RelabelComponent, fields: [targets],
     offers: { output: 'targets', rules: 'rules' },
@@ -230,87 +234,36 @@ const TYPES: Record<string, Declaration> = {
     kind: 'processing', title: 'Secret Filter', hint: 'Finds passwords and keys in log lines and hides them.',
     fields: [forwardLogs], offers: { receiver: 'logs' },
   },
-  'loki.source.api': creatable('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
+  'loki.source.api': creatable(withRules('HTTP Receiver', 'Receives log lines that other programs push over HTTP or gRPC.', {
     fields: API_FIELDS,
-    slots: HTTP_SERVERS,
+    slots: SERVERS,
     missing: { http: unreachable('8080') },
-    attrs: {
-      max_send_message_size: 'The largest request that is accepted. Default: "100MiB".',
-      graceful_shutdown_timeout: 'How long the server may take to stop. Default: "30s".',
-    },
-    blocks: { grpc: GRPC_SERVER },
-  }),
+  })),
   'loki.source.awsfirehose': withRules('Firehose Receiver', 'Receives log lines from Amazon Data Firehose.'),
   'loki.source.azure_event_hubs': withRules('Event Hubs Reader', 'Reads log lines from Azure Event Hubs.'),
   'loki.source.cloudflare': sends('Cloudflare Reader', 'Pulls logs from Cloudflare.'),
-  'loki.source.docker': withRules('Docker Reader', 'Reads the logs of Docker containers.', {
-    fields: [forwardLogs, targets, relabelRules],
-    attrs: {
-      host: 'The address of the Docker daemon.',
-      targets: 'The containers to read, usually from a discovery.docker block.',
-      labels: 'Fixed labels for every line.',
-      refresh_interval: 'Deprecated: it has no effect.',
-    },
-    blocks: {
-      http_client_config: {
-        hint: 'How Alloy connects to the Docker daemon.', attrs: HTTP_CLIENT_ATTRS, blocks: HTTP_CLIENT_BLOCKS,
-      },
-    },
-  }),
-  'loki.source.file': {
-    ...reads('File Reader', 'Reads log lines from files and follows them.'),
-    attrs: {
-      targets: 'The files to read; __path__ is the path of a file.',
-      encoding: 'The character encoding of the files.',
-      tail_from_end: 'Start at the end of a file that was not read before. Default: false.',
-      on_positions_file_error: 'What to do when the saved position is broken. Default: "restart_from_beginning".',
-      legacy_positions_file: 'The position file of an older tool, to continue from.',
-    },
-    blocks: {
-      decompression: {
-        hint: 'Read compressed files.',
-        attrs: {
-          enabled: 'Whether files are unpacked.',
-          format: 'The compression format.',
-          initial_delay: 'The wait before a new compressed file is read.',
-        },
-      },
-      file_match: {
-        hint: 'Find files by patterns such as /var/log/*.log.',
-        attrs: {
-          enabled: 'Whether the paths are patterns. Default: false.',
-          sync_period: 'How often the files are searched. Default: "10s".',
-          ignore_older_than: 'Skip files not changed for this long. Default: none.',
-        },
-      },
-      file_watch: {
-        hint: 'How often the files are checked for new lines.',
-        attrs: {
-          min_poll_frequency: 'The shortest time between two checks. Default: 250ms.',
-          max_poll_frequency: 'The longest time between two checks. Default: 250ms.',
-        },
-      },
-    },
-  },
+  'loki.source.docker': creatable({
+    kind: 'source', title: 'Docker Reader', hint: 'Reads the logs of Docker containers.', ...DOCKER_READER,
+    fields: [forwardLogs, targets, relabelRules, ...DOCKER_READER.fields!],
+  }, { forward_to: '[]', targets: '[]' }),
+  'loki.source.file': creatable({
+    ...reads('File Reader', 'Reads log lines from files and follows them.'), ...FILE_READER,
+    fields: [forwardLogs, targets, ...FILE_READER.fields!],
+  }, { forward_to: '[]', targets: '[]' }),
   'loki.source.gcplog': withRules('GCP Log Reader', 'Reads logs of Google Cloud.'),
   'loki.source.gelf': withRules('GELF Receiver', 'Receives messages in the Graylog format over UDP.'),
   'loki.source.heroku': withRules('Heroku Receiver', 'Receives messages from Heroku.'),
-  'loki.source.journal': creatable('Journal Reader', 'Reads the systemd journal: the log of the host and its services.', {
+  'loki.source.journal': creatable(withRules('Journal Reader', 'Reads the systemd journal: the log of the host and its services.', {
     fields: JOURNAL_FIELDS,
-    blocks: {
-      legacy_position: {
-        hint: 'Take over the position file of an older tool.',
-        attrs: { file: 'The file to convert.', name: 'The job name that tool used.' },
-      },
-    },
-  }),
+    slots: JOURNAL_SLOTS,
+  })),
   'loki.source.kafka': withRules('Kafka Reader', 'Reads messages from Kafka.'),
   'loki.source.kubernetes': reads('Pod Log Reader', 'Reads the logs of Kubernetes containers over the Kubernetes API.'),
   'loki.source.kubernetes_events': sends('Kubernetes Events', 'Turns Kubernetes events into log lines.'),
   'loki.source.podlogs': sends('PodLogs Reader', 'Reads the pods that PodLogs resources of Kubernetes describe.'),
-  'loki.source.syslog': creatable('Syslog Receiver', 'Receives syslog messages from devices and servers over TCP or UDP.', {
+  'loki.source.syslog': creatable(withRules('Syslog Receiver', 'Receives syslog messages from devices and servers over TCP or UDP.', {
     slots: LISTENERS,
-  }),
+  })),
   'loki.source.windowsevent': sends('Windows Events', 'Reads the Windows event log.'),
   'loki.write': {
     kind: 'output', title: 'Loki Output', hint: 'Sends log lines to a Loki server. This is where the logs leave Alloy.',
@@ -332,10 +285,10 @@ const TYPES: Record<string, Declaration> = {
       },
     },
   },
-  'local.file_match': {
+  'local.file_match': creatable({
     kind: 'source', title: 'File Finder', hint: 'Finds files by path patterns: targets for other blocks.',
-    offers: { targets: 'targets' },
-  },
+    offers: { targets: 'targets' }, ...FILE_FINDER,
+  }, {}),
   'prometheus.relabel': {
     kind: 'rules', title: 'Metric Rules', cls: PrometheusRelabelComponent,
     hint: 'Changes the labels of metrics with a list of rules and sends them on.',

@@ -13,6 +13,8 @@ export interface FormDoc extends BlockDoc {
   slots?: Slots;
   /** By slot name, why the block should be there: shown while it is not. */
   missing?: Record<string, string>;
+  /** What can be saved but may not work, by field name. */
+  warn?: (values: Values) => Record<string, string>;
 }
 
 export interface SettingsType extends FormDoc {
@@ -20,7 +22,6 @@ export interface SettingsType extends FormDoc {
   required?: boolean;
   /** There may be several. */
   repeats?: boolean;
-  warn?: (values: Values) => Record<string, string>;
 }
 
 export type Slots = Readonly<Record<string, SettingsType>>;

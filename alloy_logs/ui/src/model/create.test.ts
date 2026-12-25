@@ -31,7 +31,8 @@ const start = (component: NewComponent) => ({ comment: '', ...component.block.in
 
 test('label rules can be created', () => {
   assert.deepEqual(CREATABLE, [
-    'loki.process', 'loki.relabel', 'loki.source.api', 'loki.source.journal', 'loki.source.syslog', 'loki.write',
+    'discovery.docker', 'loki.process', 'loki.relabel', 'loki.source.api', 'loki.source.docker', 'loki.source.file',
+    'loki.source.journal', 'loki.source.syslog', 'loki.write', 'local.file_match',
   ]);
   const component = fresh();
   assert.equal(component.block.title, 'Label Rules');

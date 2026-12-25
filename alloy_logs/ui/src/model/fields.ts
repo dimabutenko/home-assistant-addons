@@ -68,6 +68,20 @@ export abstract class Field {
     return undefined;
   }
 
+  /** What a choice list offers for this value: also no choice, without a default, and a value from a file that is not one. */
+  options(value: Value | undefined): Readonly<Record<string, string>> | undefined {
+    const known = this.choices;
+    if (!known || value?.expression) return undefined;
+    const none: Record<string, string> = this.default === undefined ? { '': '' } : {};
+    const other: Record<string, string> = value && !(value.text in known) ? { [value.text]: '' } : {};
+    return { ...none, ...known, ...other };
+  }
+
+  /** true: typed on several lines. */
+  get multiline(): boolean {
+    return false;
+  }
+
   /** undefined: `raw` is not a literal of this field. */
   protected abstract literal(raw: string): string | undefined;
 
@@ -206,13 +220,17 @@ export class ForwardField extends ReferenceField {
   }
 
   protected format(refs: readonly string[], previous = '') {
-    // A list with one item per line stays so.
-    const indent = this.refs(previous)?.length ? /\n([ \t]*)\S/.exec(previous)?.[1] : undefined;
-    if (indent === undefined || !refs.length) return `[${refs.join(', ')}]`;
-    const eol = previous.includes('\r\n') ? '\r\n' : '\n';
-    const close = /\n([ \t]*)\]$/.exec(previous)?.[1] ?? '';
-    return `[${refs.map((ref) => `${eol}${indent}${ref},`).join('')}${eol}${close}]`;
+    return arrayOf(refs, this.refs(previous)?.length ? previous : '');
   }
+}
+
+/** An array of these items; `previous` is the array it replaces: one with an item per line stays so. */
+function arrayOf(items: readonly string[], previous = ''): string {
+  const indent = /\n([ \t]*)\S/.exec(previous)?.[1];
+  if (indent === undefined || !items.length) return `[${items.join(', ')}]`;
+  const eol = previous.includes('\r\n') ? '\r\n' : '\n';
+  const close = /\n([ \t]*)\]$/.exec(previous)?.[1] ?? '';
+  return `[${items.map((item) => `${eol}${indent}${item},`).join('')}${eol}${close}]`;
 }
 
 /** One export that the block takes (`relabel_rules`, `targets`). */
@@ -236,7 +254,10 @@ export class TakeField extends ReferenceField {
 }
 
 const PAIR = new RegExp(`(?:([A-Za-z_]\\w*)|(${STRING.source}))\\s*=\\s*(${STRING.source})`, 'g');
-const OBJECT = new RegExp(`^\\{\\s*(?:(?:${PAIR.source})\\s*(?:,\\s*|(?=\\})))*\\}$`);
+const OBJECT_TEXT = `\\{\\s*(?:(?:${PAIR.source})\\s*(?:,\\s*|(?=\\})))*\\}`;
+const OBJECT = new RegExp(`^${OBJECT_TEXT}$`);
+const OBJECTS = new RegExp(OBJECT_TEXT, 'g');
+const OBJECT_LIST = new RegExp(`^\\[\\s*(?:${OBJECT_TEXT}\\s*(?:,\\s*|(?=\\])))*\\]$`);
 const ENTRY = /^\s*([^=,]*?)\s*=\s*(.*?)\s*$/;
 
 /** A map of strings, shown as `name=value` with commas between them. */
@@ -266,3 +287,45 @@ export class MapField extends Field {
 }
 
 const entries = (text: string) => text.split(',').filter((item) => item.trim());
+
+const PATHS = new MapField('target', { hint: '' });
+const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+
+/** A list of targets given by hand (`path_targets`): one per line, each as `name=value` pairs. */
+export class TargetsField extends Field {
+  /** The name every target has to set. */
+  private readonly key: string;
+
+  constructor(name: string, key: string, options: FieldOptions) {
+    super(name, options);
+    this.key = key;
+  }
+
+  override get multiline() {
+    return true;
+  }
+
+  protected literal(raw: string) {
+    if (!OBJECT_LIST.test(raw)) return undefined;
+    const targets = [...raw.matchAll(OBJECTS)].map((m) => PATHS.read(m[0]));
+    return targets.some((t) => t.expression || !t.text) ? undefined : targets.map((t) => t.text).join('\n');
+  }
+
+  protected code(text: string, previous?: string) {
+    return arrayOf(lines(text).map((line) => PATHS.write({ text: line, expression: false })), previous);
+  }
+
+  override check(value: Value): string | undefined {
+    if (value.expression) return super.check(value);
+    const named = new RegExp(`(^|,)\\s*${this.key}\\s*=`);
+    const wrong = lines(value.text).some((line) => PATHS.check({ text: line, expression: false }) || !named.test(line));
+    return wrong ? `One target per line, as name=value with commas between them; each needs ${this.key}.` : undefined;
+  }
+}
+
+// The short forms that declarations use.
+export const flag = (name: string, hint: string, value = 'false') => new BoolField(name, { default: value, hint });
+export const text = (name: string, hint: string, value?: string) => new StringField(name, { default: value, hint });
+export const number = (name: string, hint: string, value?: string) => new NumberField(name, { default: value, hint });
+export const map = (name: string, hint: string) => new MapField(name, { hint });
+export const needed = (name: string, hint: string) => new StringField(name, { required: true, hint });

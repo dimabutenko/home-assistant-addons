@@ -1,15 +1,20 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 16 (delete a component, 0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
-Next, asked by the user: task 19 (`docs/tasks/19-source-forms.md`): compare the parameters of our sources with the Alloy
-documentation and complete their forms. Not started.
+2026-12-25. Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the user.
+Task 16 (0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
 
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/19-source-forms.md. Compare the parameters of our sources with the Alloy documentation, show the gaps, then
-complete the forms after my approval. Keep it OOP, no copy-paste. Do not push without approval.
-```
+## Task 19
+- `model/clientSettings.ts`, `serverSettings.ts`, `sourceSettings.ts` (replace `sharedDocs.ts`); `TargetsField`,
+  `Field.options`/`multiline`; component `warn`.
+- No field: secrets, PEM text, `http_headers`, `proxy_connect_header`, `claims`, deprecated `refresh_interval` of
+  `loki.source.docker`, experimental syslog options.
+- Verified (Windows): `npm test` (80), `tsc`, `npm run build`; every field of every creatable type filled, `alloy validate` and
+  load with 1.23.0 (no OAuth token was fetched, no Docker daemon); headless Edge behind the CSP: the seven source forms saved.
+  Not run: nginx, Docker image build, HA, Firefox, touch, a screen reader; editing a saved file of the new types.
+- `alloy validate` accepts what a load rejects: `raw` syslog, `oauth2` without a secret, a client CA without
+  `client_auth_type`. The save then rolls back.
+- Open (asked the user): publish a gRPC port; Docker access (`docker_api`, needs protection mode off).
 
 ## Task 16
 - `Wiring.remove` (changes and what gets disconnected, or a refusal), `ByteText.withoutBlock` in `model/splice.ts`,

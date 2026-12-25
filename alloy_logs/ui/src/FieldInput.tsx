@@ -28,7 +28,7 @@ export function FieldInput({ field, holder, value, initial, off, problem, warnin
   const typed = (next: string) => (next ? { text: next, expression } : undefined);
   const placeholder = value ? '""' : field.default ?? '';
 
-  const options = expression ? undefined : field.choices;
+  const options = field.options(value);
   const hint = (
     <>
       <p>{field.hint}</p>
@@ -42,15 +42,16 @@ export function FieldInput({ field, holder, value, initial, off, problem, warnin
   const input = () => {
     if (options) {
       return (
-        <select value={value?.text ?? field.default} disabled={!!off} onChange={(e) => onChange(typed(e.target.value))}>
-          {Object.keys(options).map((o) => <option key={o} value={o}>{o === field.default ? `${o} (default)` : o}</option>)}
+        <select value={value?.text ?? field.default ?? ''} disabled={!!off} onChange={(e) => onChange(typed(e.target.value))}>
+          {Object.keys(options).map((o) => <option key={o} value={o}>{o === field.default ? `${o} (default)` : o || 'not set'}</option>)}
         </select>
       );
     }
-    if (expression || text.includes('\n')) {
+    if (expression || field.multiline || text.includes('\n')) {
       return (
         <textarea
-          className="code" spellCheck={false} rows={text.split('\n').length} value={text} disabled={!!off}
+          className="code" spellCheck={false} rows={text.split('\n').length + (field.multiline ? 1 : 0)} value={text} disabled={!!off}
+          placeholder={field.multiline ? placeholder : undefined}
           onChange={(e) => onChange(typed(e.target.value))}
         />
       );

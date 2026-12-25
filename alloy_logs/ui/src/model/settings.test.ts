@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ComponentData } from './api.ts';
-import { createComponent } from './component.ts';
+import { CREATABLE, createComponent } from './component.ts';
 import type { ComponentBlock } from './component.ts';
 import { NewComponent } from './create.ts';
-import { MapField } from './fields.ts';
+import { MapField, TargetsField } from './fields.ts';
 import type { Value } from './fields.ts';
 import { complete, formOf, newChild } from './settings.ts';
 import type { Form } from './settings.ts';
@@ -134,6 +134,38 @@ test('a port that is not published is warned about', () => {
   assert.ok(!http.warnings({ listen_port: literal('3500') }).listen_port);
 });
 
+test('the other sources are written with their settings', () => {
+  const docker = created('discovery.docker', {}, { host: 'tcp://d:2375' });
+  docker.form.children.filter = [newChild('filter', docker.block.slots.filter)];
+  docker.form.children.filter[0].values = { name: literal('label'), values: literal('a=b, c') };
+  assert.ok(complete(docker.block, docker.form));
+  assert.match(save(docker.content!, docker.block, docker.form), /host = "tcp:\/\/d:2375"/);
+  assert.equal(created('loki.source.file').content, 'loki.source.file "x" {\n\tforward_to = []\n\ttargets    = []\n}\n');
+  assert.ok(docker.block.warnings({ host: literal('unix:///var/run/docker.sock') }).host);
+  assert.ok(!docker.block.warnings({ host: literal('tcp://d:2375') }).host);
+});
+
+test('targets by hand are one per line', () => {
+  const field = new TargetsField('path_targets', '__path__', { hint: 'targets' });
+  const raw = '[\n  {__path__ = "/a/*.log", job = "a"},\n  {"__path__" = "/b"},\n]';
+  assert.deepEqual(field.read(raw), literal('__path__=/a/*.log, job=a\n__path__=/b'));
+  assert.equal(field.write(literal('__path__=/c\n'), raw), '[\n  {__path__ = "/c"},\n]');
+  assert.equal(field.write(literal('__path__=/c, job=x')), '[{__path__ = "/c", job = "x"}]');
+  assert.equal(field.check(literal('__path__=/c')), undefined);
+  assert.ok(field.check(literal('job=x')));
+  for (const other of ['[{__path__ = "/*.{a,b}"}]', 'discovery.docker.a.targets', '[{}]']) assert.ok(field.read(other).expression, other);
+});
+
+test('a choice list can show no choice and a value from the file', () => {
+  const format = newChild('listener', new NewComponent('loki.source.syslog', []).block.slots.listener).block.fields
+    .find((f) => f.name === 'syslog_format')!;
+  assert.deepEqual(Object.keys(format.options(undefined)!), ['rfc5424', 'rfc3164']);
+  assert.ok('raw' in format.options(literal('raw'))!);
+  const version = new NewComponent('loki.source.syslog', []).block.slots.listener.slots!.tls_config.fields!
+    .find((f) => f.name === 'min_version')!;
+  assert.equal(Object.keys(version.options(undefined)!)[0], '');
+});
+
 test('a map is read only when it can be shown', () => {
   const field = new MapField('labels', { hint: 'labels' });
   assert.deepEqual(field.read('{ job = "a", "my-key" = "b=c", }'), literal('job=a, my-key=b=c'));
@@ -150,6 +182,6 @@ test('no field takes a secret', () => {
     ...block.fields.map((f) => f.name),
     ...Object.values(block.slots as Record<string, Parameters<typeof newChild>[1]>).flatMap((t) => names(newChild('x', t).block)),
   ];
-  const all = ['loki.write', 'loki.source.api', 'loki.source.syslog'].flatMap((n) => names(new NewComponent(n, []).block));
-  assert.deepEqual(all.filter((n) => /password$|token$|secret|credentials$/.test(n)), []);
+  const all = CREATABLE.flatMap((n) => names(new NewComponent(n, []).block));
+  assert.deepEqual(all.filter((n) => /(password|token|secret|credentials|certificate_key|_pem|bearer_token|headers?)$/.test(n)), []);
 });

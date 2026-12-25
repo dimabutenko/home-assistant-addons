@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+- **+ Add block** also creates Docker Discovery (`discovery.docker`), Docker Reader (`loki.source.docker`), File Reader (`loki.source.file`) and File Finder (`local.file_match`), with forms for their settings.
+- The forms of the journal, syslog and HTTP sources have the settings they missed: `legacy_position`, `grpc`, the other `http` settings, `tls` and `tls_config`, `max_send_message_size`, `graceful_shutdown_timeout`.
+- The syslog form no longer offers the `raw` format: it is experimental and Alloy of this add-on does not load it.
+
 ## 0.13.1
 
 - The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).

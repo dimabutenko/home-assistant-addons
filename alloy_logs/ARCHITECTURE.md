@@ -106,6 +106,11 @@ Exists after task 16: **removal**. `Wiring.remove` takes a component and every r
 anything else refuses the whole removal. `splice.ts` holds the byte-range cuts, `ChangePanel` shows a worked-out change
 (connect, disconnect, delete).
 
+Exists after task 19: all source types of the user and the Docker and file types have forms. Settings that several types
+share are declared once: `clientSettings.ts` (TLS, logins, HTTP client), `serverSettings.ts` (`http`, `grpc`, server TLS),
+`sourceSettings.ts` (Docker and file types). `TargetsField` is a list of targets, one per line. Experimental features have
+no field (the add-on runs Alloy at the default stability level).
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

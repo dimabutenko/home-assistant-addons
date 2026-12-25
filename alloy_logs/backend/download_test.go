@@ -21,7 +21,7 @@ func TestDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := httptest.NewRecorder()
-	handler(&saver{configDir: dir}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/download", nil))
+	handler(&saver{configDir: dir}, &dryRunner{}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/download", nil))
 	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "application/zip" {
 		t.Fatal(w.Code, w.Header())
 	}

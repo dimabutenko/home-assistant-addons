@@ -121,7 +121,10 @@ share are declared once: `clientSettings.ts` (TLS, logins, HTTP client), `server
 `sourceSettings.ts` (Docker and file types). `TargetsField` is a list of targets, one per line. Experimental features have
 no field (the add-on runs Alloy at the default stability level).
 
-### Dry run (tasks 26-28, designed, not implemented)
+### Dry run (task 26 implemented: rules; 27-28 designed: stages)
+- `backend/dryrun.go` is the runner (one run at a time, 30 s, `GOMEMLIMIT`, `oom_score_adj` 1000, refused below 300 MiB
+  `MemAvailable`, only an allow-listed environment so a rule cannot read the add-on tokens); `dryrun_rules.go` is
+  `POST /api/dryrun/rules` `{component, labels}`. A rule may name only the standard library.
 - Rules and stages are tried in a **temporary second Alloy** that alloy-graph starts for one run, so the result comes from the
   same engine. The live Alloy and the config folder are not touched.
 - Alloy has no result per rule or stage, so the config holds one component per prefix (rules or stages 0..N).

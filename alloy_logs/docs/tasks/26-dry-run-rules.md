@@ -30,6 +30,6 @@ the target, also for rules that are not saved.
 a local Alloy, saved and unsaved rules. Cannot run here: Linux (`oom_score_adj`, `/proc/meminfo`), the Docker image, HA.
 
 ## Definition of Done
-- [ ] Checks green; version and CHANGELOG updated; DOCS describe the dry run and its memory use.
+- [x] Checks green; version and CHANGELOG updated; DOCS describe the dry run and its memory use.
 - [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
 - [ ] The user has run it on HA; peak memory and duration from HA are written to `HANDOFF.md`.

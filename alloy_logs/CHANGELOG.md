@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.20.0
+- **Dry run** on the page of a relabel component: enter labels and see them after every rule, or the rule that drops the target, also for rules that are not saved. A temporary second Alloy does it; it needs memory of the host for a moment and is refused when less than 300 MiB are available.
+
 ## 0.19.0
 - The page of a `loki.process` shows the dropped lines: on the tiles of `drop`, `match` (drop), `sampling` and `limit`, and by reason for the whole component.
 

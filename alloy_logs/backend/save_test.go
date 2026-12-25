@@ -10,10 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The test binary stands in for `alloy validate <dir>`: it fails when a file contains INVALID.
 func TestMain(m *testing.M) {
+	// The test binary also stands in for an Alloy that never gets ready.
+	if len(os.Args) > 1 && os.Args[1] == "run" {
+		time.Sleep(time.Minute)
+		os.Exit(0)
+	}
 	if os.Getenv("FAKE_ALLOY") == "1" && len(os.Args) == 3 && os.Args[1] == "validate" {
 		files, err := readDir(os.Args[2])
 		if err != nil {
@@ -84,7 +90,7 @@ func (e *env) send(contentType, body string) (int, map[string]string) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodPut, "/api/file", strings.NewReader(body))
 	r.Header.Set("Content-Type", contentType)
-	handler(e.s).ServeHTTP(w, r)
+	handler(e.s, &dryRunner{}).ServeHTTP(w, r)
 	out := map[string]string{}
 	json.Unmarshal(w.Body.Bytes(), &out)
 	return w.Code, out
@@ -321,7 +327,7 @@ func TestBackupPruning(t *testing.T) {
 func TestPipelineSource(t *testing.T) {
 	e := newEnv(t)
 	w := httptest.NewRecorder()
-	handler(e.s).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/pipeline", nil))
+	handler(e.s, &dryRunner{}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/pipeline", nil))
 	var p Pipeline
 	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
 		t.Fatal(err)

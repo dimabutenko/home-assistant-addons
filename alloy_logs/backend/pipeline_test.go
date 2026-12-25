@@ -143,7 +143,7 @@ func TestHandler(t *testing.T) {
 	write(running, generatedFile, "logging {}\n")
 	get := func(method string) (int, string) {
 		w := httptest.NewRecorder()
-		handler(&saver{configDir: config, runningDir: running}).ServeHTTP(w, httptest.NewRequest(method, "/api/pipeline", nil))
+		handler(&saver{configDir: config, runningDir: running}, &dryRunner{}).ServeHTTP(w, httptest.NewRequest(method, "/api/pipeline", nil))
 		return w.Code, w.Body.String()
 	}
 	if code, body := get(http.MethodGet); code != 200 || !strings.Contains(body, `"stale":false`) {

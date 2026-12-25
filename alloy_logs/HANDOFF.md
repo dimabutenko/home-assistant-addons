@@ -1,14 +1,23 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. The dry run is approved: tasks 26-28 are written (`TODO`); a later, optional task may take a sample line from the
-live pipeline (needs `livedebugging` in the running copy). Next: the user's remarks on 0.19.0 and the stage forms (not given
-yet; small fixes go before task 26), then task 26.
+2026-12-25. Task 26 (dry run of relabel rules, 0.20.0) is `IN_PROGRESS`: committed, not pushed, not run on HA. Next: the user
+pushes (after approval), updates the add-on and runs a dry run; write its peak memory and duration here. Then task 27. Remarks
+on 0.19.0 and the stage forms are still not given.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
+
+## Task 26
+- `backend/dryrun.go` (runner for tasks 27, 28: `dryRunner.run(ctx, config, read)`), `dryrun_rules.go`, `dryrun_linux.go`
+  (`Pdeathsig`); UI `model/dryrun.ts`, `useDryRun.ts`, `DryRun.tsx`. No new dependency.
+- Decisions: refused below 300 MiB `MemAvailable` (flag `-dryrun-min-mem`), `GOMEMLIMIT` 256 MiB, 30 s; the temporary Alloy
+  gets only `PATH`, `HOME`, `HOSTNAME`, temp folders, `LOKI_URL`, `JOURNAL_PATH`.
+- Verified (Windows): `go vet` (also `GOOS=linux`), `go test` with a run against Alloy 1.23.0, `npm test` (97),
+  `npm run build`, `tests/test_addon.py`; headless Edge behind the CSP: saved, changed and unsaved rules, a drop, 420 px wide.
+  Not run: `oom_score_adj`, `/proc/meminfo`, `VmHWM` and `Pdeathsig` on Linux, nginx, Docker image build, HA.
 
 ## Task 25
 - `dropReason`/`dropsByReason` in `model/stage.ts`, `parseReasons` in `model/metrics.ts`, `StageGraph.tsx` reads `/metrics`.
@@ -282,10 +291,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-In a new chat:
+After the dry run was tried on HA, in a new chat:
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run"), HANDOFF.md
-("Status", "Experiment") and implement docs/tasks/26-dry-run-rules.md. If I give remarks on 0.19.0 or the stage forms,
-handle them first. Do not push without approval.
+("Status", "Task 26", "Experiment") and implement docs/tasks/27-dry-run-stages-backend.md. If I give remarks on the dry run,
+0.19.0 or the stage forms, handle them first. Do not push without approval.
 ```

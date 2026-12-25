@@ -55,10 +55,11 @@ func isStale(config, running map[string][]byte) bool {
 	return n != len(config)
 }
 
-func handler(s *saver) http.Handler {
+func handler(s *saver, d *dryRunner) http.Handler {
 	configDir, runningDir := s.configDir, s.runningDir
 	mux := http.NewServeMux()
 	mux.Handle("PUT /api/file", s)
+	mux.HandleFunc("POST /api/dryrun/rules", d.serveRules)
 	mux.HandleFunc("GET /api/download", download(configDir))
 	mux.HandleFunc("GET /api/pipeline", func(w http.ResponseWriter, _ *http.Request) {
 		config, err := readDir(configDir)
@@ -85,12 +86,13 @@ func main() {
 	configDir := flag.String("config", "/config", "folder with the *.alloy files")
 	runningDir := flag.String("running", "", "folder with the copy Alloy runs (empty = do not compare)")
 	editable := flag.Bool("editable", false, "allow saving files")
-	alloy := flag.String("alloy", "alloy", "alloy binary, for validate")
+	alloy := flag.String("alloy", "alloy", "alloy binary, for validate and dry runs")
 	reloadURL := flag.String("reload-url", "http://127.0.0.1:12346/-/reload", "Alloy reload endpoint")
 	backupDir := flag.String("backups", "/data/backups", "folder for the previous versions of saved files")
+	minMemory := flag.Uint64("dryrun-min-mem", 300, "MiB of free memory below which a dry run is refused")
 	flag.Parse()
 	s := &saver{configDir: *configDir, runningDir: *runningDir, backupDir: *backupDir, alloy: *alloy, reloadURL: *reloadURL,
 		editable: *editable}
-	server := &http.Server{Addr: *listen, Handler: handler(s), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Addr: *listen, Handler: handler(s, newDryRunner(*alloy, *minMemory)), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal("ERROR: ", server.ListenAndServe())
 }

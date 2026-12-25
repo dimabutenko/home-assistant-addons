@@ -47,6 +47,11 @@ Drag from the right dot of a block to the left dot of another one. Only matching
 ### Label rules
 A click on a label rules card opens its page: the settings of the component on top, then its rules in the order they run. A click on a tile opens a form with the comment and every field; an empty field means the default shown in it. Fields the chosen action does not allow are off, and a value in them is removed on save. A value that is not a literal (for example `sys.env("...")`) is marked as an expression and edited as written. **Review changes** and **Save** work as for text; only the changed attributes are rewritten. Drag a tile to move a rule; **Copy** and **Delete** are on the tile, **Add rule** is below the list, and the panel of a rule also has **Move up**, **Move down**, **Add before** and **Add after**. A new or copied rule has a dashed frame and its form has **Apply** instead of the diff. These changes are pending like those of stages (see below).
 
+### Dry run
+The page of a relabel component has **Dry run** above the rules: enter the labels an entry arrives with (the names in `source_labels` are offered, **Add label** takes more, `__...` too; an empty value means the label is not there) and press **Run**. Each rule then shows the labels after it, with added and changed ones framed and removed ones struck through, or that it drops the entry. **After the rules** marks the `__` labels that are removed at the end. Rules that are not saved are run too; input typed into a rule form counts after **Apply** or **Save**.
+
+The rules run in a temporary second Alloy on localhost, started for that run and stopped right after, with its data in a new folder under `/tmp`. The running Alloy and the files are not changed. A rule that refers to another component is refused. One run at a time, at most 30 seconds. Memory: about 125 MiB for 16 rules (measured on Windows; the page shows the real peak). The run is refused when less than 300 MiB of host memory are available, and the temporary Alloy is the first process the kernel kills if memory runs out.
+
 ### Stages
 On the stage page of a `loki.process`:
 

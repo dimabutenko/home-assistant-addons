@@ -130,6 +130,22 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .rules li.drop-after::after { bottom: -6px; }
 .rules li .tile { padding-right: 180px; }
 .rules li .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.dryrun, .rules > .final { max-width: 720px; margin: 16px auto 0; }
+.dryrun h3 { margin: 0 0 8px; }
+.dryrun label, .dryrun .extra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: center;
+  margin-bottom: 6px; overflow-wrap: anywhere; }
+.dryrun .extra { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+.dryrun input { box-sizing: border-box; width: 100%; padding: 5px 6px; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; }
+.dryrun .actions { display: flex; gap: 8px; }
+.note { color: var(--muted); }
+.step { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0 14px 0 46px; font-size: 12px; }
+.step code { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; }
+.step code.added, .step code.changed { border-color: var(--accent); color: var(--accent); }
+.step code.removed { color: var(--muted); text-decoration: line-through; }
+.step small { color: var(--muted); }
+.step.dropped { color: light-dark(#b3261e, #ff8a80); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tile { box-sizing: border-box; display: flex; flex-direction: column; position: relative; width: 100%; max-width: 720px; margin: 0 auto;
   padding: 10px 14px 10px 46px; min-height: 58px; text-align: left; font: inherit; color: var(--text); background: var(--panel);
   border: 1px solid var(--line); border-left: 6px solid var(--kind); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }

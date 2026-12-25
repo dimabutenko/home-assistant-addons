@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { ActionButton } from './ActionButton.tsx';
 import { BlockText } from './BlockText.tsx';
+import { DryRunPanel, FinalResult, StepResult } from './DryRun.tsx';
 import type { Block } from './model/block.ts';
 import { placeBeside } from './model/chain.ts';
 import type { Result } from './model/chain.ts';
@@ -11,6 +12,7 @@ import { RULE_HINT, Rule } from './model/rule.ts';
 import { OpButton } from './OpButton.tsx';
 import { Hint, Hinted } from './Tooltip.tsx';
 import type { ChainEditor } from './useChain.ts';
+import { useDryRun } from './useDryRun.ts';
 
 interface Props {
   component: RelabelComponent;
@@ -55,10 +57,12 @@ export function RulesPage({ component, editor, selected, onSettings, onRule, onA
     setOver(undefined);
   };
 
+  const dryRun = useDryRun(component, editor.blocks);
   const rules = editor.blocks.map((data) => new Rule(data));
   return (
     <div className="rules kind-rules">
       <Hinted about={component.data.id} text={component.hint}>{tile(component, 'Settings', onSettings)}</Hinted>
+      {!!rules.length && <DryRunPanel state={dryRun} />}
       <h3>Rules<Hint about="rules" text={RULE_HINT} /></h3>
       <ol>
         {rules.map((rule, i) => {
@@ -103,12 +107,14 @@ export function RulesPage({ component, editor, selected, onSettings, onRule, onA
                   )}
                 />
               </div>
+              <StepResult state={dryRun} index={i} />
             </li>
           );
         })}
       </ol>
       {!rules.length && <p>No rules.</p>}
       {operable && <p><ActionButton control={BUTTONS.addRule} onClick={onAdd} /></p>}
+      <FinalResult state={dryRun} />
     </div>
   );
 }

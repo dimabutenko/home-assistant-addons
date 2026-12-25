@@ -160,11 +160,6 @@ func (d *dryRunner) run(ctx context.Context, config string, read func(*tempAlloy
 
 // start is run for a caller that holds the lock.
 func (d *dryRunner) start(ctx context.Context, config string, read func(*tempAlloy) error) (runStats, error) {
-	return d.startLogging(ctx, config, io.Discard, read)
-}
-
-// startLogging is start that also hands the log of the temporary Alloy to logs.
-func (d *dryRunner) startLogging(ctx context.Context, config string, logs io.Writer, read func(*tempAlloy) error) (runStats, error) {
 	var stats runStats
 	if err := d.checkMemory(); err != nil {
 		return stats, err
@@ -188,7 +183,7 @@ func (d *dryRunner) startLogging(ctx context.Context, config string, logs io.Wri
 	var stderr tail
 	cmd := exec.CommandContext(ctx, d.alloy, "run", "--server.http.listen-addr="+address,
 		"--storage.path="+filepath.Join(dir, "data"), "--disable-reporting", file)
-	cmd.Dir, cmd.Env, cmd.Stderr = dir, dryRunEnv(d.goMemLimit), io.MultiWriter(&stderr, logs)
+	cmd.Dir, cmd.Env, cmd.Stderr = dir, dryRunEnv(d.goMemLimit), &stderr
 	cmd.WaitDelay = 2 * time.Second
 	dieWithParent(cmd)
 	// The signal of dieWithParent follows the thread that started the process.

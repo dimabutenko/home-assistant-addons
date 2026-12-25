@@ -1,8 +1,5 @@
 # Changelog
 
-## 0.25.0
-- Backend of the raw fields view (`POST /api/raw/compare`): for a journal, syslog or push source it builds the config change that shows the fields the source sees before its rules, and checks in a temporary Alloy that the next components still get the same entries. Nothing is saved; the page for it follows in a later version.
-
 ## 0.24.0
 - New option **Live debugging**, on by default: the pages of the components can show the entries that pass through them. A `livedebugging` block in your own files still works and wins over the option.
 

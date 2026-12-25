@@ -14,13 +14,7 @@ HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM n
 ## Raw fields scheme (decided by the user, 2026-12-25)
 The user chose one scheme for all sources that changes the working config, with all protections (`ARCHITECTURE.md`, "Raw
 source fields"), comparison first. Declined: a separate copy of the journal, a temporary Alloy for the view.
-- 30: done in code (0.25.0, `POST /api/raw/compare` `{"source": "<id>"}`), not pushed, not run on HA. Decisions:
-  `ARCHITECTURE.md`, "Raw source fields". No new dependency. Verified (Windows, Alloy 1.23.0): `go vet` (also
-  `GOOS=linux`), `go test`, `tests/test_addon.py`; on the smart-home copy of the configs
-  (`ALLOY_CONFIG_DIR`, `-run RawRealConfig`) syslog 4/4 and push 7/7 matched, removal restores the files.
-  Not run: the journal comparison (Windows gives no entries), Linux, nginx, Docker image build, HA.
-- Open: on HA after a push and update, run the comparison for the three sources (the endpoint saves nothing). Until all
-  match, nothing may save the wiring. Client labels of push that start with `raw_` would be removed by the strip step.
+- 30: generate and compare (`docs/tasks/30-raw-scheme-compare.md`), next. No code yet.
 - 31 (spec later): one button to add and to remove, auto-off, the probe drawn as a separate collapsible group.
 - 32 (spec later): the line picker (at most 50 lines, filters from the fields that arrived). Stage pages read the `IN` of
   their own `loki.process` (needs no scheme); rules pages read the probe, else manual input as today.
@@ -30,9 +24,8 @@ source fields"), comparison first. Declined: a separate copy of the journal, a t
 Next-session prompt:
 
     Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Raw source fields"),
-    HANDOFF.md ("Raw fields scheme") and docs/tasks/30-raw-scheme-compare.md. After 0.25.0 is on HA, run
-    POST /api/raw/compare through ingress for the three sources (read-only) and record the result; then write the spec
-    of task 31. Do not change Home Assistant and do not push without approval.
+    HANDOFF.md ("Raw fields scheme") and docs/tasks/30-raw-scheme-compare.md, then implement task 30. Do not change Home
+    Assistant and do not push without approval.
 
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,

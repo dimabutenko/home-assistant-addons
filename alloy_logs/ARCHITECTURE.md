@@ -121,6 +121,14 @@ share are declared once: `clientSettings.ts` (TLS, logins, HTTP client), `server
 `sourceSettings.ts` (Docker and file types). `TargetsField` is a list of targets, one per line. Experimental features have
 no field (the add-on runs Alloy at the default stability level).
 
+### Dry run (tasks 26-28, designed, not implemented)
+- Rules and stages are tried in a **temporary second Alloy** that alloy-graph starts for one run, so the result comes from the
+  same engine. The live Alloy and the config folder are not touched.
+- Alloy has no result per rule or stage, so the config holds one component per prefix (rules or stages 0..N).
+- The config is built only from parsed `rule` and `stage.*` blocks and has no output.
+- The HA host is short of memory: stage prefixes run in batches, a run is refused when memory is low, and the temporary process
+  is the first one the kernel may kill.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

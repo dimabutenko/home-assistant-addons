@@ -1,9 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: committed, not pushed. HA runs 0.18.0
-(version and `/metrics` read, the forms not opened); tasks 22-24 are pushed and wait for the user's remarks. Next: the push
-(ask), and the user's decision on the dry run below.
+2026-12-25. The dry run is approved: tasks 26-28 are written (`TODO`); a later, optional task may take a sample line from the
+live pipeline (needs `livedebugging` in the running copy). Next: the user's remarks on 0.19.0 and the stage forms (not given
+yet; small fixes go before task 26), then task 26.
+
+Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
+last read and offers an update. Tasks 22-24 wait for the user's remarks too.
+
+HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
 
 ## Task 25
 - `dropReason`/`dropsByReason` in `model/stage.ts`, `parseReasons` in `model/metrics.ts`, `StageGraph.tsx` reads `/metrics`.
@@ -280,8 +285,7 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
 In a new chat:
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md
-("Status", "Experiment") and docs/tasks/25-stage-drop-counters.md. Propose how the dry run of stages and rules would work
-in the add-on (UI, backend, memory on HA) as small tasks, and take my remarks on 0.19.0 and the stage forms. Wait for
-approval. Do not push without approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run"), HANDOFF.md
+("Status", "Experiment") and implement docs/tasks/26-dry-run-rules.md. If I give remarks on 0.19.0 or the stage forms,
+handle them first. Do not push without approval.
 ```

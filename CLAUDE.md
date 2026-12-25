@@ -4,6 +4,7 @@
 - A Home Assistant add-on repository (`repository.yaml`): one folder per add-on, each with its own `config.yaml`, `Dockerfile`, `README.md`, `CHANGELOG.md`.
 - Work only inside the add-on folder of the task. Everything specific to one add-on (code, docs, specs, handoff, its own `CLAUDE.md`) lives there; the root holds only what all add-ons share.
 - A new add-on: run the `new-addon` skill first. Before every commit of an add-on: `addon-check`.
+- Before changing an add-on, read its `CLAUDE.md` if it has one. Before creating an add-on or changing a version or manifest (`config.yaml`, `Dockerfile`, `CHANGELOG.md`, workflow), read `.claude/rules/addon-manifest.md`.
 
 ## Development flow
 An add-on uses it once a multi-step task needs it: create `ARCHITECTURE.md`, `HANDOFF.md`, `docs/tasks/` then, not in advance. Without them its CHANGELOG and tests are the record.

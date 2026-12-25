@@ -46,7 +46,7 @@ func download(dir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		data, err := configZip(dir)
 		if err != nil {
-			log.Print(err)
+			log.Print("ERROR: ", err)
 			http.Error(w, "cannot read the config folder", http.StatusInternalServerError)
 			return
 		}
@@ -54,7 +54,7 @@ func download(dir string) http.HandlerFunc {
 		w.Header().Set("Content-Disposition", `attachment; filename="alloy-config.zip"`)
 		w.Header().Set("Cache-Control", "no-store")
 		if _, err := w.Write(data); err != nil {
-			log.Print(err)
+			log.Print("ERROR: ", err)
 		}
 	}
 }

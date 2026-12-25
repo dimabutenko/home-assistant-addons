@@ -74,7 +74,7 @@ func handler(s *saver) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		if err := json.NewEncoder(w).Encode(p); err != nil {
-			log.Print(err)
+			log.Print("ERROR: ", err)
 		}
 	})
 	return mux
@@ -92,5 +92,5 @@ func main() {
 	s := &saver{configDir: *configDir, runningDir: *runningDir, backupDir: *backupDir, alloy: *alloy, reloadURL: *reloadURL,
 		editable: *editable}
 	server := &http.Server{Addr: *listen, Handler: handler(s), ReadHeaderTimeout: 10 * time.Second}
-	log.Fatal(server.ListenAndServe())
+	log.Fatal("ERROR: ", server.ListenAndServe())
 }

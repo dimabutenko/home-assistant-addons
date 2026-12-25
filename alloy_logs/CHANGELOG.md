@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 0.13.0
 - **Delete** in the side panel of a component removes it together with the references to it. The panel names what gets disconnected and shows the diff of all files; **Save** writes it. A file with nothing else in it is removed.
 - A reference inside an expression, or in a block whose settings are not known, blocks the removal and says where it is.

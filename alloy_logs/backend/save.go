@@ -65,7 +65,7 @@ func reply(w http.ResponseWriter, status int, body map[string]string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
-		log.Print(err)
+		log.Print("ERROR: ", err)
 	}
 }
 
@@ -76,7 +76,7 @@ func (s *saver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		names[i] = c.Name
 	}
 	if err == nil {
-		log.Printf("saved %q", names)
+		log.Printf("INFO: saved %q", names)
 		reply(w, http.StatusOK, map[string]string{})
 		return
 	}
@@ -85,7 +85,7 @@ func (s *saver) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if errors.As(err, &se) {
 		status = se.status
 	}
-	log.Printf("save %q rejected with status %d", names, status)
+	log.Printf("WARNING: save %q rejected with status %d", names, status)
 	reply(w, status, map[string]string{"error": err.Error()})
 }
 
@@ -302,7 +302,7 @@ func (s *saver) backup(name string, data []byte) (string, error) {
 	sort.Strings(own)
 	for _, old := range own[:max(0, len(own)-keepBackups)] {
 		if err := os.Remove(filepath.Join(s.backupDir, old)); err != nil {
-			log.Print(err)
+			log.Print("ERROR: ", err)
 		}
 	}
 	return path, nil
@@ -320,7 +320,7 @@ func createFile(path string, data []byte, mode fs.FileMode) error {
 			return err
 		}
 		if err := os.Remove(temp); err != nil {
-			log.Print(err)
+			log.Print("ERROR: ", err)
 		}
 		return nil
 	})

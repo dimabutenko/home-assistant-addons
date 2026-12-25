@@ -30,7 +30,7 @@ rm -rf "$RUN_DIR" && mkdir -p "$RUN_DIR"
 cp "$CONFIG_DIR"/*.alloy "$RUN_DIR"/
 printf 'logging {\n  level = "%s"\n}\n' "$LOG_LEVEL" > "$RUN_DIR/zz-logging.alloy"
 
-echo "Alloy Logs: config $CONFIG_DIR ($(ls "$RUN_DIR" | wc -l) files), journal $JOURNAL_PATH, Loki ${LOKI_URL%%\?*}"
+echo "INFO: Alloy Logs: config $CONFIG_DIR ($(ls "$RUN_DIR" | wc -l) files), journal $JOURNAL_PATH, Loki ${LOKI_URL%%\?*}"
 alloy validate "$RUN_DIR" || { echo "ERROR: the Alloy config is not valid"; exit 1; }
 # Alloy listens on 127.0.0.1:12346 only; nginx (nginx.conf) is the Ingress front on 12345. If either process dies the add-on stops, so the
 # watchdog and the Supervisor restart it.

@@ -11,6 +11,15 @@ Not a medical device. Do not rely on it for the child's safety: keep the parent 
 4. Video: add the "Generic Camera" integration with the stream source `rtsp://127.0.0.1:38556/camera`
    (RTSP transport TCP) and leave the still image URL empty.
 
+## Alert frames
+
+`rtsp://127.0.0.1:38556/camera_alert` is the same video with a blinking frame drawn into the picture: red on motion,
+yellow on sound or cry, both when both. Add it as a second "Generic Camera" (TCP). The frame is visible anywhere the
+video is, picture-in-picture included. The video is re-encoded while somebody watches; `/camera` is not.
+
+Motion and sound are the monitor's own alerts, so the matching alert must be switched on. The button
+"Test alert frame" shows both frames for 20 s.
+
 ## What it does
 
 | Direction | What |

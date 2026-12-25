@@ -73,6 +73,16 @@ def test_alerts():
     assert entities.alerts({"250": "motion_detection"}, True, 0) == [("motion", "motion_detection")]
 
 
+def test_alert_frames():
+    bridge = main.Bridge(Client())
+    assert bridge.frame() == (False, False)
+    bridge.take({"250": "motion_detection"}, pushed=True)
+    assert bridge.frame() == (True, False)
+    bridge.commands.put(("test_frame", "PRESS"))
+    assert bridge.next_write() is None
+    assert bridge.frame() == (True, True)
+
+
 def test_retained_commands_are_ignored():
     bridge = main.Bridge(Client())
     message = type("M", (), {"retain": True, "topic": "avent_local/night_light/set", "payload": b"ON"})()

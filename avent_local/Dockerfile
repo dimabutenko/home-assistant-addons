@@ -7,7 +7,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /avent-rtsp .
 
 FROM alpine:3.25
 # cryptography comes from Alpine (prebuilt); tinytuya uses it
-RUN apk add --no-cache python3 py3-pip py3-cryptography
+# ffmpeg draws the alert frames (/camera_alert)
+RUN apk add --no-cache python3 py3-pip py3-cryptography ffmpeg
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir --break-system-packages -r /tmp/requirements.txt
 COPY --from=rtsp /avent-rtsp /usr/local/bin/avent-rtsp

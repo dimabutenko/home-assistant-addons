@@ -66,6 +66,12 @@ type handler struct {
 	current  *source
 	sessions int
 	idle     *time.Timer
+
+	publishPath  string
+	state        alertState
+	alert        *alert
+	alertViewers int
+	alertIdle    *time.Timer
 }
 
 func (s *source) onVideo(f *lan.VideoFrame) {
@@ -213,24 +219,35 @@ func (h *handler) armIdle() {
 	})
 }
 
-func (h *handler) OnSessionOpen(*gortsplib.ServerHandlerOnSessionOpenCtx) {
+func (h *handler) OnSessionClose(ctx *gortsplib.ServerHandlerOnSessionCloseCtx) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.sessions++
-}
-
-func (h *handler) OnSessionClose(*gortsplib.ServerHandlerOnSessionCloseCtx) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.sessions--
-	if h.sessions == 0 {
-		h.armIdle()
+	switch v := ctx.Session.UserData().(type) {
+	case *alert: // our publisher left
+		if h.alert == v {
+			h.stopAlert()
+		}
+	case string:
+		if v == alertPath {
+			h.alertViewers--
+			if h.alertViewers == 0 {
+				h.armAlertIdle()
+			}
+			return
+		}
+		h.sessions--
+		if h.sessions == 0 {
+			h.armIdle()
+		}
 	}
 }
 
 func (h *handler) serve(conn *gortsplib.ServerConn, req *base.Request, path string) (*base.Response, *gortsplib.ServerStream, error) {
 	if h.cfg.RTSPPassword != "" && !conn.VerifyCredentials(req, user, h.cfg.RTSPPassword) {
 		return &base.Response{StatusCode: base.StatusUnauthorized}, nil, errors.New("authentication failed")
+	}
+	if path == alertPath {
+		return h.serveAlert()
 	}
 	if path != "/camera" {
 		return &base.Response{StatusCode: base.StatusNotFound}, nil, nil
@@ -253,7 +270,22 @@ func (h *handler) OnDescribe(ctx *gortsplib.ServerHandlerOnDescribeCtx) (*base.R
 }
 
 func (h *handler) OnSetup(ctx *gortsplib.ServerHandlerOnSetupCtx) (*base.Response, *gortsplib.ServerStream, error) {
-	return h.serve(ctx.Conn, ctx.Request, ctx.Path)
+	// The publisher announced its path already; it has no stream to read.
+	if ctx.Path == h.publishPath {
+		return &base.Response{StatusCode: base.StatusOK}, nil, nil
+	}
+	res, stream, err := h.serve(ctx.Conn, ctx.Request, ctx.Path)
+	if stream != nil && ctx.Session.UserData() == nil {
+		ctx.Session.SetUserData(ctx.Path)
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if ctx.Path == alertPath {
+			h.alertViewers++
+		} else {
+			h.sessions++
+		}
+	}
+	return res, stream, err
 }
 
 func (h *handler) OnPlay(*gortsplib.ServerHandlerOnPlayCtx) (*base.Response, error) {
@@ -267,14 +299,24 @@ func loopback(address string) bool {
 
 func main() {
 	var cfg config
-	if err := json.NewDecoder(os.Stdin).Decode(&cfg); err != nil {
+	input := json.NewDecoder(os.Stdin)
+	if err := input.Decode(&cfg); err != nil {
 		log.Fatalf("configuration: %v", err)
 	}
 	if !loopback(cfg.Address) && cfg.RTSPPassword == "" {
 		log.Fatal("an RTSP address other than 127.0.0.1 needs rtsp_password: the camera watches a child")
 	}
-	h := &handler{cfg: cfg}
+	h := &handler{cfg: cfg, publishPath: secretPath()}
 	h.server = &gortsplib.Server{Handler: h, RTSPAddress: net.JoinHostPort(cfg.Address, strconv.Itoa(cfg.Port))}
-	log.Printf("RTSP on %s, path /camera", h.server.RTSPAddress)
+	log.Printf("RTSP on %s, paths /camera and %s", h.server.RTSPAddress, alertPath)
+	go func() {
+		for {
+			var state alertState
+			if err := input.Decode(&state); err != nil {
+				return
+			}
+			h.setState(state)
+		}
+	}()
 	log.Fatal(h.server.StartAndWait())
 }

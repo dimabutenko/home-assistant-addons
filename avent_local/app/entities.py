@@ -191,6 +191,8 @@ ENTITIES: tuple[Entity, ...] = (
            {"device_class": "duration", "unit_of_measurement": "min"}, _sleep_minutes),
     Entity("binary_sensor", "motion", "Motion", None, {"device_class": "motion"}),
     Entity("binary_sensor", "sound", "Sound or cry", None, {"device_class": "sound"}),
+    # Handled by the bridge, not by the monitor: draws both alert frames on the video for a moment.
+    Entity("button", "test_frame", "Test alert frame", None, {"icon": "mdi:crop-free"}, write=lambda payload: {}),
     Entity("sensor", "last_alert", "Last alert", None, {"icon": "mdi:bell-outline"}),
     Entity("sensor", "lullaby_state", "Lullaby state", "246", {"icon": "mdi:music"}, _text("246")),
     Entity("sensor", "lullaby_track", "Lullaby track id", "248", _DIAG, _lullaby_track),

@@ -24,6 +24,7 @@ EVENT_HOLD_S = 30
 HEARTBEAT_S = 9
 RECONNECT_S = 15
 RTSP_RESTART_S = 10
+TEST_FRAME_S = 20
 
 
 def mqtt_settings(options: dict) -> dict:
@@ -57,6 +58,21 @@ class Rtsp:
             log.warning("No p2p_password: video is off")
         self.process: subprocess.Popen | None = None
         self.started = 0.0
+        self.shown: tuple[bool, bool] = (False, False)
+
+    def show(self, motion: bool, sound: bool) -> None:
+        """Tell the video server which alert frames to draw."""
+        if (motion, sound) == self.shown or not self.process or self.process.poll() is not None:
+            return
+        self.shown = (motion, sound)
+        self._send({"motion": motion, "sound": sound})
+
+    def _send(self, message: dict) -> None:
+        try:
+            self.process.stdin.write((json.dumps(message) + "\n").encode())
+            self.process.stdin.flush()
+        except OSError:
+            log.warning("The video server does not take messages")
 
     def keep_running(self) -> None:
         if self.config is None or (self.process and self.process.poll() is None):
@@ -65,8 +81,8 @@ class Rtsp:
             return
         self.started = time.monotonic()
         self.process = subprocess.Popen([os.environ.get("AVENT_RTSP", "/usr/local/bin/avent-rtsp")], stdin=subprocess.PIPE)
-        self.process.stdin.write(json.dumps(self.config).encode())
-        self.process.stdin.close()
+        self.shown = (False, False)
+        self._send(self.config)
 
 
 class Bridge:
@@ -79,6 +95,7 @@ class Bridge:
         self.event_off: dict[str, float] = {}
         self.senseiq_seen = 0.0
         self.online = False
+        self.test_until = 0.0
 
     # Called on the MQTT thread.
     def on_connect(self, client, userdata, flags, reason, properties=None) -> None:
@@ -145,10 +162,19 @@ class Bridge:
             for key in SENSEIQ_KEYS:
                 self.publish(key, "None")
 
+    def frame(self) -> tuple[bool, bool]:
+        """Which alert frames the video should carry now: (motion, sound)."""
+        if time.monotonic() < self.test_until:
+            return True, True
+        return "motion" in self.event_off, "sound" in self.event_off
+
     def next_write(self) -> dict | None:
         try:
             key, payload = self.commands.get_nowait()
         except queue.Empty:
+            return None
+        if key == "test_frame":
+            self.test_until = time.monotonic() + TEST_FRAME_S
             return None
         write = self.writers.get(key)
         points = write(payload) if write else None
@@ -204,6 +230,7 @@ def session(device, bridge: Bridge, rtsp: Rtsp) -> None:
             return
         bridge.tick()
         rtsp.keep_running()
+        rtsp.show(*bridge.frame())
 
 
 def main() -> None:

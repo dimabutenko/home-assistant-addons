@@ -7,6 +7,10 @@ One add-on, two processes, no cloud calls at runtime.
 - `rtsp/` (Go): RTSP server (gortsplib) on `/camera`. Opens the monitor's LAN stream on the first request and
   closes it 20 s after the last session. `rtsp/lan` is copied unmodified from aventproxy (MIT).
   `main.py` starts it and passes the credentials on stdin.
+- `/camera_alert`: ffmpeg reads `/camera`, draws the frames (two `drawbox` filters switched by interactive commands
+  on its stdin) and publishes back to the same server on a random path only it knows. The bridge sends the alert state
+  to the server as JSON lines on stdin. Re-encoded with libx264 (Raspberry Pi 5 has no H.264 encoder), only while
+  somebody reads it; audio is copied.
 - Credentials come from the add-on options; the add-on never logs in to the cloud.
 
 ## Decisions

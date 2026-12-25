@@ -1,6 +1,21 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-25. Task 16 (delete a component, 0.13.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the user.
+Next: the user looks at tasks 18 and 16 together. No unimplemented task is left.
+
+## Task 16
+- `Wiring.remove` (changes and what gets disconnected, or a refusal), `ByteText.withoutBlock` in `model/splice.ts`,
+  `ChangePanel.tsx` (was `WirePanel.tsx`), `FileChange` without content = removal; backend `{"delete": true}` in `change.go`.
+- Decided with the user: a file with a separate comment stays; a use that is not an item of a declared attribute refuses the
+  whole removal. References from unlabelled blocks are not listed by the backend; `alloy validate` rejects such a save.
+- Verified (Windows): `npm test` (77), `tsc`, `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind
+  the CSP against a local Alloy 1.23.0: refusal for `array.concat`, delete of taken rules (file removed), delete of a connected
+  processor (file stays). Console 404s: favicon, `/metrics` and the Alloy API of the test proxy. Not run: nginx, Docker image
+  build, HA, Firefox, touch, a screen reader.
+- `alloy validate` 1.23.0 rejects a folder that uses the deprecated `concat`, so no save works on such files.
+
+## Before task 16
 2026-12-25. Task 18 (connections, 0.12.0) is `IN_PROGRESS`: implemented and pushed, not seen by the user.
 Next: the user looks at it, then task 16 (delete a component). The paragraphs below are older.
 

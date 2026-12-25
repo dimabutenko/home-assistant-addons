@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+- **Delete** in the side panel of a component removes it together with the references to it. The panel names what gets disconnected and shows the diff of all files; **Save** writes it. A file with nothing else in it is removed.
+- A reference inside an expression, or in a block whose settings are not known, blocks the removal and says where it is.
+
 ## 0.12.0
 - The component graph connects blocks: drag from the right dot of one block to the left dot of another. A click on a line (or Enter on it) offers **Disconnect**. Both show the diff; **Save** writes it.
 - In the forms `forward_to` is a list of tick boxes and `relabel_rules` a choice list. An expression of another shape stays text.

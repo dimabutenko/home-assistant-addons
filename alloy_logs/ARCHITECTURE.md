@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (0.7.0, tasks 12-16 and 18; 12-15 and 18 are implemented)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16 and 18, implemented)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -100,6 +100,11 @@ Exists after task 18: **connections**. A declaration `offers` exports by signal 
 reference, points at a provider). `wiring.ts` is the only place that changes a reference (graph, `NewComponent`; the form
 goes through the same fields). It refuses a loop of references, not a loop of drawn lines: a source may send to the block
 whose rules it takes. A type is connectable only if it is declared.
+
+Exists after task 16: **removal**. `Wiring.remove` takes a component and every reference to it out as one set of file changes
+(a change without content removes the file). A use counts as removable only when it is an item of a declared `ReferenceField`;
+anything else refuses the whole removal. `splice.ts` holds the byte-range cuts, `ChangePanel` shows a worked-out change
+(connect, disconnect, delete).
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

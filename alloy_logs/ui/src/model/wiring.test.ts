@@ -1,23 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ComponentData, FileData } from './api.ts';
 import { createComponent } from './component.ts';
 import { componentEdges, components } from './graph.ts';
-import { node } from './testing.ts';
+import { block, file, wiring } from './testing.ts';
 import { Wiring } from './wiring.ts';
-
-/** A file with its components and, like the backend, the references between the blocks of all `ids`. */
-function file(name: string, source: string): FileData {
-  const list = [...source.matchAll(/^([a-z_.]+) "(\w+)"/gm)].map(([header, type, label]) => {
-    const data = node(source, header);
-    const refs = data.args.flatMap((a) => [...a.raw.matchAll(/([a-z_]+\.[a-z_.]+\.\w+)\.(\w+)/g)]
-      .map(([, target, port]) => ({ target, export: port, attr: a.name })));
-    return { ...data, id: `${type}.${label}`, name: type, label, stages: [], refs, rules: [] } as ComponentData;
-  });
-  return { name, source, hash: name, components: list };
-}
-
-const block = (header: string, ...lines: string[]) => `${header} {\n${lines.map((l) => `  ${l}\n`).join('')}}\n`;
 
 const JOURNAL = block('loki.source.journal "j"', 'forward_to = []');
 const DOCKER = block('loki.source.docker "d"', 'host       = "unix:///x"', 'targets    = []', 'forward_to = []');
@@ -27,13 +13,12 @@ const RULES = block('loki.relabel "r"', 'forward_to = []');
 const FOUND = block('discovery.docker "c"', 'host = "unix:///x"');
 const METRICS = block('prometheus.remote_write "m"');
 
-const wiring = (...sources: string[]) => new Wiring(sources.map((source, i) => file(`${i}.alloy`, source)));
 const all = () => wiring(JOURNAL, DOCKER, PROCESS, WRITE, RULES, FOUND, METRICS);
 
 function content(outcome: ReturnType<Wiring['connect']>): string {
   assert.ok('changes' in outcome, 'reason' in outcome ? outcome.reason : '');
   assert.equal(outcome.changes.length, 1);
-  return outcome.changes[0].content;
+  return outcome.changes[0].content!;
 }
 const reason = (outcome: ReturnType<Wiring['connect']>) => ('reason' in outcome ? outcome.reason : '');
 

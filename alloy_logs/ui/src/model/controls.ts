@@ -18,6 +18,7 @@ export const BUTTONS = {
   remove: control('Delete', (noun) => `Remove this ${noun}. Nothing is written until you save.`),
   addRule: control('Add rule', () => 'Add a rule at the end of the list.'),
   addStage: control('Add stage', () => 'Add a stage at the end of the chain.'),
+  deleteComponent: control('Delete', () => 'Remove this component and the references to it. You see the changes before anything is written.'),
   disconnect: control('Disconnect', () => 'Take this connection out of the configuration. Nothing is written until you save.'),
   addBlock: control('+ Add block', () => 'Create a new component in a file of its own.'),
   addNested: control('Add block', (noun) => `Add a ${noun} block.`),

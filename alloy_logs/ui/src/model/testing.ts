@@ -1,5 +1,6 @@
 // Stands in for the backend in the model tests.
-import type { ArgData, NodeData } from './api.ts';
+import type { ArgData, ComponentData, FileData, NodeData } from './api.ts';
+import { Wiring } from './wiring.ts';
 
 // A comment or a string to skip, a nested block, or an attribute.
 const STATEMENT = /\/\/[^\n]*|(\w+)[ \t]*\{|(\w+)([ \t]*=[ \t]*)("(?:\\.|[^"\\\n])*"|`[^`]*`|\[[^\]]*\]|\{[^}]*\}|[^\s}]+(?:\([^)]*\))?)/g;
@@ -64,3 +65,19 @@ export function node(source: string, header: string): NodeData {
     raw: source.slice(start, end), args,
   };
 }
+
+/** A file with its components and, like the backend, the references between the blocks of all `ids`. */
+export function file(name: string, source: string): FileData {
+  const list = [...source.matchAll(/^([a-z_.]+) "(\w+)"/gm)].map(([header, type, label]) => {
+    const data = node(source, header);
+    const refs = data.args.flatMap((a) => [...a.raw.matchAll(/([a-z_]+\.[a-z_.]+\.\w+)\.(\w+)/g)]
+      .map(([, target, port]) => ({ target, export: port, attr: a.name })));
+    return { ...data, id: `${type}.${label}`, name: type, label, stages: [], refs, rules: [] } as ComponentData;
+  });
+  return { name, source, hash: name, components: list };
+}
+
+export const block = (header: string, ...lines: string[]) => `${header} {\n${lines.map((l) => `  ${l}\n`).join('')}}\n`;
+
+/** The files `0.alloy`, `1.alloy`, ... with these texts. */
+export const wiring = (...sources: string[]) => new Wiring(sources.map((source, i) => file(`${i}.alloy`, source)));

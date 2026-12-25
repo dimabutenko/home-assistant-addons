@@ -51,9 +51,9 @@ export function Review({ changes, ready, children, onSaved, onReload }: Props) {
     <>
       {changes.filter(changed).map(({ name, before, content }) => (
         <section key={name}>
-          <p className="where">{name}{!before && ' (new file)'}</p>
+          <p className="where">{name}{!before && ' (new file)'}{content === undefined && ' (the file is removed)'}</p>
           <pre className="diff">
-            {diffLines(before?.source ?? '', content).map((l, i) => (
+            {diffLines(before?.source ?? '', content ?? '').map((l, i) => (
               <span key={i} className={l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : l.kind === '@' ? 'hunk' : ''}>
                 {l.kind === '@' ? `@@ ${l.text}` : l.kind + l.text}
                 {'\n'}

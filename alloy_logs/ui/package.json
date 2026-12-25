@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "node --test src/model/model.test.ts src/model/chain.test.ts src/model/block.test.ts src/model/rules.test.ts src/model/create.test.ts src/model/metrics.test.ts src/model/hints.test.ts src/model/settings.test.ts src/model/wiring.test.ts"
+    "test": "node --test src/model/model.test.ts src/model/chain.test.ts src/model/block.test.ts src/model/rules.test.ts src/model/create.test.ts src/model/metrics.test.ts src/model/hints.test.ts src/model/settings.test.ts src/model/wiring.test.ts src/model/remove.test.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

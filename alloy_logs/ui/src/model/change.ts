@@ -9,20 +9,22 @@ export interface FileChange {
   name: string;
   /** The file as it was when editing began: its `hash` belongs to the text that was edited. Absent: a new file. */
   before?: FileData;
-  content: string;
+  /** Absent: the file is removed. */
+  content?: string;
 }
 
 export const changed = ({ before, content }: FileChange) => content !== before?.source;
 
 /** Why the files are too large to be saved. */
 export function sizeProblem(changes: FileChange[]): string | undefined {
-  const sizes = changes.map((c) => byteLength(c.content));
+  const sizes = changes.map((c) => byteLength(c.content ?? ''));
   if (sizes.some((size) => size > MAX_CONTENT)) return `A file would be larger than ${MAX_CONTENT / 1024} KiB.`;
   if (sizes.reduce((sum, size) => sum + size, 0) > MAX_TOTAL) return `The files would be larger than ${MAX_TOTAL / 1024} KiB together.`;
   return undefined;
 }
 
-/** The body of PUT api/file. A new file has no base. */
+/** The body of PUT api/file. A new file has no base, a removed one says so. */
 export const saveBody = (changes: FileChange[]) => JSON.stringify({
-  files: changes.filter(changed).map(({ name, before, content }) => ({ name, base: before?.hash, content })),
+  files: changes.filter(changed).map(({ name, before, content }) =>
+    ({ name, base: before?.hash, content, delete: content === undefined ? true : undefined })),
 });

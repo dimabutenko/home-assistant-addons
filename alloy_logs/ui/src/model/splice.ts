@@ -56,6 +56,16 @@ export class ByteText {
     return blank(this.text(above, splice.from)) && (!next || next === '}') ? { ...splice, from: above } : splice;
   }
 
+  /** The text without a top-level block and the comment above it. */
+  withoutBlock({ commentStart, end }: { commentStart: number; end: number }): string {
+    const cut = this.cutBlock({ start: commentStart, end });
+    const rest = decode(this.spliced([cut]));
+    if (cut.from) return rest;
+    // The first block takes the blank lines below it instead; a byte order mark stays.
+    const mark = this.text(0, end).startsWith('\ufeff') ? '\ufeff' : '';
+    return mark + rest.replace(/^(?:[ \t]*\r?\n)+/, '');
+  }
+
   spliced(splices: Splice[]): Uint8Array {
     let result = this.bytes;
     // From the end, so that the positions in front stay valid; of two insertions at one place the first given stays first.

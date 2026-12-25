@@ -40,6 +40,7 @@ type Panel =
   | { kind: 'create' }
   | { kind: 'connect'; from: string; to: string }
   | { kind: 'line'; line: ComponentEdge }
+  | { kind: 'delete'; id: string }
   | { kind: 'review' };
 
 /** The page is `#/` (components) or `#/<page>/<component id>`. */
@@ -157,6 +158,7 @@ export function App() {
           key={`${selection.file.name}:${selection.element.start}`} selection={selection} editable={editable && !pending}
           onDirty={setDirty} onClose={close} onReload={reloadAll} onSaved={onSaved}
           onSettings={editable && !pending ? settingsOf(panel.id, selection.file) : undefined}
+          onDelete={editable && !pending ? () => open({ kind: 'delete', id: panel.id }) : undefined}
           actions={
             <>
               {locked}
@@ -197,6 +199,25 @@ export function App() {
         <ChangePanel
           key={line.id} {...wired} title="Connection" about={<p>{LINES[line.data ? 'data' : 'config'].hint(line.source, line.target)}</p>}
           ask={BUTTONS.disconnect} outcome={writable ? wiring.disconnect(line) : undefined}
+        />
+      );
+    }
+    if (panel.kind === 'delete') {
+      const { id } = panel;
+      const removal = editable && !pending ? wiring.remove(id) : undefined;
+      return (
+        <ChangePanel
+          key={id} title="Delete" outcome={removal} onClose={close} onReload={reloadAll}
+          onSaved={(names) => {
+            onSaved(names);
+            if (id === routeId) location.hash = '#/';
+          }}
+          about={
+            <>
+              <p>{id}</p>
+              {removal && 'notes' in removal && <ul>{removal.notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+            </>
+          }
         />
       );
     }

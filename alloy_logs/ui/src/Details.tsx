@@ -35,9 +35,11 @@ interface Props {
   actions?: ReactNode;
   /** Opens the form; absent: there is none. */
   onSettings?: () => void;
+  /** Asks for the removal of the shown component; absent: it cannot be removed. */
+  onDelete?: () => void;
 }
 
-export function Details({ selection, editable, onDirty, onClose, onSaved, onReload, actions, onSettings }: Props) {
+export function Details({ selection, editable, onDirty, onClose, onSaved, onReload, actions, onSettings, onDelete }: Props) {
   const { file, element } = selection;
   const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -60,6 +62,7 @@ export function Details({ selection, editable, onDirty, onClose, onSaved, onRelo
         <>
           {onSettings && <ActionButton control={BUTTONS.settings} onClick={onSettings} />}
           {editable && <ActionButton control={BUTTONS.edit} onClick={() => setEditing(true)} />}
+          {onDelete && <ActionButton control={BUTTONS.deleteComponent} onClick={onDelete} />}
           {actions}
           {element.comment && <p className="comment">{element.comment}</p>}
           <SourceText text={dedent(element.raw)} />

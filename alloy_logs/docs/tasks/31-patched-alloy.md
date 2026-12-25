@@ -38,6 +38,6 @@ The push source: tests and a local build on Windows if the toolchain allows it. 
 only on Linux (CI). The debug streams of the three sources are read on HA after the update.
 
 ## Definition of Done
-- [ ] Patches apply and their tests pass in CI; binaries published.
-- [ ] Add-on version and CHANGELOG updated; `ARCHITECTURE.md`, `DOCS.md`, `HANDOFF.md`, `00-index.md` updated.
+- [x] Patches apply and their tests pass in CI; binaries published.
+- [x] Add-on version and CHANGELOG updated; `ARCHITECTURE.md`, `DOCS.md`, `HANDOFF.md`, `00-index.md` updated.
 - [ ] Live debugging of journal, syslog and push seen on HA.

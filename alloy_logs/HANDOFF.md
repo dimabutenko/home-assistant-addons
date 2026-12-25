@@ -21,22 +21,22 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 31 (stage 1 done locally, 2026-12-25)
-- Approved: arm64 only, sha256 pinned in the `Dockerfile`, two stages (task file). Branch `alloy_logs/task31`, not pushed.
-- Verified (Windows, Alloy v1.23.0): `go test` of `loki/source/api` with the patch; the journal `TestTailer*` tests in a
-  temporary copy of the package with a pure Go `sdjournal` stub; both patches apply to a clean clone.
-- CI on the branch (run 51820149727, pushed with approval): passed in 11 min on `ubuntu-24.04-arm`, the journal
-  `TestTailer*` with the real `sdjournal`, binary `v1.23.0+alloylogs.1`. The binary was not run on HA.
-- Next: merge into `main` (needs approval; the run there publishes release `alloy-v1.23.0-patch1`), then stage 2:
-  `Dockerfile` with the sha256 from the release's `SHA256SUMS` (the run on `main` builds anew), `arch: ["aarch64"]`,
-  0.25.0, CHANGELOG, DOCS, `tests/test_addon.py`.
+## Task 31 (stage 2 committed, not pushed, 2026-12-25)
+- `main` = `origin/main` = `515f9d6` (pushed with approval). Run 51824369884 published release `alloy-v1.23.0-patch1`.
+- Stage 2 on `alloy_logs/task31`: 0.25.0, `Dockerfile` downloads that binary (sha256 pinned), `arch: ["aarch64"]`.
+- Verified: `tests/test_addon.py`, `go vet`/`go test`, UI tests and build; the downloaded binary matches `SHA256SUMS`, is
+  aarch64, says `v1.23.0+alloylogs.1`, needs glibc 2.17 at most.
+- Not verified: the image build (no Docker here; the host builds it) and the binary running.
+- Next: push to `main` (needs approval; HA then offers 0.25.0), the user updates the add-on, then read the debug streams
+  of journal, syslog and push on HA (read-only) and close the task.
 - After the patch works on HA (user, 2026-12-25): a PR to `grafana/alloy`, to drop the own build later. Open it only on
   the user's go-ahead.
 
 Next-session prompt:
 
     Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Patched Alloy"),
-    HANDOFF.md ("Task 31") and docs/tasks/31-patched-alloy.md, then continue task 31 from the branch alloy_logs/task31.
+    HANDOFF.md ("Task 31") and docs/tasks/31-patched-alloy.md. After the user has pushed or approved the push and updated
+    the add-on to 0.25.0 on HA, check the live debugging of journal, syslog and push (read-only) and close task 31.
     Do not change Home Assistant and do not push without approval.
 
 ## Task 29

@@ -1,6 +1,6 @@
 # Alloy Logs
 
-Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
+Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host, in an own build (`v1.23.0+alloylogs.1`, see Live debugging). The add-on is for aarch64 only. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
 
 The add-on contains no pipeline. It runs every `*.alloy` file of the config folder, by default the add-on's own one (`/config` inside the add-on; on the host it is the folder `*_alloy_logs` among the add-on config folders, reachable with the Samba or an editor add-on). The files on Home Assistant are the master copy: before copying files over them from elsewhere, download them from the graph page. The files of this installation:
 
@@ -20,6 +20,10 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 | `config_dir` | `/config` | folder with the `*.alloy` files; saving from the UI works only for the default |
 | `log_level` | `info` | Alloy log level (written as an extra `logging` block; do not put one in your files) |
 | `live_debugging` | `true` | Live debugging on the component pages of the Alloy UI. The entries are shown as they enter and leave a component, so also before masking. A `livedebugging` block in your files wins over the option |
+
+## Live debugging
+
+The stock Alloy shows the entries of the syslog source but not of the journal and HTTP push sources, so the add-on runs Alloy 1.23.0 with two patches (`alloy-patches/`). The pages of `loki.source.journal`, `loki.source.syslog` and `loki.source.api` then show each entry with its labels before (`Original`) and after (`Mapped`) `relabel_rules`; the journal and push pages also show the entries that the rules drop.
 
 ## What it reads / writes
 

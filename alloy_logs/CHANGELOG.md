@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0
+- Live debugging now also works on the journal and HTTP push sources: every entry with its labels before and after the relabel rules, and the dropped entries. For this the add-on runs its own build of Alloy 1.23.0 (`v1.23.0+alloylogs.1`).
+- The add-on is available for aarch64 only; amd64 is removed.
+
 ## 0.24.0
 - New option **Live debugging**, on by default: the pages of the components can show the entries that pass through them. A `livedebugging` block in your own files still works and wins over the option.
 

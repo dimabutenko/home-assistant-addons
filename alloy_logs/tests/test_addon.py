@@ -17,7 +17,7 @@ def check(ok, msg):
 
 check(cfg["slug"] == "alloy_logs", "slug")
 check(re.search(r"^## " + re.escape(cfg["version"]) + r"$", log, re.M) is not None, "CHANGELOG top entry")
-check(set(cfg["arch"]) == {"aarch64", "amd64"}, "arch")
+check(cfg["arch"] == ["aarch64"], "arch")
 for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "host_pid"):
     check(bad not in cfg, "forbidden key " + bad)
 check(cfg["journald"] is True, "journald")
@@ -37,6 +37,10 @@ check("npm ci" in docker and os.path.exists(os.path.join(D, "ui", "package-lock.
 check(os.path.exists(os.path.join(D, "backend", "go.sum")) and "go mod download" in docker, "backend built from go.sum")
 check(re.search(r"ARG ALLOY_VERSION=v\d+\.\d+\.\d+", docker) is not None, "Alloy version pinned")
 check("sha256sum -c" in docker, "Alloy download must be checked")
+check(re.search(r"^ARG ALLOY_SHA256=[0-9a-f]{64}$", docker, re.M) is not None, "Alloy binary pinned by sha256")
+release = dict(re.findall(r"^([A-Z_]+)=(\S+)", open(os.path.join(D, "alloy-patches", "release.env"), encoding="utf-8").read(), re.M))
+for arg, key in (("ALLOY_VERSION", "ALLOY_TAG"), ("ALLOY_PATCH_LEVEL", "PATCH_LEVEL")):
+    check(re.search(r"^ARG %s=%s$" % (arg, re.escape(release[key])), docker, re.M) is not None, arg + " matches release.env")
 nginx = open(os.path.join(D, "nginx.conf"), encoding="utf-8").read()
 check("COPY nginx.conf /etc/nginx/nginx.conf" in docker and "nginx" in docker.split("libsystemd0")[1], "nginx installed and configured")
 check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in nginx, "nginx: Ingress port, Supervisor only")

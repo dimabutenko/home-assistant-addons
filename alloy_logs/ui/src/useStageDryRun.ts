@@ -3,7 +3,7 @@ import type { FileData, StageData } from './model/api.ts';
 import type { ProcessComponent } from './model/component.ts';
 import { inputLabels } from './model/dryrun.ts';
 import type { Labels } from './model/dryrun.ts';
-import { filterChoices, joined, sampleLines, stageCounts, triedViews } from './model/sampledryrun.ts';
+import { filterChoices, joined, pairedCounts, sampleLines, stageCounts, triedViews } from './model/sampledryrun.ts';
 import type { Count, Filter, SampleStatus } from './model/sampledryrun.ts';
 import type { Captured } from './model/capture.ts';
 import { pendingText, selectorNames, stageViews } from './model/stagedryrun.ts';
@@ -28,11 +28,28 @@ const POLL = 2000;
 /** Polls in a row that may fail before the run is given up. */
 const RETRIES = 5;
 
-/** The last sample run: what was sent and what is known about its job. */
-interface Sample {
-  component: string;
-  body: string;
+/** What a finished run leaves for a comparison with it. */
+interface Previous {
+  id: string;
+  stages: StageData[];
+  status: SampleStatus;
+}
+
+/** A sample run as it is started. */
+interface Request {
+  /** The pending text of the component. */
+  text: string;
+  /** The captured lines of the page at the start, as JSON: a comparison runs other ones, those of its base. */
+  source: string;
   lines: Captured[];
+  stages: StageData[];
+  /** Set for a comparison. */
+  base?: Previous;
+}
+
+/** The last sample run: what was sent and what is known about its job. */
+interface Sample extends Request {
+  component: string;
   id?: string;
   status?: SampleStatus;
   error?: string;
@@ -44,10 +61,11 @@ export interface Choice {
   count: Count;
 }
 
-/** A line of the run that is shown stage by stage. */
+/** A line of the run that is shown stage by stage; `before` is that of the run it is compared with. */
 interface Picked {
   n: number;
   result?: StageRunResult;
+  before?: StageRunResult;
   error?: string;
 }
 
@@ -67,18 +85,24 @@ const cancelJob = (id: string) => call<SampleStatus>(`api/dryrun/sample/${id}`, 
 function useSampleJob(component: string) {
   const [kept, setSample] = useState<Sample>();
   const sample = kept?.component === component ? kept : undefined;
+  // The last run that is done: what a comparison is against.
+  const [done, setDone] = useState<Previous & Request & { component: string }>();
+  const finished = done?.component === component ? done : undefined;
   const job = useRef<{ id?: string; cancelled?: boolean; left?: boolean }>({});
   useEffect(() => () => {
     const own = job.current;
     own.left = true;
     if (own.id) void cancelJob(own.id).catch(() => {});
     setSample(undefined);
+    setDone(undefined);
   }, [component]);
 
-  const start = async (body: string, lines: Captured[]) => {
+  const start = async (request: Request) => {
+    const { text, lines, base } = request;
+    const body = JSON.stringify(base ? { component: text, base: base.id } : { component: text, lines });
     const own: typeof job.current = {};
     job.current = own;
-    const first: Sample = { component, body, lines };
+    const first: Sample = { component, ...request };
     const update = (change: Partial<Sample>) => {
       if (job.current === own && !own.left) setSample((s) => ({ ...(s ?? first), ...change }));
     };
@@ -93,6 +117,7 @@ function useSampleJob(component: string) {
           const status = await call<SampleStatus>(`api/dryrun/sample/${id}`);
           failed = 0;
           update({ status });
+          if (status.state === 'done' && job.current === own && !own.left) setDone({ component, ...request, id, status });
           if (status.state !== 'running') return;
         } catch (e) {
           if ((e as { status?: number }).status === 404 || ++failed >= RETRIES) throw e;
@@ -100,7 +125,10 @@ function useSampleJob(component: string) {
         await new Promise((resolve) => setTimeout(resolve, POLL));
       }
     } catch (e) {
-      update({ error: (e as Error).message });
+      // The backend does not keep the run that this one was to be compared with.
+      const gone = base && !own.id && (e as { status?: number }).status === 404;
+      if (gone) setDone(undefined);
+      update({ error: (e as Error).message + (gone ? ': use Run all' : '') });
     }
   };
 
@@ -112,7 +140,7 @@ function useSampleJob(component: string) {
   };
 
   const running = !!sample && !sample.error && (!sample.status || sample.status.state === 'running');
-  return { sample, running, start, cancel };
+  return { sample, finished, running, start, cancel };
 }
 
 const empty = (id: string): Input => ({ id, line: '', values: {}, extra: [] });
@@ -150,8 +178,12 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
   const lineViews = useMemo(() => shown?.result && stageViews(stages, shown.result), [shown, editor?.blocks]);
 
   const lines = sampleLines(capture.lines, filter);
-  const sampleBody = JSON.stringify({ component: text, lines });
-  const ran = mode === 'sample' && job.sample?.body === sampleBody ? job.sample : undefined;
+  const source = JSON.stringify(lines);
+  const ran = mode === 'sample' && job.sample?.text === text && job.sample.source === source ? job.sample : undefined;
+  const before = useMemo(
+    () => (ran?.base ? pairedCounts(stages, ran.base.stages, stageCounts(ran.base.stages, ran.base.status)) : undefined),
+    [ran?.base, editor?.blocks],
+  );
   const counts = useMemo(() => ran?.status && stageCounts(stages, ran.status), [ran?.status, editor?.blocks]);
   const open = ran ? picked : undefined;
   const pickedViews = useMemo(
@@ -159,11 +191,16 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
     [open?.result, counts],
   );
 
-  const runAll = () => {
+  const startSample = (request: Request) => {
     setMode('sample');
     setChoice(undefined);
     unpick();
-    void job.start(sampleBody, lines);
+    void job.start(request);
+  };
+  const runAll = () => startSample({ text, source, lines, stages });
+  const compare = () => {
+    const base = job.finished!;
+    startSample({ text, source, lines: base.lines, stages, base: { id: base.id, stages: base.stages, status: base.status } });
   };
   const unpick = () => {
     picking.current++;
@@ -177,8 +214,10 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
     const at = ++picking.current;
     setPicked({ n });
     const done = (change: Partial<Picked>) => at === picking.current && setPicked({ n, ...change });
+    const line = (id: string) => call<StageRunResult>(`api/dryrun/sample/${id}/lines/${n}`);
     try {
-      done({ result: await call<StageRunResult>(`api/dryrun/sample/${ran!.id}/lines/${n}`) });
+      const [result, before] = await Promise.all([line(ran!.id!), ran!.base ? line(ran!.base.id) : undefined]);
+      done({ result, before });
     } catch (e) {
       done({ error: (e as Error).message });
     }
@@ -208,7 +247,9 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
     error: single ? shown?.error : undefined,
     result: single ? shown?.result : undefined,
     sample: {
-      lines, filter, setFilter, runAll, cancel: job.cancel, running: job.running,
+      lines, filter, setFilter, runAll, compare, cancel: job.cancel, running: job.running,
+      /** The number of lines of a comparison; not set while the stages are those of the last finished run. */
+      comparable: job.finished && job.finished.text !== text ? job.finished.lines.length : undefined,
       choices: filterChoices(names, capture.lines),
       /** The job, whether or not the stages and lines are still those of the run. */
       job: mode === 'sample' ? job.sample : undefined,
@@ -216,6 +257,8 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
       ran, choice, choose, picked: open, pick, unpick,
       /** The numbers of the tiles; not shown while one line is picked. */
       counts: open ? undefined : counts,
+      /** Of a comparison: the numbers of the run before. */
+      before: open ? undefined : before,
       choiceStep: choice && counts?.get(choice.key),
       joined: !!counts && joined(counts),
     },

@@ -341,6 +341,7 @@ export function App() {
             ? (
               <StageGraph
                 key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} dryRun={dryRun.views} counts={dryRun.sample.counts}
+                before={dryRun.sample.before}
                 onCount={(key, count) => {
                   dryRun.sample.choose({ key, count });
                   open({ kind: 'dryrun' });

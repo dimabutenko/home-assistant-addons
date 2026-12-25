@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.28.0
+- **Compare** on the dry run of a `loki.process`: after a change of the stages the lines of the last run go through them again. The panel lists the lines that end differently, no longer come out or come out now, with the entry before and after, and each card shows the old number beside a number that changed. Only the stages whose result can differ are run, so it is often much faster than **Run all**.
+
 ## 0.27.0
 - **Run all** on the dry run of a `loki.process`: the captured lines go through the stages together and every stage says how many reached it and were changed, dropped or joined. A click on a number lists the lines, a click on a line shows what each stage did with it. It takes minutes, with progress and **Cancel**.
 

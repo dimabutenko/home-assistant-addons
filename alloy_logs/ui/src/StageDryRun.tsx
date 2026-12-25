@@ -2,7 +2,8 @@ import { Capture } from './Capture.tsx';
 import { labelRows } from './model/capture.ts';
 import { changes, cost } from './model/dryrun.ts';
 import type { Labels } from './model/dryrun.ts';
-import { COUNT_NAMES } from './model/sampledryrun.ts';
+import { COUNT_NAMES, finalEntry, OUTCOME_NAMES, OUTCOMES } from './model/sampledryrun.ts';
+import type { Outcome } from './model/sampledryrun.ts';
 import { finalState, mark } from './model/stagedryrun.ts';
 import { createStage } from './model/stage.ts';
 import type { StageData } from './model/api.ts';
@@ -13,7 +14,8 @@ import type { StageDryRunState } from './useStageDryRun.ts';
 
 const HINT = 'A second, temporary Alloy runs these stages, saved or not, on the line you enter. The running Alloy and the files '
   + 'stay as they are, and nothing is sent to Loki. It needs some memory of the host; a long pipeline takes about a minute. '
-  + 'Run all takes the captured lines together and counts them on every stage; that takes several minutes.';
+  + 'Run all takes the captured lines together and counts them on every stage; that takes several minutes. After a change '
+  + 'of the stages, Compare runs the same lines again and shows what the change did.';
 
 const TITLES: Record<Field, string> = {
   line: 'Line', labels: 'Labels', metadata: 'Structured metadata', timestamp: 'Timestamp', extracted: 'Extracted values',
@@ -80,6 +82,62 @@ function AfterStages({ state, result }: { state: StageDryRunState; result: Stage
   );
 }
 
+/** The lines that end differently than in the run before. */
+function Differences({ lines, outcome, picked, onPick }: {
+  lines: { line: string }[]; outcome: Outcome; picked?: number; onPick: (n: number) => void;
+}) {
+  const groups = OUTCOMES.filter((group) => outcome[group].length);
+  return (
+    <div className="sample-lines">
+      <h3>Compared with the run before</h3>
+      <p className="note" role="status">
+        {groups.length
+          ? groups.map((group) => `${OUTCOME_NAMES[group]}: ${outcome[group].length}`).join(' · ')
+          : 'Every line ends as before.'}
+      </p>
+      {groups.map((group) => (
+        <div key={group}>
+          <h3>{OUTCOME_NAMES[group]} ({outcome[group].length})</h3>
+          <LineList lines={lines} numbers={outcome[group]} picked={picked} onPick={onPick} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LineList({ lines, numbers, picked, disabled, onPick }: {
+  lines: { line: string }[]; numbers: number[]; picked?: number; disabled?: boolean; onPick: (n: number) => void;
+}) {
+  return (
+    <ul>
+      {numbers.map((n) => (
+        <li key={n}>
+          <button type="button" className={picked === n ? 'picked' : ''} disabled={disabled} onClick={() => onPick(n)}>
+            {lines[n].line}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The final entry of a line before and after the change of the stages. */
+function Compared({ before, after }: { before: StageRunResult; after: StageRunResult }) {
+  const old = finalEntry(before);
+  const now = finalEntry(after);
+  const entry = old ?? now;
+  return (
+    <div className="stage-result">
+      <h2>After the stages, before and now</h2>
+      {!old && <p className="dry-mark dropped">Before the change the line did not come out.</p>}
+      {!now && <p className="dry-mark dropped">Now the line does not come out.</p>}
+      {entry && FIELDS.filter((f) => f !== 'extracted').map((field) => (
+        <Part key={field} field={field} before={{ ...entry, extracted: {} }} after={{ ...(now ?? entry), extracted: {} }} />
+      ))}
+    </div>
+  );
+}
+
 /** All captured lines together: the run, its progress and the lines behind the numbers of the stages. */
 function SampleRun({ state }: { state: StageDryRunState }) {
   const { sample, stages, busy } = state;
@@ -103,6 +161,12 @@ function SampleRun({ state }: { state: StageDryRunState }) {
       <div className="actions">
         <button type="button" disabled={busy || running || !lines.length} onClick={sample.runAll}>
           Run all ({lines.length} {lines.length === 1 ? 'line' : 'lines'})
+        </button>
+        <button
+          type="button" disabled={busy || running || sample.comparable === undefined} onClick={sample.compare}
+          title="Runs the lines of the last finished run through the changed stages"
+        >
+          Compare{sample.comparable !== undefined && ` (${sample.comparable} ${sample.comparable === 1 ? 'line' : 'lines'})`}
         </button>
         {running && <button type="button" onClick={sample.cancel}>Cancel</button>}
       </div>
@@ -132,19 +196,17 @@ function SampleRun({ state }: { state: StageDryRunState }) {
           may not happen there.
         </p>
       )}
+      {ran && status?.outcome && (
+        <Differences lines={ran.lines} outcome={status.outcome} picked={picked?.n} onPick={(n) => void sample.pick(n)} />
+      )}
       {ran && choice && stage && choiceStep && (
         <div className="sample-lines">
           <h3>{createStage(stage).title}: {COUNT_NAMES[choice.count]} ({choiceStep[choice.count].length})</h3>
           {choiceStep.unchecked && <p className="note">Not checkable: {choiceStep.unchecked}</p>}
-          <ul>
-            {choiceStep[choice.count].map((n) => (
-              <li key={n}>
-                <button type="button" className={picked?.n === n ? 'picked' : ''} disabled={running} onClick={() => void sample.pick(n)}>
-                  {ran.lines[n].line}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <LineList
+            lines={ran.lines} numbers={choiceStep[choice.count]} picked={picked?.n} disabled={running}
+            onPick={(n) => void sample.pick(n)}
+          />
           {running && <p className="note">A line can be opened when the run ends.</p>}
         </div>
       )}
@@ -155,7 +217,9 @@ function SampleRun({ state }: { state: StageDryRunState }) {
             <button type="button" onClick={sample.unpick}>Back to the counts</button>
           </p>
           {picked.error && <pre className="failure" role="alert">{picked.error}</pre>}
-          {picked.result && <AfterStages state={state} result={picked.result} />}
+          {picked.result && (picked.before
+            ? <Compared before={picked.before} after={picked.result} />
+            : <AfterStages state={state} result={picked.result} />)}
         </>
       )}
     </div>

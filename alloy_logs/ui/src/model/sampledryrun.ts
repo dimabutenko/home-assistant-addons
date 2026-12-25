@@ -1,7 +1,7 @@
 // The sample dry run (backend/dryrun_sample.go): captured lines run together, and how many of them each stage got.
 import type { StageData } from './api.ts';
 import type { Captured } from './capture.ts';
-import type { StageView } from './stagedryrun.ts';
+import type { Entry, StageRunResult, StageView } from './stagedryrun.ts';
 
 export const COUNTS = ['reached', 'changed', 'dropped', 'joined', 'unmatched'] as const;
 export type Count = (typeof COUNTS)[number];
@@ -25,7 +25,16 @@ export interface SampleStatus {
   peakRss: number;
   durationMs: number;
   steps: SampleStep[];
+  /** Of a comparison that is done: the lines that end differently than in the run before. */
+  outcome?: Outcome;
 }
+
+export const OUTCOMES = ['changed', 'nowDropped', 'nowKept'] as const;
+export type Outcome = Record<(typeof OUTCOMES)[number], number[]>;
+
+export const OUTCOME_NAMES: Record<keyof Outcome, string> = {
+  changed: 'End differently', nowDropped: 'No longer come out', nowKept: 'Come out now',
+};
 
 const NOT_REACHED: SampleStep = { reached: [], changed: [], dropped: [], joined: [], unmatched: [] };
 
@@ -44,9 +53,57 @@ export function stageCounts(stages: StageData[], { state, steps }: SampleStatus)
   return counts;
 }
 
-/** The numbers a tile shows: how many lines reached the stage, then what is not zero. */
-export function tileCounts(step: SampleStep): [Count, number][] {
-  return COUNTS.map((c): [Count, number] => [c, step[c].length]).filter(([, n]) => n > 0);
+/**
+ * The numbers a tile shows: how many lines reached the stage, then what is not zero. With the numbers of the run before,
+ * also what is zero now and was not; `was` is set where the number differs.
+ */
+export function tileCounts(step: SampleStep, before?: SampleStep): { count: Count; now: number; was?: number }[] {
+  return COUNTS.map((count) => {
+    const now = step[count].length;
+    const was = before?.[count].length;
+    return was === undefined || was === now ? { count, now } : { count, now, was };
+  }).filter(({ now, was }) => now > 0 || !!was);
+}
+
+/**
+ * What a block says, to find a stage again after a change. `raw` of a saved stage.match is its text in the file, without
+ * the changes inside it, so such a stage is named by its own arguments and its stages.
+ */
+function stageText(stage: StageData): string {
+  if (stage.type !== 'match' || stage.start < 0) return stage.raw.replace(/^\s+/gm, '');
+  return JSON.stringify([stage.args.map((a) => [a.name, a.raw]), stage.stages.map(stageText)]);
+}
+
+/** The stages of the whole tree by their text; equal texts are told apart by their order. */
+function byText(stages: StageData[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const seen = new Map<string, number>();
+  const walk = (list: StageData[]) => list.forEach((stage) => {
+    const text = stageText(stage);
+    const n = seen.get(text) ?? 0;
+    seen.set(text, n + 1);
+    out.set(JSON.stringify([text, n]), stage.start);
+    walk(stage.stages);
+  });
+  walk(stages);
+  return out;
+}
+
+/** The numbers that the run before has for the stages of now, by their offsets of now. A new or edited stage has none. */
+export function pairedCounts(stages: StageData[], old: StageData[], counts: Map<number, SampleStep>): Map<number, SampleStep> {
+  const before = byText(old);
+  const out = new Map<number, SampleStep>();
+  for (const [text, key] of byText(stages)) {
+    const step = counts.get(before.get(text) ?? NaN);
+    if (step) out.set(key, step);
+  }
+  return out;
+}
+
+/** The entry of a line after the last stage of a finished run; undefined: it did not come out. */
+export function finalEntry({ input, steps }: StageRunResult): Entry | undefined {
+  const last = steps.at(-1);
+  return !last ? input : last.dropped ? undefined : (last as Entry);
 }
 
 export const joined = (counts: Map<number, SampleStep>) => [...counts.values()].some((s) => s.joined.length > 0);

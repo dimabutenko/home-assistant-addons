@@ -50,8 +50,9 @@ type dryRunner struct {
 
 	// The job of the sample dry run (dryrun_sample.go).
 	sampleAlloyTimeout, sampleIdle, sampleKeep time.Duration
-	jobMu                                 sync.Mutex
-	job                                   *sampleJob
+	jobMu                                      sync.Mutex
+	job                                        *sampleJob
+	last                                       *sampleJob // the last finished one
 }
 
 func newDryRunner(alloy string, minMemoryMiB uint64) *dryRunner {

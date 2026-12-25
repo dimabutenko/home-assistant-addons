@@ -148,7 +148,7 @@ no field (the add-on runs Alloy at the default stability level).
   comparison before and after a change. The spike of task 33 is done (matching by a `__dr_line` structured metadata entry,
   numbers in `docs/tasks/33-sample-run-spike.md`), designed below. Then a live feed on the pages of the sources.
 
-### Sample dry run (tasks 34-35 implemented, task 36 designed)
+### Sample dry run (tasks 34-36 implemented)
 - Up to 50 captured lines through the same prefix method: one temporary Alloy per batch of prefixes, all lines in one
   push. A structured metadata entry `__dr_line` (one character per line, so that no `stage.truncate` can cut it) matches
   every result with its line; the backend removes it.
@@ -162,7 +162,12 @@ no field (the add-on runs Alloy at the default stability level).
 - The page: `model/sampledryrun.ts` (counts per stage, the filter), the job in `useStageDryRun.ts` (kept while the side
   panel is closed, cancelled when the shown component changes). The stages show the counts, or the existing view of one
   picked line; the last started run, of one line or of a sample, is the one shown.
-- Before and after: the next run takes the lines of the last one and reuses the results of prefixes with the same text.
+- Before and after: `POST api/dryrun/sample` with `{component, base}` takes the push of the finished job `base` (lines,
+  labels, timestamps) and its result for every prefix with the same text (by its hash; the inner prefixes of a match too).
+  A done job with a base answers `outcome` (`changed`, `nowDropped`, `nowKept`: the entry after the last stage), and the
+  line route also answers for the base. Kept in memory: the current job, its base and the last finished one.
+- The page pairs old and new numbers of a stage by the text of its block (the n-th of equal texts; a `stage.match` by its
+  arguments and stages, because its file text is stale while changes inside are pending).
 
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.

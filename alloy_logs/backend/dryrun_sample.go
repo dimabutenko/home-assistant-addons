@@ -1,11 +1,13 @@
 package main
 
 // The sample dry run: many lines through the prefixes of dryrun_stages.go, all in one push per temporary Alloy. It takes
-// minutes, so it is a job that is started, asked about and cancelled. The job is kept in memory only.
+// minutes, so it is a job that is started, asked about and cancelled. Jobs are kept in memory only. A job can take the
+// lines of the last finished one and its results, to say what a change of the stages did.
 
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -66,10 +68,19 @@ func (r *record) equal(o *record) bool {
 		maps.Equal(r.entry.Metadata, o.entry.Metadata) && maps.Equal(r.extracted, o.extracted)
 }
 
+func (r *record) sameEntry(o *record) bool {
+	return r.entry.Timestamp == o.entry.Timestamp && r.entry.Line == o.entry.Line && maps.Equal(r.entry.Labels, o.entry.Labels) &&
+		maps.Equal(r.entry.Metadata, o.entry.Metadata)
+}
+
+// prefixKey names the text of a prefix: equal texts give equal results for the same lines.
+type prefixKey = [sha256.Size]byte
+
 // sampleNode is the result of one stage. The lists hold numbers of lines, out and the records are indexed by them.
 type sampleNode struct {
 	stage    *dryStage
 	computed bool
+	key      prefixKey
 
 	reached, changed, dropped, joined, unmatched []int
 
@@ -115,7 +126,7 @@ func sampleLevel(stages []*dryStage, wrap func(string) string, outer []*StageSte
 	var out []sampleItem
 	var prev *sampleNode
 	for _, p := range level(stages, wrap, &steps, outer) {
-		node := &sampleNode{stage: p.stage}
+		node := &sampleNode{stage: p.stage, key: sha256.Sum256([]byte(p.stages))}
 		*nodes = append(*nodes, node)
 		out = append(out, sampleItem{prefix: p, node: node, prev: prev, start: start})
 		prev = node
@@ -123,9 +134,35 @@ func sampleLevel(stages []*dryStage, wrap func(string) string, outer []*StageSte
 	return out
 }
 
-// fill writes the results of a prefix, one per line, into its node. It returns the items of the stages inside a match that
-// lines have entered.
-func (it sampleItem) fill(out []*Entry) ([]sampleItem, error) {
+// lineResult is what a prefix made of the line n that came into its stage: the line after it (nil: it did not come out)
+// and, for a stage.match, whether the selector matched.
+type lineResult func(n int, before *record) (*record, bool, error)
+
+// ran reads the results of a temporary Alloy, one per line.
+func (it sampleItem) ran(out []*Entry) lineResult {
+	return func(n int, _ *record) (*record, bool, error) {
+		if out == nil || out[n] == nil {
+			return nil, false, nil
+		}
+		extracted, values, err := takeProbe(out[n])
+		if err != nil {
+			return nil, false, err
+		}
+		_, matched := values[it.stage.marker()]
+		return &record{*out[n], extracted}, matched, nil
+	}
+}
+
+// kept are the results of a node of an earlier job with the same prefix.
+func kept(node *sampleNode) lineResult {
+	return func(n int, _ *record) (*record, bool, error) {
+		return node.out[n], !slices.Contains(node.unmatched, n), nil
+	}
+}
+
+// fill writes the results of a prefix into its node. It returns the items of the stages inside a match that lines have
+// entered.
+func (it sampleItem) fill(result lineResult) ([]sampleItem, error) {
 	node, in := it.node, it.incoming()
 	node.computed, node.out = true, make([]*record, len(in))
 	match := node.stage.children != nil
@@ -138,7 +175,11 @@ func (it sampleItem) fill(out []*Entry) ([]sampleItem, error) {
 			continue
 		}
 		node.reached = append(node.reached, n)
-		if out == nil || out[n] == nil {
+		after, matched, err := result(n, before)
+		if err != nil {
+			return nil, err
+		}
+		if after == nil {
 			if node.stage.kind == "multiline" {
 				node.joined = append(node.joined, n)
 			} else {
@@ -150,11 +191,6 @@ func (it sampleItem) fill(out []*Entry) ([]sampleItem, error) {
 			}
 			continue
 		}
-		extracted, values, err := takeProbe(out[n])
-		if err != nil {
-			return nil, err
-		}
-		after := &record{*out[n], extracted}
 		if after.equal(before) {
 			after = before
 		} else {
@@ -162,7 +198,7 @@ func (it sampleItem) fill(out []*Entry) ([]sampleItem, error) {
 		}
 		node.out[n] = after
 		if match {
-			if _, ok := values[node.stage.marker()]; ok {
+			if matched {
 				node.entered[n], entered = before, true
 			} else {
 				node.unmatched = append(node.unmatched, n)
@@ -343,13 +379,73 @@ type sampleJob struct {
 	started        time.Time
 	duration       time.Duration
 
+	// The push of the lines; a comparison sends it again, with the same timestamps.
+	body  []byte
 	input []*record
 	nodes []*sampleNode
+	// The finished job this one is compared with; it has no base of its own.
+	base *sampleJob
+	// The number of temporary Alloys it started.
+	alloys int
+}
+
+// results are the computed nodes of the job by their prefix. Of equal prefixes (a stage that is not checkable adds no
+// text) the first stands for all: it has the result for every line the others can get.
+func (job *sampleJob) results() map[prefixKey]*sampleNode {
+	out := map[prefixKey]*sampleNode{}
+	var walk func([]*sampleNode)
+	walk = func(nodes []*sampleNode) {
+		for _, node := range nodes {
+			if !node.computed {
+				continue
+			}
+			if out[node.key] == nil {
+				out[node.key] = node
+			}
+			walk(node.children)
+		}
+	}
+	walk(job.nodes)
+	return out
+}
+
+// final is the line n after the last stage; nil: it did not come out.
+func (job *sampleJob) final(n int) *record {
+	if len(job.nodes) == 0 {
+		return job.input[n]
+	}
+	if last := job.nodes[len(job.nodes)-1]; last.computed {
+		return last.out[n]
+	}
+	return nil
+}
+
+// sampleOutcome are the lines that end differently than in the base job.
+type sampleOutcome struct {
+	Changed    []int `json:"changed"`
+	NowDropped []int `json:"nowDropped"`
+	NowKept    []int `json:"nowKept"`
+}
+
+func (job *sampleJob) outcome() *sampleOutcome {
+	out := &sampleOutcome{Changed: []int{}, NowDropped: []int{}, NowKept: []int{}}
+	for n := range job.input {
+		before, after := job.base.final(n), job.final(n)
+		switch {
+		case before == nil && after != nil:
+			out.NowKept = append(out.NowKept, n)
+		case before != nil && after == nil:
+			out.NowDropped = append(out.NowDropped, n)
+		case before != nil && !before.sameEntry(after):
+			out.Changed = append(out.Changed, n)
+		}
+	}
+	return out
 }
 
 // sampleRuns runs the prefixes: the stages of the pipeline first, then those inside the matches that lines entered, one
-// depth after another.
-func (d *dryRunner) sampleRuns(ctx context.Context, job *sampleJob, todo []sampleItem, body []byte) error {
+// depth after another. A prefix that is in cache is not run.
+func (d *dryRunner) sampleRuns(ctx context.Context, job *sampleJob, todo []sampleItem, cache map[prefixKey]*sampleNode) error {
 	lines := len(job.input)
 	size := d.batch
 	if lines > sampleBigLines {
@@ -357,23 +453,25 @@ func (d *dryRunner) sampleRuns(ctx context.Context, job *sampleJob, todo []sampl
 	}
 	for len(todo) > 0 {
 		var deeper []sampleItem
-		for from := 0; from < len(todo); from += size {
-			part := todo[from:min(from+size, len(todo))]
+		for from, to := 0, 0; from < len(todo); from = to {
 			var batch []prefix
-			live := make([]int, len(part)) // the place of a part in the batch, from 1
-			for i, it := range part {
-				if !dead(part[:i], it) {
+			var live []int // the place of an item from `from` in the batch, from 1; 0: it is not run
+			for ; to < len(todo) && len(batch) < size; to++ {
+				it, place := todo[to], 0
+				if cache[it.node.key] == nil && !dead(todo[from:to], it) {
 					batch = append(batch, it.prefix)
-					live[i] = len(batch)
+					place = len(batch)
 				}
+				live = append(live, place)
 			}
 			var in, out [][]*Entry
 			var stats runStats
 			if len(batch) > 0 {
 				var err error
-				if in, out, stats, err = d.sampleRun(ctx, batch, lines, body); err != nil {
+				if in, out, stats, err = d.sampleRun(ctx, batch, lines, job.body); err != nil {
 					return err
 				}
+				job.alloys++
 			}
 			err := func() error {
 				d.jobMu.Lock()
@@ -386,12 +484,16 @@ func (d *dryRunner) sampleRuns(ctx context.Context, job *sampleJob, todo []sampl
 						job.input[n] = &record{e, maps.Clone(e.Labels)}
 					}
 				}
-				for i, it := range part {
-					var results []*Entry
-					if live[i] > 0 {
-						results = out[live[i]-1]
+				for i, it := range todo[from:to] {
+					var result lineResult
+					if node := cache[it.node.key]; node != nil {
+						result = kept(node)
+					} else if live[i] > 0 {
+						result = it.ran(out[live[i]-1])
+					} else {
+						result = it.ran(nil)
 					}
-					inside, err := it.fill(results)
+					inside, err := it.fill(result)
 					if err != nil {
 						return err
 					}
@@ -412,10 +514,18 @@ func (d *dryRunner) sampleRuns(ctx context.Context, job *sampleJob, todo []sampl
 	return nil
 }
 
+func sampleStages(component string) ([]*dryStage, error) {
+	stages, err := processStages(component)
+	if err == nil && len(stages) > maxSampleRuns {
+		err = fail(http.StatusBadRequest, "more than %d stages", maxSampleRuns)
+	}
+	return stages, err
+}
+
 // startSample checks the input and starts the job, which holds the lock of the runner until it ends.
 func (d *dryRunner) startSample(component string, lines []sampleLine) (string, error) {
 	bad := func(format string, args ...any) error { return fail(http.StatusBadRequest, format, args...) }
-	stages, err := processStages(component)
+	stages, err := sampleStages(component)
 	if err != nil {
 		return "", err
 	}
@@ -424,9 +534,6 @@ func (d *dryRunner) startSample(component string, lines []sampleLine) (string, e
 	}
 	if len(lines) > maxSampleLines {
 		return "", bad("more than %d lines", maxSampleLines)
-	}
-	if len(stages) > maxSampleRuns {
-		return "", bad("more than %d stages", maxSampleRuns)
 	}
 	total, now := 0, time.Now().UnixNano()
 	push := make([]any, len(lines))
@@ -446,42 +553,72 @@ func (d *dryRunner) startSample(component string, lines []sampleLine) (string, e
 	if err != nil {
 		return "", err
 	}
-	random := make([]byte, 8)
-	if _, err := rand.Read(random); err != nil {
-		return "", err
-	}
-
 	if err := d.lock(); err != nil {
 		return "", err
 	}
-	if err := d.checkMemory(); err != nil {
+	return d.launch(stages, &sampleJob{body: body, input: make([]*record, len(lines))})
+}
+
+// compareSample starts a job with the lines of the finished job base, to be compared with it.
+func (d *dryRunner) compareSample(component, base string) (string, error) {
+	stages, err := sampleStages(component)
+	if err != nil {
+		return "", err
+	}
+	if err := d.lock(); err != nil {
+		return "", err
+	}
+	d.jobMu.Lock()
+	last := d.last
+	d.jobMu.Unlock()
+	if last == nil || last.id != base {
+		d.mu.Unlock()
+		return "", fail(http.StatusNotFound, "the previous run is not kept any more")
+	}
+	return d.launch(stages, &sampleJob{body: last.body, input: slices.Clone(last.input), base: last})
+}
+
+// launch starts the job. The caller holds the lock of the runner, which the job releases when it ends.
+func (d *dryRunner) launch(stages []*dryStage, job *sampleJob) (string, error) {
+	random := make([]byte, 8)
+	_, err := rand.Read(random)
+	if err == nil {
+		err = d.checkMemory()
+	}
+	if err != nil {
 		d.mu.Unlock()
 		return "", err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sampleTimeout)
-	job := &sampleJob{id: fmt.Sprintf("%x", random), cancel: cancel, ended: make(chan struct{}), state: stateRunning,
-		started: time.Now(), input: make([]*record, len(lines))}
+	job.id, job.cancel, job.ended = fmt.Sprintf("%x", random), cancel, make(chan struct{})
+	job.state, job.started = stateRunning, time.Now()
 	todo := sampleLevel(stages, func(s string) string { return s }, nil, job.input, &job.nodes)
 	job.total = len(todo)
 
 	d.jobMu.Lock()
 	defer d.jobMu.Unlock()
+	var cache map[prefixKey]*sampleNode
+	if job.base != nil {
+		cache = job.base.results()
+		// No chain of jobs: what the base was compared with is not asked about again.
+		job.base.base = nil
+	}
 	job.idle = time.AfterFunc(d.sampleIdle, cancel)
 	d.job = job
-	go d.runSample(ctx, job, todo, body)
+	go d.runSample(ctx, job, todo, cache)
 	return job.id, nil
 }
 
-func (d *dryRunner) runSample(ctx context.Context, job *sampleJob, todo []sampleItem, body []byte) {
+func (d *dryRunner) runSample(ctx context.Context, job *sampleJob, todo []sampleItem, cache map[prefixKey]*sampleNode) {
 	defer job.cancel()
-	err := d.sampleRuns(ctx, job, todo, body)
+	err := d.sampleRuns(ctx, job, todo, cache)
 
 	d.jobMu.Lock()
 	defer d.jobMu.Unlock()
 	job.idle.Stop()
 	switch {
 	case err == nil:
-		job.state = stateDone
+		job.state, d.last = stateDone, job
 	case errors.Is(ctx.Err(), context.Canceled):
 		job.state = stateCancelled
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
@@ -496,9 +633,12 @@ func (d *dryRunner) runSample(ctx context.Context, job *sampleJob, todo []sample
 		if d.job == job {
 			d.job = nil
 		}
+		if d.last == job {
+			d.last = nil
+		}
 	})
-	log.Printf("INFO: sample dry run %s: %d lines, %d of %d prefixes, %d ms, peak %d MiB", job.state, len(job.input), job.done,
-		job.total, job.duration.Milliseconds(), job.peak>>20)
+	log.Printf("INFO: sample dry run %s: %d lines, %d of %d prefixes, %d temporary Alloys, %d ms, peak %d MiB", job.state,
+		len(job.input), job.done, job.total, job.alloys, job.duration.Milliseconds(), job.peak>>20)
 	d.mu.Unlock()
 	close(job.ended)
 }
@@ -522,6 +662,8 @@ type sampleStatus struct {
 	Total int `json:"total"`
 	runStats
 	Steps []*sampleStep `json:"steps"`
+	// Outcome is set when a job with a base is done.
+	Outcome *sampleOutcome `json:"outcome,omitempty"`
 }
 
 func (d *dryRunner) sampleStatus(id string) (sampleStatus, error) {
@@ -535,16 +677,26 @@ func (d *dryRunner) sampleStatus(id string) (sampleStatus, error) {
 	if job.state == stateRunning {
 		duration = time.Since(job.started)
 	}
-	return sampleStatus{State: job.state, Error: job.problem, Done: job.done, Total: job.total,
-		runStats: runStats{PeakRSS: job.peak, DurationMs: duration.Milliseconds()}, Steps: counts(job.nodes)}, nil
+	status := sampleStatus{State: job.state, Error: job.problem, Done: job.done, Total: job.total,
+		runStats: runStats{PeakRSS: job.peak, DurationMs: duration.Milliseconds()}, Steps: counts(job.nodes)}
+	if job.state == stateDone && job.base != nil {
+		status.Outcome = job.outcome()
+	}
+	return status, nil
 }
 
 func (d *dryRunner) sampleLine(id, number string) (stagesResult, error) {
 	d.jobMu.Lock()
 	defer d.jobMu.Unlock()
-	job, err := d.sample(id)
-	if err != nil {
-		return stagesResult{}, err
+	// The lines of the job that the current one is compared with can be read too.
+	var job *sampleJob
+	if d.job != nil && d.job.base != nil && d.job.base.id == id {
+		job = d.job.base
+	} else {
+		var err error
+		if job, err = d.sample(id); err != nil {
+			return stagesResult{}, err
+		}
 	}
 	n, err := strconv.Atoi(number)
 	if err != nil || n < 0 || n >= len(job.input) {
@@ -588,11 +740,19 @@ func (d *dryRunner) serveSampleStart(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Component string       `json:"component"`
 		Lines     []sampleLine `json:"lines"`
+		// Base is the id of a finished job: its lines are run again.
+		Base string `json:"base"`
 	}
 	err := readRequestOf(w, r, maxSampleBody, &req)
 	var id string
-	if err == nil {
+	switch {
+	case err != nil:
+	case req.Base == "":
 		id, err = d.startSample(req.Component, req.Lines)
+	case len(req.Lines) > 0:
+		err = fail(http.StatusBadRequest, "a comparison takes the lines of its base")
+	default:
+		id, err = d.compareSample(req.Component, req.Base)
 	}
 	replyDryRun(w, http.StatusAccepted, map[string]string{"id": id}, err)
 }

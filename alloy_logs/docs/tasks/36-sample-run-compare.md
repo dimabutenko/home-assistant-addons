@@ -26,5 +26,20 @@ answer as a full run of the changed pipeline and starts fewer temporary Alloys. 
 Cannot run here: nginx, the Docker image, HA.
 
 ## Definition of Done
-- [ ] Checks green; version, CHANGELOG, DOCS and ARCHITECTURE updated; `addon-check` done.
-- [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [x] Checks green; version, CHANGELOG, DOCS and ARCHITECTURE updated; `addon-check` done.
+- [x] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [ ] On HA (the user, after an approved push): **Run all**, change a late stage, **Compare**; duration written here.
+
+## As built (2026-12-25)
+- The list of affected lines shows the lines; the entry before and after appears on a click (both line answers are read).
+- A tile shows `before → now` only where the number differs; a stage without a pair is marked **new**.
+- `404` for a base that is gone: the page says so and **Run all** is the way on. `400` for `base` together with `lines`.
+- A comparison that is cancelled or fails keeps its base: the next **Compare** is against the same run.
+- The `timestamp` of a comparison is that of the base, so a stage that depends on the time of the run (`now` in a
+  template) keeps its old value in the reused stages and gets a new one in the stages that run.
+- A comparison that reuses everything starts no Alloy and reports 0 s and no peak memory.
+- Verified: `go vet`, `go test` with the local Alloy 1.23.0 (changes of the last, a middle and an inner stage, a new
+  unchecked stage, no change: each the same as a full run, with fewer temporary Alloys), `npm test` (111), `npm run
+  build`, `tests/test_addon.py`. In headless Edge behind the CSP with a syslog source (50 made-up lines, 4 stages):
+  Run all, edit the last stage and save, Compare, open a line, a pending delete, Compare, 420 px. Not run: nginx, the
+  Docker image, HA.

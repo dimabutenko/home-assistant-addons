@@ -202,6 +202,7 @@ small.failure { color: light-dark(#a12622, #ff8f8a); }
 /* The sample dry run. */
 .stage > .dry-mark.counts { display: flex; gap: 0; max-width: calc(100% - 12px); padding: 0 2px; color: var(--muted); }
 .dry-mark.counts > * { flex: none; padding: 0 4px; font: inherit; font-style: normal; }
+.dry-mark.counts .was { opacity: .65; }
 .dry-mark.counts button { color: inherit; background: none; border: 0; cursor: pointer; }
 .dry-mark.counts button:hover, .dry-mark.counts button:focus-visible { text-decoration: underline; }
 .dry-mark.counts .changed { color: var(--accent); }

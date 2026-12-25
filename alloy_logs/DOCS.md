@@ -66,6 +66,8 @@ The rules run in a temporary second Alloy on localhost, started for that run and
 
 It takes minutes: 50 lines through a pipeline of 370 stages took 4.5 minutes and 229 MiB of memory on a Windows PC (not measured on Home Assistant, which is slower); a run stops after 10 minutes. The panel can be closed while it runs; leaving the page of the component or closing the tab cancels it. One dry run runs at a time. The result is kept for 15 minutes.
 
+After a change of the stages, saved or not, **Compare** runs the lines of the last finished run again. The panel sums up which lines **end differently**, **no longer come out** and **come out now** (the line, labels, structured metadata or timestamp after the last stage); a click on a line shows that entry before and now. A number on a card that differs is shown as before → now; a new or edited stage is marked **new** and has only the new numbers. The stages in front of the first change are not run again, so a change near the end takes seconds and a change at the start takes as long as **Run all**. A comparison is always against the last finished run; after 15 minutes, or when the page was reloaded, use **Run all** first.
+
 It uses a temporary second Alloy like the dry run of rules; nothing is sent to Loki, and the line is not stored or logged. A long pipeline is run in several parts: about half a minute and 250 MiB of memory for a pipeline of 370 stages (measured on Windows), at most 2 minutes. `multiline` is run with a short wait, which does not change a single line.
 
 ### Stages

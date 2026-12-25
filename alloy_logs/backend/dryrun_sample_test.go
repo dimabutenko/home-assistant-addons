@@ -309,6 +309,103 @@ func TestDryRunSampleRefuse(t *testing.T) {
 	}
 }
 
+// A comparison answers as a full run of the changed pipeline and starts fewer temporary Alloys.
+func TestDryRunSampleCompare(t *testing.T) {
+	d := newDryRunner(realAlloy(t), 0)
+	d.batch = 2
+	lines := sampleInput()
+	alloys := func() int {
+		d.jobMu.Lock()
+		defer d.jobMu.Unlock()
+		return d.job.alloys
+	}
+	change := func(component, from, to string) string {
+		if !strings.Contains(component, from) {
+			t.Fatal("no", from)
+		}
+		return strings.Replace(component, from, to, 1)
+	}
+	if _, err := d.compareSample(sampled, "other"); err == nil {
+		t.Error("no base")
+	}
+	component := sampled
+	base, _ := runSampled(t, d, component, lines)
+	before := map[int]stagesResult{}
+	for n := range lines {
+		before[n], _ = d.sampleLine(base, strconv.Itoa(n))
+	}
+	// The last stage, a middle one, one inside a match, a new stage that is not checkable, and no change.
+	for i, c := range []struct {
+		from, to                     string
+		changed, nowDropped, nowKept []int
+		fewer                        int // temporary Alloys of the comparison at most
+	}{
+		{`"new line"`, `"newer line"`, []int{0, 3, 4, 5, 7, 8, 9, 10}, []int{}, []int{}, 1},
+		{`expression = "level=debug"`, `expression = "level=warn"`, []int{}, []int{4}, []int{1}, 3},
+		{`replace    = "***"`, `replace    = "###"`, []int{}, []int{}, []int{}, 5},
+		{`  stage.multiline {`, "  stage.sampling {\n    rate = 0.5\n  }\n  stage.multiline {", []int{}, []int{}, []int{}, 0},
+		{``, ``, []int{}, []int{}, []int{}, 0},
+	} {
+		component = change(component, c.from, c.to)
+		id, err := d.compareSample(component, base)
+		if err != nil {
+			t.Fatal(i, err)
+		}
+		got := waitSample(t, d, id)
+		reused := alloys()
+		if got.State != stateDone || got.Outcome == nil {
+			t.Fatalf("%d: %+v", i, got)
+		}
+		if o := got.Outcome; !slices.Equal(o.Changed, c.changed) || !slices.Equal(o.NowDropped, c.nowDropped) || !slices.Equal(o.NowKept, c.nowKept) {
+			t.Error(i, "outcome", *o)
+		}
+		if reused > c.fewer {
+			t.Error(i, "temporary Alloys", reused)
+		}
+		compared := map[int]stagesResult{}
+		for n := range lines {
+			compared[n], _ = d.sampleLine(id, strconv.Itoa(n))
+			old, err := d.sampleLine(base, strconv.Itoa(n))
+			if err != nil || !reflect.DeepEqual(comparable(t, old), comparable(t, before[n])) {
+				t.Fatal(i, n, "the line of the base", err)
+			}
+		}
+		full := newDryRunner(d.alloy, 0)
+		full.batch = d.batch
+		fullID, want := runSampled(t, full, component, lines)
+		if !reflect.DeepEqual(got.Steps, want.Steps) || got.Total != want.Total {
+			a, _ := json.Marshal(got.Steps)
+			b, _ := json.Marshal(want.Steps)
+			t.Errorf("%d:\n%s\nfull:\n%s", i, a, b)
+		}
+		for n := range lines {
+			one, _ := full.sampleLine(fullID, strconv.Itoa(n))
+			if a, b := comparable(t, compared[n]), comparable(t, one); !reflect.DeepEqual(a, b) {
+				t.Error(i, "line", n, a, b)
+			}
+		}
+		full.jobMu.Lock()
+		if reused >= full.job.alloys {
+			t.Error(i, "not fewer", reused, full.job.alloys)
+		}
+		full.jobMu.Unlock()
+		base, before = id, compared
+	}
+	// A cancelled comparison keeps its base for the next one.
+	id, err := d.compareSample(change(component, `"newer line"`, `"newest"`), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := d.cancelSample(id); err != nil || got.State != stateCancelled || got.Outcome != nil {
+		t.Fatal(got, err)
+	}
+	id, err = d.compareSample(component, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitSample(t, d, id)
+}
+
 func TestSampleStream(t *testing.T) {
 	message := func(line, mark string) string {
 		return `timestamp: T, entry: ` + line + `, labels: {a="b"}, structured_metadata: {"__dr_line":"` + mark + `"}`

@@ -1,6 +1,20 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-25. Task 18 (connections, 0.12.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the user.
+Next: the user looks at it, then task 16 (delete a component). The paragraphs below are older.
+
+## Task 18
+- `model/wiring.ts` (`Wiring`, `rewire`), `ForwardField`/`TakeField` in `fields.ts`, `WirePanel.tsx`, `ReferenceInput.tsx`.
+- Decided with the user: a second `targets` source replaces the first (`concat` stays text); `discovery.docker`,
+  `local.file_match`, `prometheus.scrape`, `prometheus.remote_write` got declarations.
+- Verified (Windows): `npm test` (71), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0: drag to connect, rules replaced, a non-matching drag, Disconnect by mouse and by
+  keyboard, the two forms, the "sends nowhere" marks. Console 404s: favicon and `/metrics` of the test proxy. Not run:
+  nginx, Docker image build, HA, Firefox, touch, a screen reader; `targets`, metrics and the **+ Add block** form in the
+  browser.
+- The legend can cover the left dot of the lowest block; panning the graph frees it.
+
 2026-12-25. Task 15 (forms and creation, 0.11.0) is `IN_PROGRESS`: implemented and pushed, not seen by the
 user. Next: task 18 (connections). The paragraph below is older.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+- The component graph connects blocks: drag from the right dot of one block to the left dot of another. A click on a line (or Enter on it) offers **Disconnect**. Both show the diff; **Save** writes it.
+- In the forms `forward_to` is a list of tick boxes and `relabel_rules` a choice list. An expression of another shape stays text.
+- A source or processor of log lines with no path to a `loki.write` is marked "sends nowhere".
+- Docker Discovery, File Finder, Metrics Scraper and Metrics Output are named on the graph and can be connected.
+
 ## 0.11.0
 - **+ Add block** also creates a Journal Reader, a Syslog Receiver, an HTTP Receiver, a Processor and a Loki Output, with forms for their settings, including `listener`, `http`, `endpoint` and `basic_auth` blocks.
 - **Settings** in the side panel of a component edits it in the same form; an empty processor has an **Add stage** button.

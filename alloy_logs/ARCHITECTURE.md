@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (0.7.0, tasks 12-16 and 18; 12-15 are implemented)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16 and 18; 12-15 and 18 are implemented)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -54,8 +54,7 @@ in `ui/src/model/` (no React there):
 Block                      comment, byte range, fields, summary(), validate(), template(), edit -> new text
 ├─ Component               id, label, kind, title, what it exports and what it can be connected to
 │  ├─ RelabelComponent     loki.relabel (also discovery.relabel, prometheus.relabel): ordered rules
-│  ├─ SourceComponent      forward_to, relabel_rules
-│  │  ├─ JournalSource  ├─ SyslogSource  └─ ApiSource
+│  ├─ (sources)            declarations only
 │  ├─ ProcessComponent     ordered stages
 │  ├─ WriteComponent       endpoints
 │  └─ UnknownComponent     text editor only
@@ -90,11 +89,17 @@ Exists after task 15: nested settings blocks are declarations (`settings.ts`: `S
 `repeats`, warnings) and one `SettingsBlock` class instead of a class per type; `writeBlock` changes, adds and removes them
 recursively. No class per source or `loki.write`: the declaration is enough. Fields for secrets (`password`, `bearer_token`)
 are deliberately absent. A nested block has no comment field (the backend sends none); its comments stay. Connections
-(task 18): graph drag and a choice list in the form, one model operation for both.
+(task 18): graph drag and a choice list in the form, see below.
 
-Exists after task 14: `SourceComponent` (`relabel_rules` only so far) and `NewComponent` (`create.ts`). A type is creatable
+Exists after task 14: `NewComponent` (`create.ts`). A type is creatable
 when its declaration has `create`, the starting attributes of its form; the **Add block** list is built from these
 declarations. `change.ts` holds the files of one save.
+
+Exists after task 18: **connections**. A declaration `offers` exports by signal (`logs`, `metrics`, `targets`, `rules`); a
+`ReferenceField` names its signal and direction: `ForwardField` (a list, points at receivers) and `TakeField` (one
+reference, points at a provider). `wiring.ts` is the only place that changes a reference (graph, `NewComponent`; the form
+goes through the same fields). It refuses a loop of references, not a loop of drawn lines: a source may send to the block
+whose rules it takes. A type is connectable only if it is declared.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

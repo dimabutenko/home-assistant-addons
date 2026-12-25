@@ -17,6 +17,6 @@
 | 13 | [Add, delete, copy and drag rules](13-rules-operations.md) | DONE |
 | 14 | [Create label rules from the component graph](14-create-label-rules.md) | IN_PROGRESS |
 | 15 | [Create sources, processing and output, with forms](15-create-and-connect.md) | IN_PROGRESS |
-| 18 | [Connect and disconnect components](18-connect.md), before 16 | TODO |
+| 18 | [Connect and disconnect components](18-connect.md), before 16 | IN_PROGRESS |
 | 16 | [Delete a component](16-delete-component.md) | TODO |
 | 17 | [Explain what is what: hints](17-hints.md), before 15 | IN_PROGRESS |

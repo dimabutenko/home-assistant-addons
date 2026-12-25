@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { DragEvent } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { BlockText } from './BlockText.tsx';
 import type { Block } from './model/block.ts';
 import { placeBeside } from './model/chain.ts';
 import type { Result } from './model/chain.ts';
 import type { RelabelComponent } from './model/component.ts';
-import { Rule } from './model/rule.ts';
+import { BUTTONS } from './model/controls.ts';
+import { RULE_HINT, Rule } from './model/rule.ts';
 import { OpButton } from './OpButton.tsx';
+import { Hint, Hinted } from './Tooltip.tsx';
 import type { ChainEditor } from './useChain.ts';
 
 interface Props {
@@ -55,8 +58,8 @@ export function RulesPage({ component, editor, selected, onSettings, onRule, onA
   const rules = editor.blocks.map((data) => new Rule(data));
   return (
     <div className="rules kind-rules">
-      {tile(component, 'Settings', onSettings)}
-      <h3>Rules</h3>
+      <Hinted about={component.data.id} text={component.hint}>{tile(component, 'Settings', onSettings)}</Hinted>
+      <h3>Rules<Hint about="rules" text={RULE_HINT} /></h3>
       <ol>
         {rules.map((rule, i) => {
           const key = rule.data.start;
@@ -83,18 +86,29 @@ export function RulesPage({ component, editor, selected, onSettings, onRule, onA
               onDragEnd={end}
             >
               {tile(rule, rule.title, () => onRule(key), i + 1)}
-              {operable && (
-                <div className="tools">
-                  <OpButton label="Copy" result={chain.copy(tree, key)} onRun={onApply} />
-                  <OpButton label="Delete" result={chain.remove(tree, key)} onRun={onApply} />
-                </div>
-              )}
+              <div className="tools">
+                {operable && (
+                  <>
+                    <OpButton control={BUTTONS.copy} noun={chain.kind.noun} result={chain.copy(tree, key)} onRun={onApply} />
+                    <OpButton control={BUTTONS.remove} noun={chain.kind.noun} result={chain.remove(tree, key)} onRun={onApply} />
+                  </>
+                )}
+                <Hint
+                  about={`rule ${i + 1}`}
+                  text={(
+                    <>
+                      <p>{rule.hint}</p>
+                      {operable && [BUTTONS.copy, BUTTONS.remove].map((c) => <span key={c.label}>{c.label}: {c.hint(chain.kind.noun)}</span>)}
+                    </>
+                  )}
+                />
+              </div>
             </li>
           );
         })}
       </ol>
       {!rules.length && <p>No rules.</p>}
-      {operable && <p><button type="button" onClick={onAdd}>Add rule</button></p>}
+      {operable && <p><ActionButton control={BUTTONS.addRule} onClick={onAdd} /></p>}
     </div>
   );
 }

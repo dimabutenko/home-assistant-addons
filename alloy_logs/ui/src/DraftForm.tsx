@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { useBlockInputs } from './BlockInputs.tsx';
 import { useUnsaved } from './EditFlow.tsx';
 import type { Block } from './model/block.ts';
+import { BUTTONS } from './model/controls.ts';
 import type { Changes } from './model/write.ts';
 
 interface Props {
@@ -25,9 +27,10 @@ export function DraftForm({ block, fresh, onDirty, onApply, onCancel }: Props) {
       {inputs}
       {reason && <p className="failure">{reason}</p>}
       <div className="actions">
-        <button type="button" disabled={invalid || (!fresh && !dirty)} onClick={() => setReason(onApply({ comment, values }))}>
-          {fresh ? 'Add' : 'Apply'}
-        </button>
+        <ActionButton
+          control={fresh ? BUTTONS.add : BUTTONS.apply} disabled={invalid || (!fresh && !dirty)}
+          onClick={() => setReason(onApply({ comment, values }))}
+        />
         <button type="button" onClick={onCancel}>{dirty ? 'Discard' : 'Cancel'}</button>
       </div>
     </div>

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useBlockInputs } from './BlockInputs.tsx';
 import { EditFlow } from './EditFlow.tsx';
+import { INPUTS } from './model/controls.ts';
 import type { NewComponent } from './model/create.ts';
+import { Hinted } from './Tooltip.tsx';
 
 interface Props {
   component: NewComponent;
@@ -29,16 +31,16 @@ export function CreateForm({ component, onSaved, ...flow }: Props) {
       {...flow} changes={changes} dirty={dirty || !!label || !!sourceId} invalid={invalid || !!problem}
       onSaved={() => onSaved(changes.map((c) => c.name).join(' and '), component.id(label))}
     >
-      <div className="field">
+      <Hinted about="label" text={INPUTS.label} className="field">
         <label>
           label *
           <input type="text" spellCheck={false} value={label} onChange={(e) => setLabel(e.target.value)} />
         </label>
         {problem && <small className="failure">{problem}</small>}
-      </div>
+      </Hinted>
       {inputs}
       {sources.length > 0 && (
-        <div className="field">
+        <Hinted about="Used by the source" text={INPUTS.usedBy} className="field">
           <label>
             Used by the source
             <select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
@@ -49,7 +51,7 @@ export function CreateForm({ component, onSaved, ...flow }: Props) {
             </select>
           </label>
           {source?.from && <small>{source.from} will be disconnected from {source.id}. The block itself stays.</small>}
-        </div>
+        </Hinted>
       )}
     </EditFlow>
   );

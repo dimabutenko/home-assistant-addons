@@ -6,6 +6,7 @@ import { BlockText } from './BlockText.tsx';
 import { dropTarget, layoutChain } from './model/layout.ts';
 import type { Drop } from './model/layout.ts';
 import { createStage } from './model/stage.ts';
+import { Hint } from './Tooltip.tsx';
 import type { Stage } from './model/stage.ts';
 import type { StageData } from './model/api.ts';
 
@@ -18,6 +19,7 @@ function StageBox({ data }: NodeProps<StageNode>) {
     <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''}`}>
       <Handle type="target" position={Position.Top} />
       <BlockText title={stage.title} summary={added ? 'new, not saved' : stage.summary()} comment={stage.data.comment} />
+      <Hint about={stage.title} text={stage.hint} />
       <Handle type="source" position={Position.Bottom} />
     </div>
   );

@@ -1,5 +1,7 @@
+import { INPUTS } from './model/controls.ts';
 import { EnumField, NumberField } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
+import { Hint, Hinted } from './Tooltip.tsx';
 
 interface Props {
   field: Field;
@@ -16,6 +18,17 @@ export function FieldInput({ field, value, off, problem, onChange }: Props) {
   const expression = !!value?.expression;
   const typed = (next: string) => (next ? { text: next, expression } : undefined);
   const placeholder = value ? '""' : field.default ?? '';
+
+  const options = field instanceof EnumField && !expression ? field : undefined;
+  const hint = (
+    <>
+      <p>{field.hint}</p>
+      {options && <dl>{options.options.map((o) => <div key={o}><dt>{o}</dt><dd>{options.optionHints[o]}</dd></div>)}</dl>}
+      {expression && <p>{INPUTS.expression}</p>}
+    </>
+  );
+  /** What the chosen option means. */
+  const chosen = options?.optionHints[value?.text ?? field.default ?? ''];
 
   const input = () => {
     if (field instanceof EnumField && !expression) {
@@ -42,24 +55,28 @@ export function FieldInput({ field, value, off, problem, onChange }: Props) {
   };
 
   return (
-    <div className={off ? 'field off' : 'field'}>
+    <Hinted about={field.name} text={hint} className={off ? 'field off' : 'field'}>
       <label>
         {field.name}
         {field.required && ' *'}
         {expression && <em>expression</em>}
         {input()}
       </label>
+      {chosen && !off && <small>{chosen}</small>}
       {field.emptyAllowed && !off && (
-        <label className="empty">
-          <input
-            type="checkbox" checked={!!value && !expression && !text}
-            onChange={(e) => onChange(e.target.checked ? { text: '', expression: false } : undefined)}
-          />
-          empty string
-        </label>
+        <div className="empty-row">
+          <label className="empty">
+            <input
+              type="checkbox" checked={!!value && !expression && !text}
+              onChange={(e) => onChange(e.target.checked ? { text: '', expression: false } : undefined)}
+            />
+            empty string
+          </label>
+          <Hint about="empty string" text={INPUTS.emptyString} />
+        </div>
       )}
       {off && <small>{off}{value && !field.isDefault(value) && ' It is removed on save.'}</small>}
       {!off && problem && <small className="failure">{problem}</small>}
-    </div>
+    </Hinted>
   );
 }

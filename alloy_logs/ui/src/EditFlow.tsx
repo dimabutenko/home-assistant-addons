@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ActionButton } from './ActionButton.tsx';
+import { BUTTONS } from './model/controls.ts';
 import { changed, sizeProblem } from './model/change.ts';
 import type { FileChange } from './model/change.ts';
 import { Review } from './Review.tsx';
@@ -54,7 +56,7 @@ export function EditFlow({ changes, dirty, invalid, onDirty, onCancel, onSaved, 
           {children}
           {tooLarge && <p className="failure">{tooLarge}</p>}
           <div className="actions">
-            <button type="button" disabled={!ready} onClick={() => setReview(true)}>Review changes</button>
+            <ActionButton control={BUTTONS.review} disabled={!ready} onClick={() => setReview(true)} />
             <button type="button" onClick={onCancel}>{cancel}</button>
           </div>
         </>

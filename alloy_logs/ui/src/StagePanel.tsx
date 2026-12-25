@@ -19,18 +19,18 @@ export function StagePanel({ editor, target, editable, dirty, actions, onAdd, on
   const found = locate(tree, target.key);
   if (!found) return null;
   const { item } = found;
-  const title = createStage(chain.blocks([item])[0] as StageData).title;
+  const { title, hint } = createStage(chain.blocks([item])[0] as StageData);
   if (item.data) {
     return (
       <Details
         key={`${file.name}:${item.key}`} editable={editable}
-        selection={{ title, where: `${file.name}:${item.data.line}`, file, element: item.data }}
+        selection={{ title, hint, where: `${file.name}:${item.data.line}`, file, element: item.data }}
         onDirty={onDirty} onClose={onClose} onReload={onReload} onSaved={onSaved} actions={actions}
       />
     );
   }
   return (
-    <SidePanel key={item.key} title={title} where="new, not saved" dirty={dirty} onClose={onClose}>
+    <SidePanel key={item.key} title={title} hint={hint} where="new, not saved" dirty={dirty} onClose={onClose}>
       {actions}
       <StageForm
         value={item.added} unit={chain.unit} onDirty={onDirty} onCancel={onClose}

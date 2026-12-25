@@ -5,6 +5,7 @@ import { CREATABLE } from './model/component.ts';
 import type { Page } from './model/component.ts';
 import { NewComponent } from './model/create.ts';
 import { SidePanel } from './SidePanel.tsx';
+import { Hinted } from './Tooltip.tsx';
 
 interface Props {
   files: FileData[];
@@ -26,6 +27,7 @@ export function AddBlock({ files, dirty, onClose, onSaved, ...form }: Props) {
   return (
     <SidePanel
       title={chosen ? `New ${chosen.block.title}` : 'Add block'} where={chosen?.name ?? 'Choose the type.'} dirty={dirty}
+      hint={chosen?.block.hint}
       onClose={onClose}
     >
       {chosen ? (
@@ -36,10 +38,12 @@ export function AddBlock({ files, dirty, onClose, onSaved, ...form }: Props) {
       ) : (
         <div className="types">
           {types.map((type) => (
-            <button type="button" key={type.name} className={`tile kind-${type.block.kind}`} onClick={() => setChosen(type)}>
-              <strong>{type.block.title}</strong>
-              <span>{type.name}</span>
-            </button>
+            <Hinted key={type.name} about={type.name} text={type.block.hint}>
+              <button type="button" className={`tile kind-${type.block.kind}`} onClick={() => setChosen(type)}>
+                <strong>{type.block.title}</strong>
+                <span>{type.name}</span>
+              </button>
+            </Hinted>
           ))}
         </div>
       )}

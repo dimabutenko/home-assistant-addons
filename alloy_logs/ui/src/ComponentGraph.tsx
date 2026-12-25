@@ -1,15 +1,19 @@
 import dagre from '@dagrejs/dagre';
-import { Handle, NodeToolbar, Panel, Position, ReactFlow } from '@xyflow/react';
+import { Handle, Panel, Position, ReactFlow } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { useMemo, useState } from 'react';
+import type { SyntheticEvent } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { KindIcon } from './icons.tsx';
+import { BUTTONS, LINES } from './model/controls.ts';
 import { componentEdges } from './model/graph.ts';
-import type { Component } from './model/graph.ts';
+import type { Component, ComponentEdge } from './model/graph.ts';
 import { createComponent } from './model/component.ts';
 import { KINDS } from './model/kinds.ts';
 import type { Kind } from './model/kinds.ts';
 import { LABELS, rate } from './model/metrics.ts';
 import type { Counter, Counters } from './model/metrics.ts';
+import { Hint, HintMark, Tooltip, useTooltip } from './Tooltip.tsx';
 import { useMetrics } from './useMetrics.ts';
 import type { Health } from './usePipeline.ts';
 
@@ -21,13 +25,24 @@ type ComponentNode = Node<{ component: Component; health?: string; counters?: Co
 function ComponentBox({ data }: NodeProps<ComponentNode>) {
   const { component, counters } = data;
   const block = createComponent(component);
-  const { kind, title } = block;
-  const [hover, setHover] = useState(false);
+  const { kind, title, hint } = block;
+  const about = (
+    <>
+      <strong>{title} · {component.label}</strong>
+      <span>{component.name}</span>
+      <p>{hint}</p>
+      <span>{component.file}, line {component.line}</span>
+      {counters && (
+        <dl>
+          {(Object.keys(LABELS) as Counter[]).filter((c) => counters[c] !== undefined).map((c) => (
+            <div key={c}><dt>{LABELS[c]}</dt><dd>{counters[c]!.toLocaleString('en-US')}</dd></div>
+          ))}
+        </dl>
+      )}
+    </>
+  );
   return (
-    <div
-      className={`box component kind-${kind} health-${data.health ?? 'none'}`}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-    >
+    <Tooltip as="div" className={`box component kind-${kind} health-${data.health ?? 'none'}`} content={about}>
       <Handle type="target" position={Position.Left} />
       <KindIcon kind={kind} />
       <div className="names">
@@ -36,20 +51,9 @@ function ComponentBox({ data }: NodeProps<ComponentNode>) {
       </div>
       {data.rate !== undefined && <i className="rate">{data.rate.toFixed(1)}/s</i>}
       <em className="count">{block.count()}</em>
+      <HintMark about={component.id} />
       <Handle type="source" position={Position.Right} />
-      <NodeToolbar isVisible={hover} position={Position.Bottom} className="tip">
-        <strong>{title} · {component.label}</strong>
-        <span>{component.name}</span>
-        <span>{component.file}, line {component.line}</span>
-        {counters && (
-          <dl>
-            {(Object.keys(LABELS) as Counter[]).filter((c) => counters[c] !== undefined).map((c) => (
-              <div key={c}><dt>{LABELS[c]}</dt><dd>{counters[c]!.toLocaleString('en-US')}</dd></div>
-            ))}
-          </dl>
-        )}
-      </NodeToolbar>
-    </div>
+    </Tooltip>
   );
 }
 
@@ -63,9 +67,28 @@ interface Props {
   onAdd?: () => void;
 }
 
+/** The hint of a line: it has no element of its own to wrap, so the flow reports the events. */
+function useLineHint(links: ComponentEdge[]) {
+  const [id, setId] = useState('');
+  const link = links.find((e) => e.id === id);
+  const tip = useTooltip(link && <span>{LINES[link.data ? 'data' : 'config'].hint(link.source, link.target)}</span>);
+  const show = (edge: string, x: number, y: number) => {
+    setId(edge);
+    tip.open({ left: x, top: y, bottom: y + 8, width: 0 });
+  };
+  /** The line that has the keyboard focus. */
+  const focus = (event: SyntheticEvent) => {
+    const line = (event.target as Element).closest('.react-flow__edge');
+    if (!line?.matches(':focus-visible')) return;
+    const { left, top, width, height } = line.getBoundingClientRect();
+    show(line.getAttribute('data-id')!, left + width / 2, top + height / 2);
+  };
+  return { show, focus, close: tip.close, bubble: tip.bubble };
+}
+
 export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
   const { before, now } = useMetrics();
-  const { places, edges } = useMemo(() => {
+  const { links, places, edges } = useMemo(() => {
     const links = componentEdges(components);
     const graph = new dagre.graphlib.Graph().setGraph({ rankdir: 'LR', nodesep: 30, ranksep: 90 }).setDefaultEdgeLabel(() => ({}));
     components.forEach((c) => graph.setNode(c.id, { width: WIDTH, height: HEIGHT }));
@@ -78,8 +101,10 @@ export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
     const edges = links.map((e) => ({
       id: e.id, source: e.source, target: e.target, animated: false, className: e.data ? 'data' : 'config',
     }));
-    return { places, edges };
+    return { links, places, edges };
   }, [components]);
+
+  const line = useLineHint(links);
 
   // The counters change every few seconds, the layout only with the files.
   const nodes: ComponentNode[] = components.map((c, i) => ({
@@ -90,19 +115,27 @@ export function ComponentGraph({ components, health, onOpen, onAdd }: Props) {
   return (
     <ReactFlow
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false} nodesConnectable={false}
-      onNodeClick={(_, node) => onOpen(node.data.component)}
+      onNodeClick={(_, node) => onOpen(node.data.component)} onFocus={line.focus} onBlur={line.close}
+      onEdgeMouseEnter={(e, edge) => line.show(edge.id, e.clientX, e.clientY)} onEdgeMouseLeave={line.close}
+      onEdgeClick={(e, edge) => line.show(edge.id, e.clientX, e.clientY)}
     >
       {onAdd && (
         <Panel position="top-left">
-          <button type="button" className="add-block" onClick={onAdd}>+ Add block</button>
+          <ActionButton control={BUTTONS.addBlock} className="add-block" onClick={onAdd} />
         </Panel>
       )}
       <Panel position="bottom-left" className="legend">
         {(Object.keys(KINDS) as Exclude<Kind, 'other'>[]).map((kind) => (
           <span key={kind} className={`kind-${kind}`}><KindIcon kind={kind} />{KINDS[kind]}</span>
         ))}
+        {(Object.keys(LINES) as (keyof typeof LINES)[]).map((kind) => (
+          <div key={kind} className="line-kind">
+            <i className={kind} />{LINES[kind].label}<Hint about={LINES[kind].label} text={LINES[kind].legend} />
+          </div>
+        ))}
         <small>Left stripe: green = healthy, red = failed</small>
       </Panel>
+      {line.bubble}
     </ReactFlow>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionButton, ButtonsHint } from './ActionButton.tsx';
 import { AddBlock } from './AddBlock.tsx';
 import logo from './assets/alloy-logo.svg';
 import { BlockForm } from './BlockForm.tsx';
@@ -7,6 +8,7 @@ import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
 import type { FileData, StageData } from './model/api.ts';
 import type { Block } from './model/block.ts';
+import { BUTTONS, PENDING } from './model/controls.ts';
 import { ChainActions } from './ChainActions.tsx';
 import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
@@ -22,6 +24,7 @@ import { RulePanel } from './RulePanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { StagePanel } from './StagePanel.tsx';
 import { StageGraph } from './StageGraph.tsx';
+import { Hint, Tooltip } from './Tooltip.tsx';
 import { useChain } from './useChain.ts';
 import { usePipeline } from './usePipeline.ts';
 
@@ -97,7 +100,7 @@ export function App() {
 
   const showComponent = (c: Component) => {
     const file = pipeline!.files.find((f) => f.name === c.file)!;
-    open({ kind: 'component', id: c.id, selection: { title: c.id, where: `${c.file}:${c.line}`, file, element: c } });
+    open({ kind: 'component', id: c.id, selection: { title: c.id, hint: createComponent(c).hint, where: `${c.file}:${c.line}`, file, element: c } });
   };
   const openComponent = (c: Component) => {
     const { page: own } = createComponent(c);
@@ -145,7 +148,7 @@ export function App() {
             <>
               {locked}
               {editor?.operable && page === 'process' && panel.id === current?.id && (
-                <button type="button" onClick={addAtEnd}>Add stage</button>
+                <ActionButton control={BUTTONS.addStage} onClick={addAtEnd} />
               )}
             </>
           }
@@ -167,7 +170,7 @@ export function App() {
     if (panel.kind === 'block') {
       const { file, block } = panel;
       return (
-        <SidePanel key={`${file.name}:${file.hash}:${block.data.start}`} title={panel.title} where={panel.where}
+        <SidePanel key={`${file.name}:${file.hash}:${block.data.start}`} title={panel.title} hint={block.hint} where={panel.where}
           dirty={dirty} onClose={close}
         >
           {locked}
@@ -221,11 +224,13 @@ export function App() {
           {current && (
             <>
               <span>{current.id}</span>
-              <button type="button" onClick={() => showComponent(current)}>Source</button>
+              <ActionButton control={BUTTONS.source} onClick={() => showComponent(current)} />
             </>
           )}
         </nav>
-        <a className="download" href="api/download" download>Download</a>
+        <Tooltip content={BUTTONS.download.hint('')} className="download">
+          <a href="api/download" download>{BUTTONS.download.label}</a>
+        </Tooltip>
       </header>
       {error && <p className="banner">Cannot load the pipeline: {error}</p>}
       {pipeline?.stale && <p className="banner">The files changed since the add-on started: Alloy still runs the previous version.</p>}
@@ -233,9 +238,11 @@ export function App() {
       {pending && (
         <div className="banner pending">
           <span>Changes of {pending.componentId} are not saved.</span>
-          <button type="button" disabled={dirty} onClick={() => open({ kind: 'review' })}>Review changes</button>
-          <button type="button" disabled={dirty} onClick={pending.undo}>Undo</button>
-          <button type="button" disabled={dirty} onClick={discard}>Discard all</button>
+          <Hint about="pending changes" text={PENDING} />
+          <ActionButton control={BUTTONS.review} disabled={dirty} onClick={() => open({ kind: 'review' })} />
+          <ActionButton control={BUTTONS.undo} disabled={dirty} onClick={pending.undo} />
+          <ActionButton control={BUTTONS.discardAll} disabled={dirty} onClick={discard} />
+          <ButtonsHint controls={[BUTTONS.review, BUTTONS.undo, BUTTONS.discardAll]} />
         </div>
       )}
       {blocked && <p className="banner">Save or discard the changes first.</p>}

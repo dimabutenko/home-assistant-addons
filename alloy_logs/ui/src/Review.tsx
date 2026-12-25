@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { changed, saveBody, sizeProblem } from './model/change.ts';
 import type { FileChange } from './model/change.ts';
+import { BUTTONS } from './model/controls.ts';
 import { diffLines } from './model/diff.ts';
 
 interface Failure {
@@ -63,7 +65,9 @@ export function Review({ changes, ready, children, onSaved, onReload }: Props) {
       {tooLarge && <p className="failure">{tooLarge}</p>}
       {failure && <pre className="failure">{failure.message}</pre>}
       <div className="actions">
-        <button type="button" disabled={busy || !ready || !!tooLarge} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+        <ActionButton control={BUTTONS.save} disabled={busy || !ready || !!tooLarge} onClick={save}>
+          {busy ? 'Saving…' : undefined}
+        </ActionButton>
         {children(busy)}
         {failure?.status === 409 && <button type="button" onClick={onReload}>Discard and reload</button>}
       </div>

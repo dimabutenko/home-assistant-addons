@@ -40,7 +40,7 @@ main { display: flex; flex: 1; min-height: 0; }
 .add-block { font: inherit; padding: 6px 12px; cursor: pointer; }
 .types { display: flex; flex-direction: column; gap: 8px; }
 .types .tile { margin: 0; padding-left: 14px; }
-.component, .legend span { background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.component, .legend > span { background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
 .icon { flex: none; width: 26px; height: 26px; color: var(--kind); }
 .component .names { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .names > * { overflow: hidden; text-overflow: ellipsis; }
@@ -49,16 +49,39 @@ main { display: flex; flex: 1; min-height: 0; }
 .rate, .count { position: absolute; right: 10px; font-style: normal; font-size: 11.5px; color: var(--muted); }
 .rate { top: 5px; }
 .count { bottom: 5px; }
-.tip { display: flex; flex-direction: column; min-width: 230px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; box-shadow: 0 8px 22px #0006; pointer-events: none; }
+.tip { position: fixed; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; width: max-content;
+  max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 8px 12px; background: var(--panel);
+  color: var(--text); font: 13px/1.4 system-ui, sans-serif; text-align: left; white-space: normal; border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 8px 22px #0006; }
+.tip p { margin: 0; }
 .tip > span { color: var(--muted); font-size: 12px; }
-.tip dl { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
-.tip dl div { display: flex; justify-content: space-between; gap: 24px; }
-.tip dd { margin: 0; }
+.tip > span:only-child { color: var(--text); font-size: 13px; }
+.tip > span.failure { color: light-dark(#a12622, #ff8f8a); }
+.tip dl { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.tip dl div { display: flex; justify-content: space-between; gap: 16px; }
+.tip dt { flex: none; }
+.tip dd { margin: 0; color: var(--muted); }
+.anchor { display: inline-flex; }
+.anchor > button:disabled { pointer-events: none; }
+button.hint { flex: none; display: inline-block; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle;
+  font: 12px/16px system-ui, sans-serif; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 50%;
+  cursor: help; }
+.term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.hinted { position: relative; }
+.hinted > .anchor { position: absolute; top: 0; right: 0; }
+.types .hinted > .anchor, .rules > .hinted > .anchor { top: 8px; right: 8px; }
+.rules > .hinted { max-width: 720px; margin: 0 auto; }
+.component > .hint { position: absolute; top: 5px; left: 5px; margin: 0; width: 16px; height: 16px; font-size: 10px; line-height: 14px; }
+.stage > .anchor { position: absolute; top: 5px; right: 5px; }
+.stage { position: relative; }
+.empty-row { display: flex; align-items: center; }
 .legend { display: flex; flex-direction: column; gap: 6px; }
-.legend span { display: flex; gap: 8px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.legend > span { display: flex; gap: 8px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; }
 .legend .icon { width: 16px; height: 16px; }
 .legend small { color: var(--muted); }
+.line-kind { display: flex; gap: 8px; align-items: center; }
+.line-kind i { width: 26px; border-top: 2px solid var(--muted); }
+.line-kind i.config { border-top-style: dashed; }
 .health-healthy { border-left-color: #2e9e5b; }
 .health-unhealthy, .health-exited { border-left-color: #d64545; }
 .react-flow__edge.config .react-flow__edge-path { stroke-dasharray: 6 4; }
@@ -93,7 +116,7 @@ main { display: flex; flex: 1; min-height: 0; }
   border-radius: 2px; background: var(--accent); }
 .rules li.drop-before::before { top: -6px; }
 .rules li.drop-after::after { bottom: -6px; }
-.rules li .tile { padding-right: 140px; }
+.rules li .tile { padding-right: 180px; }
 .rules li .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
 .tile { box-sizing: border-box; display: flex; flex-direction: column; position: relative; width: 100%; max-width: 720px; margin: 0 auto;
   padding: 10px 14px 10px 46px; min-height: 58px; text-align: left; font: inherit; color: var(--text); background: var(--panel);

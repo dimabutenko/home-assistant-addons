@@ -1,11 +1,17 @@
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ActionButton } from './ActionButton.tsx';
 import { Editor } from './Editor.tsx';
 import type { FileData } from './model/api.ts';
+import { BUTTONS } from './model/controls.ts';
 import type { Element } from './model/edit.ts';
+import { SourceText } from './SourceText.tsx';
+import { Hint } from './Tooltip.tsx';
 
 export interface Selection {
   title: string;
+  /** What the shown block does. */
+  hint: string;
   where: string;
   file: FileData;
   element: Element & { raw: string };
@@ -41,7 +47,7 @@ export function Details({ selection, editable, onDirty, onClose, onSaved, onRelo
   return (
     <aside className={editing && editable ? 'details editing' : 'details'}>
       {!dirty && <button type="button" className="close" onClick={onClose} aria-label="Close">×</button>}
-      <h2>{selection.title}</h2>
+      <h2>{selection.title}<Hint about={selection.title} text={selection.hint} /></h2>
       <p className="where">{selection.where}</p>
       {editing && editable ? (
         <Editor
@@ -50,10 +56,10 @@ export function Details({ selection, editable, onDirty, onClose, onSaved, onRelo
         />
       ) : (
         <>
-          {editable && <button type="button" onClick={() => setEditing(true)}>Edit</button>}
+          {editable && <ActionButton control={BUTTONS.edit} onClick={() => setEditing(true)} />}
           {actions}
           {element.comment && <p className="comment">{element.comment}</p>}
-          <pre>{dedent(element.raw)}</pre>
+          <SourceText text={dedent(element.raw)} />
         </>
       )}
     </aside>

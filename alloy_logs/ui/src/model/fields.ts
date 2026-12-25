@@ -7,6 +7,8 @@ export interface Value {
 }
 
 export interface FieldOptions {
+  /** What the field does and what its default means. */
+  hint: string;
   /** What Alloy assumes without the attribute, as the field shows it. */
   default?: string;
   required?: boolean;
@@ -29,12 +31,14 @@ export function stringLiteral(raw: string): string | undefined {
 
 export abstract class Field {
   readonly name: string;
+  readonly hint: string;
   readonly default?: string;
   readonly required: boolean;
   readonly emptyAllowed: boolean;
 
-  constructor(name: string, options: FieldOptions = {}) {
+  constructor(name: string, options: FieldOptions) {
     this.name = name;
+    this.hint = options.hint;
     this.default = options.default;
     this.required = !!options.required;
     this.emptyAllowed = !!options.emptyAllowed;
@@ -78,10 +82,13 @@ export class StringField extends Field {
 
 export class EnumField extends StringField {
   readonly options: readonly string[];
+  /** What each option means. */
+  readonly optionHints: Readonly<Record<string, string>>;
 
-  constructor(name: string, choices: readonly string[], options: FieldOptions = {}) {
+  constructor(name: string, choices: Readonly<Record<string, string>>, options: FieldOptions) {
     super(name, options);
-    this.options = choices;
+    this.options = Object.keys(choices);
+    this.optionHints = choices;
   }
 }
 

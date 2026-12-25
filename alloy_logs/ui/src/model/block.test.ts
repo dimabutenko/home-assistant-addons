@@ -132,11 +132,11 @@ test('rule: summary', () => {
 });
 
 test('fields: literals and expressions', () => {
-  const list = new ListField('l');
+  const list = new ListField('l', { hint: 'h' });
   assert.deepEqual(list.read('[\n  "a",\n  `b`,\n]'), { text: 'a, b', expression: false });
   assert.equal(list.write({ text: 'a,  c ,', expression: false }), '["a", "c"]');
   for (const raw of ['["a", sys.env("B")]', 'x.targets', '["a,b"]']) assert.equal(list.read(raw).expression, true, raw);
-  const string = new StringField('s');
+  const string = new StringField('s', { hint: 'h' });
   assert.equal(string.read('"a" + "b"').expression, true);
   assert.equal(string.write({ text: 'a`\\', expression: false }, '`x`'), '"a`\\\\"');
 });

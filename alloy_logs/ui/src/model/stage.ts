@@ -1,10 +1,11 @@
 import type { StageData } from './api.ts';
 import { Block } from './block.ts';
 import type { ChainKind } from './chain.ts';
+import type { BlockDoc } from './doc.ts';
 
 export { literal } from './block.ts';
 
-/** One stage of loki.process. A type is a line in STAGES; anything without one is an UnknownStage. */
+/** One stage of loki.process. A type is an entry in STAGES; without a summary of its own it is an UnknownStage. */
 export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
@@ -15,6 +16,10 @@ export abstract class Stage extends Block<StageData> {
 
   get title(): string {
     return `stage.${this.data.type}`;
+  }
+
+  get hint(): string {
+    return STAGES[this.data.type]?.hint ?? UNKNOWN_HINT;
   }
 }
 
@@ -46,33 +51,258 @@ export class MatchStage extends Stage {
   }
 }
 
-interface Declaration {
+interface Declaration extends BlockDoc {
   /** The argument of the summary. */
   key?: string;
   cls?: new (data: StageData) => Stage;
-  /** The starting text of an added stage (see templates.ts). */
-  template: string;
+  /** The starting text of an added stage (see templates.ts); absent: it is not offered. */
+  template?: string;
 }
 
+const source = 'The extracted value that is read. Default: the log line.';
+const extracted = 'The extracted value that is read.';
+const dropReason = 'The reason under which dropped lines are counted.';
+const metric = {
+  name: 'The name of the metric.',
+  description: 'The help text of the metric.',
+  prefix: 'Put in front of the name. Default: "loki_process_custom_".',
+  source: 'The extracted value the metric reads. Default: the name of the metric.',
+  value: 'The metric changes only when the source is equal to this.',
+  max_idle_duration: 'A metric without updates is removed after this time. Default: "5m".',
+};
+const windowsEvent = {
+  source: 'The extracted value that is read. Default: "message".',
+  drop_invalid_labels: 'Whether fields with invalid label names are left out. Default: false.',
+  overwrite_existing: 'Whether extracted values of the same name are overwritten. Default: false.',
+};
+
 export const STAGES: Record<string, Declaration> = {
-  replace: { key: 'expression', template: 'stage.replace {\n\texpression = "(secret)"\n\treplace    = "***"\n}' },
+  cri: {
+    hint: 'Reads the CRI container log format: time, stream and message.',
+    attrs: {
+      max_partial_lines: 'The most partial lines held in memory. Default: 100.',
+      max_partial_line_size: 'The longest partial line, in characters. Default: 0.',
+      max_partial_line_size_truncate: 'Whether longer partial lines are cut. Default: false.',
+    },
+  },
+  decolorize: { hint: 'Removes terminal colour codes from the line.' },
+  docker: { hint: 'Reads the Docker JSON log format: time, stream and message.' },
+  drop: {
+    hint: 'Drops the lines that meet all the conditions given here.',
+    attrs: {
+      source: 'The extracted values to test. Default: the log line.',
+      expression: 'A regular expression that must match.',
+      value: 'The source must be exactly this.',
+      separator: 'Put between several sources. Default: ";".',
+      older_than: 'Drop lines older than this.',
+      longer_than: 'Drop lines longer than this size.',
+      drop_counter_reason: dropReason,
+    },
+  },
+  eventlogmessage: { hint: 'Extracts fields from the Message of a Windows event.', attrs: windowsEvent },
+  geoip: {
+    hint: 'Looks up where an IP address is, in a MaxMind database.',
+    attrs: {
+      db: 'The path of the database file.',
+      source: 'The extracted value that holds the IP address.',
+      db_type: '"city", "asn" or "country".',
+      custom_lookups: 'Own JMESPath expressions on the database record.',
+    },
+  },
+  json: {
+    hint: 'Reads the line as JSON and takes values out of it for later stages.',
+    attrs: {
+      expressions: 'Name of an extracted value = JMESPath expression that finds it.',
+      regex: 'Also take the keys that match this.',
+      source,
+      drop_malformed: 'Whether lines that are not valid JSON are dropped. Default: false.',
+    },
+  },
+  label_drop: {
+    key: 'values', template: 'stage.label_drop {\n\tvalues = ["name"]\n}',
+    hint: 'Removes these labels.', attrs: { values: 'The names of the labels.' },
+  },
+  label_keep: { hint: 'Removes all labels except these.', attrs: { values: 'The names of the labels that stay.' } },
+  labels: {
+    key: 'values', template: 'stage.labels {\n\tvalues = { name = "" }\n}',
+    hint: 'Turns extracted values into labels. Loki indexes labels, so keep the number of different values small.',
+    attrs: {
+      values: 'Label name = name of the extracted value; "" means the same name.',
+      source_type: 'Where the values come from: "extracted" (default) or "structured_metadata".',
+    },
+  },
+  limit: {
+    hint: 'Limits how many lines per second pass.',
+    attrs: {
+      rate: 'Lines per second.',
+      burst: 'How many lines may pass at once above the rate.',
+      drop: 'true: lines above the limit are dropped; false (default): they wait.',
+      by_label_name: 'Limit each value of this label on its own.',
+      max_distinct_labels: 'The most label values that are tracked. Default: 10000.',
+    },
+  },
+  logfmt: {
+    hint: 'Reads the line as logfmt (key=value pairs) and takes values out of it.',
+    attrs: {
+      mapping: 'Name of an extracted value = key in the line; "" means the same name.',
+      regex: 'Also take the keys that match this.',
+      source,
+    },
+  },
+  luhn: {
+    hint: 'Hides numbers that pass the Luhn check, such as payment card numbers.',
+    attrs: {
+      replacement: 'What is written instead. Default: "**REDACTED**".',
+      min_length: 'The fewest digits of such a number. Default: 13.',
+      delimiters: 'Characters that may stand between the digits.',
+      skip_regex: 'Text that matches this is not checked.',
+      source,
+    },
+  },
   match: {
     cls: MatchStage,
     template: 'stage.match {\n\tselector = "{job=\\"name\\"}"\n\n\tstage.label_drop {\n\t\tvalues = ["name"]\n\t}\n}',
+    hint: 'Runs the stages inside it only for the lines that the selector picks, or drops those lines.',
+    attrs: {
+      selector: 'A LogQL selector such as {job="name"}, with optional line filters.',
+      action: '"keep" (default): run the inner stages; "drop": drop the lines.',
+      drop_counter_reason: dropReason,
+      pipeline_name: 'A name for the inner pipeline.',
+    },
   },
-  multiline: { key: 'firstline', template: 'stage.multiline {\n\tfirstline = "^\\\\S"\n}' },
-  regex: { key: 'expression', template: 'stage.regex {\n\texpression = "(?P<name>\\\\S+)"\n}' },
-  template: { key: 'source', template: 'stage.template {\n\tsource   = "name"\n\ttemplate = "{{ .Value }}"\n}' },
-  structured_metadata: { key: 'values', template: 'stage.structured_metadata {\n\tvalues = { name = "" }\n}' },
-  static_labels: { key: 'values', template: 'stage.static_labels {\n\tvalues = { name = "value" }\n}' },
-  labels: { key: 'values', template: 'stage.labels {\n\tvalues = { name = "" }\n}' },
-  label_drop: { key: 'values', template: 'stage.label_drop {\n\tvalues = ["name"]\n}' },
+  metrics: {
+    hint: 'Builds Prometheus metrics from the lines. The lines stay as they are.',
+    blocks: {
+      'metric.counter': {
+        hint: 'A number that only grows.',
+        attrs: {
+          ...metric,
+          action: '"inc" adds 1, "add" adds the value.',
+          match_all: 'Count every line without looking at the source. Default: false.',
+          count_entry_bytes: 'Count the bytes of the lines. Default: false.',
+        },
+      },
+      'metric.gauge': {
+        hint: 'A number that goes up and down.',
+        attrs: { ...metric, action: '"inc", "dec", "set", "add" or "sub".' },
+      },
+      'metric.histogram': {
+        hint: 'Counts how the values spread over ranges.',
+        attrs: { ...metric, buckets: 'The upper limits of the ranges.' },
+      },
+    },
+  },
+  multiline: {
+    key: 'firstline', template: 'stage.multiline {\n\tfirstline = "^\\\\S"\n}',
+    hint: 'Joins several lines into one entry, for example a stack trace.',
+    attrs: {
+      firstline: 'A regular expression that finds the first line of an entry.',
+      max_wait_time: 'The longest wait for more lines. Default: "3s".',
+      max_lines: 'The most lines in one entry. Default: 128.',
+      trim_newlines: 'Whether line breaks at the end of each line are removed. Default: true.',
+    },
+  },
+  output: { hint: 'Replaces the log line with an extracted value.', attrs: { source: 'The extracted value that becomes the line.' } },
+  pack: {
+    hint: 'Puts labels and extracted values into the line, as JSON.',
+    attrs: {
+      labels: 'What is packed.',
+      ingest_timestamp: 'Whether the entry gets the time of packing. Default: true.',
+    },
+  },
+  pattern: {
+    hint: 'Takes values out of the line with a LogQL pattern.',
+    attrs: {
+      pattern: 'The pattern; at least one <name> part.',
+      source,
+      labels_from_groups: 'Whether the named parts also become labels. Default: false.',
+    },
+  },
+  regex: {
+    key: 'expression', template: 'stage.regex {\n\texpression = "(?P<name>\\\\S+)"\n}',
+    hint: 'Takes values out of the line with a regular expression.',
+    attrs: {
+      expression: 'A regular expression (RE2) with named groups (?P<name>...); each group becomes an extracted value.',
+      source,
+      labels_from_groups: 'Whether the named groups also become labels. Default: false.',
+    },
+  },
+  replace: {
+    key: 'expression', template: 'stage.replace {\n\texpression = "(secret)"\n\treplace    = "***"\n}',
+    hint: 'Changes parts of the line, for example to hide a secret.',
+    attrs: {
+      expression: 'A regular expression (RE2); what its groups in parentheses match is replaced.',
+      replace: 'The new text.',
+      source,
+    },
+  },
+  sampling: {
+    hint: 'Lets only a random share of the lines pass.',
+    attrs: { rate: 'The share that passes, from 0 to 1.', drop_counter_reason: dropReason },
+  },
+  split_json: { hint: 'Splits a JSON array into one entry per element.', attrs: { source: 'What is split.' } },
+  static_labels: {
+    key: 'values', template: 'stage.static_labels {\n\tvalues = { name = "value" }\n}',
+    hint: 'Adds labels with fixed values.', attrs: { values: 'Label name = value.' },
+  },
+  structured_metadata: {
+    key: 'values', template: 'stage.structured_metadata {\n\tvalues = { name = "" }\n}',
+    hint: 'Attaches extracted values to the entry without indexing them, for values that differ a lot.',
+    attrs: {
+      values: 'Name = name of the extracted value; "" means the same name.',
+      regex: 'Also attach the extracted values that match this.',
+    },
+  },
+  structured_metadata_drop: { hint: 'Removes structured metadata.', attrs: { values: 'The names to remove.' } },
+  template: {
+    key: 'source', template: 'stage.template {\n\tsource   = "name"\n\ttemplate = "{{ .Value }}"\n}',
+    hint: 'Builds or changes an extracted value with a Go template.',
+    attrs: { source: 'The extracted value; it is created if missing.', template: 'The template; .Value is the current value.' },
+  },
+  tenant: {
+    hint: 'Sets the Loki tenant of the entry. Give one of the three settings.',
+    attrs: { label: 'Take it from this label.', source: 'Take it from this extracted value.', value: 'A fixed tenant id.' },
+  },
+  timestamp: {
+    hint: 'Sets the time of the entry from an extracted value.',
+    attrs: {
+      source: extracted,
+      format: 'The format of the time, such as "RFC3339" or "Unix".',
+      fallback_formats: 'Formats that are tried when format fails.',
+      location: 'The time zone, such as "Europe/Berlin".',
+      action_on_failure: 'When the time cannot be read: "fudge" (default) or "skip".',
+      action_on_duplicate_timestamp: 'When two entries have the same time. Default: "fudge".',
+    },
+  },
+  truncate: {
+    hint: 'Cuts values that are too long.',
+    blocks: {
+      rule: {
+        hint: 'One limit.',
+        attrs: {
+          limit: 'The longest length.',
+          source_type: 'What is cut. Default: "line".',
+          sources: 'The names to cut. Default: all.',
+          suffix: 'Added to a value that was cut.',
+        },
+      },
+    },
+  },
+  windowsevent: { hint: 'Extracts the fields of a Windows event.', attrs: windowsEvent },
 };
+
+/** The stage blocks as they are written, for a loki.process and for a stage.match. */
+export const STAGE_BLOCKS: Record<string, BlockDoc> =
+  Object.fromEntries(Object.entries(STAGES).map(([type, declaration]) => [`stage.${type}`, declaration]));
+STAGES.match.blocks = STAGE_BLOCKS;
+
+const UNKNOWN_HINT = 'A step of loki.process: each entry passes the stages from top to bottom.';
 
 export function createStage(data: StageData): Stage {
   const declaration = STAGES[data.type];
   if (!declaration) return new UnknownStage(data);
-  return declaration.cls ? new declaration.cls(data) : new SingleValueStage(data, declaration.key!);
+  if (declaration.cls) return new declaration.cls(data);
+  return declaration.key ? new SingleValueStage(data, declaration.key) : new UnknownStage(data);
 }
 
 /** The stages of a loki.process; those of a stage.match are a chain of their own. */

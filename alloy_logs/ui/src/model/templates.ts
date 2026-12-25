@@ -3,7 +3,7 @@ import { STAGES } from './stage.ts';
 
 /** Indented with tabs; `templateCode` turns them into the indent step of the file. */
 export const TEMPLATES: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(STAGES).map(([type, { template }]) => [type, template])),
+  ...Object.fromEntries(Object.entries(STAGES).flatMap(([type, { template }]) => (template ? [[type, template]] : []))),
   empty: '',
 };
 

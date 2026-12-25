@@ -23,6 +23,9 @@ export abstract class Block<D extends NodeData = NodeData> {
 
   abstract get title(): string;
 
+  /** What the block does. */
+  abstract get hint(): string;
+
   /** One line that tells blocks of the same type apart. */
   abstract summary(): string;
 

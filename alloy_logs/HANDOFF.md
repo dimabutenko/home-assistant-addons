@@ -1,6 +1,18 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-25. Tasks 22-24 (stage forms, 0.16.0 - 0.18.0) are `IN_PROGRESS`: committed, not seen by the user. Every stage has a
+form. Next: the user updates the add-on, the agent checks 0.18.0 on HA (read-only), then the user's remarks.
+
+## Tasks 23 and 24
+- Facts: the stage sources of Alloy v1.23.0. `DecimalField`, `NumberListField`, `check` and `slots` in `model/stage.ts`;
+  `Added.children` in `model/draft.ts`; `backend/pipeline.go` keeps the rules of `stage.truncate`.
+- Verified (Windows): `npm test` (90), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`, addon-check; `alloy validate`
+  of the 20 forms of task 23 and a load of all of them but `geoip` (no database); headless Edge behind the CSP against a local
+  Alloy 1.23.0: 19 stages added and saved, a saved `limit` changed, `metrics` and `truncate` added, changed before the save,
+  blocks added and removed after it. Not run: nginx, Docker image build, HA, Firefox, touch, a screen reader.
+- The tile of a stage without a summary argument lists its attribute names (as before).
+
 2026-12-25. Task 22 (stage forms, part 1, 0.16.0) is `IN_PROGRESS`: committed, not pushed, not seen by the user.
 
 ## Task 22
@@ -248,12 +260,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user looks at tasks 14 and 17 (then `DONE`). Then task 15 in a new chat (large: split it at the start
-into forms and creation, then connections). Separately: the HA checks of 0.6.0 - 0.10.0 (read-only) after the user updates the
-add-on.
+In a new chat, after the user updated the add-on:
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/15-create-and-connect.md, split the task into forms and creation, then connections, propose the implementation and
-wait for approval. Keep it OOP, no copy-paste. Do not push without approval.
+docs/tasks/24-stage-forms-blocks.md. Check 0.18.0 on HA (read-only), take my remarks on the stage forms and propose what
+to change. Wait for approval. Do not push without approval.
 ```

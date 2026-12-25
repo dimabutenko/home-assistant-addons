@@ -21,10 +21,10 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 36: sample dry run, before and after (0.28.0, 2026-12-25; not pushed, not run on HA)
+## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
 - `IN_PROGRESS` only for the HA check. Details and what was verified: `docs/tasks/36-sample-run-compare.md`, "As built".
-  No new dependency. Tasks 34 and 35 are pushed; task 36 is committed and not pushed.
-- To the user, after an approved push: update to 0.28.0, capture 50 `journal` lines, **Run all** (write duration and peak
+  No new dependency. Tasks 34-36 are pushed.
+- To the user: update to 0.28.0, capture 50 `journal` lines, **Run all** (write duration and peak
   memory into task 35), change a late stage, **Compare** (duration into task 36). No further task is planned before that.
 - After it: the live feed on the pages of the sources (decided 2026-12-25, not specified yet).
 

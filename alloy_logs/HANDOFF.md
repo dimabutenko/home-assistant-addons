@@ -1,7 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the user.
+2026-12-25. Task 19 (source forms, 0.14.0) is `IN_PROGRESS`: implemented and pushed, not seen by the user.
+Next: the user looks at it. Task 20 (replace syslog-ng) is `TODO`, low priority.
 Task 16 (0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
 
 ## Task 19

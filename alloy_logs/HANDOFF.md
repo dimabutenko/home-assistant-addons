@@ -11,21 +11,13 @@ last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
 
-## Raw fields scheme (decided by the user, 2026-12-25)
-The user chose one scheme for all sources that changes the working config, with all protections (`ARCHITECTURE.md`, "Raw
-source fields"), comparison first. Declined: a separate copy of the journal, a temporary Alloy for the view.
-- 30: generate and compare (`docs/tasks/30-raw-scheme-compare.md`), next. No code yet.
-- 31 (spec later): one button to add and to remove, auto-off, the probe drawn as a separate collapsible group.
-- 32 (spec later): the line picker (at most 50 lines, filters from the fields that arrived). Stage pages read the `IN` of
-  their own `loki.process` (needs no scheme); rules pages read the probe, else manual input as today.
-- Syslog and push can be compared on generated messages only, not on real traffic.
-- The trial file `05-journal-raw.alloy` is still on HA; remove it when task 31 is run there, or when the user asks.
-
-Next-session prompt:
-
-    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Raw source fields"),
-    HANDOFF.md ("Raw fields scheme") and docs/tasks/30-raw-scheme-compare.md, then implement task 30. Do not change Home
-    Assistant and do not push without approval.
+## Raw fields scheme: dropped (decided by the user, 2026-12-25)
+The user keeps only what the stock live debugging shows. Tasks 30-32 are not done, the line picker included.
+- Task 30 was built (`14711a7`, never pushed) and reverted (`3298357`); the version is 0.24.0 again.
+- How to read the source fields: `ARCHITECTURE.md`, "Raw source fields". journal: live debugging of
+  `loki.process.journal_raw`; syslog: of `loki.source.syslog.syslog`.
+- `05-journal-raw.alloy` stays on HA as that tool; remove it only when the user asks.
+- No task is planned next.
 
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,
@@ -40,10 +32,9 @@ Next-session prompt:
 - `05-journal-raw.alloy`: a second `loki.source.journal` "journal_raw", `labelmap` of `__journal_(.*)` to `raw_$1`, into
   `loki.process.journal_raw` with no outputs. Verified on HA: saved, `/-/ready` 200, live debugging shows the `raw_*` labels.
   Add-on memory before: 61 MiB (one reading, right after a restart).
-- The user looks at it and decides whether to keep it. If kept, the line picker of the rules page reads its `IN` and needs
-  no `journalctl` (only new entries, no history). The copy of the configs in the smart-home repo does not have the file.
+- Kept as the tool to read journal fields. The copy of the configs in the smart-home repo does not have the file.
 
-## Picking real lines for the dry run (request of the user, 2026-12-25, no task file yet)
+## Picking real lines for the dry run (request of the user, 2026-12-25; dropped, see "Raw fields scheme")
 - Stages page: the lines come from the live debugging `IN` stream of the component of the card; earlier rules and stages are
   already applied. The source is shown, not chosen; dynamic filters; at most 50 lines; click a line, then Run.
 - Rules page: proposed `journalctl` in the add-on (all `__journal_*` fields, history), not approved yet. A `loki.relabel`

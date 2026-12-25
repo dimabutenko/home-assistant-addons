@@ -1,5 +1,7 @@
 # 30 — Raw fields scheme: generate and compare
 
+**Dropped by the user (2026-12-25), do not implement.** See `ARCHITECTURE.md`, "Raw source fields".
+
 **Goal:** for a source (`loki.source.journal`, `.syslog`, `.api`) the backend builds the changed config that exposes the raw
 fields, and proves that the entries reaching the old receivers are the same as before. Nothing is saved.
 

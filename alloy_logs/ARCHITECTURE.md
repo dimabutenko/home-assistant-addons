@@ -140,12 +140,19 @@ no field (the add-on runs Alloy at the default stability level).
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 
-### Raw source fields (decided 2026-12-25, tasks 30-32, not implemented)
-- `__journal_*`, `__syslog_*` exist only inside the source, so one button per source changes the working config: the rules
-  copy them to `raw_*`, a probe `loki.process` shows them, a strip step removes them before the old receivers.
-- Protections, all required: a marker label (no entry may become empty), a comparison of old and new wiring before saving,
-  `alloy validate` with backup and rollback, the diff shown before saving, auto-off after 15 minutes, a removal that
-  restores the exact old files.
+### Raw source fields (dropped by the user, 2026-12-25)
+The add-on does not change the config to show the source fields; only the stock live debugging is used.
+- journal: `__journal_*` are visible in no component of the working pipeline. A branch with no output shows them: a second
+  `loki.source.journal` with a `labelmap` to `raw_*` into a `loki.process` without `forward_to`
+  (`05-journal-raw.alloy` on HA). Nothing from it reaches Loki; it reads the journal a second time.
+- syslog: the live debugging of `loki.source.syslog` shows the message, the `Original` labels (all `__syslog_*`) and the
+  `Mapped` ones (read in the source of Alloy 1.23.0, not opened on HA).
+- push: `loki.source.api` has no live debugging; the labels are what the clients send.
+- Never copy the fields into ordinary labels in the working chain: they would reach Loki as stream labels. The default
+  limits (15 label names, values of 2048 characters) reject such entries, and per-entry values make a stream each.
+- Findings for a later attempt (Alloy 1.23.0): `relabel_rules` cannot be joined with `array.concat`; the syslog source
+  forwards entries that its rules `drop`; the journal and push sources drop an entry without labels. A generator with a
+  comparison was built and reverted (commit `14711a7`).
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

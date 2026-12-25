@@ -4,7 +4,7 @@
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
 the user updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
-here. Task 29 (option `live_debugging`, 0.24.0) is committed, not pushed; then the picking of dry-run lines.
+here. Task 29 (option `live_debugging`, 0.24.0) is pushed, not run on HA; then the picking of dry-run lines.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.

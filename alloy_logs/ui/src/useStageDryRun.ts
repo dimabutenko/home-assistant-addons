@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FileData, StageData } from './model/api.ts';
 import type { ProcessComponent } from './model/component.ts';
 import { inputLabels } from './model/dryrun.ts';
 import type { Labels } from './model/dryrun.ts';
+import { filterChoices, joined, sampleLines, stageCounts, triedViews } from './model/sampledryrun.ts';
+import type { Count, Filter, SampleStatus } from './model/sampledryrun.ts';
+import type { Captured } from './model/capture.ts';
 import { pendingText, selectorNames, stageViews } from './model/stagedryrun.ts';
 import type { StageRunResult } from './model/stagedryrun.ts';
 import { useCapture } from './useCapture.ts';
@@ -21,6 +24,97 @@ interface Run {
   error?: string;
 }
 
+const POLL = 2000;
+/** Polls in a row that may fail before the run is given up. */
+const RETRIES = 5;
+
+/** The last sample run: what was sent and what is known about its job. */
+interface Sample {
+  component: string;
+  body: string;
+  lines: Captured[];
+  id?: string;
+  status?: SampleStatus;
+  error?: string;
+}
+
+/** What a click on a number of a stage chose. */
+export interface Choice {
+  key: number;
+  count: Count;
+}
+
+/** A line of the run that is shown stage by stage. */
+interface Picked {
+  n: number;
+  result?: StageRunResult;
+  error?: string;
+}
+
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  const reply = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(reply.error ?? `HTTP ${response.status}`), { status: response.status });
+  return reply as T;
+}
+
+const cancelJob = (id: string) => call<SampleStatus>(`api/dryrun/sample/${id}`, { method: 'DELETE', keepalive: true });
+
+/**
+ * Starts, polls and cancels the job of a sample dry run. The job outlives the side panel and is cancelled when the shown
+ * component changes.
+ */
+function useSampleJob(component: string) {
+  const [kept, setSample] = useState<Sample>();
+  const sample = kept?.component === component ? kept : undefined;
+  const job = useRef<{ id?: string; cancelled?: boolean; left?: boolean }>({});
+  useEffect(() => () => {
+    const own = job.current;
+    own.left = true;
+    if (own.id) void cancelJob(own.id).catch(() => {});
+    setSample(undefined);
+  }, [component]);
+
+  const start = async (body: string, lines: Captured[]) => {
+    const own: typeof job.current = {};
+    job.current = own;
+    const first: Sample = { component, body, lines };
+    const update = (change: Partial<Sample>) => {
+      if (job.current === own && !own.left) setSample((s) => ({ ...(s ?? first), ...change }));
+    };
+    setSample(first);
+    try {
+      const { id } = await call<{ id: string }>('api/dryrun/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      own.id = id;
+      update({ id });
+      if (own.cancelled || own.left) await cancelJob(id);
+      for (let failed = 0; !own.left;) {
+        try {
+          const status = await call<SampleStatus>(`api/dryrun/sample/${id}`);
+          failed = 0;
+          update({ status });
+          if (status.state !== 'running') return;
+        } catch (e) {
+          if ((e as { status?: number }).status === 404 || ++failed >= RETRIES) throw e;
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL));
+      }
+    } catch (e) {
+      update({ error: (e as Error).message });
+    }
+  };
+
+  const cancel = () => {
+    const own = job.current;
+    own.cancelled = true;
+    // A failure shows in the next poll.
+    if (own.id) void cancelJob(own.id).then((status) => setSample((s) => s && { ...s, status })).catch(() => {});
+  };
+
+  const running = !!sample && !sample.error && (!sample.status || sample.status.state === 'running');
+  return { sample, running, start, cancel };
+}
+
 const empty = (id: string): Input => ({ id, line: '', values: {}, extra: [] });
 
 /**
@@ -33,6 +127,14 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
   const input = kept.id === id ? kept : empty(id);
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<Run>();
+  // Which run the stages show: the last one that was started.
+  const [mode, setMode] = useState<'line' | 'sample'>('line');
+  const [filter, setFilter] = useState<Filter>();
+  const [choice, setChoice] = useState<Choice>();
+  const [picked, setPicked] = useState<Picked>();
+  const job = useSampleJob(id);
+  // The newest pick wins over a slower earlier one.
+  const picking = useRef(0);
   // Kept here: the lines stay while the side panel shows a stage.
   const capture = useCapture(id ? [id] : []);
 
@@ -45,9 +147,45 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
   );
   const body = JSON.stringify({ component: text, line: input.line, labels });
   const shown = last?.body === body ? last : undefined;
-  const views = useMemo(() => shown?.result && stageViews(stages, shown.result), [shown, editor?.blocks]);
+  const lineViews = useMemo(() => shown?.result && stageViews(stages, shown.result), [shown, editor?.blocks]);
+
+  const lines = sampleLines(capture.lines, filter);
+  const sampleBody = JSON.stringify({ component: text, lines });
+  const ran = mode === 'sample' && job.sample?.body === sampleBody ? job.sample : undefined;
+  const counts = useMemo(() => ran?.status && stageCounts(stages, ran.status), [ran?.status, editor?.blocks]);
+  const open = ran ? picked : undefined;
+  const pickedViews = useMemo(
+    () => (open?.result && counts ? triedViews(stageViews(stages, open.result), counts) : undefined),
+    [open?.result, counts],
+  );
+
+  const runAll = () => {
+    setMode('sample');
+    setChoice(undefined);
+    unpick();
+    void job.start(sampleBody, lines);
+  };
+  const unpick = () => {
+    picking.current++;
+    setPicked(undefined);
+  };
+  const choose = (next: Choice) => {
+    setChoice(next);
+    unpick();
+  };
+  const pick = async (n: number) => {
+    const at = ++picking.current;
+    setPicked({ n });
+    const done = (change: Partial<Picked>) => at === picking.current && setPicked({ n, ...change });
+    try {
+      done({ result: await call<StageRunResult>(`api/dryrun/sample/${ran!.id}/lines/${n}`) });
+    } catch (e) {
+      done({ error: (e as Error).message });
+    }
+  };
 
   const run = async () => {
+    setMode('line');
     setBusy(true);
     try {
       const response = await fetch('api/dryrun/stages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
@@ -59,13 +197,28 @@ export function useStageDryRun(component: ProcessComponent | undefined, editor: 
     setBusy(false);
   };
 
+  const single = mode === 'line';
   return {
-    capture, names, stages, input, busy, run, views,
+    capture, names, stages, input, busy, run,
+    /** What the last run says about each stage; for a sample, about the picked line. */
+    views: single ? lineViews : pickedViews,
     set: (change: Partial<Input>) => setInput({ ...input, ...change }),
     /** true: there is a result of other stages or input. */
-    outdated: !!last && !shown,
-    error: shown?.error,
-    result: shown?.result,
+    outdated: single && !!last && !shown,
+    error: single ? shown?.error : undefined,
+    result: single ? shown?.result : undefined,
+    sample: {
+      lines, filter, setFilter, runAll, cancel: job.cancel, running: job.running,
+      choices: filterChoices(names, capture.lines),
+      /** The job, whether or not the stages and lines are still those of the run. */
+      job: mode === 'sample' ? job.sample : undefined,
+      outdated: mode === 'sample' && !!job.sample && !ran,
+      ran, choice, choose, picked: open, pick, unpick,
+      /** The numbers of the tiles; not shown while one line is picked. */
+      counts: open ? undefined : counts,
+      choiceStep: choice && counts?.get(choice.key),
+      joined: !!counts && joined(counts),
+    },
   };
 }
 

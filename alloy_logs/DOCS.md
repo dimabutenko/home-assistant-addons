@@ -62,6 +62,10 @@ The rules run in a temporary second Alloy on localhost, started for that run and
 
 **Capture lines** instead of typing: real lines are listed as they arrive (at most 50, for at most 5 minutes) and a click fills the line and its labels. On a `loki.process` page they are read at its input; on a page of relabel rules they come from the journal, syslog and HTTP push sources that use the rules in `relabel_rules`, with the labels before the rules. It needs **Live debugging**. The lines are shown before any masking, stay in the browser tab and are not stored.
 
+**Run all (N lines)** runs the captured lines together, saved stages or not. **Lines** narrows them to one value of a label that a `stage.match` selector names (for example one container), which is 2-3 times faster. Each card then says how many lines **reached** it and were **changed**, **dropped**, **joined** (by `stage.multiline`) or had **no match**, and whether it is **not checkable**. A click on a number lists those lines; a click on a line shows the cards for that line, as after a run of one line. Lines of a sample need not be neighbours in the real log, so a join may not happen there.
+
+It takes minutes: 50 lines through a pipeline of 370 stages took 4.5 minutes and 229 MiB of memory on a Windows PC (not measured on Home Assistant, which is slower); a run stops after 10 minutes. The panel can be closed while it runs; leaving the page of the component or closing the tab cancels it. One dry run runs at a time. The result is kept for 15 minutes.
+
 It uses a temporary second Alloy like the dry run of rules; nothing is sent to Loki, and the line is not stored or logged. A long pipeline is run in several parts: about half a minute and 250 MiB of memory for a pipeline of 370 stages (measured on Windows), at most 2 minutes. `multiline` is run with a short wait, which does not change a single line.
 
 ### Stages

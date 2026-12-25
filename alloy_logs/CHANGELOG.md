@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.27.0
+- **Run all** on the dry run of a `loki.process`: the captured lines go through the stages together and every stage says how many reached it and were changed, dropped or joined. A click on a number lists the lines, a click on a line shows what each stage did with it. It takes minutes, with progress and **Cancel**.
+
 ## 0.26.0
 - **Capture lines** for the dry runs: on the dry run of a `loki.process` and on a page of relabel rules, real lines are listed as they arrive; a click fills the input with the line and its labels.
 

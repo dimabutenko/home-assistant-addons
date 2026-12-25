@@ -340,7 +340,12 @@ export function App() {
             : shown && editor
             ? (
               <StageGraph
-                key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} dryRun={dryRun.views} draggable={editor.operable} canDrop={canDrop}
+                key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} dryRun={dryRun.views} counts={dryRun.sample.counts}
+                onCount={(key, count) => {
+                  dryRun.sample.choose({ key, count });
+                  open({ kind: 'dryrun' });
+                }}
+                draggable={editor.operable} canDrop={canDrop}
                 onDrop={onDrop} onSelect={(s) => open({ kind: 'item', key: s.data.start })}
                 onAdd={editor.operable && !editor.blocks.length ? addAtEnd : undefined}
               />

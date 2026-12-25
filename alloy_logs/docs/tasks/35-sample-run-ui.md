@@ -32,7 +32,19 @@ a local Alloy 1.23.0: capture syslog lines, run them all, filter, cancel a run, 
 here: journal and push capture (patched build, Linux only), nginx, the Docker image, HA.
 
 ## Definition of Done
-- [ ] Checks green; version, CHANGELOG, DOCS and ARCHITECTURE updated; `addon-check` done.
-- [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [x] Checks green; version, CHANGELOG, DOCS and ARCHITECTURE updated; `addon-check` done.
+- [x] Committed; `00-index.md` and `HANDOFF.md` updated.
 - [ ] On HA (the user, after an approved push): 50 captured `journal` lines; duration and peak memory written here, and
   the batch size of task 34 confirmed or changed.
+
+## As built (2026-12-25)
+- While one line of a sample is picked, the stages show that line instead of the counts (**Back to the counts**).
+  Lines can be opened when the run has ended.
+- A stage that a cancelled or failed run did not try has no numbers; in a finished run it says **not reached**.
+- The filter keeps its value over a new capture while some line still has it.
+- The one-line **Run** is disabled while a sample runs (the backend allows one dry run at a time).
+- Verified in headless Edge behind the CSP, against the backend and a local Alloy 1.23.0 with a syslog source and a
+  made-up pipeline of 46 prefixes (50 lines, 47 s, Windows): capture, run all, close and reopen the panel, numbers,
+  a line, filter, cancel, one-line run, leaving the page, 420 px. Not run: a failed job, nginx, the Docker image, HA.
+- Seen there, not changed: the first stage inside a `stage.match` can count as changed (extracted values only), because
+  Alloy adds the labels to the extracted values again inside a match. The one-line dry run shows the same.

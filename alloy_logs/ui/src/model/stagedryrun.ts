@@ -12,6 +12,8 @@ export interface Entry {
 /** As the backend sends it: the entry is not there for a dropped line. */
 export interface StageStep extends Partial<Entry> {
   dropped?: boolean;
+  /** Of a line of a sample run that `stage.multiline` joined to an earlier one. */
+  joined?: boolean;
   extracted?: Labels;
   unmatched?: boolean;
   unchecked?: string;

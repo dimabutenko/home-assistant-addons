@@ -199,6 +199,24 @@ small.failure { color: light-dark(#a12622, #ff8f8a); }
   font: 12px monospace; color: var(--text); background: none; border: 0; cursor: pointer; }
 .capture li button:hover, .capture li button:focus-visible { color: var(--accent); }
 
+/* The sample dry run. */
+.stage > .dry-mark.counts { display: flex; gap: 0; max-width: calc(100% - 12px); padding: 0 2px; color: var(--muted); }
+.dry-mark.counts > * { flex: none; padding: 0 4px; font: inherit; font-style: normal; }
+.dry-mark.counts button { color: inherit; background: none; border: 0; cursor: pointer; }
+.dry-mark.counts button:hover, .dry-mark.counts button:focus-visible { text-decoration: underline; }
+.dry-mark.counts .changed { color: var(--accent); }
+.dry-mark.counts .dropped { color: light-dark(#b3261e, #ff8a80); font-weight: 600; }
+.sample { max-width: 720px; margin: 12px auto 0; }
+.sample label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.sample select { min-width: 0; flex: 1; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.sample progress { display: block; width: 100%; }
+.sample-lines h3 { margin: 10px 0 4px; font-size: 13px; }
+.sample-lines ul { max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 4px; }
+.sample-lines li button { display: block; width: 100%; padding: 4px 6px; overflow: hidden; text-align: left; white-space: nowrap;
+  text-overflow: ellipsis; font: 12px monospace; color: var(--text); background: none; border: 0; cursor: pointer; }
+.sample-lines li button:disabled { cursor: default; }
+.sample-lines li button:not(:disabled):hover, .sample-lines li button:focus-visible, .sample-lines li button.picked { color: var(--accent); }
+
 /* A narrow header scrolls rather than cuts its buttons. */
 @media (max-width: 500px) {
   .navbar nav { gap: 10px; padding-left: 10px; margin-right: 10px; overflow-x: auto; scrollbar-width: none; }

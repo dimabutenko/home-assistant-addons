@@ -148,7 +148,7 @@ no field (the add-on runs Alloy at the default stability level).
   comparison before and after a change. The spike of task 33 is done (matching by a `__dr_line` structured metadata entry,
   numbers in `docs/tasks/33-sample-run-spike.md`), designed below. Then a live feed on the pages of the sources.
 
-### Sample dry run (task 34 implemented, tasks 35-36 designed)
+### Sample dry run (tasks 34-35 implemented, task 36 designed)
 - Up to 50 captured lines through the same prefix method: one temporary Alloy per batch of prefixes, all lines in one
   push. A structured metadata entry `__dr_line` (one character per line, so that no `stage.truncate` can cut it) matches
   every result with its line; the backend removes it.
@@ -159,6 +159,9 @@ no field (the add-on runs Alloy at the default stability level).
 - The answer is per stage the numbers of the lines that reached it, were changed, dropped or joined (`stage.multiline`);
   the entries of one line are read on request.
 - Batch of 5 prefixes above 10 lines (peak 220 instead of 288 MiB at 50 lines, Windows); to be confirmed on HA.
+- The page: `model/sampledryrun.ts` (counts per stage, the filter), the job in `useStageDryRun.ts` (kept while the side
+  panel is closed, cancelled when the shown component changes). The stages show the counts, or the existing view of one
+  picked line; the last started run, of one line or of a sample, is the one shown.
 - Before and after: the next run takes the lines of the last one and reuses the results of prefixes with the same text.
 
 ### Raw source fields (dropped by the user, 2026-12-25)

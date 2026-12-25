@@ -8,6 +8,8 @@ import { BUTTONS } from './model/controls.ts';
 import { dropTarget, layoutChain } from './model/layout.ts';
 import type { Drop } from './model/layout.ts';
 import { createStage, dropsByReason } from './model/stage.ts';
+import { COUNT_NAMES, tileCounts } from './model/sampledryrun.ts';
+import type { Count, SampleStep } from './model/sampledryrun.ts';
 import { mark } from './model/stagedryrun.ts';
 import type { StageView } from './model/stagedryrun.ts';
 import { Hint } from './Tooltip.tsx';
@@ -20,6 +22,9 @@ type StageNode = Node<{ stage?: Stage }>;
 /** What the last dry run says, by the key of a stage. A context for the same reason as Drops. */
 const DryRuns = createContext<Map<number, StageView> | undefined>(undefined);
 
+/** The numbers of the last sample run, by the key of a stage. */
+const Sample = createContext<{ counts?: Map<number, SampleStep>; onCount?: (key: number, count: Count) => void }>({});
+
 /** By reason: the dropped lines, and how many stages count under it. A context, so a new sample does not reset a drag. */
 const Drops = createContext<{ lines?: Record<string, number>; stages: Record<string, number> }>({ stages: {} });
 
@@ -30,8 +35,12 @@ function StageBox({ data }: NodeProps<StageNode>) {
   const reason = added ? undefined : stage.dropReason();
   const shared = reason === undefined ? 0 : stages[reason] ?? 0;
   const view = useContext(DryRuns)?.get(stage.data.start);
+  const { counts, onCount } = useContext(Sample);
+  const step = counts?.get(stage.data.start);
+  const numbers = step && tileCounts(step);
+  const sampled = !step ? '' : step.dropped.length ? 'dry-dropped' : !step.reached.length ? 'dry-skipped' : '';
   return (
-    <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''} ${view ? `dry-${view.status}` : ''}`}>
+    <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''} ${view ? `dry-${view.status}` : ''} ${sampled}`}>
       <Handle type="target" position={Position.Top} />
       <BlockText title={stage.title} summary={added ? 'new, not saved' : stage.summary()} comment={stage.data.comment} />
       {lines && reason !== undefined && (
@@ -40,6 +49,20 @@ function StageBox({ data }: NodeProps<StageNode>) {
         </span>
       )}
       {view && <span className={`dry-mark ${view.status}`}>{mark(view)}</span>}
+      {step && numbers && (
+        <span className="dry-mark counts">
+          {numbers.map(([count, n]) => (
+            <button
+              key={count} type="button" className={`nodrag nopan ${count}`}
+              onClick={(e) => { e.stopPropagation(); onCount?.(stage.data.start, count); }}
+            >
+              {COUNT_NAMES[count]} {n}
+            </button>
+          ))}
+          {!numbers.length && <i>not reached</i>}
+          {step.unchecked && <i title={step.unchecked}>not checkable</i>}
+        </span>
+      )}
       <Hint about={stage.title} text={stage.hint} />
       <Handle type="source" position={Position.Bottom} />
     </div>
@@ -55,6 +78,8 @@ interface Props {
   id: string;
   stages: StageData[];
   dryRun?: Map<number, StageView>;
+  counts?: Map<number, SampleStep>;
+  onCount: (key: number, count: Count) => void;
   draggable: boolean;
   onSelect: (stage: Stage) => void;
   /** false: the stage cannot go there, the place is not marked. */
@@ -66,7 +91,7 @@ interface Props {
 
 const key = (id: string) => Number(id.slice(1));
 
-export function StageGraph({ id, stages, dryRun, draggable, onSelect, canDrop, onDrop, onAdd }: Props) {
+export function StageGraph({ id, stages, dryRun, counts: sample, onCount, draggable, onSelect, canDrop, onDrop, onAdd }: Props) {
   const { boxes, initial, edges } = useMemo(() => {
     const { boxes, links } = layoutChain(stages.map(createStage));
     const initial: StageNode[] = boxes.map((b) => ({
@@ -108,6 +133,7 @@ export function StageGraph({ id, stages, dryRun, draggable, onSelect, canDrop, o
   return (
     <Drops.Provider value={{ lines: dropped, stages: counted }}>
     <DryRuns.Provider value={dryRun}>
+    <Sample.Provider value={{ counts: sample, onCount }}>
     <ReactFlow
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onInit={(i) => (flow.current = i)}
       defaultViewport={{ x: 40, y: 30, zoom: 0.9 }} minZoom={0.1}
@@ -131,6 +157,7 @@ export function StageGraph({ id, stages, dryRun, draggable, onSelect, canDrop, o
       )}
       {onAdd && <Panel position="top-left"><ActionButton control={BUTTONS.addStage} onClick={onAdd} /></Panel>}
     </ReactFlow>
+    </Sample.Provider>
     </DryRuns.Provider>
     </Drops.Provider>
   );

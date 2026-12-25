@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.8.4
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 4.0.8.3
 * The default host port of the OPDS-only catalog is now `18084`: `8084` is used by the EMQX add-on (WebSocket Secure) on host networking and CWA could not start. If you set `8084` by hand, change it.
 

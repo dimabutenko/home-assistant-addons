@@ -1,8 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 16 (delete a component, 0.13.0) is `IN_PROGRESS`: implemented and committed, not pushed, not seen by the user.
-Next: the user looks at tasks 18 and 16 together. No unimplemented task is left.
+2026-12-25. Task 16 (delete a component, 0.13.0) is `IN_PROGRESS`: pushed, not seen by the user (as task 18).
+Next, asked by the user: edit forms for the sources. No task spec yet: the new chat writes it (`new-task`, task 19) and
+proposes before implementing. Forms exist for `loki.source.journal`, `syslog`, `api` only; `loki.source.docker` and
+`loki.source.file` have declarations without a full form, as do `discovery.docker` and `local.file_match`, which give them
+their targets. Ask which sources are wanted.
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3") and HANDOFF.md.
+Next task: edit forms for the sources. Ask which sources, write the task spec in docs/tasks/ (19), propose the
+implementation and wait for approval. Keep it OOP, no copy-paste. Do not push without approval.
+```
 
 ## Task 16
 - `Wiring.remove` (changes and what gets disconnected, or a refusal), `ByteText.withoutBlock` in `model/splice.ts`,

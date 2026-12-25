@@ -20,7 +20,7 @@ while [ "$stopping" -eq 0 ]; do
     rc=$?
     if [ "$rc" -ne 0 ]; then
         # Pause first so that a Supervisor watchdog restart cannot spin on a refused start.
-        echo "[run] guard refused to start Zigbee2MQTT (exit $rc); waiting 60 s before exiting"
+        echo "[run] ERROR: guard refused to start Zigbee2MQTT (exit $rc); waiting 60 s before exiting"
         sleep 60 &
         pid=$!
         wait "$pid"
@@ -28,14 +28,14 @@ while [ "$stopping" -eq 0 ]; do
     fi
 
     started=$(date +%s)
-    echo "[run] starting Zigbee2MQTT"
+    echo "[run] INFO: starting Zigbee2MQTT"
     (cd /app && exec node index.js) &
     pid=$!
     wait "$pid"
     rc=$?
     if [ "$stopping" -eq 1 ]; then
         wait "$pid" 2>/dev/null
-        echo "[run] stopped"
+        echo "[run] INFO: stopped"
         exit 0
     fi
     pid=""
@@ -43,7 +43,9 @@ while [ "$stopping" -eq 0 ]; do
     if [ "$up" -ge "$STABLE_SECONDS" ]; then
         delay=$DELAY_MIN
     fi
-    echo "[run] Zigbee2MQTT exited with code $rc after ${up}s (coordinator link down? check the VPN and that the Hutor server is stopped); restarting in ${delay}s"
+    level=WARNING
+    [ "$rc" -ne 0 ] && level=ERROR
+    echo "[run] $level: Zigbee2MQTT exited with code $rc after ${up}s (coordinator link down? check the VPN and that the Hutor server is stopped); restarting in ${delay}s"
     sleep "$delay" &
     pid=$!
     wait "$pid"
@@ -51,4 +53,4 @@ while [ "$stopping" -eq 0 ]; do
     delay=$(( delay * 2 ))
     [ "$delay" -gt "$DELAY_MAX" ] && delay=$DELAY_MAX
 done
-echo "[run] stopped"
+echo "[run] INFO: stopped"

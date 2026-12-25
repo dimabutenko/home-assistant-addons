@@ -286,16 +286,16 @@ def main():
         opts = json.loads(opts_path.read_text(encoding="utf-8"))
         res = run(data, opts, version)
     except Refused as e:
-        print(f"[guard] REFUSED TO START: {e}", flush=True)
+        print(f"[guard] ERROR: REFUSED TO START: {e}", flush=True)
         return EXIT_REFUSED
     except (OSError, ValueError) as e:
-        print(f"[guard] REFUSED TO START: cannot read options ({type(e).__name__})", flush=True)
+        print(f"[guard] ERROR: REFUSED TO START: cannot read options ({type(e).__name__})", flush=True)
         return EXIT_REFUSED
     for note in res["notes"]:
-        print(f"[guard] {note}", flush=True)
+        print(f"[guard] INFO: {note}", flush=True)
     if res["backup"]:
-        print(f"[guard] first start of version {version}: backup saved to {res['backup']}", flush=True)
-    print(f"[guard] OK: restored network matches coordinator_backup.json ({res['network']}); "
+        print(f"[guard] INFO: first start of version {version}: backup saved to {res['backup']}", flush=True)
+    print(f"[guard] INFO: OK: restored network matches coordinator_backup.json ({res['network']}); "
           f"configuration.yaml {'patched' if res['patched'] else 'already up to date'}", flush=True)
     return 0
 

@@ -1,5 +1,5 @@
 name: Zigbee2MQTT Hutor
-version: "0.2.0"
+version: "0.2.1"
 slug: zigbee2mqtt_hutor
 description: "Second, independent Zigbee2MQTT for the Hutor network through a network coordinator (restored from backup, fail-closed start)"
 url: https://github.com/dimabutenko/home-assistant-addons/tree/main/zigbee2mqtt_hutor

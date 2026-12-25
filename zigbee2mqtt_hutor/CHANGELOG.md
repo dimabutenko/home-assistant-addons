@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).
+
 ## 0.2.0
 - New option `restore_bundle` (masked): a base64 tar.gz with `configuration.yaml`, `coordinator_backup.json`,
   `database.db` and optional `state.json`, for hosts without SSH or Samba. Used only when `/data/configuration.yaml` does

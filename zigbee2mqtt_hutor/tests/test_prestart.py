@@ -148,7 +148,7 @@ d = make_data()
 (d / "options.json").write_text(json.dumps(OPTS))
 env = dict(os.environ, Z2M_HUTOR_DATA=str(d), ADDON_VERSION="t")
 r = subprocess.run([sys.executable, "-I", str(ROOT / "prestart.py")], env=env, capture_output=True, text=True)
-assert r.returncode == 0 and "[guard] OK" in r.stdout and "pw" not in r.stdout, r.stdout
+assert r.returncode == 0 and "[guard] INFO: OK" in r.stdout and "pw" not in r.stdout, r.stdout
 print("guard tests passed")
 
 # restore_bundle
@@ -246,7 +246,7 @@ if sh:
     out = r.stdout
     starts = (t / "starts").read_text().count("started")
     assert 2 <= starts <= 6, f"expected a few restarts with backoff, got {starts}\n{out}"
-    assert "restarting in 1s" in out and "restarting in 2s" in out and "[run] stopped" in out and "exit=0" in out, out
+    assert "restarting in 1s" in out and "restarting in 2s" in out and "[run] INFO: stopped" in out and "exit=0" in out, out
     print(f"run.sh tests passed ({starts} starts in 7 s)")
 else:
     print("run.sh tests skipped: no sh")

@@ -1,5 +1,5 @@
 import type { StageData } from './api.ts';
-import { Block } from './block.ts';
+import { Block, readableName } from './block.ts';
 import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
@@ -23,7 +23,7 @@ export abstract class Stage extends Block<StageData> {
   }
 
   get title(): string {
-    return `stage.${this.data.type}`;
+    return readableName(this.data.type);
   }
 
   get hint(): string {

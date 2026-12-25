@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22.0
+- Stage and rule cards show readable names: **Replace**, **Static labels**, **Label keep** instead of `stage.replace` and `labelkeep`. The config text is the same.
+
 ## 0.21.0
 - Backend of the dry run of stages (`POST /api/dryrun/stages`): what a log line is after each stage of a `loki.process`. The page for it follows in a later version.
 

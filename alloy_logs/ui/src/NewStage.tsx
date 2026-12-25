@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DraftForm } from './DraftForm.tsx';
+import { readableName } from './model/block.ts';
 import { INPUTS } from './model/controls.ts';
 import { draft } from './model/draft.ts';
 import type { Added } from './model/draft.ts';
@@ -38,7 +39,7 @@ export function NewStage({ unit, dirty, onDirty, onAdd, onClose }: Props) {
             <select value={type} disabled={dirty} onChange={(e) => setType(e.target.value)}>
               {GROUPS.map((group) => (
                 <optgroup key={group} label={group}>
-                  {Object.entries(STAGES).filter(([, d]) => d.group === group).map(([name]) => <option key={name}>{name}</option>)}
+                  {Object.entries(STAGES).filter(([, d]) => d.group === group).map(([name]) => <option key={name} value={name}>{readableName(name)}</option>)}
                 </optgroup>
               ))}
               <optgroup label="Code">

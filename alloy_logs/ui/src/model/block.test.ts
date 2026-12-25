@@ -126,7 +126,7 @@ test('rule: every action says what it allows and needs, and writes nothing else'
 });
 
 test('rule: summary', () => {
-  assert.equal(rule(FILE).title, 'replace');
+  assert.equal(rule(FILE).title, 'Replace');
   assert.equal(rule(FILE).summary(), '__syslog_connection_ip_address  ~ (\\d+)\\..*  → host');
   assert.equal(rule(FILE, 'rule {\n\t\taction').summary(), '~ sys.env("DROP")');
 });

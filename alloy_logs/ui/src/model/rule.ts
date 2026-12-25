@@ -1,6 +1,6 @@
 // One `rule` block of the relabel components.
 import type { NodeData } from './api.ts';
-import { Block, literal } from './block.ts';
+import { Block, literal, readableName } from './block.ts';
 import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
@@ -77,13 +77,17 @@ export class Rule extends Block {
     super(data, RULE_FIELDS);
   }
 
-  get title(): string {
+  private get name(): string {
     return this.value('action') || 'replace';
+  }
+
+  get title(): string {
+    return readableName(this.name);
   }
 
   /** What its action does; for an unknown one, what a rule is. */
   get hint(): string {
-    return ACTIONS[this.title]?.hint ?? RULE_HINT;
+    return ACTIONS[this.name]?.hint ?? RULE_HINT;
   }
 
   summary(): string {

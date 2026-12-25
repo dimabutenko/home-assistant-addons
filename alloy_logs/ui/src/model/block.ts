@@ -13,6 +13,18 @@ export function literal(raw: string): string {
   return stringLiteral(raw) ?? raw.replace(/\s*\n\s*/g, ' ');
 }
 
+// Names that are not their words with spaces.
+const NAMES: Record<string, string> = {
+  cri: 'CRI', json: 'JSON', geoip: 'GeoIP', split_json: 'Split JSON', eventlogmessage: 'Event log message', windowsevent: 'Windows event',
+  hashmod: 'Hash mod', labelmap: 'Label map', labeldrop: 'Label drop', labelkeep: 'Label keep', keepequal: 'Keep equal',
+  dropequal: 'Drop equal',
+};
+
+/** A stage type or a rule action as the cards show it. */
+export function readableName(type: string): string {
+  return Object.hasOwn(NAMES, type) ? NAMES[type] : type.charAt(0).toUpperCase() + type.slice(1).replaceAll('_', ' ');
+}
+
 export abstract class Block<D extends NodeData = NodeData> {
   readonly data: D;
   readonly fields: readonly Field[];

@@ -40,4 +40,4 @@ only on Linux (CI). The debug streams of the three sources are read on HA after 
 ## Definition of Done
 - [x] Patches apply and their tests pass in CI; binaries published.
 - [x] Add-on version and CHANGELOG updated; `ARCHITECTURE.md`, `DOCS.md`, `HANDOFF.md`, `00-index.md` updated.
-- [ ] Live debugging of journal, syslog and push seen on HA.
+- [x] Live debugging of journal, syslog and push seen on HA.

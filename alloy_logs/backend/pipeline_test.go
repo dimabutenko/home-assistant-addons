@@ -172,9 +172,21 @@ func TestCommentStart(t *testing.T) {
 	}
 }
 
-func TestRuleCount(t *testing.T) {
-	files := parseFiles(map[string][]byte{"a.alloy": []byte("loki.relabel \"a\" {\n\tforward_to = []\n\trule {\n\t\ttarget_label = \"x\"\n\t}\n\t// rule {}\n\trule {\n\t\ttarget_label = \"y\"\n\t}\n}\n")})
-	if n := files[0].Components[0].Rules; n != 2 {
-		t.Fatalf("rules: %d", n)
+func TestRulesAndComponentArgs(t *testing.T) {
+	for _, name := range []string{"loki.relabel", "discovery.relabel", "prometheus.relabel"} {
+		src := []byte(name + " \"a\" {\n\tforward_to = []\n\t// Ключ.\n\trule {\n\t\ttarget_label = \"x\"\n\t}\n\t// rule {}\n\n\trule {}\n}\n")
+		c := parseFiles(map[string][]byte{"a.alloy": src})[0].Components[0]
+		if len(c.Rules) != 2 || c.Rules[0].Comment != "Ключ." || c.Rules[1].Comment != "" {
+			t.Fatalf("%s rules: %+v", name, c.Rules)
+		}
+		for _, n := range []Node{c.Node, c.Rules[0].Node, c.Rules[1].Node} {
+			if string(src[n.Start:n.End]) != n.Raw {
+				t.Errorf("%s: wrong range %q", name, n.Raw)
+			}
+		}
+		arg := c.Rules[0].Args[0]
+		if len(c.Args) != 1 || c.Args[0].Name != "forward_to" || string(src[arg.NameStart:arg.End]) != `target_label = "x"` {
+			t.Errorf("%s args: %+v %+v", name, c.Args, arg)
+		}
 	}
 }

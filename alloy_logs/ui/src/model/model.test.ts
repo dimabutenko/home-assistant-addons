@@ -11,7 +11,7 @@ let next = 0;
 function stage(type: string, args: Record<string, string> = {}, stages: StageData[] = []): StageData {
   return {
     type, comment: '', commentStart: 0, line: 1, start: next++, end: next, raw: '', stages,
-    args: Object.entries(args).map(([name, raw]) => ({ name, raw, start: 0, end: 0 })),
+    args: Object.entries(args).map(([name, raw]) => ({ name, raw, start: 0, end: 0, nameStart: 0 })),
   };
 }
 
@@ -45,7 +45,7 @@ test('layout keeps order and encloses nested chains', () => {
 
 test('edges: data flows to receivers, other exports point at the user', () => {
   const component = (id: string, refs: ComponentData['refs']) =>
-    ({ id, name: id, label: '', comment: '', commentStart: 0, line: 1, start: 0, end: 0, raw: '', stages: [], rules: 0, refs, file: 'a.alloy' });
+    ({ id, name: id, label: '', comment: '', commentStart: 0, line: 1, start: 0, end: 0, raw: '', stages: [], args: [], rules: [], refs, file: 'a.alloy' });
   const edges = componentEdges([
     component('source', [
       { target: 'process', export: 'receiver', attr: 'forward_to' },

@@ -18,7 +18,9 @@ type Arg struct {
 	Raw   string `json:"raw"`
 	Start int    `json:"start"`
 	End   int    `json:"end"`
-	Args  []Arg  `json:"args,omitempty"`
+	// NameStart is where the whole statement begins: an attribute is removed together with its name.
+	NameStart int   `json:"nameStart"`
+	Args      []Arg `json:"args,omitempty"`
 }
 
 // Node is what every block has: components, stages and rules.
@@ -30,13 +32,14 @@ type Node struct {
 	Start        int    `json:"start"`
 	End          int    `json:"end"`
 	Raw          string `json:"raw"`
+	// Args are the attributes and inner blocks, without the nested stages and rules.
+	Args []Arg `json:"args"`
 }
 
 // Stage is one `stage.<type>` block of loki.process; Stages holds the nested chain of stage.match.
 type Stage struct {
 	Node
 	Type   string  `json:"type"`
-	Args   []Arg   `json:"args"`
 	Stages []Stage `json:"stages"`
 }
 
@@ -47,6 +50,14 @@ type Ref struct {
 	Attr   string `json:"attr"`
 }
 
+// Rule is one `rule` block.
+type Rule struct {
+	Node
+}
+
+// The components whose `rule` blocks are listed.
+var withRules = map[string]bool{"loki.relabel": true, "discovery.relabel": true, "prometheus.relabel": true}
+
 // Component is a top-level labelled block.
 type Component struct {
 	Node
@@ -55,8 +66,8 @@ type Component struct {
 	Label  string  `json:"label"`
 	Stages []Stage `json:"stages"`
 	Refs   []Ref   `json:"refs"`
-	// Rules is the number of `rule` blocks of loki.relabel.
-	Rules int `json:"rules"`
+	// Rules are the `rule` blocks of the relabel components, in their order.
+	Rules []Rule `json:"rules"`
 }
 
 // File is the parse result of one *.alloy file.
@@ -159,29 +170,32 @@ func (s *source) node(b *ast.BlockStmt) Node {
 	start, end := span(b)
 	line := ast.StartPos(b).Position().Line
 	comment, commentStart := s.commentAbove(line, start)
-	return Node{Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end)}
+	return Node{
+		Comment: comment, CommentStart: commentStart, Line: line, Start: start, End: end, Raw: s.text(start, end),
+		Args: s.args(b.Body),
+	}
 }
 
 func (s *source) component(b *ast.BlockStmt) Component {
 	name := strings.Join(b.Name, ".")
-	c := Component{Node: s.node(b), ID: name + "." + b.Label, Name: name, Label: b.Label, Stages: []Stage{}, Refs: []Ref{}}
+	c := Component{Node: s.node(b), ID: name + "." + b.Label, Name: name, Label: b.Label, Stages: []Stage{}, Refs: []Ref{}, Rules: []Rule{}}
 	if name == "loki.process" {
 		c.Stages = s.stages(b.Body)
 	}
-	if name == "loki.relabel" {
-		c.Rules = countBlocks(b.Body, "rule")
+	if withRules[name] {
+		c.Rules = s.rules(b.Body)
 	}
 	return c
 }
 
-func countBlocks(body ast.Body, name string) int {
-	n := 0
+func (s *source) rules(body ast.Body) []Rule {
+	out := []Rule{}
 	for _, stmt := range body {
-		if b, ok := stmt.(*ast.BlockStmt); ok && strings.Join(b.Name, ".") == name {
-			n++
+		if b, ok := stmt.(*ast.BlockStmt); ok && strings.Join(b.Name, ".") == "rule" {
+			out = append(out, Rule{Node: s.node(b)})
 		}
 	}
-	return n
+	return out
 }
 
 func (s *source) stages(body ast.Body) []Stage {
@@ -191,21 +205,21 @@ func (s *source) stages(body ast.Body) []Stage {
 		if !ok || len(b.Name) != 2 || b.Name[0] != "stage" {
 			continue
 		}
-		out = append(out, Stage{Node: s.node(b), Type: b.Name[1], Args: s.args(b.Body), Stages: s.stages(b.Body)})
+		out = append(out, Stage{Node: s.node(b), Type: b.Name[1], Stages: s.stages(b.Body)})
 	}
 	return out
 }
 
-// args lists the attributes and inner blocks of a block, without the nested stages.
+// args lists the attributes and inner blocks of a block, without the nested stages and rules.
 func (s *source) args(body ast.Body) []Arg {
 	out := []Arg{}
 	for _, stmt := range body {
 		switch n := stmt.(type) {
 		case *ast.AttributeStmt:
 			start, end := span(n.Value)
-			out = append(out, Arg{Name: n.Name.Name, Raw: s.text(start, end), Start: start, End: end})
+			out = append(out, Arg{Name: n.Name.Name, Raw: s.text(start, end), Start: start, End: end, NameStart: ast.StartPos(n).Position().Offset})
 		case *ast.BlockStmt:
-			if len(n.Name) == 2 && n.Name[0] == "stage" {
+			if (len(n.Name) == 2 && n.Name[0] == "stage") || strings.Join(n.Name, ".") == "rule" {
 				continue
 			}
 			start, end := span(n)
@@ -213,7 +227,7 @@ func (s *source) args(body ast.Body) []Arg {
 			if n.Label != "" {
 				name += "." + n.Label
 			}
-			out = append(out, Arg{Name: name, Raw: s.text(start, end), Start: start, End: end, Args: s.args(n.Body)})
+			out = append(out, Arg{Name: name, Raw: s.text(start, end), Start: start, End: end, NameStart: start, Args: s.args(n.Body)})
 		}
 	}
 	return out

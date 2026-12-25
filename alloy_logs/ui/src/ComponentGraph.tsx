@@ -19,7 +19,7 @@ type ComponentNode = Node<{ component: Component; health?: string; counters?: Co
 
 function count(component: Component): string {
   const [n, word] = component.name === 'loki.process' ? [component.stages.length, 'stage']
-    : component.name === 'loki.relabel' ? [component.rules, 'rule'] : [undefined, ''];
+    : component.name === 'loki.relabel' ? [component.rules.length, 'rule'] : [undefined, ''];
   return n === undefined ? '' : `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 

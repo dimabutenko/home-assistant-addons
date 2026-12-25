@@ -4,11 +4,13 @@ export interface ArgData {
   raw: string;
   start: number;
   end: number;
+  /** Where the statement begins, with the name. */
+  nameStart: number;
   args?: ArgData[];
 }
 
-export interface StageData {
-  type: string;
+/** What every block has. */
+export interface NodeData {
   comment: string;
   commentStart: number;
   line: number;
@@ -16,6 +18,10 @@ export interface StageData {
   end: number;
   raw: string;
   args: ArgData[];
+}
+
+export interface StageData extends NodeData {
+  type: string;
   stages: StageData[];
 }
 
@@ -25,19 +31,13 @@ export interface RefData {
   attr: string;
 }
 
-export interface ComponentData {
+export interface ComponentData extends NodeData {
   id: string;
   name: string;
   label: string;
-  comment: string;
-  commentStart: number;
-  line: number;
-  start: number;
-  end: number;
-  raw: string;
   stages: StageData[];
   refs: RefData[];
-  rules: number;
+  rules: NodeData[];
 }
 
 export interface FileData {

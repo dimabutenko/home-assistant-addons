@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 13 (rule operations, 0.8.0) is `IN_PROGRESS`: committed, not pushed, not run on HA; the user has not seen it yet.
+2026-12-25. Task 13 (rule operations, 0.8.0) is `DONE`: pushed, not run on HA.
 Task 12 (0.7.0) is `DONE` and pushed. Tasks 14-16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks
 and the user's tests are left.
 
@@ -136,8 +136,6 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   test comment.
 
 ## Pending approvals
-- Asked, not answered: shorten the root `CLAUDE.md` (7565 bytes, limit 6144) by moving the Home Assistant access and `.claude/`
-  sections to `docs/`.
 - The old review server of task 05 is stopped.
 
 ## Environment notes
@@ -146,7 +144,7 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-The user looks at the screenshot of task 13 and approves the push; then task 13 is `DONE` and task 14 starts in a new chat.
+Task 14, in a new chat (this one is heavy).
 Separately: the HA checks of 0.6.0 - 0.8.0 (read-only) after the user updates the add-on.
 
 ```

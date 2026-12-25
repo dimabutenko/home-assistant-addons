@@ -1,3 +1,3 @@
 # Alloy Logs
 
-Grafana Alloy for the Home log pipeline: the HA host journal and the syslog that syslog-ng forwards, to Loki. The pipeline itself (labels, secret masking) lives in `*.alloy` files in the add-on's own config folder, not in the image, and can be edited from the graph page, which shows the line rates of the components and where the stages of a pipeline can also be added, removed and reordered. See `DOCS.md`.
+Grafana Alloy for the Home log pipeline: the HA host journal and the syslog that syslog-ng forwards, to Loki. The pipeline itself (labels, secret masking) lives in `*.alloy` files in the add-on's own config folder, not in the image, and can be edited from the graph page, which shows the line rates of the components and where the stages of a pipeline can also be added, removed and reordered. New label rules can be created there and connected to a source. See `DOCS.md`.

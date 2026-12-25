@@ -15,6 +15,8 @@ reference pages of v1.23.0; what has no field type yet is shown as text and kept
 The add-on publishes only port 3500: the form warns that a new listener port is not reachable from the network.
 
 ## Constraints
+A new type is added to the **Add block** list by `create` in its declaration (task 14). Connecting rules to a source that has
+others disconnects the old ones and keeps their component.
 A new type is a class declaration, no new form code. Secrets (passwords, tokens of an endpoint) are never filled in by
 defaults or written to logs.
 

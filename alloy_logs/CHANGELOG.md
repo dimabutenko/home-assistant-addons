@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+- **+ Add block** on the component graph creates a new component in a file of its own. For now the only type is Label Rules (`loki.relabel`), unconnected or used by a source. Rules the source used before are disconnected; their block stays.
+- A save can change several files: all of them are applied or none.
+
 ## 0.8.0
 - On the label rules page rules can be added, copied, deleted and moved: drag a tile, or use the buttons on it and in the side panel. A rule moves with its comment. All changes are shown as one diff and saved together; **Undo** takes back the last one.
 

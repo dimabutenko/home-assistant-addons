@@ -23,12 +23,15 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 ## What it reads / writes
 
 - Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. It has no access to the HA config folder. Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
-- Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`.
+- Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`. **+ Add block** creates new `*.alloy` files in the config folder.
 - Debug UI and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 
 ## Pipeline graph
 
 The page "Pipeline graph" (button at the bottom right of the Alloy UI, path `/pipeline/`) draws the files of `config_dir`: the components and the references between them, coloured on the left by the health Alloy reports. A solid line carries log lines; a dashed one only means that a component uses the rules of another. Each card shows the type and name of the component, the number of stages or label rules, and for the syslog, journal and HTTP push sources and the Loki output the lines per second (from the Alloy metrics, read every 5 seconds). Pointing at a card shows its technical name, file and line and the totals since Alloy started. Dropped lines are only counted: their text and the stage that dropped them are not available. Click a `loki.process` to see its stages from top to bottom in the order they run; a `stage.match` is a frame around its nested stages. A click on a box shows the comment above it and its source text. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
+
+## Adding a block
+**+ Add block** on the component graph asks for the type, then opens its form. The only type so far is **Label Rules** (`loki.relabel`). The label must be a new identifier; the component gets its own file `loki.relabel.<label>.alloy`, and an existing file is never overwritten. **Used by the source** (optional) sets `relabel_rules` of that source to the new rules in the same save: the source applies them itself, the lines still go where its `forward_to` says. A source that already used other rules is disconnected from them; their block stays, unconnected. A source whose `relabel_rules` is not a reference to one component cannot be chosen. **Review changes** shows the diff of all files, **Save** applies all of them or none. The page of the new rules opens after the save.
 
 ## Editing
 **Edit** in the details panel opens the comment and the source text of a component or a stage. **Review changes** shows the diff, **Save** is there. The whole folder is checked with `alloy validate`, the old file is backed up, the new one is written and Alloy reloads; if the reload fails, the old file is restored. A save is refused when the file changed since the page loaded it. Errors that only show at run time (for example a taken port) are not rolled back: the component turns red. **Download** gives a zip of all config files.

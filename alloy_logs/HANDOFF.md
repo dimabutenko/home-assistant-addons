@@ -1,9 +1,20 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 13 (rule operations, 0.8.0) is `DONE`: pushed, not run on HA.
-Task 12 (0.7.0) is `DONE` and pushed. Tasks 14-16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09 (0.5.0) are `IN_PROGRESS`: HA checks
-and the user's tests are left.
+2026-12-25. Task 14 (create label rules, 0.9.0) is `IN_PROGRESS`: implemented and committed, not pushed, not run on HA, the user
+has not seen it. Tasks 13 (0.8.0) and 12 (0.7.0) are `DONE` and pushed. Tasks 15, 16 are `TODO`. Tasks 10 and 11 (0.6.0) and 09
+(0.5.0) are `IN_PROGRESS`: HA checks and the user's tests are left.
+
+## Task 14
+- Backend: `change.go` (one file of a save), `save.go` takes a list and rolls all back; `createFile` uses `os.Link`. Limits 512 KiB
+  per file, 1 MiB per save; nginx `client_max_body_size 8m`.
+- UI: `AddBlock.tsx`, `CreateForm.tsx`, `model/create.ts`, `model/change.ts`, `SourceComponent`; `Review`/`EditFlow` take changes.
+- `relabel_rules` is accepted by api, awsfirehose, azure_event_hubs, docker, gcplog, gelf, heroku, journal, kafka, syslog
+  (`alloy validate` 1.23.0).
+- Verified (Windows): `npm test` (46), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the CSP
+  against a local Alloy 1.23.0: taken label, create unconnected, with a source, with a source that had rules; one console error,
+  the missing `favicon.ico`. Not run: nginx, Docker image build, HA, `os.Link` on the HA `/config`, a failing save in the browser.
+- An added `relabel_rules` line is not aligned with the other `=` when its name is longer (`alloy fmt` would align it).
 
 ## Task 13
 - `model/chain.ts` + `ChainKind`, `model/draft.ts`, `useChain.ts`, `ChainActions.tsx`, `StagePanel.tsx`, `RulePanel.tsx`,
@@ -144,11 +155,12 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-Task 14, in a new chat (this one is heavy).
-Separately: the HA checks of 0.6.0 - 0.8.0 (read-only) after the user updates the add-on.
+The user looks at task 14 (then `DONE`) and approves the push. Then task 15, in a new chat; it is large, split it at the start
+(forms and creation, then connections).
+Separately: the HA checks of 0.6.0 - 0.9.0 (read-only) after the user updates the add-on.
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/14-create-label-rules.md, propose the implementation and wait for approval. Keep it OOP, no copy-paste. Do not push
-without approval.
+docs/tasks/15-create-and-connect.md, split it if needed, propose the implementation and wait for approval. Keep it OOP, no
+copy-paste. Do not push without approval.
 ```

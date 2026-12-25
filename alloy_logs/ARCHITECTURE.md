@@ -44,7 +44,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   AppArmor profile are needed. Editing is off when `config_dir` points elsewhere. The HA config folder is not mapped
   (since 0.4.1).
 
-## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12 and 13 are done)
+## Stage 3: forms and building pipelines (0.7.0, tasks 12-16; 12-14 are implemented)
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
@@ -84,9 +84,17 @@ them. `chain.ts` works on the child blocks that a `ChainKind` describes (`STAGE_
 kind. `draft.ts` holds a block that is not in a file yet (new or copied): its form writes into the text it started from.
 `useChain.ts` is the only pending-changes flow.
 
+Exists after task 14: `SourceComponent` (`relabel_rules` only so far) and `NewComponent` (`create.ts`). A type is creatable
+when its declaration has `create`, the starting attributes of its form; the **Add block** list is built from these
+declarations. `change.ts` holds the files of one save.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.
 - Existing files are not split or merged. Labels are unique per component name across the folder.
+- A save takes a list of files (`PUT /api/file`, `{"files": [{name, base, content}]}`, no `base`: a new file) and applies all or
+  none: validate the folder with all changes, back up, write in the order of the list, reload, roll everything back on failure.
+  A new file is created with a hard link from a temporary file, so an existing one is never overwritten.
+- A source that gets new rules is disconnected from the old ones; their component stays in its file, unconnected.
 - No component has to come first: each one is valid alone with its required settings, `forward_to = []` included
   (checked with Alloy 1.23.0 `validate` and a load, Windows). Connecting edits only the file of the referring component.

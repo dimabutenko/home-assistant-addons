@@ -33,10 +33,10 @@ const ACTIONS: Record<string, Action> = {
 const FIELDS = [
   new EnumField('action', Object.keys(ACTIONS), { default: 'replace' }),
   new ListField('source_labels'),
-  new StringField('separator', { default: ';' }),
+  new StringField('separator', { default: ';', emptyAllowed: true }),
   new StringField('regex', { default: '(.*)' }),
   new StringField('target_label'),
-  new StringField('replacement', { default: '$1' }),
+  new StringField('replacement', { default: '$1', emptyAllowed: true }),
   new NumberField('modulus'),
 ];
 

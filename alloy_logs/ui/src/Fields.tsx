@@ -1,5 +1,24 @@
 import type { Fields as Values } from './model/edit.ts';
 
+interface CommentProps {
+  value: string;
+  disabled?: boolean;
+  onChange: (comment: string) => void;
+}
+
+/** The `//` lines above an element. */
+export function CommentField({ value, disabled, onChange }: CommentProps) {
+  return (
+    <label>
+      Comment
+      <textarea
+        rows={Math.max(2, value.split('\n').length)} value={value} disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 interface Props {
   fields: Values;
   commentEditable?: boolean;
@@ -10,13 +29,7 @@ interface Props {
 export function Fields({ fields, commentEditable = true, onChange }: Props) {
   return (
     <>
-      <label>
-        Comment
-        <textarea
-          rows={Math.max(2, fields.comment.split('\n').length)} value={fields.comment} disabled={!commentEditable}
-          onChange={(e) => onChange({ ...fields, comment: e.target.value })}
-        />
-      </label>
+      <CommentField value={fields.comment} disabled={!commentEditable} onChange={(comment) => onChange({ ...fields, comment })} />
       <label>
         Code
         <textarea

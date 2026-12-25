@@ -2,6 +2,7 @@ import { Handle, MarkerType, Position, ReactFlow, useNodesState } from '@xyflow/
 import type { Edge, Node, NodeProps, ReactFlowInstance } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { BlockText } from './BlockText.tsx';
 import { dropTarget, layoutChain } from './model/layout.ts';
 import type { Drop } from './model/layout.ts';
 import { createStage } from './model/stage.ts';
@@ -13,13 +14,10 @@ type StageNode = Node<{ stage?: Stage }>;
 function StageBox({ data }: NodeProps<StageNode>) {
   const stage = data.stage!;
   const added = stage.data.start < 0;
-  const caption = stage.data.comment.split('\n')[0];
   return (
     <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''}`}>
       <Handle type="target" position={Position.Top} />
-      <strong>{stage.title}</strong>
-      <code>{added ? 'new, not saved' : stage.summary()}</code>
-      {caption && <span>{caption}</span>}
+      <BlockText title={stage.title} summary={added ? 'new, not saved' : stage.summary()} comment={stage.data.comment} />
       <Handle type="source" position={Position.Bottom} />
     </div>
   );

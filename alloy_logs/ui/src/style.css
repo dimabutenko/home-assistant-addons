@@ -69,7 +69,6 @@ main { display: flex; flex: 1; min-height: 0; }
 .mark { height: 100%; border-radius: 2px; background: var(--accent); }
 .pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.editor select { display: block; font: inherit; }
 .editor label { display: block; margin-bottom: 12px; color: var(--muted); }
 .editor textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
@@ -81,6 +80,27 @@ main { display: flex; flex: 1; min-height: 0; }
 .details .where { color: var(--muted); }
 .details .comment { white-space: pre-wrap; }
 .details pre { font-size: 12px; overflow: auto; }
+.rules { box-sizing: border-box; height: 100%; overflow: auto; padding: 16px; }
+.rules ol, .rules h3, .rules > p { max-width: 720px; margin: 0 auto; padding: 0; list-style: none; }
+.rules h3 { margin-top: 20px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+.rules li { margin-bottom: 8px; }
+.tile { box-sizing: border-box; display: flex; flex-direction: column; position: relative; width: 100%; max-width: 720px; margin: 0 auto;
+  padding: 10px 14px 10px 46px; min-height: 58px; text-align: left; font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-left: 6px solid var(--kind); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.tile code { color: var(--accent); font-size: 12px; white-space: pre-wrap; }
+.tile span { color: var(--muted); }
+.tile i { position: absolute; left: 12px; top: 10px; font-style: normal; color: var(--muted); }
+.tile.selected { background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.editor input[type="text"], .editor select { box-sizing: border-box; display: block; width: 100%; padding: 5px 6px; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.field { margin-bottom: 12px; }
+.editor .field label { margin-bottom: 0; }
+.field em { margin-left: 8px; font-size: 11.5px; color: var(--accent); }
+.field small { display: block; color: var(--muted); }
+.field small.failure { color: light-dark(#a12622, #ff8f8a); }
+.field.off input, .field.off select, .field.off textarea { opacity: 0.45; }
+.editor .field label.empty { display: flex; gap: 6px; align-items: center; font-size: 12px; }
 @media (max-width: 700px) {
   main { flex-direction: column; }
   .details, .details.editing { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--line); }

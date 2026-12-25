@@ -10,6 +10,8 @@ export interface FieldOptions {
   /** What Alloy assumes without the attribute, as the field shows it. */
   default?: string;
   required?: boolean;
+  /** An empty string means something else than no attribute. */
+  emptyAllowed?: boolean;
 }
 
 /** The value of a string literal in quotes or backticks; undefined for anything else. */
@@ -29,11 +31,13 @@ export abstract class Field {
   readonly name: string;
   readonly default?: string;
   readonly required: boolean;
+  readonly emptyAllowed: boolean;
 
   constructor(name: string, options: FieldOptions = {}) {
     this.name = name;
     this.default = options.default;
     this.required = !!options.required;
+    this.emptyAllowed = !!options.emptyAllowed;
   }
 
   read(raw: string): Value {

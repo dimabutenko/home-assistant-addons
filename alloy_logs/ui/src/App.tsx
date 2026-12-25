@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import logo from './assets/alloy-logo.svg';
+import { BlockForm } from './BlockForm.tsx';
 import { ComponentGraph } from './ComponentGraph.tsx';
 import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
-import { useUnsaved } from './Editor.tsx';
+import { useUnsaved } from './EditFlow.tsx';
 import type { FileData } from './model/api.ts';
+import type { Block } from './model/block.ts';
 import { locate, openChain, stageData } from './model/chain.ts';
 import type { Chain, Item, Place, Result } from './model/chain.ts';
+import { RelabelComponent, createComponent } from './model/component.ts';
+import type { Page } from './model/component.ts';
 import type { Fields } from './model/edit.ts';
 import { components } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
 import type { Drop } from './model/layout.ts';
 import { createStage } from './model/stage.ts';
 import { Review } from './Review.tsx';
+import { RulesPage } from './RulesPage.tsx';
 import { StageActions } from './StageActions.tsx';
 import { StageForm } from './StageForm.tsx';
 import { StageGraph } from './StageGraph.tsx';
@@ -22,6 +27,7 @@ import { usePipeline } from './usePipeline.ts';
 type Panel =
   | { kind: 'component'; id: string; selection: Selection }
   | { kind: 'stage'; key: number }
+  | { kind: 'block'; title: string; where: string; file: FileData; block: Block }
   | { kind: 'add'; place: Place }
   | { kind: 'review' };
 
@@ -36,23 +42,29 @@ interface Pending {
 
 const ignore = () => undefined;
 
-/** The page is `#/` (components) or `#/process/<component id>` (its stages). */
-function useRoute(): string | undefined {
+/** The page is `#/` (components) or `#/<page>/<component id>`. */
+function useRoute(): { page?: Page; id?: string } {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const update = () => setHash(location.hash);
     addEventListener('hashchange', update);
     return () => removeEventListener('hashchange', update);
   }, []);
-  return hash.startsWith('#/process/') ? decodeURIComponent(hash.slice('#/process/'.length)) : undefined;
+  const route = /^#\/(process|rules)\/(.*)$/.exec(hash);
+  return route ? { page: route[1] as Page, id: decodeURIComponent(route[2]) } : {};
 }
 
 export function App() {
   const { pipeline, health, error, reload, loadHealth } = usePipeline();
-  const processId = useRoute();
+  const { page, id: routeId } = useRoute();
   const [panel, setPanel] = useState<Panel>();
   const all = useMemo(() => (pipeline ? components(pipeline) : []), [pipeline]);
-  const process = all.find((c) => c.id === processId);
+  const current = all.find((c) => c.id === routeId);
+  const process = page === 'process' ? current : undefined;
+  const relabel = useMemo(() => {
+    const block = page === 'rules' && current ? createComponent(current) : undefined;
+    return block instanceof RelabelComponent ? block : undefined;
+  }, [page, current]);
   const processFile = pipeline?.files.find((f) => f.name === process?.file);
   const [dirty, setDirty] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -76,7 +88,7 @@ export function App() {
   // Unsaved text keeps the panel open over navigation.
   useEffect(() => {
     if (!dirty) setPanel(undefined);
-  }, [processId]);
+  }, [page, routeId]);
   useEffect(() => {
     if (!dirty) setBlocked(false);
   }, [dirty]);
@@ -107,8 +119,15 @@ export function App() {
     const file = pipeline!.files.find((f) => f.name === c.file)!;
     open({ kind: 'component', id: c.id, selection: { title: c.id, where: `${c.file}:${c.line}`, file, element: c } });
   };
-  const openComponent = (c: Component) =>
-    c.name === 'loki.process' ? (location.hash = `#/process/${c.id}`) : showComponent(c);
+  const openComponent = (c: Component) => {
+    const { page: own } = createComponent(c);
+    if (own) location.hash = `#/${own}/${c.id}`;
+    else showComponent(c);
+  };
+  const showBlock = (block: Block, title: string) => {
+    const file = pipeline!.files.find((f) => f.name === current!.file)!;
+    open({ kind: 'block', title, where: `${file.name}:${block.data.line}`, file, block });
+  };
 
   /** Adds the tree of a change to the pending ones. A change that gives the file back leaves nothing pending. */
   const apply = (result: Result): string | undefined => {
@@ -163,6 +182,21 @@ export function App() {
             </>
           }
         />
+      );
+    }
+    if (panel.kind === 'block') {
+      const { file, block } = panel;
+      return (
+        <aside className="details editing" key={`${file.name}:${file.hash}:${block.data.start}`}>
+          {!dirty && <button type="button" className="close" onClick={close} aria-label="Close">×</button>}
+          <h2>{panel.title}</h2>
+          <p className="where">{panel.where}</p>
+          {locked}
+          <BlockForm
+            file={file} block={block} editable={editable && !pending} onDirty={setDirty} onCancel={close} onReload={reloadAll}
+            onSaved={() => onSaved(file.name)}
+          />
+        </aside>
       );
     }
     if (panel.kind === 'review') {
@@ -228,10 +262,10 @@ export function App() {
         <nav>
           <a href="../">Alloy UI</a>
           <a href="#/">Pipeline</a>
-          {process && (
+          {current && (
             <>
-              <span>{process.id}</span>
-              <button type="button" onClick={() => showComponent(process)}>Source</button>
+              <span>{current.id}</span>
+              <button type="button" onClick={() => showComponent(current)}>Source</button>
             </>
           )}
         </nav>
@@ -261,7 +295,14 @@ export function App() {
       )}
       <main>
         <div className="canvas">
-          {process
+          {relabel
+            ? (
+              <RulesPage
+                component={relabel} selected={panel?.kind === 'block' ? panel.block.data.start : undefined}
+                onOpen={showBlock}
+              />
+            )
+            : process
             ? (
               <StageGraph
                 key={process.id} stages={stages} draggable={operable} canDrop={canDrop} onDrop={onDrop}

@@ -21,11 +21,20 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 31 (stage 1 done locally, 2026-12-25)
+- Approved: arm64 only, sha256 pinned in the `Dockerfile`, two stages (task file). Branch `alloy_logs/task31`, not pushed.
+- Verified (Windows, Alloy v1.23.0): `go test` of `loki/source/api` with the patch; the journal `TestTailer*` tests in a
+  temporary copy of the package with a pure Go `sdjournal` stub; both patches apply to a clean clone.
+- Not run: the workflow, the Linux journal code with the real `sdjournal`, the arm64 build (upstream cross-compiles it from
+  amd64; here it is native on `ubuntu-24.04-arm`), whether the runner has enough disk and memory.
+- Next: push the branch (needs approval), fix CI, merge into `main` (publishes the release, needs approval), then stage 2:
+  `Dockerfile` with the pinned sha256, `arch: ["aarch64"]`, 0.25.0, CHANGELOG, DOCS, `tests/test_addon.py`.
+
 Next-session prompt:
 
-    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Raw source fields"),
-    HANDOFF.md ("Raw fields scheme") and docs/tasks/31-patched-alloy.md, then propose how you will implement task 31 and
-    implement it after my approval. Do not change Home Assistant and do not push without approval.
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Patched Alloy"),
+    HANDOFF.md ("Task 31") and docs/tasks/31-patched-alloy.md, then continue task 31 from the branch alloy_logs/task31.
+    Do not change Home Assistant and do not push without approval.
 
 ## Task 29
 - Option `live_debugging`, on by default (0.24.0), approved by the user. Verified (Windows): `tests/test_addon.py`, `go vet`,

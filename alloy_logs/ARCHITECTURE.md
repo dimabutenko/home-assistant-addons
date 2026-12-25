@@ -147,14 +147,23 @@ The add-on does not change the config to show the source fields; only the stock 
   `05-journal-raw.alloy` was removed from HA at the user's request.
 - syslog: the live debugging of `loki.source.syslog` shows the message, the `Original` labels (all `__syslog_*`) and the
   `Mapped` ones (read in the source of Alloy 1.23.0, not opened on HA).
-- Decided after that (task 31, not implemented): an own Alloy build that adds live debugging to the journal and push
-  sources, carried over to every new Alloy version.
-- push: `loki.source.api` has no live debugging; the labels are what the clients send.
+- Decided after that (task 31): an own Alloy build that adds live debugging to the journal and push sources, see
+  "Patched Alloy". The add-on still runs the official binary until stage 2 of that task.
+- push: the official `loki.source.api` has no live debugging; the labels are what the clients send.
 - Never copy the fields into ordinary labels in the working chain: they would reach Loki as stream labels. The default
   limits (15 label names, values of 2048 characters) reject such entries, and per-entry values make a stream each.
 - Findings for a later attempt (Alloy 1.23.0): `relabel_rules` cannot be joined with `array.concat`; the syslog source
   forwards entries that its rules `drop`; the journal and push sources drop an entry without labels. A generator with a
   comparison was built and reverted (commit `14711a7`).
+
+### Patched Alloy (task 31)
+- `alloy-patches/`: one patch per source against the tag and commit in `release.env`. Workflow
+  `.github/workflows/build-alloy.yml`: apply, test, build linux arm64 (the only architecture the user needs), release
+  `alloy-<tag>-patch<N>` from `main`. The binary says `<tag>+alloylogs.<N>`. The add-on `Dockerfile` pins its sha256.
+- A change of the patches or of the tag goes first to the release (raise `PATCH_LEVEL`), then to the `Dockerfile`, so HA
+  never sees a version whose binary does not exist. A new tag: apply to a clone of it, fix the patches, check the build
+  image of the upstream `Dockerfile`.
+- journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

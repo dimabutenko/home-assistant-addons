@@ -1,0 +1,2 @@
+# The patches are applied on Linux: keep LF on every checkout.
+alloy-patches/** text eol=lf

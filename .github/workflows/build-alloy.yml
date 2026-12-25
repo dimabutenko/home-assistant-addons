@@ -1,0 +1,93 @@
+name: Build patched Alloy (alloy_logs)
+
+# The Alloy tag of alloy_logs/alloy-patches/release.env with the patches beside it, linux arm64 only. Every branch tests and
+# builds; a release with the binary is published from main only.
+on:
+  push:
+    branches:
+      - "main"
+      - "alloy_logs/**"
+    paths:
+      - alloy_logs/alloy-patches/**
+      - .github/workflows/build-alloy.yml
+  workflow_dispatch:
+
+concurrency:
+  group: build-alloy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    # The image and digest of the upstream Dockerfile of the tag; check it when the tag changes.
+    container: grafana/alloy-build-image:v0.1.40@sha256:475ef033a339fd7974a9772965d1fddbaf7288aa71e8d95ce0ee7280a2dbd501
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read release.env
+        run: grep -E '^[A-Z_]+=' alloy_logs/alloy-patches/release.env >> "$GITHUB_ENV"
+      - name: Clone Alloy and apply the patches
+        run: |
+          git clone --depth 1 --branch "$ALLOY_TAG" https://github.com/grafana/alloy.git /tmp/alloy
+          test "$(git -C /tmp/alloy rev-parse HEAD)" = "$ALLOY_COMMIT"
+          git -C /tmp/alloy apply --verbose "$PWD"/alloy_logs/alloy-patches/*.patch
+      # The other journal tests need a running journald, which the container has not.
+      - name: Test the patched packages
+        working-directory: /tmp/alloy
+        run: |
+          go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/source/api/
+          go test -tags "netgo promtail_journal_enabled" -run '^TestTailer' -v ./internal/component/loki/source/journal/
+      - name: Build the UI
+        working-directory: /tmp/alloy/internal/web/ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Build Alloy
+        working-directory: /tmp/alloy
+        run: |
+          GOOS=linux GOARCH=arm64 RELEASE_BUILD=1 VERSION="$ALLOY_TAG+alloylogs.$PATCH_LEVEL" \
+            GO_TAGS="netgo embedalloyui promtail_journal_enabled" SKIP_UI_BUILD=1 make alloy
+          ./build/alloy --version
+          mkdir -p /tmp/dist
+          cp build/alloy /tmp/dist/alloy-linux-arm64
+          cd /tmp/dist && sha256sum alloy-linux-arm64 | tee SHA256SUMS
+      - name: Upload the binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: alloy-linux-arm64
+          path: /tmp/dist
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download the binary
+        uses: actions/download-artifact@v4
+        with:
+          name: alloy-linux-arm64
+          path: dist
+      # A published release is never replaced: the add-on Dockerfile pins the checksum of its binary.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . alloy_logs/alloy-patches/release.env
+          TAG="alloy-$ALLOY_TAG-patch$PATCH_LEVEL"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::$TAG exists already: raise PATCH_LEVEL in alloy_logs/alloy-patches/release.env"
+            exit 1
+          fi
+          gh release create "$TAG" dist/alloy-linux-arm64 dist/SHA256SUMS --target "$GITHUB_SHA" --latest=false \
+            --title "Alloy $ALLOY_TAG, patch $PATCH_LEVEL (alloy_logs)" \
+            --notes "Grafana Alloy $ALLOY_TAG (Apache-2.0, commit $ALLOY_COMMIT) with the patches of alloy_logs/alloy-patches: live debugging for loki.source.journal and loki.source.api. Linux arm64."

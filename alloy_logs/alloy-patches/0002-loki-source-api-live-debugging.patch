@@ -1,0 +1,346 @@
+diff --git a/internal/component/loki/source/api/api.go b/internal/component/loki/source/api/api.go
+index 55b0aec..31bb6c2 100644
+--- a/internal/component/loki/source/api/api.go
++++ b/internal/component/loki/source/api/api.go
+@@ -54,6 +54,8 @@ func (a *Arguments) labelSet() model.LabelSet {
+ 	return labelSet
+ }
+ 
++var _ component.LiveDebugging = (*Component)(nil)
++
+ type Component struct {
+ 	opts               component.Options
+ 	metrics            *metrics
+@@ -64,6 +66,8 @@ type Component struct {
+ 	server    *source.Server
+ 
+ 	fanout *loki.Fanout
++
++	debug *liveDebugger
+ }
+ 
+ func New(opts component.Options, args Arguments) (*Component, error) {
+@@ -74,6 +78,7 @@ func New(opts component.Options, args Arguments) (*Component, error) {
+ 		uncheckedCollector: util.NewUncheckedCollector(nil),
+ 
+ 		fanout: loki.NewFanout(args.ForwardTo),
++		debug:  newLiveDebugger(opts),
+ 	}
+ 	opts.Registerer.MustRegister(c.uncheckedCollector)
+ 	err := c.Update(args)
+@@ -98,6 +103,9 @@ func (c *Component) Run(ctx context.Context) (err error) {
+ 	return
+ }
+ 
++// LiveDebugging implements component.LiveDebugging.
++func (*Component) LiveDebugging() {}
++
+ func (c *Component) Update(args component.Arguments) error {
+ 	newArgs, ok := args.(Arguments)
+ 	if !ok {
+@@ -150,7 +158,7 @@ func (c *Component) Update(args component.Arguments) error {
+ 			return fmt.Errorf("failed to create embedded server: %v", err)
+ 		}
+ 
+-		logsRoutes, handlerRoutes := newRoutes(int(newArgs.MaxSendMessageSize))
++		logsRoutes, handlerRoutes := newRoutes(int(newArgs.MaxSendMessageSize), c.debug)
+ 		if err = c.server.Run(logsRoutes, handlerRoutes); err != nil {
+ 			return fmt.Errorf("failed to run embedded server: %v", err)
+ 		}
+diff --git a/internal/component/loki/source/api/livedebugging.go b/internal/component/loki/source/api/livedebugging.go
+new file mode 100644
+index 0000000..59040e9
+--- /dev/null
++++ b/internal/component/loki/source/api/livedebugging.go
+@@ -0,0 +1,62 @@
++package api
++
++import (
++	"fmt"
++	"strings"
++	"time"
++
++	"github.com/grafana/alloy/internal/component"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++// liveDebugger publishes the entries of the component to the live debugging service. A nil value does nothing.
++type liveDebugger struct {
++	componentID livedebugging.ComponentID
++	pub         livedebugging.DebugDataPublisher
++}
++
++// newLiveDebugger returns nil if the live debugging service isn't available.
++func newLiveDebugger(opts component.Options) *liveDebugger {
++	// GetServiceData is a callback and may be nil in unit tests
++	if opts.GetServiceData == nil {
++		return nil
++	}
++
++	svc, err := opts.GetServiceData(livedebugging.ServiceName)
++	if err != nil {
++		return nil
++	}
++
++	pub, ok := svc.(livedebugging.DebugDataPublisher)
++	if !ok {
++		return nil
++	}
++
++	return &liveDebugger{componentID: livedebugging.ComponentID(opts.ID), pub: pub}
++}
++
++// publish calls thunk only while somebody is watching the component, and before it returns.
++func (d *liveDebugger) publish(thunk func() string) {
++	if d == nil {
++		return
++	}
++	d.pub.PublishIfActive(livedebugging.Data{
++		ComponentID: d.componentID,
++		Type:        livedebugging.LokiLog,
++		Count:       1,
++		DataFunc:    thunk,
++	})
++}
++
++// formatEntry describes one entry. dropped is the reason if the entry is not forwarded, mapped is ignored then.
++func formatEntry(ts time.Time, line string, original, mapped fmt.Stringer, dropped string) string {
++	sb := &strings.Builder{}
++	fmt.Fprintf(sb, "[IN] New Log: TS=%q\n  Message: %q\n  Labels:\n", ts.Format(time.RFC3339), line)
++	if dropped == "" {
++		fmt.Fprintf(sb, "  - Mapped:   %s\n", mapped)
++	} else {
++		fmt.Fprintf(sb, "  - Dropped:  %s\n", dropped)
++	}
++	fmt.Fprintf(sb, "  - Original: %s\n", original)
++	return sb.String()
++}
+diff --git a/internal/component/loki/source/api/livedebugging_test.go b/internal/component/loki/source/api/livedebugging_test.go
+new file mode 100644
+index 0000000..ec946cd
+--- /dev/null
++++ b/internal/component/loki/source/api/livedebugging_test.go
+@@ -0,0 +1,114 @@
++package api
++
++import (
++	"net/http"
++	"strings"
++	"sync"
++	"testing"
++
++	"github.com/grafana/regexp"
++	"github.com/prometheus/client_golang/prometheus"
++	"github.com/stretchr/testify/require"
++
++	"github.com/grafana/alloy/internal/component"
++	"github.com/grafana/alloy/internal/component/common/loki"
++	fnet "github.com/grafana/alloy/internal/component/common/net"
++	alloy_relabel "github.com/grafana/alloy/internal/component/common/relabel"
++	"github.com/grafana/alloy/internal/runtime/logging"
++	"github.com/grafana/alloy/internal/service"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++type debugHost struct {
++	service.Host
++	c component.Component
++}
++
++func (h debugHost) GetComponent(component.ID, component.InfoOptions) (*component.Info, error) {
++	return &component.Info{Component: h.c, LiveDebuggingEnabled: true}, nil
++}
++
++func TestLiveDebugging(t *testing.T) {
++	const cid = "loki.source.api.test"
++
++	sender := livedebugging.NewLiveDebugging()
++	sender.SetEnabled(true)
++
++	receiver := loki.NewCollectingHandler()
++	defer receiver.Stop()
++
++	server := fnet.DefaultServerConfig()
++	server.HTTP.ListenAddress = "127.0.0.1"
++	server.HTTP.ListenPort = 0
++
++	c, err := New(component.Options{
++		ID:             cid,
++		Logger:         logging.NewSlogNop(),
++		Registerer:     prometheus.NewRegistry(),
++		GetServiceData: func(string) (any, error) { return sender, nil },
++	}, Arguments{
++		Server:    server,
++		ForwardTo: []loki.LogsReceiver{receiver.Receiver()},
++		Labels:    map[string]string{"fixed": "yes"},
++		RelabelRules: alloy_relabel.Rules{
++			{
++				SourceLabels: []string{"app"},
++				Regex:        mustNewRegexp("noisy"),
++				Action:       alloy_relabel.Drop,
++			},
++			{
++				Regex:  mustNewRegexp("secret"),
++				Action: alloy_relabel.LabelDrop,
++			},
++		},
++	})
++	require.NoError(t, err)
++	go func() { _ = c.Run(t.Context()) }()
++
++	var (
++		mut  sync.Mutex
++		seen []string
++	)
++	require.NoError(t, sender.AddCallback(debugHost{c: c}, "cb", cid, func(d livedebugging.Data) {
++		mut.Lock()
++		defer mut.Unlock()
++		seen = append(seen, d.DataFunc())
++	}))
++
++	base := "http://" + c.server.HTTPAddr()
++	post := func(path, contentType, body string) {
++		resp, err := http.Post(base+path, contentType, strings.NewReader(body))
++		require.NoError(t, err)
++		require.NoError(t, resp.Body.Close())
++		require.Equal(t, http.StatusNoContent, resp.StatusCode)
++	}
++
++	post(pathLokiPush, "application/json", `{"streams":[`+
++		`{"stream":{"app":"web","secret":"x"},"values":[["1000000000","kept line"]]},`+
++		`{"stream":{"app":"noisy"},"values":[["2000000000","dropped line"]]}]}`)
++	post(pathLokiRaw, "text/plain", "raw line\n")
++
++	mut.Lock()
++	defer mut.Unlock()
++	require.Len(t, seen, 3)
++
++	require.Contains(t, seen[0], `Message: "kept line"`)
++	require.Contains(t, seen[0], `Mapped:   {app="web", fixed="yes"}`)
++	require.Contains(t, seen[0], `Original: {app="web", fixed="yes", secret="x"}`)
++
++	require.Contains(t, seen[1], `Message: "dropped line"`)
++	require.Contains(t, seen[1], "Dropped:  by relabel rules")
++	require.Contains(t, seen[1], `Original: {app="noisy", fixed="yes"}`)
++	require.NotContains(t, seen[1], "Mapped")
++
++	require.Contains(t, seen[2], `Message: "raw line"`)
++	require.Contains(t, seen[2], `Mapped:   {fixed="yes"}`)
++}
++
++func mustNewRegexp(s string) alloy_relabel.Regexp {
++	re, err := regexp.Compile("^(?:" + s + ")$")
++	if err != nil {
++		panic(err)
++	}
++	return alloy_relabel.Regexp{Regexp: re}
++}
+diff --git a/internal/component/loki/source/api/routes.go b/internal/component/loki/source/api/routes.go
+index 3472b65..062afc0 100644
+--- a/internal/component/loki/source/api/routes.go
++++ b/internal/component/loki/source/api/routes.go
+@@ -35,17 +35,24 @@ const (
+ 	defaultMaxMessageSize = 100 << 20 // 100MiB
+ )
+ 
+-func newRoutes(maxMessageSize int) ([]source.LogsRoute, []source.HandlerRoute) {
++func newRoutes(maxMessageSize int, debug *liveDebugger) ([]source.LogsRoute, []source.HandlerRoute) {
+ 	if maxMessageSize <= 0 {
+ 		maxMessageSize = defaultMaxMessageSize
+ 	}
+ 
+-	return []source.LogsRoute{
+-		newLokiRoute(pathPush, maxMessageSize),
+-		newLokiRoute(pathLokiPush, maxMessageSize),
+-		newPlainTextRoute(pathRaw),
+-		newPlainTextRoute(pathLokiRaw),
+-	}, []source.HandlerRoute{
++	logs := []source.LogsRoute{}
++	for _, path := range []string{pathPush, pathLokiPush} {
++		route := newLokiRoute(path, maxMessageSize)
++		route.debug = debug
++		logs = append(logs, route)
++	}
++	for _, path := range []string{pathRaw, pathLokiRaw} {
++		route := newPlainTextRoute(path)
++		route.debug = debug
++		logs = append(logs, route)
++	}
++
++	return logs, []source.HandlerRoute{
+ 		newReadyHandler(),
+ 	}
+ }
+@@ -62,6 +69,7 @@ func newLokiRoute(path string, maxMessageSize int) *lokiRoute {
+ type lokiRoute struct {
+ 	path           string
+ 	maxMessageSize int
++	debug          *liveDebugger
+ }
+ 
+ func (h *lokiRoute) Method() string {
+@@ -103,6 +111,11 @@ func (h *lokiRoute) Logs(r *http.Request, cfg *source.LogsConfig) ([]loki.Entry,
+ 		keep := relabel.ProcessBuilder(lb, cfg.RelabelRules...)
+ 		processed := lb.Labels()
+ 		if !keep || processed.Len() == 0 {
++			reason := "no labels left"
++			if !keep {
++				reason = "by relabel rules"
++			}
++			h.publishDebug(ls, cfg, stream.Entries, nil, reason)
+ 			continue
+ 		}
+ 
+@@ -120,6 +133,8 @@ func (h *lokiRoute) Logs(r *http.Request, cfg *source.LogsConfig) ([]loki.Entry,
+ 			filtered[model.LabelName(client.ReservedLabelTenantID)] = model.LabelValue(tenantID)
+ 		}
+ 
++		h.publishDebug(ls, cfg, stream.Entries, filtered, "")
++
+ 		for _, entry := range stream.Entries {
+ 			// TODO(kalleep): pretty sure we don't have to clone here.
+ 			e := loki.NewEntryWithCreated(filtered.Clone(), created, entry)
+@@ -140,14 +155,29 @@ func (h *lokiRoute) Logs(r *http.Request, cfg *source.LogsConfig) ([]loki.Entry,
+ 	return entries, http.StatusNoContent, lastErr
+ }
+ 
++// publishDebug sends each entry of a stream with its labels before and after the relabel rules to live debugging.
++// The original labels are those of the client with the fixed ones of the component.
++func (h *lokiRoute) publishDebug(client labels.Labels, cfg *source.LogsConfig, entries []push.Entry, mapped model.LabelSet, dropped string) {
++	for _, entry := range entries {
++		h.debug.publish(func() string {
++			original := labels.NewBuilder(client)
++			for k, v := range cfg.FixedLabels {
++				original.Set(string(k), string(v))
++			}
++			return formatEntry(entry.Timestamp, entry.Line, original.Labels(), mapped, dropped)
++		})
++	}
++}
++
+ var _ source.LogsRoute = (*plainTextRoute)(nil)
+ 
+ func newPlainTextRoute(path string) *plainTextRoute {
+-	return &plainTextRoute{path}
++	return &plainTextRoute{path: path}
+ }
+ 
+ type plainTextRoute struct {
+-	path string
++	path  string
++	debug *liveDebugger
+ }
+ 
+ func (p *plainTextRoute) Path() string {
+@@ -180,6 +210,11 @@ func (p *plainTextRoute) Logs(r *http.Request, cfg *source.LogsConfig) ([]loki.E
+ 			continue
+ 		}
+ 
++		// No relabel rules on this route: the fixed labels are both the original and the forwarded ones.
++		p.debug.publish(func() string {
++			return formatEntry(created, line, cfg.FixedLabels, cfg.FixedLabels, "")
++		})
++
+ 		entries = append(
+ 			entries,
+ 			loki.NewEntryWithCreated(

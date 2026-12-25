@@ -32,4 +32,4 @@
 | 28 | [Dry run of stages: UI](28-dry-run-stages-ui.md) | IN_PROGRESS |
 | 29 | [Option `live_debugging`](29-live-debugging-option.md) | IN_PROGRESS |
 | 30 | [Raw fields scheme: generate and compare](30-raw-scheme-compare.md): dropped by the user | BLOCKED |
-| 31 | [Own Alloy build: live debugging for every source](31-patched-alloy.md) | TODO |
+| 31 | [Own Alloy build: live debugging for every source](31-patched-alloy.md) | IN_PROGRESS |

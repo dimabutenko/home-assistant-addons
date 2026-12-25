@@ -1,0 +1,260 @@
+diff --git a/internal/component/loki/source/journal/journal.go b/internal/component/loki/source/journal/journal.go
+index f16497a..d420e24 100644
+--- a/internal/component/loki/source/journal/journal.go
++++ b/internal/component/loki/source/journal/journal.go
+@@ -29,7 +29,10 @@ func init() {
+ 	})
+ }
+ 
+-var _ component.Component = (*Component)(nil)
++var (
++	_ component.Component     = (*Component)(nil)
++	_ component.LiveDebugging = (*Component)(nil)
++)
+ 
+ // Component represents reading from a journal
+ type Component struct {
+@@ -79,6 +82,9 @@ func New(o component.Options, args Arguments) (*Component, error) {
+ 	return c, err
+ }
+ 
++// LiveDebugging implements component.LiveDebugging.
++func (*Component) LiveDebugging() {}
++
+ // Run starts the component.
+ func (c *Component) Run(ctx context.Context) error {
+ 	defer func() {
+@@ -165,6 +171,7 @@ func (c *Component) reloadTailer() {
+ 		rcs:     alloy_relabel.ComponentToPromRelabelConfigs(c.args.RelabelRules),
+ 		labels:  c.args.Labels,
+ 		asJSON:  c.args.FormatAsJson,
++		debug:   newLiveDebugger(c.opts),
+ 	})
+ 
+ 	if err != nil {
+diff --git a/internal/component/loki/source/journal/livedebugging.go b/internal/component/loki/source/journal/livedebugging.go
+new file mode 100644
+index 0000000..b378552
+--- /dev/null
++++ b/internal/component/loki/source/journal/livedebugging.go
+@@ -0,0 +1,62 @@
++package journal
++
++import (
++	"fmt"
++	"strings"
++	"time"
++
++	"github.com/grafana/alloy/internal/component"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++// liveDebugger publishes the entries of the component to the live debugging service. A nil value does nothing.
++type liveDebugger struct {
++	componentID livedebugging.ComponentID
++	pub         livedebugging.DebugDataPublisher
++}
++
++// newLiveDebugger returns nil if the live debugging service isn't available.
++func newLiveDebugger(opts component.Options) *liveDebugger {
++	// GetServiceData is a callback and may be nil in unit tests
++	if opts.GetServiceData == nil {
++		return nil
++	}
++
++	svc, err := opts.GetServiceData(livedebugging.ServiceName)
++	if err != nil {
++		return nil
++	}
++
++	pub, ok := svc.(livedebugging.DebugDataPublisher)
++	if !ok {
++		return nil
++	}
++
++	return &liveDebugger{componentID: livedebugging.ComponentID(opts.ID), pub: pub}
++}
++
++// publish calls thunk only while somebody is watching the component, and before it returns.
++func (d *liveDebugger) publish(thunk func() string) {
++	if d == nil {
++		return
++	}
++	d.pub.PublishIfActive(livedebugging.Data{
++		ComponentID: d.componentID,
++		Type:        livedebugging.LokiLog,
++		Count:       1,
++		DataFunc:    thunk,
++	})
++}
++
++// formatEntry describes one entry. dropped is the reason if the entry is not forwarded, mapped is ignored then.
++func formatEntry(ts time.Time, line string, original, mapped fmt.Stringer, dropped string) string {
++	sb := &strings.Builder{}
++	fmt.Fprintf(sb, "[IN] New Log: TS=%q\n  Message: %q\n  Labels:\n", ts.Format(time.RFC3339), line)
++	if dropped == "" {
++		fmt.Fprintf(sb, "  - Mapped:   %s\n", mapped)
++	} else {
++		fmt.Fprintf(sb, "  - Dropped:  %s\n", dropped)
++	}
++	fmt.Fprintf(sb, "  - Original: %s\n", original)
++	return sb.String()
++}
+diff --git a/internal/component/loki/source/journal/livedebugging_test.go b/internal/component/loki/source/journal/livedebugging_test.go
+new file mode 100644
+index 0000000..d8a7379
+--- /dev/null
++++ b/internal/component/loki/source/journal/livedebugging_test.go
+@@ -0,0 +1,77 @@
++//go:build linux && cgo && promtail_journal_enabled
++
++package journal
++
++import (
++	"log/slog"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/prometheus/client_golang/prometheus"
++	"github.com/stretchr/testify/require"
++
++	"github.com/grafana/alloy/internal/component/common/loki"
++	"github.com/grafana/alloy/internal/component/loki/source/internal/positions"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++type debugCollector struct {
++	mut  sync.Mutex
++	seen []string
++}
++
++func (d *debugCollector) PublishIfActive(data livedebugging.Data) {
++	d.mut.Lock()
++	defer d.mut.Unlock()
++	d.seen = append(d.seen, data.DataFunc())
++}
++
++func (d *debugCollector) IsActive(livedebugging.ComponentID) bool { return true }
++
++func (d *debugCollector) entries() []string {
++	d.mut.Lock()
++	defer d.mut.Unlock()
++	return append([]string(nil), d.seen...)
++}
++
++func TestTailerLiveDebugging(t *testing.T) {
++	handler := loki.NewCollectingHandler()
++	defer handler.Stop()
++
++	relabelCfg := `
++- source_labels: ['__journal_syslog_identifier']
++  regex: 'noisy'
++  action: 'drop'
++- source_labels: ['__journal_syslog_identifier']
++  target_label: 'app'`
++
++	j := newFakeJournal()
++	j.Write(map[string]string{"MESSAGE": "kept line", "SYSLOG_IDENTIFIER": "web"})
++	j.Write(map[string]string{"MESSAGE": "dropped line", "SYSLOG_IDENTIFIER": "noisy"})
++
++	collector := &debugCollector{}
++	tailer := newTailerWithJournal(tailerOptions{
++		logger:  slog.New(slog.DiscardHandler),
++		metrics: newMetrics(prometheus.NewRegistry()),
++		id:      "test",
++		fanout:  loki.NewFanout([]loki.LogsReceiver{handler.Receiver()}),
++		pos:     positions.NewNop(),
++		rcs:     parseRelabelRules(t, relabelCfg),
++		debug:   &liveDebugger{componentID: "test", pub: collector},
++	}, j)
++	tailer.Start()
++	defer tailer.Stop()
++
++	require.Eventually(t, func() bool { return len(collector.entries()) == 2 }, 3*time.Second, 10*time.Millisecond)
++	seen := collector.entries()
++
++	require.Contains(t, seen[0], `Message: "kept line"`)
++	require.Contains(t, seen[0], `Mapped:   {app="web", job="test"}`)
++	require.Contains(t, seen[0], `__journal_syslog_identifier="web"`)
++
++	require.Contains(t, seen[1], `Message: "dropped line"`)
++	require.Contains(t, seen[1], "Dropped:  by relabel rules")
++	require.Contains(t, seen[1], `__journal_syslog_identifier="noisy"`)
++	require.NotContains(t, seen[1], "Mapped")
++}
+diff --git a/internal/component/loki/source/journal/tailer.go b/internal/component/loki/source/journal/tailer.go
+index d59c0ee..4ecd609 100644
+--- a/internal/component/loki/source/journal/tailer.go
++++ b/internal/component/loki/source/journal/tailer.go
+@@ -36,6 +36,7 @@ type tailerOptions struct {
+ 	rcs     []*relabel.Config
+ 	labels  map[string]string
+ 	asJSON  bool
++	debug   *liveDebugger
+ }
+ 
+ func newTailer(opts tailerOptions) (*tailer, error) {
+@@ -78,6 +79,7 @@ func newTailerWithJournal(opts tailerOptions, journal journal) *tailer {
+ 		labels: lbls,
+ 		br:     labels.NewBuilder(lbls),
+ 		asJson: opts.asJSON,
++		debug:  opts.debug,
+ 
+ 		ctx:    ctx,
+ 		cancel: cancel,
+@@ -103,6 +105,8 @@ type tailer struct {
+ 
+ 	asJson bool
+ 
++	debug *liveDebugger
++
+ 	key string
+ 	pos positions.Positions
+ 
+@@ -173,6 +177,7 @@ func (t *tailer) Start() {
+ 
+ 			if !relabel.ProcessBuilder(t.br, t.rcs...) {
+ 				t.logger.Debug("journal entry dropped by relabel rules")
++				t.publishDebug(fields, line, nil, "by relabel rules")
+ 				t.metrics.journalErrors.WithLabelValues(emptyLabelsError).Inc()
+ 				t.pos.PutString(t.key, "", cursor)
+ 				continue
+@@ -188,6 +193,7 @@ func (t *tailer) Start() {
+ 
+ 			if len(lset) == 0 {
+ 				t.logger.Debug("received journal entry without labels")
++				t.publishDebug(fields, line, nil, "no labels left")
+ 				t.metrics.journalErrors.WithLabelValues(emptyLabelsError).Inc()
+ 				t.pos.PutString(t.key, "", cursor)
+ 				continue
+@@ -199,6 +205,8 @@ func (t *tailer) Start() {
+ 				ts = time.Now()
+ 			}
+ 
++			t.publishDebug(fields, line, lset, "")
++
+ 			if err := t.fanout.Send(t.ctx, loki.NewEntry(lset, push.Entry{
+ 				Timestamp: ts,
+ 				Line:      line,
+@@ -213,6 +221,20 @@ func (t *tailer) Start() {
+ 	})
+ }
+ 
++// publishDebug sends the entry with its labels before and after the relabel rules to live debugging.
++func (t *tailer) publishDebug(fields []sdjournal.Field, line string, mapped model.LabelSet, dropped string) {
++	t.debug.publish(func() string {
++		original := labels.NewBuilder(t.labels)
++		setLabels(original, fields, func(sdjournal.Field) {})
++
++		ts, err := t.journal.Realtime()
++		if err != nil {
++			ts = time.Now()
++		}
++		return formatEntry(ts, line, original.Labels(), mapped, dropped)
++	})
++}
++
+ func (t *tailer) Stop() {
+ 	t.cancel()
+ 	t.wg.Wait()

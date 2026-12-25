@@ -15,10 +15,16 @@ the add-on runs its own build of Alloy and the patch is carried to every new All
 - The upstream `Dockerfile` builds with `grafana/alloy-build-image`, the UI first, then `make alloy` with
   `GO_TAGS="netgo embedalloyui promtail_journal_enabled"`.
 
+## Decided on approval (2026-12-25)
+- arm64 only: the HA host is aarch64. The add-on drops `amd64` from `arch` in stage 2.
+- The `Dockerfile` pins the sha256 of the binary, not only `SHA256SUMS` of the release.
+- Stage 1: patches and workflow, on branch `alloy_logs/task31`, then `main` (publishes the release). Stage 2: `Dockerfile`,
+  `config.yaml`, version, CHANGELOG, DOCS, tests.
+
 ## Scope
 - `alloy_logs/alloy-patches/*.patch` against the pinned tag, with tests.
 - A workflow: clone the tag, apply the patches (fail when one does not apply), run the tests of the touched packages,
-  build linux amd64 and arm64, publish the binaries with `SHA256SUMS` as a release of this repository (it is public).
+  build linux arm64, publish the binaries with `SHA256SUMS` as a release of this repository (it is public).
 - The add-on `Dockerfile` downloads that release instead of the official one and checks the checksum; the version says it
   is patched. The image of the add-on is still built on the host.
 - Out: the upstream issue and PR (only when the user asks), any change of the configs or pages.

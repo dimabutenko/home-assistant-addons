@@ -34,4 +34,4 @@
 | 30 | [Raw fields scheme: generate and compare](30-raw-scheme-compare.md): dropped by the user | BLOCKED |
 | 31 | [Own Alloy build: live debugging for every source](31-patched-alloy.md) | DONE |
 | 32 | [Capture real lines for the dry runs](32-capture-lines.md) | IN_PROGRESS |
-| 33 | [Spike: a sample of lines through the stage dry run](33-sample-run-spike.md) | TODO |
+| 33 | [Spike: a sample of lines through the stage dry run](33-sample-run-spike.md) | DONE |

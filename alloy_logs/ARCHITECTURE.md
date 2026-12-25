@@ -145,7 +145,9 @@ no field (the add-on runs Alloy at the default stability level).
   (`api/v0/web/debug/<id>`, parsed in `model/capture.ts`): the `[IN]` of the `loki.process`, or the `Original` labels of the
   sources whose `relabel_rules` take the rules. No backend, nothing stored.
 - Next (decided by the user, 2026-12-25): a sample of lines through the dry run of stages with counts per stage and a
-  comparison before and after a change; first the spike of task 33. Then a live feed on the pages of the sources.
+  comparison before and after a change. The spike of task 33 is done (matching by a `__dr_line` structured metadata entry,
+  numbers and the proposed design in `docs/tasks/33-sample-run-spike.md`, not yet approved). Then a live feed on the pages
+  of the sources.
 
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.

@@ -21,6 +21,18 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 33: spike of the sample dry run (done, 2026-12-25)
+- Result and proposed design in `docs/tasks/33-sample-run-spike.md`; harness `docs/tasks/33-spike/`. No add-on code changed.
+- 50 lines through the real `journal` pipeline work: 148 s, peak 288 MiB (Windows), 241 prefixes, over `maxRuns` 150 and
+  the 120 s limit of today. 0 differences against lines run alone (2 lines). `stage.multiline` joins lines.
+- HA runs 0.26.0 (read-only check, 2026-12-25). HA host not measured.
+- Next: the user decides on the design; then write the implementation tasks (backend, then page). No new dependency.
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run",
+    "Captured lines"), HANDOFF.md ("Task 33") and docs/tasks/33-sample-run-spike.md ("Result"). Write the task specs for
+    the sample dry run as recommended there, then stop. My changes to the design: ... Do not change Home Assistant and do
+    not push without approval.
+
 ## Task 32: capture lines (0.26.0, pushed, not run on HA, 2026-12-25)
 - Built as in `docs/tasks/32-capture-lines.md`. No new dependency, backend unchanged.
 - Verified (Windows): `npm test` (106), `npm run build`, `tests/test_addon.py`; headless Edge behind the CSP (a Python

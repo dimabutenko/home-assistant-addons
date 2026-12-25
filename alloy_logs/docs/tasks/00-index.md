@@ -29,4 +29,4 @@
 | 25 | [Dropped lines on the stage tiles](25-stage-drop-counters.md) | IN_PROGRESS |
 | 26 | [Dry run of relabel rules](26-dry-run-rules.md) | IN_PROGRESS |
 | 27 | [Dry run of stages: backend](27-dry-run-stages-backend.md) | DONE |
-| 28 | [Dry run of stages: UI](28-dry-run-stages-ui.md) | TODO |
+| 28 | [Dry run of stages: UI](28-dry-run-stages-ui.md) | IN_PROGRESS |

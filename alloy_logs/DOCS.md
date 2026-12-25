@@ -52,6 +52,11 @@ The page of a relabel component has **Dry run** above the rules: enter the label
 
 The rules run in a temporary second Alloy on localhost, started for that run and stopped right after, with its data in a new folder under `/tmp`. The running Alloy and the files are not changed. A rule that refers to another component is refused. One run at a time, at most 30 seconds. Memory: about 125 MiB for 16 rules (measured on Windows; the page shows the real peak). The run is refused when less than 300 MiB of host memory are available, and the temporary Alloy is the first process the kernel kills if memory runs out.
 
+### Dry run of stages
+**Dry run** in the header of a `loki.process` page: enter one log line and its labels (the names used in the `stage.match` selectors are offered; at least one label is needed) and press **Run**. Each card then says **changed** (and what), **unchanged**, **dropped here**, **not reached**, **no match** (a `stage.match` whose selector did not match) or **not checkable** (`limit`, `sampling`, `metrics`, `tenant`, `geoip` without its database: the line is taken to pass). A click on a card shows the line, labels, structured metadata, timestamp and extracted values before and after it. Changes that are not saved are run too.
+
+It uses a temporary second Alloy like the dry run of rules; nothing is sent to Loki, and the line is not stored or logged. A long pipeline is run in several parts: about half a minute and 250 MiB of memory for a pipeline of 370 stages (measured on Windows), at most 2 minutes. `multiline` is run with a short wait, which does not change a single line.
+
 ### Stages
 On the stage page of a `loki.process`:
 

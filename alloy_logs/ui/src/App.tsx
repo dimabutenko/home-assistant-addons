@@ -13,7 +13,7 @@ import { BUTTONS, LINES, PENDING } from './model/controls.ts';
 import { ChainActions } from './ChainActions.tsx';
 import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
-import { RelabelComponent, createComponent } from './model/component.ts';
+import { ProcessComponent, RelabelComponent, createComponent } from './model/component.ts';
 import type { ComponentBlock, Page } from './model/component.ts';
 import type { Added } from './model/draft.ts';
 import { components } from './model/graph.ts';
@@ -27,6 +27,8 @@ import { RulePanel } from './RulePanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { StagePanel } from './StagePanel.tsx';
 import { StageGraph } from './StageGraph.tsx';
+import { StageDryRunPanel, StageResult } from './StageDryRun.tsx';
+import { useStageDryRun } from './useStageDryRun.ts';
 import { Hint, Tooltip } from './Tooltip.tsx';
 import { useChain } from './useChain.ts';
 import { usePipeline } from './usePipeline.ts';
@@ -41,6 +43,7 @@ type Panel =
   | { kind: 'connect'; from: string; to: string }
   | { kind: 'line'; line: ComponentEdge }
   | { kind: 'delete'; id: string }
+  | { kind: 'dryrun' }
   | { kind: 'review' };
 
 /** The page is `#/` (components) or `#/<page>/<component id>`. */
@@ -76,6 +79,8 @@ export function App() {
   // Not while a text is unsaved.
   const { editor, pending, discard } = useChain(shown, file, editable && !dirty, () => setSaved(''));
 
+  const processor = shown instanceof ProcessComponent ? shown : undefined;
+  const dryRun = useStageDryRun(processor, editor, editor?.file);
   // Unsaved text keeps the panel open over navigation.
   useEffect(() => {
     if (!dirty) setPanel(undefined);
@@ -261,7 +266,9 @@ export function App() {
         </SidePanel>
       );
     }
+    if (panel.kind === 'dryrun') return processor && editor ? <StageDryRunPanel state={dryRun} onClose={close} /> : undefined;
     if (!editor) return undefined;
+    const view = panel.kind === 'item' ? dryRun.views?.get(panel.key) : undefined;
     const ItemPanel = page === 'rules' ? RulePanel : StagePanel;
     return (
       <ItemPanel
@@ -270,6 +277,7 @@ export function App() {
         onReload={reloadAll}
         actions={
           <>
+            {view && <StageResult view={view} />}
             {locked}
             {panel.kind === 'item' && editor.operable && locate(editor.tree, panel.key) && (
               <ChainActions editor={editor} item={panel.key} onApply={applyShown} onAdd={addAt} />
@@ -292,6 +300,7 @@ export function App() {
               <span>{current.id}</span>
               {/* The page of rules has a tile for this. */}
               {page !== 'rules' && <ActionButton control={BUTTONS.settings} onClick={() => showForm(current)} />}
+              {processor && <ActionButton control={BUTTONS.dryRun} onClick={() => open({ kind: 'dryrun' })} />}
             </>
           )}
         </nav>
@@ -331,7 +340,7 @@ export function App() {
             : shown && editor
             ? (
               <StageGraph
-                key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} draggable={editor.operable} canDrop={canDrop}
+                key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} dryRun={dryRun.views} draggable={editor.operable} canDrop={canDrop}
                 onDrop={onDrop} onSelect={(s) => open({ kind: 'item', key: s.data.start })}
                 onAdd={editor.operable && !editor.blocks.length ? addAtEnd : undefined}
               />

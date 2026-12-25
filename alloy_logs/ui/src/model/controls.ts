@@ -17,6 +17,7 @@ export const BUTTONS = {
   copy: control('Copy', (noun) => `Put a copy of this ${noun} below it.`),
   remove: control('Delete', (noun) => `Remove this ${noun}. Nothing is written until you save.`),
   addRule: control('Add rule', () => 'Add a rule at the end of the list.'),
+  dryRun: control('Dry run', () => 'Try the stages on a log line that you enter, also before the changes are saved.'),
   addStage: control('Add stage', () => 'Add a stage at the end of the chain.'),
   deleteComponent: control('Delete', () => 'Remove this component and the references to it. You see the changes before anything is written.'),
   disconnect: control('Disconnect', () => 'Take this connection out of the configuration. Nothing is written until you save.'),

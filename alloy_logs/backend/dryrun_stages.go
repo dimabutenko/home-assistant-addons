@@ -250,7 +250,9 @@ func stagesConfig(batch []prefix, host string, port string) string {
 	}
 	// The gRPC server of the source would listen on every address by default.
 	fmt.Fprintf(&b, "livedebugging {\nenabled = true\n}\nloki.source.api \"in\" {\nhttp {\nlisten_address = %q\nlisten_port = %s\n}\n"+
-		"grpc {\nlisten_address = %q\nlisten_port = 0\n}\nforward_to = [%s]\n}\n", host, port, host, strings.Join(receivers, ", "))
+		"grpc {\nlisten_address = %q\nlisten_port = 0\n}\n"+
+		// Every run gets the same line: a time of its own per run would look like a change of a stage.
+		"use_incoming_timestamp = true\nforward_to = [%s]\n}\n", host, port, host, strings.Join(receivers, ", "))
 	for i, p := range batch {
 		fmt.Fprintf(&b, "loki.process \"p%d\" {\nforward_to = []\n%s%s}\n", i, p.stages, probe)
 	}

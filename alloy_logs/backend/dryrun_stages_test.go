@@ -134,6 +134,10 @@ func TestDryRunStagesAlloy(t *testing.T) {
 		t.Fatal(string(text))
 	}
 	s := got.Steps
+	// The stages are tried in several runs of Alloy: only stage.timestamp may change the time.
+	if s[4].Timestamp != got.Input.Timestamp || s[2].Steps[0].Timestamp != got.Input.Timestamp {
+		t.Error("timestamp of another run", got.Input.Timestamp, s[4].Timestamp, s[2].Steps[0].Timestamp)
+	}
 	match := s[2]
 	switch {
 	case s[0].Extracted["msg"] != "disk, labels: {|;| <full>" || s[0].Labels["level"] != "" || len(s[0].Metadata) != 0:

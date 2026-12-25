@@ -39,8 +39,8 @@ export function DryRunPanel({ state }: { state: DryRunState }) {
 
 const MARKS: Record<Change['kind'], string> = { same: '', added: 'added', changed: 'changed', removed: 'removed' };
 
-function Chips({ list, temporary }: { list: Change[]; temporary?: boolean }) {
-  if (!list.length) return <span className="note">no labels</span>;
+export function Chips({ list, temporary, empty = 'no labels' }: { list: Change[]; temporary?: boolean; empty?: string }) {
+  if (!list.length) return <span className="note">{empty}</span>;
   return (
     <>
       {list.map(({ name, value, old, kind }) => {

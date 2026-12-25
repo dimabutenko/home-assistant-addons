@@ -20,6 +20,6 @@ before the changes are saved.
 pending stages, a dropped line, `match`, a refused run, 420 px wide. Cannot run here: nginx, the Docker image, HA.
 
 ## Definition of Done
-- [ ] Checks green; version, CHANGELOG and DOCS updated.
-- [ ] Committed; `00-index.md` and `HANDOFF.md` updated.
+- [x] Checks green; version, CHANGELOG and DOCS updated.
+- [x] Committed; `00-index.md` and `HANDOFF.md` updated.
 - [ ] The user has run it on HA.

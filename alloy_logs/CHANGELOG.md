@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.23.0
+- **Dry run** on the page of a `loki.process`: enter a log line and labels; every stage then says whether it changed the line, dropped it, did not run or cannot be checked, and a click shows the line, labels, structured metadata, timestamp and extracted values before and after it. Changes that are not saved are run too.
+
 ## 0.22.0
 - Stage and rule cards show readable names: **Replace**, **Static labels**, **Label keep** instead of `stage.replace` and `labelkeep`. The config text is the same.
 

@@ -1,14 +1,38 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 27 (backend of the stage dry run, 0.21.0) is `DONE`: committed, not pushed, no UI yet, not run on HA. Task 26
-(dry run of rules, 0.20.0) is `IN_PROGRESS`: not run on HA. Next: task 28. The user has not given remarks on 0.19.0, the stage
-forms or the dry run.
+2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: committed, not pushed, not run on HA. Readable
+stage and rule names (0.22.0) and task 27 are committed, not pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
+the user pushes (after approval), updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
+here. No task is open after that.
 
 Task 25 (dropped lines on the stage page, 0.19.0) is `IN_PROGRESS`: in `origin/main`, not seen by the user. HA ran 0.18.0 at the
 last read and offers an update. Tasks 22-24 wait for the user's remarks too.
 
 HA host (read-only, 2026-12-25): memory 68.7 % used, swap 66 % used; total RAM not read (SSH refused the connection).
+
+## Task 27
+- `backend/dryrun_stages.go` and its test; `dryrun.go`: `start` under a lock held by the caller, the reader gets `tempAlloy`;
+  `proxy_read_timeout 150s`. No new dependency. Decisions: see "As built" in the task file.
+- Real `journal` pipeline, one line that enters 5 matches at the top (Windows, peak working set / duration):
+  batch 5: 191 MiB / 42 s; batch 10: 248 MiB / 27 s (chosen); batch 20: 328 MiB / 21 s. Without `GOMEMLIMIT`: 197, 243,
+  307 MiB, same times; 256 MiB stays as a guard. 9 runs of Alloy at batch 10. Another session ran Alloy on this PC
+  at times, so single peak values may be off.
+- Verified (Windows, Alloy 1.23.0): `go vet` (also `GOOS=linux`), `go test`, `tests/test_addon.py`; on the real pipeline the
+  masking, the jobhunt block, the labels and the audit drop. `?token=abc` stays: rule 3 masks values of 6+ characters.
+  Not run: Linux, nginx, Docker image build, HA (slower there, the duration is unknown).
+- For task 28: at least one label is required; a run takes tens of seconds, the page must show that it is working.
+
+## Modules (question of the user, 2026-12-25, not designed)
+The user asked to reuse blocks (credential masking) as modules and finds the `journal` pipeline big. Answered: a shared
+`loki.process` in front works today; `declare` custom components give separate outputs, not run here; the pages do not show
+or edit `declare`. A task only if the user asks.
+
+## Task 28
+- Verified (Windows): `npm test` (101), `npm run build`, `go vet`, `go test`, `tests/test_addon.py`; headless Edge behind the
+  CSP against a local Alloy 1.23.0: a refused run, saved and pending stages, a dropped line, `match`, 420 px wide, and the
+  real `journal` pipeline (352 cards, 27 s). Found and fixed: each run of Alloy stamped the line anew
+  (`use_incoming_timestamp`). Not run: nginx, Docker image build, HA, Firefox, touch, a screen reader.
 
 ## Task 27
 - `backend/dryrun_stages.go` and its test; `dryrun.go`: `start` under a lock held by the caller, the reader gets `tempAlloy`;
@@ -312,10 +336,9 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-In a new chat:
+After the dry run was tried on HA, in a new chat:
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Dry run"), HANDOFF.md
-("Status", "Task 27") and implement docs/tasks/28-dry-run-stages-ui.md. If I give remarks on the dry run, 0.19.0 or the stage
-forms, handle them first. Do not push without approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md ("Status", "Task 28"). Here are
+the results and remarks of my dry run on HA: ... Do not push without approval.
 ```

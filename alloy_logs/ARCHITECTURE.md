@@ -121,7 +121,7 @@ share are declared once: `clientSettings.ts` (TLS, logins, HTTP client), `server
 `sourceSettings.ts` (Docker and file types). `TargetsField` is a list of targets, one per line. Experimental features have
 no field (the add-on runs Alloy at the default stability level).
 
-### Dry run (tasks 26, 27 implemented: rules and the backend of stages; 28 designed: their UI)
+### Dry run (tasks 26-28 implemented)
 - `backend/dryrun.go` is the runner (one run at a time, 30 s, `GOMEMLIMIT`, `oom_score_adj` 1000, refused below 300 MiB
   `MemAvailable`, only an allow-listed environment so a rule cannot read the add-on tokens); `dryrun_rules.go` is
   `POST /api/dryrun/rules` `{component, labels}`. A rule may name only the standard library.
@@ -133,6 +133,7 @@ no field (the add-on runs Alloy at the default stability level).
   is `{timestamp, line, labels, metadata, extracted}`, `{dropped}` (the last one), with `unchecked` (why), `unmatched` or
   `steps` (inside an entered `stage.match`). The line goes in through `loki.source.api` on localhost, the results come from the
   live debugging streams. Details: `docs/tasks/27-dry-run-stages-backend.md`, "As built".
+- The page: `model/stagedryrun.ts` (pending text of the component, a view per stage), `useStageDryRun.ts`, `StageDryRun.tsx`.
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 

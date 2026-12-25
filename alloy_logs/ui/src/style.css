@@ -175,3 +175,26 @@ small.failure { color: light-dark(#a12622, #ff8f8a); }
 }
 .map-row { display: grid; grid-template-columns: 2fr 3fr auto; gap: 6px; margin: 4px 0; }
 .map-row button { padding: 0 8px; }
+
+/* The dry run of stages. */
+.stage > .dry-mark { position: absolute; right: 6px; bottom: 3px; max-width: 90%; padding: 0 6px; font-size: 11px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dry-mark.changed { color: var(--accent); border-color: var(--accent); }
+.dry-mark.same, .dry-mark.skipped, .dry-mark.unmatched, .dry-mark.unchecked { color: var(--muted); }
+.dry-mark.dropped { color: light-dark(#b3261e, #ff8a80); border-color: currentColor; font-weight: 600; }
+.stage.dry-dropped { outline: 2px solid light-dark(#b3261e, #ff8a80); }
+.stage.dry-skipped { opacity: .5; }
+.dryrun label.line { display: block; }
+.dryrun textarea { box-sizing: border-box; width: 100%; padding: 5px 6px; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 4px; resize: vertical; }
+.stage-result h3 { margin: 10px 0 4px; font-size: 13px; }
+.stage-result pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.stage-result pre.new { color: var(--accent); }
+.stage-result .step { padding: 0; }
+.stage-result { margin-bottom: 12px; }
+
+/* A narrow header scrolls rather than cuts its buttons. */
+@media (max-width: 500px) {
+  .navbar nav { gap: 10px; padding-left: 10px; margin-right: 10px; overflow-x: auto; scrollbar-width: none; }
+  .navbar nav > * { flex: none; }
+}

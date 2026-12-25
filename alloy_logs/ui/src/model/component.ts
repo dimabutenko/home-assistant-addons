@@ -2,10 +2,12 @@
 import type { ComponentData } from './api.ts';
 import { Block } from './block.ts';
 import type { Values } from './block.ts';
+import type { ChainKind } from './chain.ts';
 import { NumberField, ReferenceField, StringField } from './fields.ts';
 import type { Field } from './fields.ts';
 import type { Kind } from './kinds.ts';
 import { Rule } from './rule.ts';
+import { STAGE_CHAIN } from './stage.ts';
 
 interface Declaration {
   kind: Kind;
@@ -39,6 +41,11 @@ export class ComponentBlock extends Block<ComponentData> {
     return undefined;
   }
 
+  /** The ordered child blocks that its page shows and changes. */
+  get chain(): ChainKind | undefined {
+    return undefined;
+  }
+
   /** What it contains, for its card. */
   count(): string {
     return '';
@@ -56,6 +63,10 @@ export class ComponentBlock extends Block<ComponentData> {
 export class ProcessComponent extends ComponentBlock {
   override get page(): Page {
     return 'process';
+  }
+
+  override get chain(): ChainKind {
+    return STAGE_CHAIN;
   }
 
   override count(): string {

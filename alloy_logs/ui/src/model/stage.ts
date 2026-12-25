@@ -6,7 +6,7 @@ import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
 import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
-import { StringField } from './fields.ts';
+import { StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
@@ -35,6 +35,22 @@ export abstract class Stage extends Block<StageData> {
     return !!STAGES[this.data.type]?.fields;
   }
 
+  /** The reason under which Alloy counts the lines this stage drops; undefined: none, or not a literal. */
+  dropReason(): string | undefined {
+    const reason = (fallback: string) => {
+      const arg = this.data.args.find((a) => a.name === 'drop_counter_reason');
+      return arg ? stringLiteral(arg.raw) : fallback;
+    };
+    switch (this.data.type) {
+      case 'drop': return reason('drop_stage');
+      case 'sampling': return reason('sampling_stage');
+      // match takes an empty reason for the default.
+      case 'match': return this.value('action') === 'drop' ? reason('match_stage') || 'match_stage' : undefined;
+      case 'limit': return this.value('drop') === 'true' ? 'ratelimit_drop_stage' : undefined;
+      default: return undefined;
+    }
+  }
+
   override validate(values: Values): Record<string, string> {
     return { ...STAGES[this.data.type]?.check?.(values), ...super.validate(values) };
   }
@@ -44,6 +60,16 @@ export class UnknownStage extends Stage {
   summary(): string {
     return this.data.args.map((a) => a.name).join(', ');
   }
+}
+
+/** How many stages of a chain, inner ones included, count their dropped lines under each reason. */
+export function dropsByReason(stages: readonly Stage[], out: Record<string, number> = {}): Record<string, number> {
+  for (const stage of stages) {
+    const reason = stage.dropReason();
+    if (reason !== undefined) out[reason] = (out[reason] ?? 0) + 1;
+    dropsByReason(stage.children, out);
+  }
+  return out;
 }
 
 /** Stages that one argument tells apart. */

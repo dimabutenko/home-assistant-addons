@@ -331,7 +331,7 @@ export function App() {
             : shown && editor
             ? (
               <StageGraph
-                key={shown.data.id} stages={editor.blocks as StageData[]} draggable={editor.operable} canDrop={canDrop}
+                key={shown.data.id} id={shown.data.id} stages={editor.blocks as StageData[]} draggable={editor.operable} canDrop={canDrop}
                 onDrop={onDrop} onSelect={(s) => open({ kind: 'item', key: s.data.start })}
                 onAdd={editor.operable && !editor.blocks.length ? addAtEnd : undefined}
               />

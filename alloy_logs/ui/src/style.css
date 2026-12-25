@@ -74,6 +74,11 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .component > .hint { position: absolute; top: 5px; left: 5px; margin: 0; width: 16px; height: 16px; font-size: 10px; line-height: 14px; }
 .stage > .anchor { position: absolute; top: 5px; right: 5px; }
 .stage { position: relative; }
+.stage > .drops { position: absolute; top: 8px; right: 30px; font-size: 12px; background: var(--panel, inherit); }
+.react-flow__panel.reasons { font-size: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel, Canvas); }
+.reasons dl { margin: 4px 0 0; }
+.reasons dl div { display: flex; justify-content: space-between; gap: 16px; }
+.reasons dd { margin: 0; }
 .empty-row { display: flex; align-items: center; }
 .legend { display: flex; flex-direction: column; gap: 6px; }
 .legend > span { display: flex; gap: 8px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; }

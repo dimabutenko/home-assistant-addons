@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { parseMetrics } from './model/metrics.ts';
+import { parseMetrics, parseReasons } from './model/metrics.ts';
 import type { Sample } from './model/metrics.ts';
 
 const PERIOD = 5000;
@@ -15,7 +15,7 @@ export function useMetrics(): { before?: Sample; now?: Sample } {
       fetch('../metrics')
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((text) => {
-          if (!stopped) setSamples((s) => ({ before: s.now, now: { time: Date.now(), counters: parseMetrics(text) } }));
+          if (!stopped) setSamples((s) => ({ before: s.now, now: { time: Date.now(), counters: parseMetrics(text), reasons: parseReasons(text) } }));
         })
         // Without counters the cards show no numbers.
         .catch(() => { if (!stopped) setSamples({}); });

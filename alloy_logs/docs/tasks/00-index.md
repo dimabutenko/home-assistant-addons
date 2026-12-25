@@ -26,3 +26,4 @@
 | 22 | [Forms for the processing stages, part 1](22-stage-forms.md) | IN_PROGRESS |
 | 23 | [Forms for the processing stages, part 2](23-stage-forms-flat.md) | IN_PROGRESS |
 | 24 | [Forms for metrics and truncate](24-stage-forms-blocks.md) | IN_PROGRESS |
+| 25 | [Dropped lines on the stage tiles](25-stage-drop-counters.md) | IN_PROGRESS |

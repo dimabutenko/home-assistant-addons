@@ -34,9 +34,28 @@ export function parseMetrics(text: string): Record<string, Counters> {
   return out;
 }
 
+/** Dropped lines of loki.process by component id and reason. */
+export type Reasons = Record<string, Record<string, number>>;
+
+export function parseReasons(text: string): Reasons {
+  const out: Reasons = {};
+  for (const line of text.split('\n')) {
+    const found = /^loki_process_dropped_lines_total\{(.*)\} (\S+)/.exec(line);
+    const id = found && /(?:^|,)component_id="([^"]*)"/.exec(found[1])?.[1];
+    const reason = found && /(?:^|,)reason="((?:[^"\\]|\\.)*)"/.exec(found[1])?.[1];
+    const value = Number(found?.[2]);
+    if (!id || reason === undefined || reason === null || !Number.isFinite(value)) continue;
+    const entry = (out[id] ??= {});
+    const name = reason.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c));
+    entry[name] = (entry[name] ?? 0) + value;
+  }
+  return out;
+}
+
 export interface Sample {
   time: number;
   counters: Record<string, Counters>;
+  reasons?: Reasons;
 }
 
 /** Lines per second between two samples: of a source what it received, of an output what it sent. */

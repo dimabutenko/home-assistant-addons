@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.19.0
+- The page of a `loki.process` shows the dropped lines: on the tiles of `drop`, `match` (drop), `sampling` and `limit`, and by reason for the whole component.
+
 ## 0.18.0
 - Forms for `metrics` and `truncate`: their `metric.counter`, `metric.gauge`, `metric.histogram` and `rule` blocks are added, changed and removed in the form. Every stage now has a form.
 

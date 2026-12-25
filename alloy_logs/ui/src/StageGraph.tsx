@@ -1,26 +1,38 @@
 import { Handle, MarkerType, Panel, Position, ReactFlow, useNodesState } from '@xyflow/react';
 import type { Edge, Node, NodeProps, ReactFlowInstance } from '@xyflow/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { ActionButton } from './ActionButton.tsx';
 import { BlockText } from './BlockText.tsx';
 import { BUTTONS } from './model/controls.ts';
 import { dropTarget, layoutChain } from './model/layout.ts';
 import type { Drop } from './model/layout.ts';
-import { createStage } from './model/stage.ts';
+import { createStage, dropsByReason } from './model/stage.ts';
 import { Hint } from './Tooltip.tsx';
 import type { Stage } from './model/stage.ts';
 import type { StageData } from './model/api.ts';
+import { useMetrics } from './useMetrics.ts';
 
 type StageNode = Node<{ stage?: Stage }>;
+
+/** By reason: the dropped lines, and how many stages count under it. A context, so a new sample does not reset a drag. */
+const Drops = createContext<{ lines?: Record<string, number>; stages: Record<string, number> }>({ stages: {} });
 
 function StageBox({ data }: NodeProps<StageNode>) {
   const stage = data.stage!;
   const added = stage.data.start < 0;
+  const { lines, stages } = useContext(Drops);
+  const reason = added ? undefined : stage.dropReason();
+  const shared = reason === undefined ? 0 : stages[reason] ?? 0;
   return (
     <div className={`box stage ${stage.children.length ? 'frame' : ''} ${added ? 'added' : ''}`}>
       <Handle type="target" position={Position.Top} />
       <BlockText title={stage.title} summary={added ? 'new, not saved' : stage.summary()} comment={stage.data.comment} />
+      {lines && reason !== undefined && (
+        <span className="drops">
+          {(lines[reason] ?? 0).toLocaleString('en-US')} dropped{shared > 1 ? `, ${shared} stages` : ''}
+        </span>
+      )}
       <Hint about={stage.title} text={stage.hint} />
       <Handle type="source" position={Position.Bottom} />
     </div>
@@ -32,6 +44,8 @@ const Mark = () => <div className="mark" />;
 const nodeTypes = { stage: StageBox, mark: Mark };
 
 interface Props {
+  /** The component, for its counters. */
+  id: string;
   stages: StageData[];
   draggable: boolean;
   onSelect: (stage: Stage) => void;
@@ -44,7 +58,7 @@ interface Props {
 
 const key = (id: string) => Number(id.slice(1));
 
-export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop, onAdd }: Props) {
+export function StageGraph({ id, stages, draggable, onSelect, canDrop, onDrop, onAdd }: Props) {
   const { boxes, initial, edges } = useMemo(() => {
     const { boxes, links } = layoutChain(stages.map(createStage));
     const initial: StageNode[] = boxes.map((b) => ({
@@ -77,8 +91,14 @@ export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop, onAdd
       }];
     });
 
+  const { now } = useMetrics();
+  const dropped = now && (now.reasons?.[id] ?? {});
+  const counted = useMemo(() => dropsByReason(stages.map(createStage)), [stages]);
+  const reasons = Object.entries(dropped ?? {}).filter(([, n]) => n > 0).sort(([, a], [, b]) => b - a);
+
   // A chain is tall: start readable at its top instead of fitting all of it into the window.
   return (
+    <Drops.Provider value={{ lines: dropped, stages: counted }}>
     <ReactFlow
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onInit={(i) => (flow.current = i)}
       defaultViewport={{ x: 40, y: 30, zoom: 0.9 }} minZoom={0.1}
@@ -92,7 +112,16 @@ export function StageGraph({ stages, draggable, onSelect, canDrop, onDrop, onAdd
         if (drop) onDrop(key(node.id), drop);
       }}
     >
+      {reasons.length > 0 && (
+        <Panel position="bottom-left" className="reasons">
+          <b>Dropped lines since the start of Alloy</b>
+          <dl>
+            {reasons.map(([reason, n]) => <div key={reason}><dt>{reason}</dt><dd>{n.toLocaleString('en-US')}</dd></div>)}
+          </dl>
+        </Panel>
+      )}
       {onAdd && <Panel position="top-left"><ActionButton control={BUTTONS.addStage} onClick={onAdd} /></Panel>}
     </ReactFlow>
+    </Drops.Provider>
   );
 }

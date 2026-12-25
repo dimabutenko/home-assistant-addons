@@ -93,3 +93,15 @@ test('buckets are a list of numbers', () => {
 test('every stage that is offered has a form', () => {
   for (const [type, d] of Object.entries(STAGES)) assert.equal(!!d.group, !!d.fields, type);
 });
+
+test('the reason under which a stage counts its dropped lines', () => {
+  const reason = (type: string, body: string) => saved(type, `stage.${type} {\n${body}\n}`).dropReason();
+  assert.equal(reason('drop', ''), 'drop_stage');
+  assert.equal(reason('drop', '  drop_counter_reason = "audit_bpf"'), 'audit_bpf');
+  assert.equal(reason('drop', '  drop_counter_reason = sys.env("R")'), undefined);
+  assert.equal(reason('sampling', '  rate = 0.5'), 'sampling_stage');
+  assert.equal(reason('match', '  selector = "{a=\\"b\\"}"'), undefined);
+  assert.equal(reason('match', '  action = "drop"\n  drop_counter_reason = ""'), 'match_stage');
+  assert.equal(reason('limit', '  drop = true'), 'ratelimit_drop_stage');
+  assert.equal(reason('limit', '  rate = 1'), undefined);
+});

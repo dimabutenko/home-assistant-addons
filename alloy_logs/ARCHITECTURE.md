@@ -108,6 +108,9 @@ of values that Alloy rejects. `metrics` and `truncate` declare `slots`, the nest
 that is not saved keeps them in `Added.children` and writes them into its first text again on each change. The backend lists
 the `rule` blocks of `stage.truncate` as inner blocks, unlike those of the relabel components.
 
+Exists after task 25: **dropped lines** on the stage page, from `loki_process_dropped_lines_total`. Alloy counts by reason
+per component, not by stage, and nothing else per stage or rule (`Stage.dropReason`; a shared reason is marked).
+
 Exists after task 16: **removal**. `Wiring.remove` takes a component and every reference to it out as one set of file changes
 (a change without content removes the file). A use counts as removable only when it is an item of a declared `ReferenceField`;
 anything else refuses the whole removal. `splice.ts` holds the byte-range cuts, `ChangePanel` shows a worked-out change

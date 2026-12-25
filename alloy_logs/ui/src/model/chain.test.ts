@@ -42,7 +42,7 @@ function parse(source: string): ComponentData {
   const stop = end(start);
   return {
     id: 'loki.process.p', name: 'loki.process', label: 'p', comment: '', commentStart: 0, line: 1, start: bytes(start),
-    end: bytes(stop), raw: source.slice(start, stop), refs: [], stages: read(code.indexOf('{', start) + 1, stop),
+    end: bytes(stop), raw: source.slice(start, stop), refs: [], rules: 0, stages: read(code.indexOf('{', start) + 1, stop),
   };
 }
 

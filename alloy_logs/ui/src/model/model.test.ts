@@ -45,7 +45,7 @@ test('layout keeps order and encloses nested chains', () => {
 
 test('edges: data flows to receivers, other exports point at the user', () => {
   const component = (id: string, refs: ComponentData['refs']) =>
-    ({ id, name: id, label: '', comment: '', commentStart: 0, line: 1, start: 0, end: 0, raw: '', stages: [], refs, file: 'a.alloy' });
+    ({ id, name: id, label: '', comment: '', commentStart: 0, line: 1, start: 0, end: 0, raw: '', stages: [], rules: 0, refs, file: 'a.alloy' });
   const edges = componentEdges([
     component('source', [
       { target: 'process', export: 'receiver', attr: 'forward_to' },

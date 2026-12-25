@@ -22,7 +22,31 @@ main { display: flex; flex: 1; min-height: 0; }
 .box code { color: var(--accent); font-size: 12px; }
 .stage { line-height: 19px; }
 .stage.frame { background: color-mix(in srgb, var(--accent) 7%, transparent); border-color: var(--accent); }
-.component { border-left-width: 6px; }
+.component { border-left-width: 6px; flex-direction: row; align-items: center; gap: 10px; position: relative; overflow: visible; }
+.kind-rules { --kind: light-dark(#8a3fb0, #b877d9); }
+.kind-source { --kind: light-dark(#1f62e0, #5794f2); }
+.kind-processing { --kind: light-dark(#9a7a00, #e0b400); }
+.kind-output { --kind: light-dark(#007575, #2fb3b3); }
+.kind-other { --kind: var(--muted); }
+.component, .legend span { background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.icon { flex: none; width: 26px; height: 26px; color: var(--kind); }
+.component .names { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.names > * { overflow: hidden; text-overflow: ellipsis; }
+.names strong { font-size: 16px; }
+.names span { font-size: 12.5px; }
+.rate, .count { position: absolute; right: 10px; font-style: normal; font-size: 11.5px; color: var(--muted); }
+.rate { top: 5px; }
+.count { bottom: 5px; }
+.tip { display: flex; flex-direction: column; min-width: 230px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 8px 22px #0006; pointer-events: none; }
+.tip > span { color: var(--muted); font-size: 12px; }
+.tip dl { margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.tip dl div { display: flex; justify-content: space-between; gap: 24px; }
+.tip dd { margin: 0; }
+.legend { display: flex; flex-direction: column; gap: 6px; }
+.legend span { display: flex; gap: 8px; align-items: center; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.legend .icon { width: 16px; height: 16px; }
+.legend small { color: var(--muted); }
 .health-healthy { border-left-color: #2e9e5b; }
 .health-unhealthy, .health-exited { border-left-color: #d64545; }
 .react-flow__edge.config .react-flow__edge-path { stroke-dasharray: 6 4; }

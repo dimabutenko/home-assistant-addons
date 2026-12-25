@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- The component graph shows what each component is: an icon, a colour and a readable name per type, a legend, the number of stages or label rules, and lines per second of the sources and of the Loki output.
+- Pointing at a card shows its technical name, file and line, and the totals since Alloy started (received, parse errors, dropped, sent, retries).
+
 ## 0.5.0
 - On the stage page of a `loki.process` stages can be added, deleted and reordered, also into and out of `stage.match`. All pending changes are shown as one diff and saved together, with the same check, backup and restore as in 0.4.0.
 - An added `stage.match` takes further nested stages only after it is saved.

@@ -14,6 +14,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 ## Pipeline graph
 - **Source of truth: the `.alloy` files.** The Alloy API JSON drops comments and default-valued arguments and rewrites durations, so it
   is used only for component health.
+  The line counters on the cards come from Alloy's `GET /metrics`, matched to a component by its `component_id` label.
 - **Parser:** the official `github.com/grafana/alloy/syntax` module. Every element carries its byte range; `src[start:end]` is its text.
 - **UI:** React + [React Flow](https://github.com/xyflow/xyflow) (`@xyflow/react`, MIT), built by Vite. Component graph laid out by
   `@dagrejs/dagre` (MIT). The stage chain has its own recursive layout (`ui/src/model/layout.ts`); `stage.match` is a sub-flow frame.

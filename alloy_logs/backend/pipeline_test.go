@@ -171,3 +171,10 @@ func TestCommentStart(t *testing.T) {
 		}
 	}
 }
+
+func TestRuleCount(t *testing.T) {
+	files := parseFiles(map[string][]byte{"a.alloy": []byte("loki.relabel \"a\" {\n\tforward_to = []\n\trule {\n\t\ttarget_label = \"x\"\n\t}\n\t// rule {}\n\trule {\n\t\ttarget_label = \"y\"\n\t}\n}\n")})
+	if n := files[0].Components[0].Rules; n != 2 {
+		t.Fatalf("rules: %d", n)
+	}
+}

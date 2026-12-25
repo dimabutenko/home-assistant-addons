@@ -55,6 +55,8 @@ type Component struct {
 	Raw          string  `json:"raw"`
 	Stages       []Stage `json:"stages"`
 	Refs         []Ref   `json:"refs"`
+	// Rules is the number of `rule` blocks of loki.relabel.
+	Rules int `json:"rules"`
 }
 
 // File is the parse result of one *.alloy file.
@@ -165,7 +167,20 @@ func (s *source) component(b *ast.BlockStmt) Component {
 	if name == "loki.process" {
 		c.Stages = s.stages(b.Body)
 	}
+	if name == "loki.relabel" {
+		c.Rules = countBlocks(b.Body, "rule")
+	}
 	return c
+}
+
+func countBlocks(body ast.Body, name string) int {
+	n := 0
+	for _, stmt := range body {
+		if b, ok := stmt.(*ast.BlockStmt); ok && strings.Join(b.Name, ".") == name {
+			n++
+		}
+	}
+	return n
 }
 
 func (s *source) stages(body ast.Body) []Stage {

@@ -1,23 +1,58 @@
 import dagre from '@dagrejs/dagre';
-import { Handle, Position, ReactFlow } from '@xyflow/react';
+import { Handle, NodeToolbar, Panel, Position, ReactFlow } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { KindIcon } from './icons.tsx';
 import { componentEdges } from './model/graph.ts';
 import type { Component } from './model/graph.ts';
+import { describe, KINDS } from './model/kinds.ts';
+import type { Kind } from './model/kinds.ts';
+import { LABELS, rate } from './model/metrics.ts';
+import type { Counter, Counters } from './model/metrics.ts';
+import { useMetrics } from './useMetrics.ts';
 import type { Health } from './usePipeline.ts';
 
 const WIDTH = 250;
 const HEIGHT = 64;
 
-type ComponentNode = Node<{ component: Component; health?: string }, 'component'>;
+type ComponentNode = Node<{ component: Component; health?: string; counters?: Counters; rate?: number }, 'component'>;
+
+function count(component: Component): string {
+  const [n, word] = component.name === 'loki.process' ? [component.stages.length, 'stage']
+    : component.name === 'loki.relabel' ? [component.rules, 'rule'] : [undefined, ''];
+  return n === undefined ? '' : `${n} ${word}${n === 1 ? '' : 's'}`;
+}
 
 function ComponentBox({ data }: NodeProps<ComponentNode>) {
+  const { component, counters } = data;
+  const { kind, title } = describe(component.name);
+  const [hover, setHover] = useState(false);
   return (
-    <div className={`box component health-${data.health ?? 'none'}`} title={data.health ?? 'health unknown'}>
+    <div
+      className={`box component kind-${kind} health-${data.health ?? 'none'}`}
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+    >
       <Handle type="target" position={Position.Left} />
-      <strong>{data.component.name}</strong>
-      <span>{data.component.label}</span>
+      <KindIcon kind={kind} />
+      <div className="names">
+        <strong>{title}</strong>
+        <span>{component.label}</span>
+      </div>
+      {data.rate !== undefined && <i className="rate">{data.rate.toFixed(1)}/s</i>}
+      <em className="count">{count(component)}</em>
       <Handle type="source" position={Position.Right} />
+      <NodeToolbar isVisible={hover} position={Position.Bottom} className="tip">
+        <strong>{title} · {component.label}</strong>
+        <span>{component.name}</span>
+        <span>{component.file}, line {component.line}</span>
+        {counters && (
+          <dl>
+            {(Object.keys(LABELS) as Counter[]).filter((c) => counters[c] !== undefined).map((c) => (
+              <div key={c}><dt>{LABELS[c]}</dt><dd>{counters[c]!.toLocaleString('en-US')}</dd></div>
+            ))}
+          </dl>
+        )}
+      </NodeToolbar>
     </div>
   );
 }
@@ -31,29 +66,40 @@ interface Props {
 }
 
 export function ComponentGraph({ components, health, onOpen }: Props) {
-  const { nodes, edges } = useMemo(() => {
+  const { before, now } = useMetrics();
+  const { places, edges } = useMemo(() => {
     const links = componentEdges(components);
     const graph = new dagre.graphlib.Graph().setGraph({ rankdir: 'LR', nodesep: 30, ranksep: 90 }).setDefaultEdgeLabel(() => ({}));
     components.forEach((c) => graph.setNode(c.id, { width: WIDTH, height: HEIGHT }));
     links.forEach((e) => graph.setEdge(e.source, e.target));
     dagre.layout(graph);
-    const nodes: ComponentNode[] = components.map((c) => {
+    const places = components.map((c) => {
       const { x, y } = graph.node(c.id);
-      return {
-        id: c.id, type: 'component', position: { x: x! - WIDTH / 2, y: y! - HEIGHT / 2 },
-        width: WIDTH, height: HEIGHT, data: { component: c, health: health[c.id] },
-      };
+      return { x: x! - WIDTH / 2, y: y! - HEIGHT / 2 };
     });
     const edges = links.map((e) => ({
       id: e.id, source: e.source, target: e.target, animated: false, className: e.data ? 'data' : 'config',
     }));
-    return { nodes, edges };
-  }, [components, health]);
+    return { places, edges };
+  }, [components]);
+
+  // The counters change every few seconds, the layout only with the files.
+  const nodes: ComponentNode[] = components.map((c, i) => ({
+    id: c.id, type: 'component', position: places[i], width: WIDTH, height: HEIGHT,
+    data: { component: c, health: health[c.id], counters: now?.counters[c.id], rate: rate(c.id, before, now) },
+  }));
 
   return (
     <ReactFlow
       nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} nodesDraggable={false} nodesConnectable={false}
       onNodeClick={(_, node) => onOpen(node.data.component)}
-    />
+    >
+      <Panel position="bottom-left" className="legend">
+        {(Object.keys(KINDS) as Exclude<Kind, 'other'>[]).map((kind) => (
+          <span key={kind} className={`kind-${kind}`}><KindIcon kind={kind} />{KINDS[kind]}</span>
+        ))}
+        <small>Left stripe: green = healthy, red = failed</small>
+      </Panel>
+    </ReactFlow>
   );
 }

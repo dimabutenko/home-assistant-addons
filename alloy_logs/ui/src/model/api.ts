@@ -37,6 +37,7 @@ export interface ComponentData {
   raw: string;
   stages: StageData[];
   refs: RefData[];
+  rules: number;
 }
 
 export interface FileData {

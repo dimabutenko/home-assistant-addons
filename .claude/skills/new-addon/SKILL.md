@@ -13,6 +13,6 @@ Create, in `<slug>/` (folder name = slug with `_`):
 4. `icon.png` 128x128 and `logo.png` 250x100: draw them with Pillow in the style of the other add-ons (dark rounded square, one accent colour, a simple symbol; the logo is the icon centred on a transparent canvas). Look at an existing icon before drawing.
 5. Tests in `tests/` that run without network, and a row for the add-on in `.claude/skills/addon-check/reference.md`.
 6. For a multi-step add-on: `ARCHITECTURE.md`, `HANDOFF.md`, `docs/tasks/00-index.md` and task specs (`new-task`) BEFORE the code; at most 1-2 small tasks per session.
-7. Run the `addon-check` skill and show its result table. Commit only on the user's approval; stage explicit paths.
+7. Run the `addon-check` skill and show its result table. Commit each verified unit with explicit paths; never push without approval (root `CLAUDE.md`, "Git").
 
 Do not mark the add-on done while any item above is missing.

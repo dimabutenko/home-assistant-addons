@@ -1,11 +1,17 @@
+import { useContext } from 'react';
 import { INPUTS } from './model/controls.ts';
-import { NumberField } from './model/fields.ts';
+import { NumberField, ReferenceField } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
+import { Choices, ReferenceInput } from './ReferenceInput.tsx';
 import { Hint, Hinted } from './Tooltip.tsx';
 
 interface Props {
   field: Field;
+  /** The id of the component whose form it is. */
+  holder: string;
   value: Value | undefined;
+  /** The value as the form was opened. */
+  initial?: Value;
   /** Why the field is off. */
   off?: string;
   problem?: string;
@@ -15,7 +21,8 @@ interface Props {
 }
 
 /** One field of a block form: the input follows the class of the field, an expression is edited as code. */
-export function FieldInput({ field, value, off, problem, warning, onChange }: Props) {
+export function FieldInput({ field, holder, value, initial, off, problem, warning, onChange }: Props) {
+  const choices = useContext(Choices);
   const text = value?.text ?? '';
   const expression = !!value?.expression;
   const typed = (next: string) => (next ? { text: next, expression } : undefined);
@@ -55,6 +62,19 @@ export function FieldInput({ field, value, off, problem, warning, onChange }: Pr
       />
     );
   };
+
+  // References are chosen, unless the expression is of another shape.
+  if (field instanceof ReferenceField) {
+    const refs = value ? field.refs(value.text) : [];
+    if (refs) {
+      return (
+        <ReferenceInput
+          field={field} refs={refs} options={choices(holder, field)} problem={problem}
+          onChange={(next) => onChange(field.valueOf(next, initial?.text))}
+        />
+      );
+    }
+  }
 
   return (
     <Hinted about={field.name} text={hint} className={off ? 'field off' : 'field'}>

@@ -21,6 +21,7 @@ import type { Drop } from './model/layout.ts';
 import { Wiring } from './model/wiring.ts';
 import { Review } from './Review.tsx';
 import { RulesPage } from './RulesPage.tsx';
+import { Choices } from './ReferenceInput.tsx';
 import { RulePanel } from './RulePanel.tsx';
 import { SidePanel } from './SidePanel.tsx';
 import { StagePanel } from './StagePanel.tsx';
@@ -312,7 +313,7 @@ export function App() {
               />
             )}
         </div>
-        {side()}
+        <Choices value={(holder, field) => wiring.choices(holder, field)}>{side()}</Choices>
       </main>
     </div>
   );

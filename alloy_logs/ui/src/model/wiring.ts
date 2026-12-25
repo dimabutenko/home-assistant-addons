@@ -47,6 +47,14 @@ export class Wiring {
     return !!this.plug(from, to);
   }
 
+  /** What the attribute of `holder` may name; `holder` may be a block that is not in a file yet. */
+  choices(holder: string, field: ReferenceField): string[] {
+    return [...this.placed].flatMap(([id, { block }]) => {
+      const port = block.portOf(field.signal);
+      return port && id !== holder && !this.dependsOn(id, holder) ? [`${id}.${port}`] : [];
+    });
+  }
+
   connect(from: string, to: string): Outcome {
     const plug = this.plug(from, to);
     if (!plug) return { reason: `${from} has nothing that ${to} can take.` };

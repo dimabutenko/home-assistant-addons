@@ -34,7 +34,8 @@ export function BlockFields({ block, form, initial, missing = {}, onChange }: Pr
     <>
       {block.fields.map((field) => (
         <FieldInput
-          key={field.name} field={field} value={form.values[field.name]} off={off[field.name]} problem={problems[field.name]}
+          key={field.name} field={field} holder={(block.data as { id?: string }).id ?? ''}
+          value={form.values[field.name]} initial={initial?.values[field.name]} off={off[field.name]} problem={problems[field.name]}
           warning={warnings[field.name]} onChange={(value) => set(field.name, value)}
         />
       ))}

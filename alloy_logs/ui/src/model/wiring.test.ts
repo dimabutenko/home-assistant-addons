@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ComponentData, FileData } from './api.ts';
+import { createComponent } from './component.ts';
 import { componentEdges, components } from './graph.ts';
 import { node } from './testing.ts';
 import { Wiring } from './wiring.ts';
@@ -99,6 +100,16 @@ test('disconnect takes the reference out', () => {
   assert.equal(cut('loki.relabel.r', 'loki.source.journal.j'), sources[0].replace('  relabel_rules = loki.relabel.r.rules\n', ''));
   assert.equal(cut('discovery.docker.c', 'loki.source.docker.d'), sources[1].replace('discovery.docker.c.targets', '[]'));
   assert.equal(cut('loki.process.p', 'loki.write.w'), PROCESS.replace('loki.write.w.receiver', ''));
+});
+
+test('the choices of a list are the blocks that offer the signal and close no loop', () => {
+  const back = block('loki.relabel "back"', 'forward_to = [loki.process.p.receiver]');
+  const files = [JOURNAL, PROCESS, WRITE, METRICS, back].map((source, i) => file(`${i}.alloy`, source));
+  const forward = new Wiring(files);
+  const [field] = createComponent(files[1].components[0]).references;
+  assert.deepEqual(forward.choices('loki.process.p', field), ['loki.write.w.receiver']);
+  assert.deepEqual(forward.choices('loki.process.new', field),
+    ['loki.process.p.receiver', 'loki.write.w.receiver', 'loki.relabel.back.receiver']);
 });
 
 test('a reference in another attribute stays text', () => {

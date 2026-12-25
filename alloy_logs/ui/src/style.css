@@ -98,6 +98,9 @@ button.hint { flex: none; display: inline-block; width: 18px; height: 18px; marg
 .mark { height: 100%; border-radius: 2px; background: var(--accent); }
 .pending { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.references { border: 0; padding: 0; margin: 0 0 12px; }
+.references legend { color: var(--muted); padding: 0; margin-bottom: 4px; }
+.editor .references label { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; overflow-wrap: anywhere; }
 .details > .actions { margin-bottom: 12px; }
 .editor label { display: block; margin-bottom: 12px; color: var(--muted); }
 .editor textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; background: var(--bg); color: var(--text);

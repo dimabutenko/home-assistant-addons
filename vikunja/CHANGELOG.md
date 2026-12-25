@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- No more nginx warnings "buffered to a temporary file" on large task requests and responses.
+
 ## 0.2.3
 
 - The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).

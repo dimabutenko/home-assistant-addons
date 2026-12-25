@@ -277,10 +277,11 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-In a new chat, after the user updated the add-on:
+In a new chat:
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md and
-docs/tasks/24-stage-forms-blocks.md. Check 0.18.0 on HA (read-only), take my remarks on the stage forms and propose what
-to change. Wait for approval. Do not push without approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Stage 3"), HANDOFF.md
+("Status", "Experiment") and docs/tasks/25-stage-drop-counters.md. Propose how the dry run of stages and rules would work
+in the add-on (UI, backend, memory on HA) as small tasks, and take my remarks on 0.19.0 and the stage forms. Wait for
+approval. Do not push without approval.
 ```

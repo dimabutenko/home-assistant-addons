@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import logo from './assets/alloy-logo.svg';
 import { ComponentGraph } from './ComponentGraph.tsx';
 import { Details } from './Details.tsx';
 import type { Selection } from './Details.tsx';
@@ -222,15 +223,18 @@ export function App() {
 
   return (
     <div className="app">
-      <header>
-        <a href="../">Alloy UI</a>
-        <a href="#/">Pipeline</a>
-        {process && (
-          <>
-            <span>{process.id}</span>
-            <button type="button" onClick={() => showComponent(process)}>Source</button>
-          </>
-        )}
+      <header className="navbar">
+        <a className="logo" href="../"><img src={logo} alt="Grafana Alloy Logo" title="Grafana Alloy" /></a>
+        <nav>
+          <a href="../">Alloy UI</a>
+          <a href="#/">Pipeline</a>
+          {process && (
+            <>
+              <span>{process.id}</span>
+              <button type="button" onClick={() => showComponent(process)}>Source</button>
+            </>
+          )}
+        </nav>
         <a className="download" href="api/download" download>Download</a>
       </header>
       {error && <p className="banner">Cannot load the pipeline: {error}</p>}

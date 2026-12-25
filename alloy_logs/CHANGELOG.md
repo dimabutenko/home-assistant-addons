@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.6.0
+- The top bar of the pipeline page looks like the one of the Alloy UI, with its logo and font.
 - The component graph shows what each component is: an icon, a colour and a readable name per type, a legend, the number of stages or label rules, and lines per second of the sources and of the Loki output.
 - Pointing at a card shows its technical name, file and line, and the totals since Alloy started (received, parse errors, dropped, sent, retries).
 

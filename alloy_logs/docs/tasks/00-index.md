@@ -12,4 +12,4 @@
 | 08 | [Remove the `homeassistant_config` mapping, release 0.4.1](08-drop-ha-config-mapping.md) | DONE |
 | 09 | [Release 0.5.0: stage operations](09-release-0.5.0.md) | IN_PROGRESS |
 | 10 | [Component cards with type, counts and counters, release 0.6.0](10-component-cards.md) | IN_PROGRESS |
-| 11 | [Header of the graph page like the Alloy UI](11-header-like-alloy.md) | TODO |
+| 11 | [Header of the graph page like the Alloy UI](11-header-like-alloy.md) | IN_PROGRESS |

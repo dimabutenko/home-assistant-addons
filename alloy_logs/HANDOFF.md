@@ -1,9 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-25. Task 10 (component cards, 0.6.0) is `IN_PROGRESS`: implemented, checked on Windows and committed, **not pushed**.
-Task 11 (header like the Alloy UI) is `TODO` and goes into the same 0.6.0. Task 09 (0.5.0) is `IN_PROGRESS`: the user's add /
-save / delete test and the two comparisons are left.
+2026-12-25. Tasks 10 (component cards) and 11 (header like the Alloy UI), both 0.6.0, are `IN_PROGRESS`: implemented, checked
+on Windows and committed, **not pushed**. Task 11 waits for the user to accept the screenshot. Task 09 (0.5.0) is
+`IN_PROGRESS`: the user's add / save / delete test and the two comparisons are left.
+
+## Task 11
+- `ui/src/assets/`: logo and Roboto 400 (latin) from Alloy 1.23.0; origin, license and trademark note in `NOTICE.md` there.
+- Dark mode keeps the dark panel colours; the original bar is light only.
+- Verified (Windows): `npm test`, `npm run build`, `tests/test_addon.py`, `go vet`, `go test`; headless Edge behind the CSP
+  against a local Alloy 1.23.0, compared with its own UI: same height (51 px) and logo position, no console errors, light,
+  dark, stage page, 420 px wide. Not run: nginx itself, Docker image build, HA.
 
 ## Verified for task 10 (Windows)
 `go vet`, `go test`, `npm test` (23), `npm run build`, `tests/test_addon.py`, addon-check. Headless Edge, built UI and backend
@@ -118,10 +125,10 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
   script and its server were removed; use ports other than those of the old server above.
 
 ## Next
-Task 11 in a new chat, then push 0.6.0 after approval. HA script for the read-only checks: `C:\temp\alloy_ha\check.py <folder>`
-(temporary, may be gone).
+The user looks at the header screenshot; then push 0.6.0 after approval, and check 0.6.0 on HA (read-only). HA script for the
+read-only checks: `C:\temp\alloy_ha\check.py <folder>` (temporary, may be gone).
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md and
-docs/tasks/11-header-like-alloy.md and implement it (approved). Show me a screenshot. Do not push without approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md. 0.6.0 is committed, not pushed:
+ask before pushing, and after the add-on is updated run the read-only HA checks of tasks 10 and 11.
 ```

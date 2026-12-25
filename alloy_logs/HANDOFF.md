@@ -21,10 +21,10 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 35: sample dry run, page (0.27.0, 2026-12-25; not pushed, not run on HA)
+## Task 35: sample dry run, page (0.27.0, pushed 2026-12-25, not run on HA)
 - `IN_PROGRESS` only for the HA check. Details and what was verified: `docs/tasks/35-sample-run-ui.md`, "As built".
   `npm test` (109), `npm run build`, `tests/test_addon.py` pass. No new dependency; backend unchanged.
-- To the user, after an approved push of tasks 34 and 35: update, capture 50 `journal` lines, **Run all**; write the
+- To the user, tasks 34 and 35 are pushed: update, capture 50 `journal` lines, **Run all**; write the
   duration and peak memory into task 35 and confirm or change the batch of 5 of task 34.
 - Open, proposed to the user: the first stage inside a `stage.match` counts as changed because of extracted values that
   Alloy adds there (`backend/dryrun_sample.go` and `stageViews`; the one-line run shows it too).
@@ -36,7 +36,7 @@ Next-session prompt:
     "Sample dry run"), HANDOFF.md ("Task 35"), docs/tasks/35-sample-run-ui.md ("As built") and do
     docs/tasks/36-sample-run-compare.md. Do not change Home Assistant and do not push without approval.
 
-## Task 34: sample dry run, backend (done, 2026-12-25; not pushed, not run on HA)
+## Task 34: sample dry run, backend (done, 2026-12-25; pushed, not run on HA)
 - `backend/dryrun_sample.go`, API and behaviour in `docs/tasks/34-sample-run-backend.md`, "As built". No new
   dependency, no version change. `go vet`, `go test` (with the local Alloy 1.23.0) and `tests/test_addon.py` pass.
 - By hand: 50 made-up lines through `journal`: 243 prefixes, 269 s, peak 229 MiB (Windows).

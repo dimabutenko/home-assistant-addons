@@ -1,0 +1,33 @@
+configuration:
+  camera_host:
+    name: Camera address
+    description: IP address of the baby unit. Give it a fixed address on the router.
+  device_id:
+    name: Device id
+  local_key:
+    name: Local key
+    description: Tuya local key of the baby unit.
+  p2p_password:
+    name: P2P password
+    description: Needed for video and audio. Empty turns video off.
+  uid:
+    name: Account user id
+  rtsp_address:
+    name: RTSP listen address
+    description: Keep 127.0.0.1 (Home Assistant only). Any other address requires an RTSP password.
+  rtsp_port:
+    name: RTSP port
+  rtsp_password:
+    name: RTSP password
+    description: User name is "avent".
+  mqtt_host:
+    name: MQTT host
+    description: Leave empty to use the broker Home Assistant offers to add-ons.
+  mqtt_port:
+    name: MQTT port
+  mqtt_user:
+    name: MQTT user
+  mqtt_password:
+    name: MQTT password
+  log_level:
+    name: Log level

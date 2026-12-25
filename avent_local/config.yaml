@@ -1,0 +1,36 @@
+name: Avent Local
+version: 0.1.0
+slug: avent_local
+description: "Philips Avent baby monitor over the local network: SenseIQ, temperature, controls (MQTT) and video with audio (RTSP)"
+url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/avent_local"
+arch: ["aarch64", "amd64"]
+startup: application
+boot: auto
+init: false
+# The camera answers the stream over UDP to the address it sees; RTSP stays on 127.0.0.1 for Home Assistant.
+host_network: true
+services:
+  - mqtt:want
+options:
+  camera_host: ""
+  device_id: ""
+  local_key: ""
+  p2p_password: ""
+  uid: ""
+  rtsp_address: "127.0.0.1"
+  rtsp_port: 38556
+  log_level: info
+schema:
+  camera_host: str
+  device_id: str
+  local_key: password
+  p2p_password: password?
+  uid: password?
+  rtsp_address: str
+  rtsp_port: port
+  rtsp_password: password?
+  mqtt_host: str?
+  mqtt_port: port?
+  mqtt_user: str?
+  mqtt_password: password?
+  log_level: list(debug|info|warning|error)

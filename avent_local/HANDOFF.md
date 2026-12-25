@@ -16,7 +16,8 @@ Done 2026-12-26: installed on Home, options set (broker via `!secret`), started;
    stopping. HLS has no audio (PCMU). WebRTC through HA delivers 1280x720 video and the full audio stream, but at
    about -62 dBFS (peak 24-32 of 32768): a quiet room or a level problem in the add-on, not known yet. Check with a
    real sound in the room.
-2. Done 2026-12-26: view `baby` on the Overview dashboard of Home. Not reviewed by the user yet.
+2. Done 2026-12-26: view `baby` on the Overview dashboard of Home. The user likes it. The video has blinking frames: red on motion,
+   yellow on sound or cry (`/config/www/baby-frame-*.svg`). Not seen firing: no motion or sound event observed yet.
 3. Feasibility stages B (reboot, internet blocked, P2P password stability) and C (writes, alerts, parallel
    sessions), daytime, each with the user's permission: `E:\src\avent-local\docs\feasibility.md`.
 4. Talkback; lullaby track selection.

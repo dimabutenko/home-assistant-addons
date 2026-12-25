@@ -30,8 +30,10 @@ ONCE = "--once" in sys.argv
 UNIT_BYTES = 512000  # one NVMe "data unit" = 1000 sectors of 512 bytes
 
 
-def log(msg):
-    print(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), msg, flush=True)
+def log(msg, level="INFO"):
+    """One event = one line, "date time LEVEL message": line breaks inside a message (tool output) are folded."""
+    text = " | ".join(x.strip() for x in str(msg).splitlines() if x.strip())
+    print(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), level, text, flush=True)
 
 
 def _num(d, key):
@@ -91,15 +93,15 @@ def check_growth(d):
     except (OSError, ValueError):
         lu, lc, le = unsafe, cycles, errs
     if unsafe > lu:
-        log(f"WARN: the drive lost power or was reset: unsafe_shutdowns {lu} -> {unsafe}, power_cycles {lc} -> {cycles}")
+        log(f"the drive lost power or was reset: unsafe_shutdowns {lu} -> {unsafe}, power_cycles {lc} -> {cycles}", "WARN")
     if errs > le:
-        log(f"WARN: error log entries of the drive grew: {le} -> {errs}")
+        log(f"error log entries of the drive grew: {le} -> {errs}", "WARN")
     if not DRY:
         try:
             with open(LAST_FILE, "w") as f:
                 f.write(f"{unsafe} {cycles} {errs}\n")
         except OSError as ex:
-            log(f"ERROR: cannot write {LAST_FILE}: {ex}")
+            log(f"cannot write {LAST_FILE}: {ex}", "ERROR")
 
 
 def push_vm(text):
@@ -113,14 +115,14 @@ def push_vm(text):
     try:
         urllib.request.urlopen(req, timeout=20).read()
     except Exception as ex:
-        log(f"ERROR: VictoriaMetrics push failed: {ex}")
+        log(f"VictoriaMetrics push failed: {ex}", "ERROR")
 
 
 def poll():
     try:
         d = read_smart()
     except RuntimeError as ex:
-        log(f"ERROR: {ex}")
+        log(f"{ex}", "ERROR")
         return
     push_vm(prometheus_text(samples(d), int(time.time() * 1000)))
     check_growth(d)

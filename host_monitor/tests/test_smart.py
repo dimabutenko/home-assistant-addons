@@ -50,7 +50,7 @@ class Growth(unittest.TestCase):
 
     def test_warns_on_unsafe_shutdown_growth(self):
         out, saved = self.run_check("1041 1141 0\n", dict(RAW, unsafe_shutdowns=1042, power_cycles=1142))
-        self.assertIn("WARN: the drive lost power or was reset: unsafe_shutdowns 1041 -> 1042", out)
+        self.assertIn("WARN the drive lost power or was reset: unsafe_shutdowns 1041 -> 1042", out)
         self.assertEqual(saved.split(), ["1042", "1142", "0"])
 
     def test_quiet_when_unchanged_or_first_run(self):

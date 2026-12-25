@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Every log line has its level: `date time LEVEL message` (`INFO`, `WARN`, `ERROR`). Multi-line tool output inside a message is folded into one line.
+
 ## 0.7.0
 
 - NVMe SMART goes to VictoriaMetrics directly (`smart.py`, same `victoria_url`), as 13 metrics `host_monitor_nvme_*` without labels (gauges `temperature_celsius`, `percentage_used`, `available_spare_percent`, `critical_warning`; counters `{unsafe_shutdowns,power_cycles,power_on_hours,media_errors,error_log_entries,host_read_commands,host_write_commands}_total`, `data_{read,written}_bytes_total`). `controller_busy_time` is no longer exported.

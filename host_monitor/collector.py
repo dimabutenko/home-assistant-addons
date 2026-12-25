@@ -40,8 +40,10 @@ CG_RE = re.compile(r"docker-([0-9a-f]{64})\.scope")
 HOST_NET = None
 
 
-def log(msg):
-    print(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), msg, flush=True)
+def log(msg, level="INFO"):
+    """One event = one line, "date time LEVEL message": line breaks inside a message (tool output) are folded."""
+    text = " | ".join(x.strip() for x in str(msg).splitlines() if x.strip())
+    print(time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), level, text, flush=True)
 
 
 class _Unix(http.client.HTTPConnection):
@@ -62,7 +64,7 @@ def container_names():
         c.request("GET", "/containers/json")
         data = json.loads(c.getresponse().read())
     except Exception as ex:  # docker api unavailable: ids are still unique, names fall back to the id prefix
-        log(f"WARN: docker api: {ex}")
+        log(f"docker api: {ex}", "WARN")
         return {}
     out = {}
     for item in data:
@@ -189,7 +191,7 @@ def push_vm(samples):
     try:
         urllib.request.urlopen(req, timeout=20).read()
     except Exception as ex:
-        log(f"ERROR: VictoriaMetrics push failed: {ex}")
+        log(f"VictoriaMetrics push failed: {ex}", "ERROR")
 
 
 def main():

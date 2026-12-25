@@ -9,13 +9,13 @@ INTERVAL="$(jq -r '.interval_s // 300' "$OPTS")"
 VM="$(jq -r '.victoria_url // ""' "$OPTS")"
 METRICS="$(jq -r '.metrics // true' "$OPTS")"
 
-log() { echo "$(date -u '+%Y-%m-%d %H:%M:%S') $*"; }
+log() { level=$1; shift; echo "$(date -u '+%Y-%m-%d %H:%M:%S') $level $*"; }
 
-log "Host Monitor started: device=$DEV interval=${INTERVAL}s vm=${VM:-off} metrics=$METRICS"
+log INFO "Host Monitor started: device=$DEV interval=${INTERVAL}s vm=${VM:-off} metrics=$METRICS"
 if [ "$METRICS" = "true" ]; then
-  ( while true; do python3 /collector.py; log "WARN: collector.py exited, restarting in 30 s"; sleep 30; done ) &
+  ( while true; do python3 /collector.py; log WARN "collector.py exited, restarting in 30 s"; sleep 30; done ) &
 fi
-( while true; do python3 /smart.py; log "WARN: smart.py exited, restarting in 30 s"; sleep 30; done ) &
+( while true; do python3 /smart.py; log WARN "smart.py exited, restarting in 30 s"; sleep 30; done ) &
 # PID 1 ignores SIGTERM by default: without this the add-on is killed after 10 s (exit 137) and stays in state "error".
 trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
 wait

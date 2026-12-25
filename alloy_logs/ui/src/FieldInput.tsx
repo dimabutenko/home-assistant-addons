@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { INPUTS } from './model/controls.ts';
 import { MapInput } from './MapInput.tsx';
-import { MapField, NumberField, ReferenceField } from './model/fields.ts';
+import { DecimalField, MapField, NumberField, ReferenceField } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { Choices, ReferenceInput } from './ReferenceInput.tsx';
 import { Hint, Hinted } from './Tooltip.tsx';
@@ -59,7 +59,7 @@ export function FieldInput({ field, holder, value, initial, off, problem, warnin
     }
     return (
       <input
-        type="text" spellCheck={false} inputMode={field instanceof NumberField ? 'numeric' : undefined} value={text}
+        type="text" spellCheck={false} inputMode={field instanceof DecimalField ? 'decimal' : field instanceof NumberField ? 'numeric' : undefined} value={text}
         placeholder={placeholder} disabled={!!off} onChange={(e) => onChange(typed(e.target.value))}
       />
     );

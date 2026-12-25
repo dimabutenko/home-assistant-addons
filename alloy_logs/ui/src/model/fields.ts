@@ -140,6 +140,27 @@ export class NumberField extends Field {
   }
 }
 
+/** A number with an optional fraction, from 0 to `max`. */
+export class DecimalField extends NumberField {
+  private readonly max: number;
+
+  constructor(name: string, options: FieldOptions, max = Infinity) {
+    super(name, options);
+    this.max = max;
+  }
+
+  protected override literal(raw: string) {
+    return /^\d+(\.\d+)?$/.test(raw) ? raw : undefined;
+  }
+
+  override check(value: Value): string | undefined {
+    if (value.expression) return value.text.trim() ? undefined : 'The expression is empty.';
+    const text = value.text.trim();
+    if (/^\d+(\.\d+)?$/.test(text) && Number(text) <= this.max) return undefined;
+    return this.max === Infinity ? 'A number, such as 5 or 0.5.' : `A number from 0 to ${this.max}.`;
+  }
+}
+
 const STRING = /"(?:\\.|[^"\\\n])*"|`[^`]*`/g;
 const STRING_LIST = new RegExp(`^\\[\\s*(?:(?:${STRING.source})\\s*(?:,\\s*|(?=\\])))*\\]$`);
 

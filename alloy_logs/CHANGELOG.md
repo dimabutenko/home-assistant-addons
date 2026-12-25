@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+- Forms for the stages `cri`, `decolorize`, `docker`, `drop`, `eventlogmessage`, `geoip`, `json`, `label_keep`, `limit`, `logfmt`, `luhn`, `output`, `pack`, `pattern`, `sampling`, `split_json`, `structured_metadata_drop`, `tenant`, `timestamp` and `windowsevent`, also for new stages.
+- A form says which settings Alloy would reject together, for example in `drop` or `tenant`.
+
 ## 0.16.0
 - A click on a `match`, `replace`, `static_labels`, `template`, `labels`, `regex`, `label_drop`, `multiline` or `structured_metadata` stage opens a form, with **Code** for its text. The other stages are still edited as text.
 - A new stage of these types is filled in its form instead of a text template; **empty** still starts from code.

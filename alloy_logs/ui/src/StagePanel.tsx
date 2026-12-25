@@ -39,7 +39,7 @@ export function StagePanel({ editor, target, editable, dirty, actions, onAdd, on
   );
 
   if (item.data) {
-    const form = stage.fields.length > 0;
+    const form = stage.hasForm;
     if (!form || text) {
       return (
         <Details

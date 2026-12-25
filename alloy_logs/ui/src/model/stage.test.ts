@@ -49,6 +49,17 @@ test('a match that drops warns about its inner stages', () => {
   assert.ok(createStage(data).warnings({ action: value('drop') }).action);
 });
 
+test('a combination that Alloy rejects cannot be added', () => {
+  const problems = (type: string, values: Values) => Object.keys(draftStage(type, newOrigin(type, {}, '  ')).validate(values));
+  assert.deepEqual(problems('drop', {}), ['source']);
+  assert.deepEqual(problems('drop', { value: value('a'), expression: value('b') }), ['value']);
+  assert.deepEqual(problems('drop', { longer_than: value('8KiB') }), []);
+  assert.deepEqual(problems('tenant', { label: value('a'), value: value('b') }), ['label']);
+  assert.deepEqual(problems('limit', { rate: value('0.5'), burst: value('2'), by_label_name: value('a') }), ['drop']);
+  assert.deepEqual(problems('sampling', { rate: value('1.5') }), ['rate']);
+  assert.deepEqual(problems('sampling', { rate: value('0.25') }), []);
+});
+
 test('every stage that is offered has a form', () => {
   for (const [type, d] of Object.entries(STAGES)) assert.equal(!!d.group, !!d.fields, type);
 });

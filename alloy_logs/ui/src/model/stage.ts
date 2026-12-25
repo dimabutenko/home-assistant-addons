@@ -5,7 +5,7 @@ import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
-import { EnumField, ListField, flag, map, number, text } from './fields.ts';
+import { DecimalField, EnumField, ListField, NumberField, flag, map, needed, number, text } from './fields.ts';
 import { StringField } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
@@ -27,6 +27,15 @@ export abstract class Stage extends Block<StageData> {
 
   get hint(): string {
     return STAGES[this.data.type]?.hint ?? UNKNOWN_HINT;
+  }
+
+  /** false: the type is edited as text only. */
+  get hasForm(): boolean {
+    return !!STAGES[this.data.type]?.fields;
+  }
+
+  override validate(values: Values): Record<string, string> {
+    return { ...STAGES[this.data.type]?.check?.(values), ...super.validate(values) };
   }
 }
 
@@ -70,12 +79,13 @@ interface Declaration extends FormDoc {
   cls?: new (data: StageData) => Stage;
   /** Where a new stage is offered; only a type with fields has one. */
   group?: 'Parse' | 'Change' | 'Labels' | 'Filter';
+  /** By field name, a combination of values that Alloy rejects. */
+  check?: (values: Values) => Record<string, string>;
   /** The text a new stage starts from, indented with tabs; absent: an empty block. */
   start?: (values: Values) => string | undefined;
 }
 
 const source = 'The extracted value that is read. Default: the log line.';
-const extracted = 'The extracted value that is read.';
 const dropReason = 'The reason under which dropped lines are counted.';
 const metric = {
   name: 'The name of the metric.',
@@ -85,59 +95,73 @@ const metric = {
   value: 'The metric changes only when the source is equal to this.',
   max_idle_duration: 'A metric without updates is removed after this time. Default: "5m".',
 };
-const windowsEvent = {
-  source: 'The extracted value that is read. Default: "message".',
-  drop_invalid_labels: 'Whether fields with invalid label names are left out. Default: false.',
-  overwrite_existing: 'Whether extracted values of the same name are overwritten. Default: false.',
-};
+const windowsEvent = [
+  text('source', 'The extracted value that is read. Default: "message".'),
+  flag('drop_invalid_labels', 'Whether fields with invalid label names are left out. Default: false.'),
+  flag('overwrite_existing', 'Whether extracted values of the same name are overwritten. Default: false.'),
+];
+/** A problem at `field` unless one of the attributes is there. */
+const oneOf = (values: Values, field: string, ...names: string[]): Record<string, string> =>
+  (names.some((name) => values[name]) ? {} : { [field]: `Give ${names.join(' or ')}.` });
 
 export const STAGES: Record<string, Declaration> = {
   cri: {
-    hint: 'Reads the CRI container log format: time, stream and message.',
-    attrs: {
-      max_partial_lines: 'The most partial lines held in memory. Default: 100.',
-      max_partial_line_size: 'The longest partial line, in characters. Default: 0.',
-      max_partial_line_size_truncate: 'Whether longer partial lines are cut. Default: false.',
-    },
+    group: 'Parse', hint: 'Reads the CRI container log format: time, stream and message.',
+    fields: [
+      number('max_partial_lines', 'The most partial lines held in memory. Default: 100.', '100'),
+      number('max_partial_line_size', 'The longest partial line, in characters. Default: 0.', '0'),
+      flag('max_partial_line_size_truncate', 'Whether longer partial lines are cut. Default: false.'),
+    ],
   },
-  decolorize: { hint: 'Removes terminal colour codes from the line.' },
-  docker: { hint: 'Reads the Docker JSON log format: time, stream and message.' },
+  decolorize: { group: 'Change', hint: 'Removes terminal colour codes from the line.', fields: [] },
+  docker: { group: 'Parse', hint: 'Reads the Docker JSON log format: time, stream and message.', fields: [] },
   drop: {
-    hint: 'Drops the lines that meet all the conditions given here.',
-    attrs: {
-      source: 'The extracted values to test. Default: the log line.',
-      expression: 'A regular expression that must match.',
-      value: 'The source must be exactly this.',
-      separator: 'Put between several sources. Default: ";".',
-      older_than: 'Drop lines older than this.',
-      longer_than: 'Drop lines longer than this size.',
-      drop_counter_reason: dropReason,
-    },
+    group: 'Filter', hint: 'Drops the lines that meet all the conditions given here.',
+    fields: [
+      text('source', 'The extracted value to test. Default: the log line.'),
+      text('expression', 'A regular expression that must match.'),
+      text('value', 'The source must be exactly this.'),
+      text('separator', 'Put between several sources. Default: ";".', ';'),
+      text('older_than', 'Drop lines older than this, such as "24h".'),
+      text('longer_than', 'Drop lines longer than this size, such as "8KiB".'),
+      text('drop_counter_reason', dropReason),
+    ],
+    check: (values) => ({
+      ...oneOf(values, 'source', 'source', 'expression', 'older_than', 'longer_than'),
+      ...(values.value && values.expression && { value: 'Give value or expression, not both.' }),
+      ...(values.value && !values.source && { value: 'A value needs a source.' }),
+    }),
   },
-  eventlogmessage: { hint: 'Extracts fields from the Message of a Windows event.', attrs: windowsEvent },
+  eventlogmessage: { group: 'Parse', hint: 'Extracts fields from the Message of a Windows event.', fields: windowsEvent },
   geoip: {
-    hint: 'Looks up where an IP address is, in a MaxMind database.',
-    attrs: {
-      db: 'The path of the database file.',
-      source: 'The extracted value that holds the IP address.',
-      db_type: '"city", "asn" or "country".',
-      custom_lookups: 'Own JMESPath expressions on the database record.',
-    },
+    group: 'Parse', hint: 'Looks up where an IP address is, in a MaxMind database.',
+    fields: [
+      needed('db', 'The path of the database file.'),
+      needed('source', 'The extracted value that holds the IP address.'),
+      new EnumField('db_type', { city: 'A city database.', asn: 'A database of networks.', country: 'A country database.' },
+        { hint: 'The kind of the database. Give it or custom_lookups.' }),
+      map('custom_lookups', 'Name of an extracted value = JMESPath expression on the database record.'),
+    ],
+    check: (values) => oneOf(values, 'db_type', 'db_type', 'custom_lookups'),
   },
   json: {
-    hint: 'Reads the line as JSON and takes values out of it for later stages.',
-    attrs: {
-      expressions: 'Name of an extracted value = JMESPath expression that finds it.',
-      regex: 'Also take the keys that match this.',
-      source,
-      drop_malformed: 'Whether lines that are not valid JSON are dropped. Default: false.',
-    },
+    group: 'Parse', hint: 'Reads the line as JSON and takes values out of it for later stages.',
+    fields: [
+      map('expressions', 'Name of an extracted value = JMESPath expression that finds it.'),
+      text('regex', 'Also take the keys that match this.'),
+      text('source', source),
+      flag('drop_malformed', 'Whether lines that are not valid JSON are dropped. Default: false.'),
+    ],
+    check: (values) => oneOf(values, 'expressions', 'expressions', 'regex'),
   },
   label_drop: {
     key: 'values', group: 'Labels', hint: 'Removes these labels.',
     fields: [new ListField('values', { hint: 'The names of the labels, with commas between them.' })],
   },
-  label_keep: { hint: 'Removes all labels except these.', attrs: { values: 'The names of the labels that stay.' } },
+  label_keep: {
+    group: 'Labels', hint: 'Removes all labels except these.',
+    fields: [new ListField('values', { required: true, hint: 'The names of the labels that stay, with commas between them.' })],
+  },
   labels: {
     key: 'values', group: 'Labels',
     hint: 'Turns extracted values into labels. Loki indexes labels, so keep the number of different values small.',
@@ -150,32 +174,35 @@ export const STAGES: Record<string, Declaration> = {
     ],
   },
   limit: {
-    hint: 'Limits how many lines per second pass.',
-    attrs: {
-      rate: 'Lines per second.',
-      burst: 'How many lines may pass at once above the rate.',
-      drop: 'true: lines above the limit are dropped; false (default): they wait.',
-      by_label_name: 'Limit each value of this label on its own.',
-      max_distinct_labels: 'The most label values that are tracked. Default: 10000.',
-    },
+    group: 'Filter', hint: 'Limits how many lines per second pass.',
+    fields: [
+      new DecimalField('rate', { required: true, hint: 'Lines per second.' }),
+      new NumberField('burst', { required: true, hint: 'How many lines may pass at once above the rate.' }),
+      flag('drop', 'true: lines above the limit are dropped; false (default): they wait.'),
+      text('by_label_name', 'Limit each value of this label on its own.'),
+      number('max_distinct_labels', 'The most label values that are tracked. Default: 10000.', '10000'),
+    ],
+    check: (values): Record<string, string> => (values.by_label_name && values.drop?.text !== 'true' && !values.drop?.expression
+      ? { drop: 'With by_label_name, drop must be true.' } : {}),
   },
   logfmt: {
-    hint: 'Reads the line as logfmt (key=value pairs) and takes values out of it.',
-    attrs: {
-      mapping: 'Name of an extracted value = key in the line; "" means the same name.',
-      regex: 'Also take the keys that match this.',
-      source,
-    },
+    group: 'Parse', hint: 'Reads the line as logfmt (key=value pairs) and takes values out of it.',
+    fields: [
+      map('mapping', 'Name of an extracted value = key in the line; an empty value means the same name.'),
+      text('regex', 'Also take the keys that match this.'),
+      text('source', source),
+    ],
+    check: (values) => oneOf(values, 'mapping', 'mapping', 'regex'),
   },
   luhn: {
-    hint: 'Hides numbers that pass the Luhn check, such as payment card numbers.',
-    attrs: {
-      replacement: 'What is written instead. Default: "**REDACTED**".',
-      min_length: 'The fewest digits of such a number. Default: 13.',
-      delimiters: 'Characters that may stand between the digits.',
-      skip_regex: 'Text that matches this is not checked.',
-      source,
-    },
+    group: 'Change', hint: 'Hides numbers that pass the Luhn check, such as payment card numbers.',
+    fields: [
+      text('replacement', 'What is written instead. Default: "**REDACTED**".', '**REDACTED**'),
+      number('min_length', 'The fewest digits of such a number. Default: 13.', '13'),
+      text('delimiters', 'Characters that may stand between the digits.'),
+      text('skip_regex', 'Text that matches this is not checked.'),
+      text('source', source),
+    ],
   },
   match: {
     cls: MatchStage, key: 'selector', group: 'Filter',
@@ -222,21 +249,24 @@ export const STAGES: Record<string, Declaration> = {
       flag('trim_newlines', 'Whether line breaks at the end of each line are removed. Default: true.', 'true'),
     ],
   },
-  output: { hint: 'Replaces the log line with an extracted value.', attrs: { source: 'The extracted value that becomes the line.' } },
+  output: {
+    group: 'Change', hint: 'Replaces the log line with an extracted value.',
+    fields: [needed('source', 'The extracted value that becomes the line.')],
+  },
   pack: {
-    hint: 'Puts labels and extracted values into the line, as JSON.',
-    attrs: {
-      labels: 'What is packed.',
-      ingest_timestamp: 'Whether the entry gets the time of packing. Default: true.',
-    },
+    group: 'Change', hint: 'Puts labels and extracted values into the line, as JSON.',
+    fields: [
+      new ListField('labels', { required: true, hint: 'The labels and extracted values that are packed, with commas between them.' }),
+      flag('ingest_timestamp', 'Whether the entry gets the time of packing. Default: true.', 'true'),
+    ],
   },
   pattern: {
-    hint: 'Takes values out of the line with a LogQL pattern.',
-    attrs: {
-      pattern: 'The pattern; at least one <name> part.',
-      source,
-      labels_from_groups: 'Whether the named parts also become labels. Default: false.',
-    },
+    group: 'Parse', hint: 'Takes values out of the line with a LogQL pattern.',
+    fields: [
+      needed('pattern', 'The pattern; at least one <name> part.'),
+      text('source', source),
+      flag('labels_from_groups', 'Whether the named parts also become labels. Default: false.'),
+    ],
   },
   regex: {
     key: 'expression', group: 'Parse', hint: 'Takes values out of the line with a regular expression.',
@@ -260,10 +290,16 @@ export const STAGES: Record<string, Declaration> = {
     ],
   },
   sampling: {
-    hint: 'Lets only a random share of the lines pass.',
-    attrs: { rate: 'The share that passes, from 0 to 1.', drop_counter_reason: dropReason },
+    group: 'Filter', hint: 'Lets only a random share of the lines pass.',
+    fields: [
+      new DecimalField('rate', { required: true, hint: 'The share that passes, from 0 to 1.' }, 1),
+      text('drop_counter_reason', dropReason),
+    ],
   },
-  split_json: { hint: 'Splits a JSON array into one entry per element.', attrs: { source: 'What is split.' } },
+  split_json: {
+    group: 'Parse', hint: 'Splits a JSON array into one entry per element.',
+    fields: [text('source', 'The extracted value that is split. Default: the log line.')],
+  },
   static_labels: {
     key: 'values', group: 'Labels', hint: 'Adds labels with fixed values.',
     fields: [map('values', 'Label name = value.')],
@@ -276,7 +312,10 @@ export const STAGES: Record<string, Declaration> = {
       text('regex', 'Also attach the extracted values that match this.'),
     ],
   },
-  structured_metadata_drop: { hint: 'Removes structured metadata.', attrs: { values: 'The names to remove.' } },
+  structured_metadata_drop: {
+    group: 'Labels', hint: 'Removes structured metadata.',
+    fields: [new ListField('values', { required: true, hint: 'The names to remove, with commas between them.' })],
+  },
   template: {
     key: 'source', group: 'Change', hint: 'Builds or changes an extracted value with a Go template.',
     fields: [
@@ -285,19 +324,27 @@ export const STAGES: Record<string, Declaration> = {
     ],
   },
   tenant: {
-    hint: 'Sets the Loki tenant of the entry. Give one of the three settings.',
-    attrs: { label: 'Take it from this label.', source: 'Take it from this extracted value.', value: 'A fixed tenant id.' },
+    group: 'Labels', hint: 'Sets the Loki tenant of the entry. Give one of the three settings.',
+    fields: [
+      text('label', 'Take it from this label.'),
+      text('source', 'Take it from this extracted value.'),
+      text('value', 'A fixed tenant id.'),
+    ],
+    check: (values): Record<string, string> => ([values.label, values.source, values.value].filter(Boolean).length === 1
+      ? {} : { label: 'Give exactly one of label, source and value.' }),
   },
   timestamp: {
-    hint: 'Sets the time of the entry from an extracted value.',
-    attrs: {
-      source: extracted,
-      format: 'The format of the time, such as "RFC3339" or "Unix".',
-      fallback_formats: 'Formats that are tried when format fails.',
-      location: 'The time zone, such as "Europe/Berlin".',
-      action_on_failure: 'When the time cannot be read: "fudge" (default) or "skip".',
-      action_on_duplicate_timestamp: 'When two entries have the same time. Default: "fudge".',
-    },
+    group: 'Change', hint: 'Sets the time of the entry from an extracted value.',
+    fields: [
+      needed('source', 'The extracted value that is read.'),
+      needed('format', 'The format of the time, such as "RFC3339" or "Unix".'),
+      new ListField('fallback_formats', { hint: 'Formats that are tried when format fails, with commas between them.' }),
+      text('location', 'The time zone, such as "Europe/Berlin".'),
+      new EnumField('action_on_failure', { fudge: 'Use the time of the previous entry.', skip: 'Keep the time the entry has.' },
+        { default: 'fudge', hint: 'When the time cannot be read. Default: fudge.' }),
+      new EnumField('action_on_duplicate_timestamp', { fudge: 'Move it a little later.', keep: 'Leave it as it is.' },
+        { default: 'fudge', hint: 'When two entries have the same time. Default: fudge.' }),
+    ],
   },
   truncate: {
     hint: 'Cuts values that are too long.',
@@ -313,7 +360,7 @@ export const STAGES: Record<string, Declaration> = {
       },
     },
   },
-  windowsevent: { hint: 'Extracts the fields of a Windows event.', attrs: windowsEvent },
+  windowsevent: { group: 'Parse', hint: 'Extracts the fields of a Windows event.', fields: windowsEvent },
 };
 
 /** The stage blocks as they are written, for a loki.process and for a stage.match. */

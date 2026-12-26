@@ -20,7 +20,8 @@ password and the cloud session are not stored.
 The saved sign-in replaces the keys in the configuration. Sign in again if the keys change, for example after
 pairing the camera again. An empty `camera_host` searches the network at every start; a value you type wins.
 
-Manual setup still works: fill in `camera_host`, `device_id`, `local_key`, `p2p_password` and `uid`.
+Manual setup still works: under "Show unused optional configuration options" fill in `camera_host`, `device_id`,
+`local_key`, `p2p_password` and `uid`.
 
 ## Alert frames
 

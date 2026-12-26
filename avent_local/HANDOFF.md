@@ -10,9 +10,11 @@ so fetch and rebase first).
 
 [docs/tasks/02-account-sign-in.md](docs/tasks/02-account-sign-in.md). Verified on Home: image built, the user signed
 in on the add-on's page, the log shows the camera found on the network and the video password received, the add-on
-restarted and reconnected, both cameras return a frame, entities report values.
+restarted and reconnected, both cameras return a frame, entities report values. The option keys were then
+cleared on Home; after a restart video and data work from the saved sign-in alone.
 **Not verified:** choosing among several devices; a second sign-in ("video password unchanged/changed", stage B);
-running with the option keys emptied (they are still filled; the saved sign-in wins). Host network stays (stream
+the 0.3.1 form
+(not pushed). Host network stays (stream
 over UDP); the page accepts only the ingress proxy.
 
 ## Done

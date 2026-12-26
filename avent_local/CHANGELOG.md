@@ -1,3 +1,8 @@
+## 0.3.1
+
+- The configuration form no longer shows the empty camera and key fields. For manual setup they are under
+  "Show unused optional configuration options".
+
 ## 0.3.0
 
 - Sign in with the Baby Monitor+ account on the add-on's web page (email, password, emailed code): the add-on

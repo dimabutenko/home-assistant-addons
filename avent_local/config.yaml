@@ -1,5 +1,5 @@
 name: Avent Local
-version: 0.3.0
+version: 0.3.1
 slug: avent_local
 description: "Philips Avent baby monitor over the local network: SenseIQ, temperature, controls (MQTT) and video with audio (RTSP)"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/avent_local"
@@ -16,12 +16,8 @@ panel_icon: mdi:cctv
 host_network: true
 services:
   - mqtt:want
+# The camera's address and keys come from the sign-in page; without a default their fields stay out of the form.
 options:
-  camera_host: ""
-  device_id: ""
-  local_key: ""
-  p2p_password: ""
-  uid: ""
   rtsp_address: "127.0.0.1"
   rtsp_port: 38556
   log_level: info

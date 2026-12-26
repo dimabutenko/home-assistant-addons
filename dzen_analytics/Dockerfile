@@ -8,6 +8,8 @@ WORKDIR /app
 ADD https://github.com/DEADover/DzenAnalytics/archive/refs/tags/v${UPSTREAM_VERSION}.tar.gz /tmp/src.tar.gz
 RUN tar -xzf /tmp/src.tar.gz --strip-components=1 -C /app && npm ci
 # Keep the data on the add-on's disk (see ARCHITECTURE.md).
+# apply.sh needs GNU patch and grep: BusyBox has no grep --include.
+RUN apk add --no-cache patch grep
 COPY web/ /web/
 RUN sh /web/apply.sh /app
 # The ingress path is known only at run time: build with a placeholder, nginx replaces it.

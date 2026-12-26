@@ -43,3 +43,6 @@ Cannot run here: nginx, the Docker image, HA.
   build`, `tests/test_addon.py`. In headless Edge behind the CSP with a syslog source (50 made-up lines, 4 stages):
   Run all, edit the last stage and save, Compare, open a line, a pending delete, Compare, 420 px. Not run: nginx, the
   Docker image, HA.
+
+## On HA
+Not run yet: on 2026-12-25 HA had 0.27.0 installed (0.28.0 offered), and **Compare** is new in 0.28.0.

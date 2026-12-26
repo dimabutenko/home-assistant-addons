@@ -48,3 +48,14 @@ here: journal and push capture (patched build, Linux only), nginx, the Docker im
   a line, filter, cancel, one-line run, leaving the page, 420 px. Not run: a failed job, nginx, the Docker image, HA.
 - Seen there, not changed: the first stage inside a `stage.match` can count as changed (extracted values only), because
   Alloy adds the labels to the extracted values again inside a match. The one-line dry run shows the same.
+
+## On HA (0.27.0, add-on log read 2026-12-25)
+| Run all | Prefixes | Duration | Peak memory |
+|---|---|---|---|
+| 19 lines | 20 of 20 | 24.0 s | 194 MiB |
+| 50 lines | 20 of 20 | 24.0 s | 194 MiB |
+
+- Both ended `done`. The log does not name the component. 20 prefixes is far from the 241 of `journal` in the spike, so
+  the check of 50 `journal` lines stays open.
+- Batch of 5: not changed; to be confirmed by the `journal` run.
+- Estimate, not measured: at the same 1.2 s per prefix, 241 prefixes take about 290 s (job limit 10 minutes).

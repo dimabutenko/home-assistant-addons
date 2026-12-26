@@ -1,0 +1,38 @@
+loki.relabel "journal" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__journal__systemd_unit"]
+		target_label  = "unit"
+	}
+}
+
+loki.source.journal "host" {
+	relabel_rules = loki.relabel.journal.rules
+	forward_to    = [loki.process.journal.receiver]
+}
+
+loki.relabel "syslog" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__syslog_message_hostname"]
+		target_label  = "host"
+	}
+}
+
+loki.source.syslog "network" {
+	listener {
+		address = "0.0.0.0:1514"
+	}
+	relabel_rules = loki.relabel.syslog.rules
+	forward_to    = [loki.process.syslog.receiver]
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "0.0.0.0"
+		listen_port    = 3500
+	}
+	forward_to = [loki.process.push.receiver]
+}

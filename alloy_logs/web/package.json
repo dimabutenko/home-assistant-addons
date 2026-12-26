@@ -1,0 +1,30 @@
+{
+  "name": "alloy-graph-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "ng build",
+    "test": "tsc -p tsconfig.test.json && node --test src/model/model.test.ts src/model/chain.test.ts src/model/block.test.ts src/model/rules.test.ts src/model/create.test.ts src/model/metrics.test.ts src/model/hints.test.ts src/model/settings.test.ts src/model/wiring.test.ts src/model/remove.test.ts src/model/stage.test.ts src/model/dryrun.test.ts src/model/stagedryrun.test.ts src/model/capture.test.ts src/model/sampledryrun.test.ts src/model/sections.test.ts"
+  },
+  "dependencies": {
+    "@angular/cdk": "22.3.5",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/material": "22.3.5",
+    "@angular/platform-browser": "22.3.4",
+    "@dagrejs/dagre": "3.1.5",
+    "@foblex/flow": "19.5.0",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3"
+  }
+}

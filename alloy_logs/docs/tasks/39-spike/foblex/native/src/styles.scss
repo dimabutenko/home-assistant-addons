@@ -1,0 +1,35 @@
+@use '@angular/material' as mat;
+@use '@angular/cdk' as cdk;
+// The whole default theme of the library, as it ships: tokens, flow, canvas, nodes, connectors, connections.
+@use '@foblex/flow/styles/default';
+
+@include cdk.overlay();
+
+// Material is here for the button and the tooltip of the page only.
+html {
+  color-scheme: light dark;
+  @include mat.theme((color: mat.$blue-palette, typography: system-ui, density: -2));
+}
+
+// Only the page around the graph from here on, plus what the data needs: no colours or shapes of nodes and connectors.
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--ff-color-surface-page); color: var(--ff-color-text-primary); }
+.log { margin: 0; padding: 4px 16px; height: 20px; }
+.graph { position: relative; height: calc(100vh - 28px); }
+
+// Component names are longer than the default node is wide.
+.f-node { overflow-wrap: anywhere; }
+.f-node span, .f-node strong { display: block; }
+// The library draws every line alike; the kind of a line is data.
+.line.config .f-connection-path { stroke-dasharray: 6 4; }
+
+.legend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.line-kind { display: flex; gap: 8px; align-items: center; }
+.line-kind i { width: 26px; border-top: 2px solid var(--ff-connection-color); }
+.line-kind i.config { border-top-style: dashed; }
+
+.tip { display: flex; flex-direction: column; gap: 4px; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; font-size: 13px;
+  background: var(--mat-sys-surface-container-high); border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px;
+  box-shadow: 0 8px 22px #0006; pointer-events: none; }
+.tip dl { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.tip dl div { display: flex; justify-content: space-between; gap: 16px; }
+.tip dd { margin: 0; }

@@ -1,9 +1,11 @@
 # Pipeline graph (/pipeline/): the page (Node) and its read-only backend (Go). Both are built here, nothing built is committed.
-FROM node:26.15.0-trixie-slim AS ui
-WORKDIR /ui
-COPY ui/package.json ui/package-lock.json ./
+FROM node:26.15.0-trixie-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY ui/ ./
+COPY web/ ./
+# HA builds the image on the host, which is short of memory: one build worker takes the peak from 1.2 to 0.8 GB.
+ENV NG_BUILD_MAX_WORKERS=1 NG_BUILD_PARALLEL_TS=0
 RUN npm run build
 
 FROM golang:1.27.5-trixie AS backend
@@ -30,7 +32,7 @@ RUN set -eux; \
     install -m 0755 alloy-linux-arm64 /usr/local/bin/alloy; \
     rm -rf /tmp/* /var/lib/apt/lists/*
 
-COPY --from=ui /ui/dist /usr/share/alloy-graph
+COPY --from=web /web/dist /usr/share/alloy-graph
 COPY --from=backend /alloy-graph /usr/local/bin/alloy-graph
 COPY run.sh /run.sh
 COPY nginx.conf /etc/nginx/nginx.conf

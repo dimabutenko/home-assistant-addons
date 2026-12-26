@@ -38,3 +38,12 @@
 | 34 | [Sample dry run: backend](34-sample-run-backend.md) | DONE |
 | 35 | [Sample dry run: page](35-sample-run-ui.md) | IN_PROGRESS |
 | 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | IN_PROGRESS |
+| 37 | [Stage sections and match results: model](37-stage-sections-model.md) | DONE |
+| 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
+| 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | DONE |
+| 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | DONE |
+| 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | DONE |
+| 42 | [Angular front end: add, connect, disconnect, delete](42-angular-add-connect-delete.md) | DONE |
+| 43 | [Angular front end: the stage page](43-angular-stage-page.md) | DONE |
+| 44 | [Angular front end: the rules page](44-angular-rules-page.md) | DONE |
+| 45 | [Angular front end: the switch and the removal of React](45-switch-to-angular.md) | DONE |

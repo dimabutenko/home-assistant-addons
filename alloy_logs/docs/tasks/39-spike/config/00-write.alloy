@@ -1,0 +1,6 @@
+// Made-up configuration with the shape and size of a real one.
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

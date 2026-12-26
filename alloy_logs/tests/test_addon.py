@@ -33,7 +33,8 @@ for k in schema:
 check(opts["log_level"] in ("debug", "info", "warn", "error"), "log_level default")
 images = re.findall(r"^FROM (\S+)", docker, re.M)
 check(len(images) == 3 and all(re.search(r":\d+\.\d+(\.\d+)?(-\w+)*$", i) for i in images), "base images must be pinned")
-check("npm ci" in docker and os.path.exists(os.path.join(D, "ui", "package-lock.json")), "UI built from the lockfile")
+check("npm ci" in docker and "COPY web/package.json web/package-lock.json" in docker
+      and os.path.exists(os.path.join(D, "web", "package-lock.json")), "page built from the lockfile")
 check(os.path.exists(os.path.join(D, "backend", "go.sum")) and "go mod download" in docker, "backend built from go.sum")
 check(re.search(r"ARG ALLOY_VERSION=v\d+\.\d+\.\d+", docker) is not None, "Alloy version pinned")
 check("sha256sum -c" in docker, "Alloy download must be checked")
@@ -48,6 +49,12 @@ check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind ngi
 check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
 check("scrollIntoView" in nginx and "_top" in nginx and "ingress-fix.js" in nginx and "<script>" not in nginx and "</body>" in nginx, "nginx: target=_top links stay in the panel")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")
+page = nginx.split("location = /pipeline/index.html {")[-1].split("}")[0]
+index = open(os.path.join(D, "web", "src", "index.html"), encoding="utf-8").read()
+check("CSP_NONCE" in index and "sub_filter 'CSP_NONCE' '$request_id';" in page and "sub_filter_once off;" in page
+      and "style-src 'self' 'nonce-$request_id'" in page, "nginx: a nonce for the styles of the page")
+check("no-store" in page and "etag off;" in page and "if_modified_since off;" in page, "nginx: the page is never stored")
+check("unsafe-inline" not in nginx, "nginx: no inline code")
 check("client_max_body_size 8m;" in nginx, "nginx: the files of one save fits into a save request")
 check("alloy-graph" in run and "done &" in run, "run.sh: the backend restarts alone")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")

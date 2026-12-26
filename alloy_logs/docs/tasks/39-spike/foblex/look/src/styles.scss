@@ -1,0 +1,97 @@
+@use '@angular/material' as mat;
+@use '@angular/cdk' as cdk;
+@use '@foblex/flow/styles' as flow;
+
+@include cdk.overlay();
+// As in the AI model builder example: the tokens and only the parts of the theme the page does not draw itself.
+@include flow.theme-tokens();
+@include flow.flow-canvas();
+@include flow.connection();
+@include flow.background();
+@include flow.minimap();
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((color: mat.$azure-palette, typography: system-ui, density: -2));
+}
+
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+.log { margin: 0; padding: 4px 16px; height: 20px; }
+.graph { position: relative; display: flex; flex-direction: column; height: calc(100vh - 28px); }
+
+f-flow { display: block; flex: 1; min-height: 0; width: 100%;
+  --ff-flow-background-color: var(--mat-sys-surface-container); --ff-canvas-background-color: transparent;
+  --ff-flow-text-color: var(--mat-sys-on-surface); --ff-flow-font-family: inherit; --ff-flow-font-size: inherit;
+  --ff-background-dot-color: var(--mat-sys-outline-variant);
+  --ff-connection-color: var(--mat-sys-outline); --ff-connection-width: 2px;
+  --ff-connection-hit-width: 16px; --ff-connection-selected-color: var(--mat-sys-primary);
+  --ff-connection-hover-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+  --ff-minimap-background-color: var(--mat-sys-surface-container-lowest); --ff-minimap-border-color: var(--mat-sys-outline-variant);
+  --ff-minimap-node-color: var(--mat-sys-outline-variant); }
+
+.kind-rules { --kind: light-dark(#7b4ab8, #ddb8ff); }
+.kind-source { --kind: light-dark(#2563d9, #a8c7ff); }
+.kind-processing { --kind: light-dark(#994700, #ffb784); }
+.kind-output { --kind: light-dark(#006d3b, #7bdb9b); }
+.kind-other { --kind: var(--mat-sys-outline); }
+
+.card { box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; width: 224px; height: 84px;
+  padding: 10px 12px; cursor: pointer; background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
+.card:hover { box-shadow: var(--mat-sys-level1); }
+f-flow .card.f-selected { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; box-shadow: var(--mat-sys-level2); }
+.head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.badge { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px;
+  color: var(--kind); background: color-mix(in srgb, var(--kind) 18%, transparent); }
+.badge svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.names { min-width: 0; display: flex; flex-direction: column; white-space: nowrap; }
+.names > * { overflow: hidden; text-overflow: ellipsis; }
+.type { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--kind); }
+.names strong { font-size: 14px; }
+.foot { display: flex; align-items: center; gap: 8px; font-size: 11.5px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); }
+.chip { padding: 1px 6px; border-radius: 4px; background: var(--mat-sys-surface-container-high); }
+.status { margin-left: auto; display: flex; align-items: center; gap: 4px; --state: var(--mat-sys-outline); }
+.status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--state); }
+.status.healthy { --state: light-dark(#1f8a5b, #6fd9a3); }
+.status.unhealthy, .status.exited { --state: var(--mat-sys-error); }
+.status.warn { --state: light-dark(#b26a00, #ffc46b); }
+
+.port { position: absolute; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--kind); background: var(--mat-sys-surface-container-lowest); }
+.port.f-connector-connected { background: var(--kind); }
+.port.out { cursor: crosshair; }
+.port.f-connector-connectable { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 25%, transparent); }
+.port.top { left: calc(50% - 6px); top: -7px; }
+.port.bottom { left: calc(50% - 6px); bottom: -7px; }
+.port.left { top: calc(50% - 6px); left: -7px; }
+.port.right { top: calc(50% - 6px); right: -7px; }
+
+.line { cursor: pointer; }
+f-flow .f-connection-path { marker-end: url(#arrow); }
+.defs { position: absolute; }
+.defs path { fill: var(--mat-sys-outline); }
+.line.config .f-connection-path { stroke-dasharray: 6 4; }
+f-flow .line:hover .f-connection-path { stroke: var(--mat-sys-primary); }
+
+.toolbar, .legend { position: absolute; display: flex; align-items: center; background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; box-shadow: var(--mat-sys-level1); }
+.toolbar { position: static; order: -1; justify-content: center; gap: 4px; padding: 6px 8px; white-space: nowrap; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
+.toolbar button { min-width: 40px; }
+.legend { display: block; left: 12px; bottom: 12px; padding: 6px 12px; font-size: 12.5px; }
+.legend summary { cursor: pointer; font-weight: 600; }
+.legend[open] summary { margin-bottom: 6px; }
+.legend > :not(summary) { margin-top: 4px; }
+.kind { display: flex; gap: 6px; align-items: center; }
+.kind .badge { width: 22px; height: 22px; border-radius: 6px; }
+.kind .badge svg { width: 14px; height: 14px; }
+.line-kind { display: flex; gap: 8px; align-items: center; }
+.line-kind i { width: 26px; border-top: 2px solid var(--mat-sys-outline); }
+.line-kind i.config { border-top-style: dashed; }
+f-minimap { right: 12px; bottom: 12px; width: 180px; height: 120px; }
+
+.tip { display: flex; flex-direction: column; gap: 4px; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; font-size: 13px;
+  background: var(--mat-sys-surface-container-high); border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px;
+  box-shadow: 0 8px 22px #0006; pointer-events: none; }
+.tip dl { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.tip dl div { display: flex; justify-content: space-between; gap: 16px; }
+.tip dd { margin: 0; }

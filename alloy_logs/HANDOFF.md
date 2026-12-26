@@ -1,6 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
+Latest: task 45 (the switch to Angular, 0.29.0) is done and not pushed, see "Task 45". The rest of this section is older.
+
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
 the user updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
@@ -21,10 +23,142 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 36: sample dry run, before and after (0.28.0, 2026-12-25; not pushed, not run on HA)
+## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, not pushed, not run on HA)
+- Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.
+  New dependency: `@types/node` 26.6.12 (dev), the one `ui/` had.
+- Next: the user reviews the whole page. To tell them: no dry runs and no dragging of stages; Copy and Delete of a rule
+  are in its panel; Settings are in the top bar.
+- Risk: HA builds the image on the host, short of memory. The build peaks at 0.8 GB on Windows (React: 0.2 GB). If the
+  update fails there, this is the first thing to check; a CI-built image (`image:` in `config.yaml`) would avoid it.
+- Not verified: the Docker build, HA ingress, a real Alloy reload, touch, a screen reader.
+- Local review page: `sh docs/tasks/45-check/serve.sh <config folder> <empty work folder>` after `npm run build` in
+  `web/`. The one of this session: http://127.0.0.1:12430/pipeline/ (`C:/temp/alloy45/review`, made-up configs, saves go
+  to a copy). Servers of `40-check` from an earlier session also still run (`C:/temp/alloy40`).
+- Open: the legend covers much of a phone screen; no `favicon.ico`; the component id is cut on a phone.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Task 45") and
+ARCHITECTURE.md ("Angular front end"). Here are my remarks on the Angular page: ... Do not push without approval.
+```
+
+## Task 44: rules page in Angular (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/44-angular-rules-page.md`, "As built". No new dependency; released add-on
+  unchanged. Not seen by the user. Every page of React is now ported, except the dry runs (dropped by decision).
+- To tell the user at the review: Copy and Delete of a rule are in its panel, not on its tile; Settings are in the top bar.
+- Remaining: the switch and removal of React (**no spec yet**; what it needs is under "Task 43").
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 44" and "Task 43"). Write the spec of the switch to the Angular page and the removal of React
+(new-task) and do it. I review the whole page after it. Do not push without approval.
+```
+
+## Task 43: stage page in Angular (done, 2026-12-26; not released)
+- Task 37 (`ui/src/model/sections.ts`) and task 43: what was built and checked is in their "As built". No new
+  dependency; released add-on unchanged. Not seen by the user.
+- To tell the user at the review: no move of a stage into or out of a `match` (the React page drags it); the component
+  id is cut on a phone.
+- Remaining: rules page, switch and removal of React (**no specs yet**). The switch needs: the model, logo and Roboto
+  beside `web/` in the image, the nginx lines of `ARCHITECTURE.md`, moving `ui/src/model/` if `ui/` goes.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 43"). Write the spec of the Angular rules page (new-task) and do it. The port goes on to the removal of
+React without reviews between the tasks. Do not push without approval.
+```
+
+## Task 42: add, connect, disconnect, delete (done, 2026-12-26; not released)
+- Built and checked: `docs/tasks/42-angular-add-connect-delete.md`, "As built" (one deviation: `INPUTS.ports`). No new
+  dependency; released add-on unchanged.
+- Remaining: stage page, rules page, switch and removal of React. **No specs yet**: the next session writes the spec of
+  the stage page (task 37, stage sections model, is still `TODO` and the page builds on it) and then does it.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 42") and alloy_logs/docs/tasks/37-stage-sections-model.md. Do task 37, then write the spec of the
+Angular stage page (new-task) and do it. The port goes on to the removal of React without reviews between the tasks.
+Do not push without approval.
+```
+
+## Task 41: component forms and saving in Angular (done, 2026-12-26; not released)
+- The user saw the page of task 40: no remarks. They want the whole port up to the removal of React and review it then.
+- Built and checked: `docs/tasks/41-angular-forms-save.md`, "As built". New dependency of `web/`: `@angular/forms`
+  22.3.4. Released add-on unchanged.
+- Remaining: 42 (spec written), stage page, rules page, switch and removal of React (no specs yet). The switched add-on
+  has no dry runs until debugging is designed anew.
+- Servers of the `40-check` of an earlier session may still run (`C:/temp/alloy40`, ports 12400-12401).
+- Open: the legend covers much of a phone screen; no `favicon.ico`.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 41") and do alloy_logs/docs/tasks/42-angular-add-connect-delete.md. The port goes on to the removal of
+React without reviews between the tasks. Do not push without approval.
+```
+
+## Task 40: pipeline page in Angular, read-only (done 2026-12-26)
+- Details and what was verified: `docs/tasks/40-angular-pipeline-page.md`, "As built". Released add-on unchanged.
+- New dependencies of `web/`: `@foblex/flow` 19.5.0, `@dagrejs/dagre` 3.1.5.
+- See it: `npm run build` in `web/`, then `docs/tasks/40-check/serve.sh "" C:/temp/<folder>`, page
+  `http://127.0.0.1:12400/pipeline/`.
+- Open: the legend covers a card in left-to-right and much of a phone screen (open, no decision); no `favicon.ico`.
+## Task 39: spike of the component graph (done, 2026-12-26)
+- The user chose `@foblex/flow` with the look of `docs/tasks/39-spike/foblex/look/` (`ARCHITECTURE.md`, "Component
+  graph"; the spec of task 40 says the same). Comparison and other variants: `39-spike/foblex/README.md`.
+- Verified on Windows: `check.mjs` in headless Edge through nginx with the CSP, a made-up config of 10 components, light
+  and dark. Not verified: touch, pinch, a screen reader, the Docker build, HA ingress.
+- Open: in left-to-right the expanded legend covers the lower left card (the user was told, no decision). Report the
+  static `style` attributes to `ngx-vflow` or `@foblex/flow` upstream (needs the user's word).
+- Commits of the spike are on `alloy_logs/task31`, not pushed.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 39") and do alloy_logs/docs/tasks/40-angular-pipeline-page.md. Do not push without approval.
+```
+
+## Task 38: Angular skeleton (done, 2026-12-26; not released, not run on HA)
+- `web/`: top bar, Download with a tooltip, the component names from `api/pipeline`. The released page, `Dockerfile`,
+  `nginx.conf` and the version are unchanged. Versions, CSP and nginx lines: `ARCHITECTURE.md`, "Angular front end".
+- Verified on Windows: `web` build; `ui` 111 tests and build; `tests/test_addon.py`; headless Edge through nginx
+  1.31.11 (Windows) with those lines, the backend and a copy of the smart-home configs: light and dark, first load and
+  reload, no CSP violation, Download works, a new nonce each time. Without the nonce the browser reports violations.
+  The only console error was the missing `favicon.ico`.
+- Not verified: nginx of Debian, the Docker build (`npm ci` of `web/` on arm64), HA ingress. npm 11 did not run the
+  install scripts of `esbuild`, `lmdb`, `msgpackr-extract` here; the build works without them.
+- Next: task 37 or 39 (independent), each in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 38") and do alloy_logs/docs/tasks/39-angular-graph-spike.md. Do not push without approval.
+```
+
+## Design of the stage page (2026-12-26, mockups only, no code)
+- The user: design the `loki.process` page first, without the dry runs; debugging is to be designed separately, maybe
+  differently. The released dry runs stay as they are.
+- Mockups are a Design artifact (not in the repo). Chosen: **A2** (list with sections, form on the right, `match`
+  collapses) and, second, **A3** (all expanded, a branch rail on the left). Not chosen for now: B2, B3, C, D.
+- Refined 2026-12-26, not yet seen by the user. A3 is now the expanded mode of A2 (switch Collapsed/Expanded, same
+  rows, sections and form, plus the branch rail).
+- Sections come from what blocks write, not from comments. A section is a run of top-level blocks whose label sets
+  overlap (a `match` counts the union of its stages). Blocks writing no label form "Changes the line"; `label_drop` is
+  its own section "Removes". A comment stays a note of a block, shown in the form only.
+- A collapsed `match` shows its result: `name = value` for a constant, `name ← source` for a computed value,
+  "changes the line" when it also rewrites the line, and the number of stages.
+- The user chose A3 and, on 2026-12-26, to move the whole page to Angular without the dry runs: `ARCHITECTURE.md`,
+  "Angular front end". Specs 37-39 are written. Not designed: adding stages in the list.
+- Next step: "Task 38" above.
+
+## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
+- HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,
+  peak 194 MiB (task 35, "On HA"). Not the `journal` pipeline by its size; **Compare** not run.
 - `IN_PROGRESS` only for the HA check. Details and what was verified: `docs/tasks/36-sample-run-compare.md`, "As built".
-  No new dependency. Tasks 34 and 35 are pushed; task 36 is committed and not pushed.
-- To the user, after an approved push: update to 0.28.0, capture 50 `journal` lines, **Run all** (write duration and peak
+  No new dependency. Tasks 34-36 are pushed.
+- To the user: update to 0.28.0, capture 50 `journal` lines, **Run all** (write duration and peak
   memory into task 35), change a late stage, **Compare** (duration into task 36). No further task is planned before that.
 - After it: the live feed on the pages of the sources (decided 2026-12-25, not specified yet).
 

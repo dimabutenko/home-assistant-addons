@@ -7,7 +7,7 @@
 |---|---|---|
 | Alloy | 127.0.0.1:12346 | runs a copy (`/tmp/alloy-config`) of `config_dir/*.alloy` |
 | alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline`; saves them, `PUT /api/file` |
-| nginx | 12345, Supervisor only | Ingress front: stock Alloy UI, `/pipeline/` (static `ui/`), `/pipeline/api/` |
+| nginx | 12345, Supervisor only | Ingress front: stock Alloy UI, `/pipeline/` (static `web/`), `/pipeline/api/` |
 
 `run.sh` adds one generated file to the copy, `zz-logging.alloy`: the `logging` block and, with the option `live_debugging`,
 the `livedebugging` block (not when a config file has one).
@@ -19,13 +19,69 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   is used only for component health.
   The line counters on the cards come from Alloy's `GET /metrics`, matched to a component by its `component_id` label.
 - **Parser:** the official `github.com/grafana/alloy/syntax` module. Every element carries its byte range; `src[start:end]` is its text.
-- **UI:** React + [React Flow](https://github.com/xyflow/xyflow) (`@xyflow/react`, MIT), built by Vite. Component graph laid out by
-  `@dagrejs/dagre` (MIT). The stage chain has its own recursive layout (`ui/src/model/layout.ts`); `stage.match` is a sub-flow frame.
-  elkjs was rejected (size, EPL/GPL).
-- **Model (`ui/src/model/`)** has no React: `Stage` with a subclass per stage type, `ContainerStage` for nesting, `UnknownStage` for
-  types without a subclass.
+- **UI:** Angular + Angular Material (`web/`), see "Angular front end". The React page was removed in 0.29.0.
+- **Model (`web/src/model/`)** is free of the UI framework: `Stage` with a subclass per stage type, `ContainerStage` for
+  nesting, `UnknownStage` for types without a subclass. Its tests run with `node --test`.
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
+
+## Angular front end (decided by the user, 2026-12-26; specs 37-45; switched in 0.29.0)
+- The page is **Angular + Angular Material** in `web/`; the backend and the model of the React page stayed.
+- The user reviews the page as a whole, after the removal of React (2026-12-26).
+- **Dry runs are not ported** (stages, rules, sample, captured lines): debugging is to be designed anew. The switched
+  add-on has none until then; the backend endpoints stay.
+- **Stage page:** mockup A3 is the expanded mode of A2. A list instead of the graph: sections derived from what the
+  stages write (task 37), a switch Collapsed/Expanded, a collapsed `stage.match` shows its result, a branch rail in
+  the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
+  buttons of the panel; dragging in the list is a possible later task, so a stage cannot be moved into or out of a
+  `match` until then.
+- **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
+- Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
+
+### Skeleton, build and CSP (task 38)
+- `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,
+  rxjs 7.8.2 (lockfile). `npm test` runs the tests of the model and type-checks them (`tsconfig.test.json`,
+  `@types/node`); there are no tests of the components, only the browser checks of `docs/tasks/`.
+- Build memory (peak working set, Windows): 1.2 GB by default, 0.8 GB with one worker and no parallel type check, which
+  the `Dockerfile` sets; the Vite build of the React page took 0.2 GB. The build on the HA host is not tried.
+- The logo and Roboto (regular face only) are in `web/src/assets/` (`NOTICE.md` there).
+- `angular.json`: critical CSS and font inlining off, `baseHref` `./`, `.svg` through the `file` loader.
+- **CSP:** `default-src 'self'; style-src 'self' 'nonce-<id>'`. Material adds `<style>` elements at run time; without
+  the nonce the browser blocks them. No `'unsafe-inline'`. `index.html` carries the placeholder `CSP_NONCE` in
+  `ngCspNonce`; the build copies it to its own `<link>` and `<script>` tags.
+- nginx (`nginx.conf`): `$request_id` is 16 random bytes, new per request.
+  The page is never stored and never answered with 304, so a body cannot meet the header of another response.
+  `/pipeline/` reaches the exact location through the index redirect. `docs/tasks/45-check/` runs the real
+  `nginx.conf` on Windows.
+
+### Component graph (task 39)
+**`@foblex/flow` 19.5.0** (MIT; decided by the user, 2026-12-26) over `@dagrejs/dagre` 3.1.5 (MIT, with
+`@dagrejs/graphlib` 4.1.0, MIT), the layout the React page used. Added to `web/` in task 40. The model to follow is
+`docs/tasks/39-spike/foblex/look/`: initial total of its build 832 kB (187 kB transferred), made-up data included.
+- Why: nothing in the package is patched; connecting works from the keyboard.
+- Look, after the call center, marketing automation and AI model builder examples of flow.foblex.com: 224x84 cards
+  (kind icon and colour, title, label, count, rate, health or "sends nowhere"), dotted background, arrows, config links
+  dashed, minimap, a toolbar above the canvas (direction, zoom, Fit view), a vertical collapsible legend with the icons
+  of the cards. Direction: top to bottom by default, switchable to left to right. Icons are own inline SVG paths.
+- Theme: the library's tokens and only its flow, connection, background and minimap parts, mapped to Material tokens;
+  its dark tokens need the class `dark` on the root, set from the system preference.
+- **Never use the arrow markers of the library** (`f-connection-marker-arrow`, `svg[fMarker]`): they are inserted through
+  `innerHTML` with a `style` attribute, which the CSP blocks. The page draws its own `<marker>`, set by `marker-end` in CSS.
+- The canvas is one tab stop; arrows move over cards and lines (the active one is in `aria-activedescendant`). Keys of
+  what the page does not offer (move, delete) are switched off with `withA11y({ keys })`, its instructions replaced by
+  `messages`.
+- Connecting (task 42): from a source port to a target port, by drag or by `C`, arrows, Enter. A source port lists the
+  ports that `Wiring.matches` allows (`fCanBeConnectedTo`) and is off without any: an empty list means "every port".
+- A component that wraps the side panel has `display: contents`, else the panel is not the child of the flex row.
+- One own tooltip (`web/src/tooltip.ts`) on the CDK overlay; its pane takes no pointer events, or it would catch a tap on
+  what it covers. The card `?` mark is for touch.
+- A change of the components or lines makes a new graph component, so the view is fitted; anything else updates it in
+  place. The files, the health and the counters are read every 5 s while the page is visible.
+- A drag by a tile moves the view and ends with a click; the start is taken in the capture phase, because the library
+  keeps a touch from the cards.
+- Not used: `ngx-vflow` 3.0.1 (needs a patched package for the CSP, no connecting from the keyboard; `docs/tasks/39-spike/`).
+  Looked at, not prototyped: `ng-diagram` 1.4.0, `@swimlane/ngx-graph` 13.0.0. Own SVG drawing: pan, zoom, drag to
+  connect and focus would be our code.
 
 ## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
@@ -35,7 +91,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Save writes the whole file.** The new content is the original text with the edited comment and element replaced; a file is never
   regenerated from the model, so everything else stays byte for byte. A save based on an outdated file (changed outside the UI) is
   rejected.
-- **Stage operations** (add, delete, reorder, move into or out of `stage.match`; `ui/src/model/chain.ts`): operations change a tree of
+- **Stage operations** (add, delete, reorder, move into or out of `stage.match`; `web/src/model/chain.ts`): operations change a tree of
   stages, and the new file is assembled from the original lines and the final tree, not by replaying the operations, so a change that
   is taken back gives the original bytes. Stages are moved as whole lines with the comment directly above them. All pending changes
   belong to one `loki.process` and are saved at once; saved text cannot be edited meanwhile. No backend change.
@@ -51,7 +107,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 
 ### One model for every block
 Components, `stage.*`, `rule` and settings blocks (`listener`, `endpoint`, ...) are all Alloy blocks. They share one class tree
-in `ui/src/model/` (no React there):
+in `web/src/model/` (no React there):
 
 ```
 Block                      comment, byte range, fields, summary(), validate(), template(), edit -> new text
@@ -72,7 +128,7 @@ Field                      name, default, required, parse(raw), format(value), v
 - **Hints** are part of the declarations (`hint`; `attrs` and `blocks` describe the source text), checked by `hints.test.ts`.
   One `Tooltip` shows them.
 - **A new type is a declaration** (fields, summary) in the table of its kind (`STAGES` in `stage.ts`, `TYPES` in `component.ts`). It needs no new form, tile or save code.
-- **UI: composition, not React inheritance.** One form renders any `Block` from its fields, with one input per `Field` type; one
+- **UI: composition, not component inheritance.** One form renders any `Block` from its fields, with one input per `Field` type; one
   tile list, one side panel, one pending-changes and save flow. Logic that differs by type lives in the model classes; a
   component must not branch on a type name.
 - **One operation on ordered child blocks.** `chain.ts` becomes generic over blocks: stages (nested) and rules (flat) use the
@@ -86,7 +142,7 @@ Exists after task 13: `Block`, the field classes, `Stage`, `ComponentBlock` with
 `PrometheusRelabelComponent`, `Rule`; `write.ts` writes a block back. The other classes of the tree come with the tasks that need
 them. `chain.ts` works on the child blocks that a `ChainKind` describes (`STAGE_CHAIN`, `RULE_CHAIN`); a component returns its
 kind. `draft.ts` holds a block that is not in a file yet (new or copied): its form writes into the text it started from.
-`useChain.ts` is the only pending-changes flow.
+`web/src/editor.ts` is the only pending-changes flow.
 
 Exists after task 15: nested settings blocks are declarations (`settings.ts`: `SettingsType` with fields, `slots`, `required`,
 `repeats`, warnings) and one `SettingsBlock` class instead of a class per type; `writeBlock` changes, adds and removes them
@@ -116,7 +172,7 @@ per component, not by stage, and nothing else per stage or rule (`Stage.dropReas
 
 Exists after task 16: **removal**. `Wiring.remove` takes a component and every reference to it out as one set of file changes
 (a change without content removes the file). A use counts as removable only when it is an item of a declared `ReferenceField`;
-anything else refuses the whole removal. `splice.ts` holds the byte-range cuts, `ChangePanel` shows a worked-out change
+anything else refuses the whole removal. `splice.ts` holds the byte-range cuts, `web/src/change.ts` shows a worked-out change
 (connect, disconnect, delete).
 
 Exists after task 19: all source types of the user and the Docker and file types have forms. Settings that several types
@@ -125,6 +181,9 @@ share are declared once: `clientSettings.ts` (TLS, logins, HTTP client), `server
 no field (the add-on runs Alloy at the default stability level).
 
 ### Dry run (tasks 26-28 implemented)
+The page side of the dry runs and of the captured lines (this and the next two sections) was React and went with it
+(0.29.0); what it showed is in `CHANGELOG.md` and the task specs.
+
 - `backend/dryrun.go` is the runner (one run at a time, 30 s, `GOMEMLIMIT`, `oom_score_adj` 1000, refused below 300 MiB
   `MemAvailable`, only an allow-listed environment so a rule cannot read the add-on tokens); `dryrun_rules.go` is
   `POST /api/dryrun/rules` `{component, labels}`. A rule may name only the standard library.
@@ -136,7 +195,8 @@ no field (the add-on runs Alloy at the default stability level).
   is `{timestamp, line, labels, metadata, extracted}`, `{dropped}` (the last one), with `unchecked` (why), `unmatched` or
   `steps` (inside an entered `stage.match`). The line goes in through `loki.source.api` on localhost, the results come from the
   live debugging streams. Details: `docs/tasks/27-dry-run-stages-backend.md`, "As built".
-- The page: `model/stagedryrun.ts` (pending text of the component, a view per stage), `useStageDryRun.ts`, `StageDryRun.tsx`.
+- The page has no dry run since 0.29.0. The endpoints, and the models with their tests (`model/dryrun.ts`, `stagedryrun.ts`,
+  `sampledryrun.ts`, `capture.ts`), stay.
 - The HA host is short of memory: stage prefixes run in batches of 10, a run is refused when memory is low, and the temporary process
   is the first one the kernel may kill.
 
@@ -159,15 +219,10 @@ no field (the add-on runs Alloy at the default stability level).
 - The answer is per stage the numbers of the lines that reached it, were changed, dropped or joined (`stage.multiline`);
   the entries of one line are read on request.
 - Batch of 5 prefixes above 10 lines (peak 220 instead of 288 MiB at 50 lines, Windows); to be confirmed on HA.
-- The page: `model/sampledryrun.ts` (counts per stage, the filter), the job in `useStageDryRun.ts` (kept while the side
-  panel is closed, cancelled when the shown component changes). The stages show the counts, or the existing view of one
-  picked line; the last started run, of one line or of a sample, is the one shown.
 - Before and after: `POST api/dryrun/sample` with `{component, base}` takes the push of the finished job `base` (lines,
   labels, timestamps) and its result for every prefix with the same text (by its hash; the inner prefixes of a match too).
   A done job with a base answers `outcome` (`changed`, `nowDropped`, `nowKept`: the entry after the last stage), and the
   line route also answers for the base. Kept in memory: the current job, its base and the last finished one.
-- The page pairs old and new numbers of a stage by the text of its block (the n-th of equal texts; a `stage.match` by its
-  arguments and stages, because its file text is stale while changes inside are pending).
 
 ### Raw source fields (dropped by the user, 2026-12-25)
 The add-on does not change the config to show the source fields; only the stock live debugging is used.

@@ -23,6 +23,8 @@ BASE = "avent_local"
 EVENT_HOLD_S = 30
 HEARTBEAT_S = 9
 RECONNECT_S = 15
+# The monitor is silent while it has nothing to report (no child in bed), so silence is followed by a question.
+QUIET_S = 60
 RTSP_RESTART_S = 10
 TEST_FRAME_S = 20
 
@@ -147,6 +149,18 @@ class Bridge:
                 self.publish(key, "ON")
                 self.event_off[key] = time.monotonic() + EVENT_HOLD_S
 
+    def ask(self, device) -> bool:
+        """Query a quiet monitor; False when it does not answer."""
+        device.set_socketTimeout(5)
+        answer = device.status() or {}
+        device.set_socketTimeout(1)
+        dps = answer.get("dps")
+        if not dps:
+            return False
+        # The answer repeats the last SenseIQ reading, however old: it must not look current.
+        self.take({key: value for key, value in dps.items() if key != "3"}, pushed=False)
+        return True
+
     def tick(self) -> None:
         now = time.monotonic()
         # A sleep session ends by going silent, so it is judged again as time passes.
@@ -224,10 +238,11 @@ def session(device, bridge: Bridge, rtsp: Rtsp) -> None:
         if time.monotonic() - heartbeat > HEARTBEAT_S:
             device.heartbeat(nowait=True)
             heartbeat = time.monotonic()
-        # DPS 3 and 207 arrive often; a long silence is a dead socket.
-        if time.monotonic() - heard > 90:
-            log.warning("No data from the camera for 90 s, reconnecting")
-            return
+        if time.monotonic() - heard > QUIET_S:
+            if not bridge.ask(device):
+                log.warning("The camera does not answer, reconnecting")
+                return
+            heard = time.monotonic()
         bridge.tick()
         rtsp.keep_running()
         rtsp.show(*bridge.frame())

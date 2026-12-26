@@ -1,3 +1,8 @@
+## 0.2.1
+
+- No more reconnecting every two minutes (entities briefly unavailable) while the monitor has nothing to report,
+  for example with no child in bed: after 60 s of silence the add-on asks it for its state instead.
+
 ## 0.2.0
 
 - Second video stream `/camera_alert`: a thick blinking frame inside the picture, red on motion and yellow on

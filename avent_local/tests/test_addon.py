@@ -83,6 +83,30 @@ def test_alert_frames():
     assert bridge.frame() == (True, True)
 
 
+class Device:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def set_socketTimeout(self, seconds):
+        pass
+
+    def status(self):
+        return self.answer
+
+
+def test_asking_a_quiet_camera():
+    client = Client()
+    bridge = main.Bridge(client)
+    dps = {"3": '{"r":"b","br":32}', "207": 2410, "250": "motion_detection", "141": "x"}
+    assert bridge.ask(Device({"dps": dps}))
+    assert bridge.published["avent_local/temperature/state"] == "24.1"
+    # no false alerts and no old SenseIQ reading from a state query
+    assert bridge.frame() == (False, False)
+    assert "avent_local/breathing_rate/state" not in bridge.published
+    assert not bridge.ask(Device({"Err": "901"}))
+    assert not bridge.ask(Device(None))
+
+
 def test_retained_commands_are_ignored():
     bridge = main.Bridge(Client())
     message = type("M", (), {"retain": True, "topic": "avent_local/night_light/set", "payload": b"ON"})()

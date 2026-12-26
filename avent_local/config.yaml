@@ -1,5 +1,5 @@
 name: Avent Local
-version: 0.2.0
+version: 0.2.1
 slug: avent_local
 description: "Philips Avent baby monitor over the local network: SenseIQ, temperature, controls (MQTT) and video with audio (RTSP)"
 url: "https://github.com/dimabutenko/home-assistant-addons/tree/main/avent_local"

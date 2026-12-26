@@ -80,11 +80,19 @@ const field = async (label, value) => {
     e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await sleep(150);
 };
+// By the text or, for an icon, by the name; what is not on the page is looked for in the menu of the panel head.
 const press = async (label) => {
-  const found = await js(`(() => { const b = [...document.querySelectorAll('button')]
-    .find((b) => b.innerText.trim() === ${JSON.stringify(label)} && b.getClientRects().length && !b.disabled); b?.click(); return !!b; })()`);
+  const click_ = () => js(`(() => { const b = [...document.querySelectorAll('button')].find((b) => (b.innerText.trim() === ${JSON.stringify(label)}
+    || b.getAttribute('aria-label') === ${JSON.stringify(label)}) && b.getClientRects().length && !b.disabled); b?.click(); return !!b; })()`);
+  let found = await click_();
+  if (!found && await count('.details .more')) {
+    await js(`document.querySelector('.details .more').click()`);
+    await sleep(300);
+    found = await click_();
+    if (!found) await key('Escape', 27);
+  }
   if (!found) report('NO BUTTON', label);
-  await sleep(250);
+  await sleep(350);
 };
 const file = () => readFileSync(`${work}/config/rules.alloy`, 'utf8').replace(/\r\n/g, '\n');
 const order = () => [...file().matchAll(/target_label  = "(\w+)"|action = "(\w+)"/g)].map((m) => m[1] ?? m[2]);
@@ -127,7 +135,7 @@ try {
   await pick(0);
   report('panel: heading, where', [await heading(), await text('.details .where')]);
   if (readonly) {
-    report('read-only: add, operations, review, draggable', [await count('.add-rule'), await count('.operations button'),
+    report('read-only: add, operations, review, draggable', [await count('.add-rule'), await count('.details .more, .details .delete'),
       await count('.details .review'), await count('.rules .cdk-drag:not(.cdk-drag-disabled)')]);
     await drag(0, 2);
     report('read-only drag: banner', await count('.banner.pending'));

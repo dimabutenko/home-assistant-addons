@@ -43,21 +43,12 @@ interface Operation {
             (click)="operation.run()">{{ operation.control.label }}</button>
         }
       }
-      @default {
-        <div class="actions operations">
-          @for (operation of operations(); track operation.control.label) {
-            <button mat-stroked-button type="button" [appTip]="operation.control.hint(noun())" [disabled]="off(operation)"
-              (click)="operation.run()">{{ operation.control.label }}</button>
-          }
-        </div>
-        @for (reason of reasons(); track reason) { <p class="failure">{{ reason }}</p> }
-      }
     }
   `,
 })
 export class Operations {
-  /** `head`: the icons of the panel head; `delete`: Delete alone; `all`: every operation as a button. */
-  readonly part = input<'all' | 'head' | 'delete'>('all');
+  /** `head`: the icons of the panel head; `delete`: Delete alone. */
+  readonly part = input.required<'head' | 'delete'>();
   /** The key of the block in the tree of the editor. */
   readonly key = input.required<number>();
   /** The block is not there any more. */

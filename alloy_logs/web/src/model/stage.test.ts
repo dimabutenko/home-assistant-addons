@@ -8,6 +8,8 @@ import type { Values } from './block.ts';
 import { STAGES, createStage, draftStage, newOrigin } from './stage.ts';
 import { node } from './testing.ts';
 import { writeBlock } from './write.ts';
+import { COMPONENT_TYPES, createComponent } from './component.ts';
+import { Rule } from './rule.ts';
 
 const value = (text: string) => ({ text, expression: false });
 const added = (type: string, values: Values) => {
@@ -111,5 +113,15 @@ test('every field of every stage type is in exactly one card', () => {
     const stage = draftStage(type, newOrigin(type, {}, '\t'));
     const grouped = stage.groups.flatMap((g) => g.fields.map((f) => f?.name));
     assert.deepEqual(grouped.sort(), stage.fields.map((f) => f.name).sort(), type);
+  }
+});
+
+test('every field of every component type and of a rule is in exactly one card of its own', () => {
+  const data = { id: '', label: '', comment: '', commentStart: 0, line: 0, start: 0, end: 0, raw: '', args: [], stages: [], refs: [], rules: [] };
+  const blocks = [...COMPONENT_TYPES.map((name) => createComponent({ ...data, name })), new Rule(data)];
+  for (const block of blocks) {
+    const grouped = block.groups.flatMap((g) => g.fields.map((f) => f?.name));
+    assert.deepEqual(grouped.sort(), block.fields.map((f) => f.name).sort(), block.title);
+    assert.ok(block.groups.every((g) => g.title !== 'Settings'), block.title);
   }
 });

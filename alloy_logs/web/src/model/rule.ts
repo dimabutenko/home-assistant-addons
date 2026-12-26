@@ -77,6 +77,15 @@ export class Rule extends Block {
     super(data, RULE_FIELDS);
   }
 
+  protected override get grouping() {
+    return {
+      Action: ['action'],
+      Source: ['source_labels', 'separator'],
+      Match: ['regex', 'modulus'],
+      Result: ['target_label', 'replacement'],
+    };
+  }
+
   private get name(): string {
     return this.value('action') || 'replace';
   }

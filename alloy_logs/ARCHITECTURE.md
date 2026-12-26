@@ -39,8 +39,11 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   apart, lists typed as chips.
 - **Built in task 47:** `Block.groups` gives the cards of a form (`groups` of a stage type in `web/src/model/stage.ts`,
   else one card `Settings`). Shared by every block: `app-help` (the `?`), `app-list` (chips; the value stays the
-  comma-joined text), slide toggles, nested blocks as cards. Only the stage panel has the group cards, the icon head and
-  the pinned footer (`app-side` with `pinned`); component and rule panels follow in task 48. Icons: `web/src/icon.ts`.
+  comma-joined text), slide toggles, nested blocks as cards. Icons: `web/src/icon.ts`.
+- **Built in task 48:** every panel is `app-side` with the pinned footer. Component types declare `groups` in
+  `component.ts`, a rule in `rule.ts`. Several receivers are a `mat-select multiple` (those in the text keep their order,
+  a new one goes behind them), a map is rows of outlined fields, the types of a new block are lists in a card per kind.
+  `Form | Code` is hidden, not removed, under unsaved input: removed, the form moved away from an open list.
 - **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
 

@@ -1,6 +1,6 @@
 import type { StageData } from './api.ts';
 import { Block, readableName } from './block.ts';
-import type { Group, Values } from './block.ts';
+import type { Grouping, Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
@@ -26,11 +26,8 @@ export abstract class Stage extends Block<StageData> {
     return readableName(this.data.type);
   }
 
-  override get groups(): Group[] {
-    const declared = STAGES[this.data.type]?.groups;
-    if (!declared) return super.groups;
-    return Object.entries(declared).map(([title, names]) =>
-      ({ title, fields: names.map((name) => this.fields.find((f) => f.name === name)!) }));
+  protected override get grouping(): Grouping | undefined {
+    return STAGES[this.data.type]?.groups;
   }
 
   get hint(): string {
@@ -112,7 +109,7 @@ interface Declaration extends FormDoc {
   key?: string;
   cls?: new (data: StageData) => Stage;
   /** The names of the fields by the title of their card; absent: one card with all of them. */
-  groups?: Record<string, readonly string[]>;
+  groups?: Grouping;
   /** Where a new stage is offered; only a type with fields has one. */
   group?: 'Parse' | 'Change' | 'Labels' | 'Filter' | 'Metrics';
   /** By field name, a combination of values that Alloy rejects. */

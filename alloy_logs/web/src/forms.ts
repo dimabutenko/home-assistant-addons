@@ -1,7 +1,6 @@
 // The two ways to change a saved component: the form of its declaration, or its comment and code as text. The page makes a
 // new one for another file version, so the inputs of each start from what its inputs held when it was made.
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -19,11 +18,11 @@ import { EditFlow } from './save.ts';
 /** The `//` lines above an element. */
 @Component({
   selector: 'app-comment',
-  imports: [Help, MatCardModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet],
+  imports: [Help, MatCardModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field' },
   template: `
-    <ng-template #input>
+    <mat-card appearance="outlined" class="group">
       <div class="control">
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>Comment</mat-label>
@@ -32,16 +31,12 @@ import { EditFlow } from './save.ts';
         </mat-form-field>
         <app-help [tip]="hint" about="Comment" />
       </div>
-    </ng-template>
-    @if (card()) {
-      <mat-card appearance="outlined" class="group"><ng-container *ngTemplateOutlet="input" /></mat-card>
-    } @else { <ng-container *ngTemplateOutlet="input" /> }
+    </mat-card>
   `,
 })
 export class CommentInput {
   readonly value = input.required<string>();
   readonly disabled = input.required<boolean>();
-  readonly card = input(false);
   readonly changed = output<string>();
   protected readonly hint = INPUTS.comment;
   protected readonly rows = computed(() => Math.max(2, this.value().split('\n').length));
@@ -54,9 +49,9 @@ export class CommentInput {
   template: `
     <app-edit-flow [changes]="changes()" [dirty]="dirty()" [invalid]="invalid()" [editable]="editable()"
       (cancelled)="cancelled.emit()" (saved)="saved.emit($event)" (reload)="reload.emit()">
-      <app-comment [value]="comment()" [disabled]="!editable() || !commentEditable()" [card]="cards()" (changed)="comment.set($event)" />
+      <app-comment [value]="comment()" [disabled]="!editable() || !commentEditable()" (changed)="comment.set($event)" />
       <app-block-fields [block]="block()" [form]="form()" [initial]="initial()" [missing]="block().missing ?? {}" [editable]="editable()"
-        [cards]="cards()" (formChange)="form.set($event)" />
+        (formChange)="form.set($event)" />
     </app-edit-flow>
   `,
 })
@@ -65,7 +60,6 @@ export class BlockForm {
   /** A component says which of its absent blocks should be there. */
   readonly block = input.required<Block & { readonly missing?: Readonly<Record<string, string>> }>();
   readonly editable = input.required<boolean>();
-  readonly cards = input(false);
   readonly cancelled = output<void>();
   readonly saved = output<string>();
   readonly reload = output<void>();
@@ -85,13 +79,13 @@ export class BlockForm {
 
 @Component({
   selector: 'app-text-form',
-  imports: [CommentInput, EditFlow, Help, MatFormFieldModule, MatInputModule],
+  imports: [CommentInput, EditFlow, Help, MatCardModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-edit-flow [changes]="changes()" [dirty]="dirty()" [invalid]="fields().code.trim() === ''"
       (cancelled)="cancelled.emit()" (saved)="saved.emit($event)" (reload)="reload.emit()">
       <app-comment [value]="fields().comment" [disabled]="!draft().commentEditable" (changed)="set('comment', $event)" />
-      <div class="field">
+      <mat-card appearance="outlined" class="group">
         <div class="control">
           <mat-form-field subscriptSizing="dynamic" floatLabel="always">
             <mat-label>Code</mat-label>
@@ -100,7 +94,7 @@ export class BlockForm {
           </mat-form-field>
           <app-help [tip]="hint" about="Code" />
         </div>
-      </div>
+      </mat-card>
     </app-edit-flow>
   `,
 })

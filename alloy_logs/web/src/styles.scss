@@ -72,12 +72,10 @@ main > mat-progress-bar { align-self: flex-start; }
 .term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 
 // The panel itself is the child of the flex row, not the component around it.
-app-add, app-change { display: contents; }
+app-add, app-change, app-panel { display: contents; }
 .details { box-sizing: border-box; width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--mat-sys-surface-container-lowest);
   border-left: 1px solid var(--mat-sys-outline-variant); }
 .details h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.details > .close { float: right; min-width: 32px; min-height: 32px; font: inherit; color: inherit; background: none; cursor: pointer;
-  border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; }
 .details .where { color: var(--mat-sys-on-surface-variant); }
 .details .comment { white-space: pre-wrap; }
 .details pre { font-size: 12px; overflow: auto; }
@@ -95,11 +93,11 @@ app-add, app-change { display: contents; }
 .control > :not(app-help) { flex: 1; min-width: 0; }
 .control > mat-slide-toggle { align-self: center; }
 .control > app-help { margin-top: 4px; }
-.field fieldset { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; margin: 0; padding: 4px 12px 8px; }
-.references mat-checkbox { display: block; }
-.map-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.map { min-width: 0; }
+.map-title { display: block; margin-bottom: 8px; color: var(--mat-sys-on-surface-variant); }
+.map app-map { display: block; }
+.map-row { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 .map-row mat-form-field { flex: 1; min-width: 0; }
-.map-row button { min-width: 40px; }
 .empty-row { display: flex; align-items: center; }
 .code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .details mat-card.group { display: block; margin: 12px 0; padding: 4px 8px 4px 16px; }
@@ -117,17 +115,21 @@ app-add, app-change { display: contents; }
 .side-head app-operations { display: contents; }
 .side-head .reason { order: 1; flex-basis: 100%; margin: 4px 0; }
 .details .views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.details .views.concealed { visibility: hidden; }
 .delete-row { display: block; order: 1; margin: 4px 0 12px; }
 .delete-row .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); }
-// The panel of a stage: the buttons of the form are pinned to its bottom.
-.details.stage-panel { display: flex; flex-direction: column; padding-bottom: 0;
+// The buttons of the form are pinned to the bottom of the panel.
+.details { display: flex; flex-direction: column; padding-bottom: 0;
   // A field that is scrolled into view must not end up under the footer.
   scroll-padding-bottom: 72px;
   > * { flex: none; }
-  :is(app-block-form, app-text-form, app-draft-form, app-draft-text, app-edit-flow, app-review) { display: contents; }
+  :is(app-create, app-block-form, app-text-form, app-draft-form, app-draft-text, app-edit-flow, app-review) { display: contents; }
   .footer { position: sticky; bottom: 0; z-index: 1; order: 2; margin: auto -16px 0; padding: 10px 16px;
     background: var(--mat-sys-surface-container-lowest); border-top: 1px solid var(--mat-sys-outline-variant); }
 }
+.details:not(:has(.footer)) { padding-bottom: 16px; }
+.group.about p { overflow-wrap: anywhere; }
+.group.file { padding-right: 12px; }
 .diff span { display: block; }
 .diff .add { background: light-dark(#d9f2e3, #173d29); }
 .diff .del { background: light-dark(#fbe0e0, #4a1f1f); }
@@ -188,7 +190,6 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
 .reasons dl { margin: 0; }
 .reasons dl div { display: flex; justify-content: space-between; gap: 16px; }
 .reasons dd { margin: 0; }
-.operations { flex-wrap: wrap; }
 
 @media (max-width: 700px) {
   .stages, .rules { padding: 8px; }
@@ -243,11 +244,8 @@ f-flow .card.f-selected { outline: 2px solid var(--mat-sys-primary); outline-off
 .port.right { top: calc(50% - 6px); right: -7px; }
 
 .wirable .port.bottom, .wirable .port.right { cursor: crosshair; }
-.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.type-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; font: inherit; text-align: left;
-  color: inherit; background: none; cursor: pointer; border: 1px solid var(--mat-sys-outline-variant); border-left: 4px solid var(--kind);
-  border-radius: 8px; }
-.type-tile span { font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
+.types mat-action-list { --mat-list-list-item-leading-icon-color: var(--kind); margin-left: -12px; }
+.types .badge { align-self: center; }
 .line { cursor: pointer; }
 f-flow .f-connection-path { marker-end: url(#arrow); }
 .defs { position: absolute; }

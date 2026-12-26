@@ -1,8 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Next: tasks 46-48,
-see "Task 47" and "Task 46" (done, not released) and "Remarks of the user on the Angular page". The rest of this section is older.
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are done, not released:
+see "Task 48", "Task 47", "Task 46" and "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -24,12 +24,26 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 48: the other forms in Angular Material (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/48-other-forms-look.md`, "As built".
+- To tell the user: `forward_to` is a drop-down with ticks, not a column of checkboxes; nested blocks have no groups;
+  `Form | Code` keeps its place, empty, while input is unsaved.
+- Screenshots for the user: `C:\temp\alloy48-shots` (delete after the review; `C:\temp\alloy47-shots` too).
+- Next: the user's look at the whole page, then a release (version, `CHANGELOG.md`, push) only on approval. No task
+  is left in the index for this work. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 48", "Task 47", "Task 46") and ARCHITECTURE.md ("Angular front end"). Tasks 46-48 are done and not released.
+My remarks after looking at the page: <remarks>. Propose first; no release and no push without approval.
+```
+
 ## Task 47: stage forms in Angular Material (done, 2026-12-26; not released)
 - What was built and checked: `docs/tasks/47-stage-forms-look.md`, "As built". No new dependency, backend unchanged.
 - To tell the user: `Delete` is under the form, not in the footer; the graph and the rules list keep the small `?`;
   the rules page already has chips and toggles.
 - Screenshots for the user: `C:\temp\alloy47-shots` (delete after the review).
-- Next, after the user's look: task 48, in a new chat:
+- Task 48 is done, see "Task 48". The prompt it was started with:
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md

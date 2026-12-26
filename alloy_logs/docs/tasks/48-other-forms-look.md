@@ -22,3 +22,16 @@ As task 47.
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- As specified; `ARCHITECTURE.md`, "Built in task 48". No new dependency (`mat-list` is part of `@angular/material`),
+  backend unchanged. The comment of every form, a text one too, is a card.
+- Nested blocks (`listener`, `endpoint`, ...) stay one card each, without groups.
+- `Form | Code` is hidden under unsaved input, in the stage panel too.
+- Run on Windows: `web` 113 tests and build (1.40 MB, 280 kB transferred), `tests/test_addon.py`; in headless Edge
+  `41-check` (light), `42-check` (light, dark, read-only), `43-check` (light), `44-check` (light, dark, read-only), 390 px
+  included; no CSP violation; `favicon.ico` 404 and the expected 409 and 422. `43-check` and `42-check` light were
+  repeated after the last change. Screenshots of each kind of form, light and dark.
+- The scripts 41 and 42 were stale since task 43 (a processor or relabel tile opens its page): they now go through
+  `Settings`, and the selectors of the nested blocks of task 47 are fixed.
+- Not verified: on HA, touch, a screen reader, the peak memory of the build.

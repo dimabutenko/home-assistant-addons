@@ -6,6 +6,7 @@ import {
 import type { Signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -46,8 +47,8 @@ function holds(dirty: Signal<boolean>) {
   imports: [BlockFields, CommentInput, MatButtonModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-comment [value]="comment()" [disabled]="false" [card]="cards()" (changed)="comment.set($event)" />
-    <app-block-fields [block]="block()" [form]="form()" [initial]="fresh() ? undefined : start()" [editable]="true" [cards]="cards()"
+    <app-comment [value]="comment()" [disabled]="false" (changed)="comment.set($event)" />
+    <app-block-fields [block]="block()" [form]="form()" [initial]="fresh() ? undefined : start()" [editable]="true"
       (formChange)="form.set($event)" />
     @if (reason()) { <p class="failure">{{ reason() }}</p> }
     <div class="actions footer">
@@ -63,7 +64,6 @@ export class DraftForm {
   readonly start = input.required<Form>();
   /** true: the stage is not in the pending changes yet. */
   readonly fresh = input(false);
-  readonly cards = input(false);
   /** Returns why it cannot be done. */
   readonly apply = input.required<(changes: Changes) => string | undefined>();
   readonly cancelled = output<void>();
@@ -83,11 +83,11 @@ export class DraftForm {
 /** The text of a stage that is not saved yet; absent: an empty one. */
 @Component({
   selector: 'app-draft-text',
-  imports: [CommentInput, Help, MatButtonModule, MatFormFieldModule, MatInputModule, TipFor],
+  imports: [CommentInput, Help, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-comment [value]="fields().comment" [disabled]="false" [card]="true" (changed)="set('comment', $event)" />
-    <div class="field">
+    <app-comment [value]="fields().comment" [disabled]="false" (changed)="set('comment', $event)" />
+    <mat-card appearance="outlined" class="group">
       <div class="control">
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>Code</mat-label>
@@ -96,7 +96,7 @@ export class DraftForm {
         </mat-form-field>
         <app-help [tip]="hint" about="Code" />
       </div>
-    </div>
+    </mat-card>
     @if (reason()) { <p class="failure">{{ reason() }}</p> }
     <div class="actions footer">
       <button mat-flat-button type="button" class="apply" [appTip]="control().hint('')"
@@ -137,7 +137,7 @@ const CODE = 'empty';
   imports: [DraftForm, DraftText, Help, MatFormFieldModule, MatSelectModule, Side],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-side heading="New stage" [pinned]="true" (closed)="closed.emit()">
+    <app-side heading="New stage" (closed)="closed.emit()">
       <div class="field">
         <div class="control">
           <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -156,7 +156,7 @@ const CODE = 'empty';
       </div>
       @for (chosen of [type()]; track chosen) {
         @if (fresh(); as stage) {
-          <app-draft-form [block]="stage" [start]="start()!" [fresh]="true" [cards]="true" [apply]="addForm" (cancelled)="closed.emit()" />
+          <app-draft-form [block]="stage" [start]="start()!" [fresh]="true" [apply]="addForm" (cancelled)="closed.emit()" />
         } @else {
           <app-draft-text [apply]="addText" (cancelled)="closed.emit()" />
         }
@@ -207,37 +207,36 @@ export class NewStage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as at) {
-      <app-side [heading]="at.stage.title" [where]="at.where" [hint]="at.stage.hint" [pinned]="true" (closed)="closed.emit()">
+      <app-side [heading]="at.stage.title" [where]="at.where" [hint]="at.stage.hint" (closed)="closed.emit()">
         @if (editor.operable()) {
           <app-operations head part="head" [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)" />
         }
-        @if (!unsaved.dirty()) {
-          <div class="views">
-            @if (at.added ? at.added.origin : at.stage.hasForm) {
-              <mat-button-toggle-group class="view" aria-label="View" hideSingleSelectionIndicator [value]="form() ? 'form' : 'code'"
-                (change)="show($event.value)">
-                <mat-button-toggle value="form">{{ buttons.form.label }}</mat-button-toggle>
-                <mat-button-toggle value="code">{{ buttons.source.label }}</mat-button-toggle>
-              </mat-button-toggle-group>
-            }
-            @if (!at.added && view() === 'source' && editor.editable()) {
-              <button mat-stroked-button type="button" class="edit" [appTip]="buttons.edit.hint('')" (click)="chosen.set('edit')">
-                {{ buttons.edit.label }}</button>
-            }
-          </div>
-        }
+        <!-- Hidden, not removed: the form must not move under an open list on the first change. -->
+        <div class="views" [class.concealed]="unsaved.dirty()">
+          @if (at.added ? at.added.origin : at.stage.hasForm) {
+            <mat-button-toggle-group class="view" aria-label="View" hideSingleSelectionIndicator [value]="form() ? 'form' : 'code'"
+              (change)="show($event.value)">
+              <mat-button-toggle value="form">{{ buttons.form.label }}</mat-button-toggle>
+              <mat-button-toggle value="code">{{ buttons.source.label }}</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
+          @if (!at.added && view() === 'source' && editor.editable()) {
+            <button mat-stroked-button type="button" class="edit" [appTip]="buttons.edit.hint('')" (click)="chosen.set('edit')">
+              {{ buttons.edit.label }}</button>
+          }
+        </div>
         @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @for (version of [at.version]; track version) {
           @if (at.added; as added) {
             @if (added.origin && !asText()) {
-              <app-draft-form [block]="at.block" [start]="at.start!" [cards]="true" [apply]="applyForm" (cancelled)="closed.emit()" />
+              <app-draft-form [block]="at.block" [start]="at.start!" [apply]="applyForm" (cancelled)="closed.emit()" />
             } @else {
               <app-draft-text [value]="added" [apply]="applyText" (cancelled)="closed.emit()" />
             }
           } @else {
             @switch (view()) {
               @case ('form') {
-                <app-block-form [file]="at.file" [block]="at.stage" [editable]="editor.editable()" [cards]="true" (cancelled)="closed.emit()"
+                <app-block-form [file]="at.file" [block]="at.stage" [editable]="editor.editable()" (cancelled)="closed.emit()"
                   (saved)="saved.emit($event)" (reload)="reload.emit()" />
               }
               @case ('edit') {

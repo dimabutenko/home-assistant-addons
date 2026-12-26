@@ -18,33 +18,36 @@ import { newChild } from './model/settings.ts';
 import type { Child, Form, SettingsType } from './model/settings.ts';
 import { Data } from './data.ts';
 import { Help } from './help.ts';
+import { Icon } from './icon.ts';
 import { ListInput } from './list-input.ts';
 import { TipFor } from './tooltip.ts';
 
 /** A row that is still empty is not part of the text. */
 const join = (rows: [string, string][]) => rows.filter(([k, v]) => k || v).map(([k, v]) => `${k}=${v}`).join(', ');
 
-/** A map as a table. A comma separates the pairs and `=` ends a name, so neither can be typed there. */
+/** A map as rows of a name and a value. A comma separates the pairs and `=` ends a name, so neither can be typed there. */
 @Component({
   selector: 'app-map',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, TipFor],
+  imports: [Icon, MatButtonModule, MatFormFieldModule, MatInputModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (row of rows(); track $index; let i = $index) {
       <div class="map-row">
-        <mat-form-field subscriptSizing="dynamic">
-          <input matInput spellcheck="false" placeholder="name" [attr.aria-label]="name() + ' name'" [value]="row[0]" [disabled]="disabled()"
+        <mat-form-field subscriptSizing="dynamic" floatLabel="always">
+          <mat-label>name</mat-label>
+          <input matInput spellcheck="false" [attr.aria-label]="name() + ' name'" [value]="row[0]" [disabled]="disabled()"
             (input)="set(i, 0, $event)">
         </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
+        <mat-form-field subscriptSizing="dynamic" floatLabel="always">
+          <mat-label>value</mat-label>
           <input matInput spellcheck="false" placeholder='""' [attr.aria-label]="name() + ' value'" [value]="row[1]" [disabled]="disabled()"
             (input)="set(i, 1, $event)">
         </mat-form-field>
-        <button mat-button type="button" class="remove-row" [attr.aria-label]="removeRow.hint('')" [appTip]="removeRow.hint('')"
-          [disabled]="disabled()" (click)="remove(i)">{{ removeRow.label }}</button>
+        <button matIconButton type="button" class="remove-row" [attr.aria-label]="removeRow.label" [appTip]="removeRow.hint('')"
+          [disabled]="disabled()" (click)="remove(i)"><app-icon name="close" /></button>
       </div>
     }
-    <button mat-stroked-button type="button" class="add-row" [appTip]="addRow.hint('')" [disabled]="disabled()" (click)="add()">
+    <button matButton="outlined" type="button" class="add-row" [appTip]="addRow.hint('')" [disabled]="disabled()" (click)="add()">
       {{ addRow.label }}</button>
   `,
 })
@@ -91,28 +94,25 @@ export class MapInput {
   template: `
     <div class="control">
       @if (references(); as refs) {
-        @if (forward()) {
-          <fieldset class="references">
-            <legend>{{ title() }}</legend>
-            @for (ref of refs.all; track ref) {
-              <mat-checkbox [checked]="refs.named.includes(ref)" [disabled]="!editable()" (change)="tick(ref, $event.checked)">
-                {{ ref }}</mat-checkbox>
-            } @empty { <small>No block here can receive it.</small> }
-          </fieldset>
-        } @else {
-          <mat-form-field subscriptSizing="dynamic" floatLabel="always">
-            <mat-label>{{ title() }}</mat-label>
+        <mat-form-field subscriptSizing="dynamic" floatLabel="always">
+          <mat-label>{{ title() }}</mat-label>
+          @if (forward()) {
+            <mat-select multiple placeholder="none" [value]="refs.named" [disabled]="!editable()" (selectionChange)="pick($event.value)">
+              @for (ref of refs.all; track ref) { <mat-option [value]="ref">{{ ref }}</mat-option> }
+              @empty { <mat-option disabled>No block here can receive it.</mat-option> }
+            </mat-select>
+          } @else {
             <mat-select [value]="refs.named[0] ?? ''" [disabled]="!editable()" (selectionChange)="take($event.value)">
               <mat-option value="">none</mat-option>
               @for (ref of refs.all; track ref) { <mat-option [value]="ref">{{ ref }}</mat-option> }
             </mat-select>
-          </mat-form-field>
-        }
+          }
+        </mat-form-field>
       } @else if (table()) {
-        <fieldset class="map">
-          <legend>{{ title() }}</legend>
+        <div class="map" role="group" [attr.aria-label]="field().name">
+          <span class="map-title">{{ title() }}</span>
           <app-map [name]="field().name" [text]="text()" [disabled]="disabled()" (changed)="type($event)" />
-        </fieldset>
+        </div>
       } @else if (toggle()) {
         <mat-slide-toggle [checked]="on()" [disabled]="disabled()" (change)="choose($event.checked ? 'true' : 'false')">
           {{ title() }}</mat-slide-toggle>
@@ -234,9 +234,12 @@ export class FieldInput {
     this.changed.emit((this.field() as ReferenceField).valueOf(refs, this.initial()?.text));
   }
 
-  protected tick(ref: string, on: boolean) {
-    const named = this.references()!.named;
-    this.setRefs(on ? (this.field() as ReferenceField).plug(named, ref) : named.filter((r) => r !== ref));
+  /** The chosen receivers: those of the text keep their order, a new one goes behind them. */
+  protected pick(chosen: readonly string[]) {
+    const { named } = this.references()!;
+    const kept = named.filter((ref) => chosen.includes(ref));
+    this.setRefs(chosen.filter((ref) => !named.includes(ref))
+      .reduce((refs, ref) => (this.field() as ReferenceField).plug(refs, ref), kept));
   }
 
   protected take(ref: string) {
@@ -255,7 +258,11 @@ export class FieldInput {
         [off]="off()[field.name]" [problem]="problems()[field.name]" [warning]="warnings()[field.name]" [editable]="editable()"
         (changed)="set(field.name, $event)" />
     </ng-template>
-    @if (cards()) {
+    @if (flat()) {
+      @for (field of block().fields; track field.name) {
+        <ng-container *ngTemplateOutlet="input; context: { $implicit: field }" />
+      }
+    } @else {
       @for (group of block().groups; track group.title) {
         <mat-card appearance="outlined" class="group">
           <h3>{{ group.title }}</h3>
@@ -263,10 +270,6 @@ export class FieldInput {
             <ng-container *ngTemplateOutlet="input; context: { $implicit: field }" />
           }
         </mat-card>
-      }
-    } @else {
-      @for (field of block().fields; track field.name) {
-        <ng-container *ngTemplateOutlet="input; context: { $implicit: field }" />
       }
     }
     @for (slot of slots(); track slot.name) {
@@ -279,7 +282,7 @@ export class FieldInput {
               <button matButton type="button" class="remove-block" [appTip]="removeBlock.hint(slot.name)" [disabled]="!editable()"
                 (click)="remove(slot.name, child.key)">{{ removeBlock.label }}</button>
             </div>
-            <app-block-fields [block]="child.block" [form]="child" [initial]="opened(slot.name, child.key)" [editable]="editable()"
+            <app-block-fields [flat]="true" [block]="child.block" [form]="child" [initial]="opened(slot.name, child.key)" [editable]="editable()"
               (formChange)="setChild(slot.name, child.key, $event)" />
           </mat-card>
         }
@@ -304,8 +307,8 @@ export class BlockFields {
   /** By slot name, why a block that is not there should be. */
   readonly missing = input<Readonly<Record<string, string>>>({});
   readonly editable = input.required<boolean>();
-  /** true: the fields stand in cards by their groups. */
-  readonly cards = input(false);
+  /** true: the fields of a nested block, in the card that holds it; else they stand in cards by their groups. */
+  readonly flat = input(false);
   readonly formChange = output<Form>();
   protected readonly addNested = BUTTONS.addNested;
   protected readonly removeBlock = BUTTONS.removeBlock;

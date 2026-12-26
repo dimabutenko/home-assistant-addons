@@ -122,7 +122,7 @@ try {
 
   await click(...await box('[data-node="loki.write.default"] .foot'));
   report('tile click: panel, form inputs', [await panel(), await text('.details .where'), await count('.details app-field')]);
-  await click(...await box('.details .source'));
+  await click(...await box('.details .view mat-button-toggle[value="code"] button'));
   report('source: terms', await count('.details .term'));
   await move(...await box('.details .term'));
   await sleep(200);
@@ -269,13 +269,22 @@ try {
       if (!found) report('NOT FOUND', selector);
       await sleep(400);
     };
-    const type = async (selector, value) => {
+    /** The panel of a tile; a type with a page of its own has it behind "Settings" in the bar. */
+  const tile = async (name) => {
+    if ((await js('location.hash')).length > 2) {
+      await js(`location.hash = '#/'`);
+      await sleep(1000);
+    }
+    await press(`[data-node="${name}"] .badge`);
+    if ((await js('location.hash')).length > 2) await press('.component-settings');
+  };
+  const type = async (selector, value) => {
       await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(value)};
         e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       await sleep(200);
     };
     const diff = () => js(`[...document.querySelectorAll('.diff .add, .diff .del')].map((s) => s.textContent.trimEnd())`);
-    const files = () => js(`[...document.querySelectorAll('app-review .where')].map((p) => p.textContent)`);
+    const files = () => js(`[...document.querySelectorAll('app-review h3')].map((p) => p.textContent)`);
     const save = async () => { await press('.details .save'); await sleep(2500); };
     const banners = () => js(`[...document.querySelectorAll('.banner')].map((b) => b.textContent.trim())`);
     const drag = async (from, to) => {
@@ -303,7 +312,7 @@ try {
       await press('[data-line="loki.source.api.push>loki.process.push:forward_to"]');
       report('read-only: line panel, disconnect', [await panel(), await count('.details .disconnect'), await count('.details .save')]);
       await press('.details .close');
-      await press('[data-node="loki.write.default"] .badge');
+      await tile('loki.write.default');
       report('read-only: delete button', await count('.details .delete'));
     } else {
       report('legend entry', await count('.line-kind.wiring'));
@@ -354,11 +363,11 @@ try {
       await key('Escape', 27);
       report('Escape cancels the connection', (await panel()) || 'no panel');
       await key('Enter', 13, '\r');
-      report('then Enter opens the tile', await panel());
-      await press('.details .close');
+      report('then Enter opens the page of the tile', await js('location.hash'));
+      await open();
 
       // Delete: a block that a source uses, then one that has its file alone later.
-      await press('[data-node="loki.relabel.syslog"] .badge');
+      await tile('loki.relabel.syslog');
       await press('.details .delete');
       report('panel width, overflow', await size());
       report('delete: panel, notes, files', [await panel(), await js(`[...document.querySelectorAll('.details li')].map((l) => l.textContent)`), await files()]);
@@ -371,12 +380,12 @@ try {
       // Add a block of rules that a source uses.
       await press('.add-component');
       report('panel width, overflow', await size());
-      report('add: panel, types', [await panel(), await js(`[...document.querySelectorAll('.type-tile span')].map((s) => s.textContent)`)]);
+      report('add: panel, types', [await panel(), await js(`[...document.querySelectorAll('.type-item .name')].map((s) => s.textContent)`)]);
       await shot(`types-${scheme}`);
-      await press('.type-tile:has(strong):nth-of-type(1)');
+      await press('.type-item');
       await press('.details .cancel');
-      report('cancel of a type: back to the types', await count('.type-tile'));
-      const choose = (name) => js(`[...document.querySelectorAll('.type-tile')].find((b) => b.querySelector('span').textContent === '${name}').click()`);
+      report('cancel of a type: back to the types', await count('.type-item'));
+      const choose = (name) => js(`[...document.querySelectorAll('.type-item')].find((b) => b.querySelector('.name').textContent === '${name}').click()`);
       const usedBy = async (source) => {
         await press('.used-by .mat-mdc-select-trigger');
         await js(`[...document.querySelectorAll('mat-option')].find((o) => o.textContent.trim() === '${source}').click()`);
@@ -390,7 +399,7 @@ try {
       await type('.label-input', 'extra');
       await usedBy('loki.source.journal.host');
       report('what is disconnected', await text('.used-by small'));
-      await press('[data-node="loki.write.default"] .badge');
+      await tile('loki.write.default');
       report('unsaved: panel, close button, banners', [await panel(), await count('.details .close'), await banners()]);
       await press('.details .review');
       report('add: files, diff', [await files(), await diff()]);
@@ -476,7 +485,15 @@ try {
   };
   const value = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.value`);
   const disabled = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.disabled`);
-  const tile = async (name) => { await press(`[data-node="${name}"] .badge`); };
+  /** The panel of a tile; a type with a page of its own has it behind "Settings" in the bar. */
+  const tile = async (name) => {
+    if ((await js('location.hash')).length > 2) {
+      await js(`location.hash = '#/'`);
+      await sleep(1000);
+    }
+    await press(`[data-node="${name}"] .badge`);
+    if ((await js('location.hash')).length > 2) await press('.component-settings');
+  };
   const file = (name) => readFileSync(`${work}/config/${name}`, 'utf8');
   /** The lines that differ, as removed and added. */
   const changes = (before, after) => {
@@ -508,7 +525,7 @@ try {
   if (readonly) {
     await tile('loki.source.syslog.network');
     report('read-only: form inputs off, review, save', [await disabled(address), await count('.review'), await count('.save')]);
-    await press('.details .source');
+    await press('.details .view mat-button-toggle[value="code"] button');
     report('read-only: edit button, terms', [await count('.details .edit'), await count('.details .term') > 0]);
   } else {
     await tile('loki.source.syslog.network');
@@ -550,7 +567,7 @@ try {
 
     // A syntax error in the text.
     await tile('loki.process.spare');
-    await press('.details .source');
+    await press('.details .view mat-button-toggle[value="code"] button');
     await press('.details .edit');
     const good = file('20-process.alloy');
     await type('.code-input', 'loki.process "spare" {\n\tforward_to = [\n}');
@@ -564,22 +581,24 @@ try {
     // A nested block.
     const sources = file('10-sources.alloy');
     await tile('loki.source.syslog.network');
-    await press('[data-slot="listener"] > .add-block');
+    await press('[data-slot="listener"] > .add-slot > .add-block');
     report('new block: at least one field missing', await disabled('.review'));
     await type('[data-slot="listener"] > .nested:nth-of-type(2) [data-field="address"] input', '0.0.0.0:1600');
     await save();
     report('block added', changes(sources, file('10-sources.alloy')));
     await tile('loki.source.syslog.network');
-    await press('[data-slot="listener"] > .nested:nth-of-type(2) > .remove-block');
+    await press('[data-slot="listener"] > .nested:nth-of-type(2) > .card-head > .remove-block');
     await save();
     report('block removed: file as before', file('10-sources.alloy') === sources);
 
-    // References: tick boxes and a choice list.
+    // References: a choice of several and a choice of one.
     const processes = file('20-process.alloy');
     await tile('loki.process.spare');
-    await press('[data-field="forward_to"] mat-checkbox input');
+    await press('[data-field="forward_to"] .mat-mdc-select-trigger');
+    await press('mat-option');
+    await press('.cdk-overlay-backdrop');
     await save();
-    report('reference ticked', changes(processes, file('20-process.alloy')));
+    report('reference chosen', changes(processes, file('20-process.alloy')));
     const wired = file('10-sources.alloy');
     await tile('loki.source.journal.host');
     await press('[data-field="relabel_rules"] .mat-mdc-select-trigger');

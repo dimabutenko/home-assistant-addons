@@ -121,7 +121,7 @@ try {
 
   await click(...await box('[data-node="loki.write.default"] .foot'));
   report('tile click: panel, form inputs', [await panel(), await text('.details .where'), await count('.details app-field')]);
-  await click(...await box('.details .source'));
+  await click(...await box('.details .view mat-button-toggle[value="code"] button'));
   report('source: terms', await count('.details .term'));
   await move(...await box('.details .term'));
   await sleep(200);
@@ -283,7 +283,15 @@ try {
   };
   const value = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.value`);
   const disabled = (selector) => js(`document.querySelector(${JSON.stringify(selector)})?.disabled`);
-  const tile = async (name) => { await press(`[data-node="${name}"] .badge`); };
+  /** The panel of a tile; a type with a page of its own has it behind "Settings" in the bar. */
+  const tile = async (name) => {
+    if ((await js('location.hash')).length > 2) {
+      await js(`location.hash = '#/'`);
+      await sleep(1000);
+    }
+    await press(`[data-node="${name}"] .badge`);
+    if ((await js('location.hash')).length > 2) await press('.component-settings');
+  };
   const file = (name) => readFileSync(`${work}/config/${name}`, 'utf8');
   /** The lines that differ, as removed and added. */
   const changes = (before, after) => {
@@ -301,7 +309,7 @@ try {
   if (readonly) {
     await tile('loki.source.syslog.network');
     report('read-only: form inputs off, review, save', [await disabled(address), await count('.review'), await count('.save')]);
-    await press('.details .source');
+    await press('.details .view mat-button-toggle[value="code"] button');
     report('read-only: edit button, terms', [await count('.details .edit'), await count('.details .term') > 0]);
   } else {
     await tile('loki.source.syslog.network');
@@ -343,7 +351,7 @@ try {
 
     // A syntax error in the text.
     await tile('loki.process.spare');
-    await press('.details .source');
+    await press('.details .view mat-button-toggle[value="code"] button');
     await press('.details .edit');
     const good = file('20-process.alloy');
     await type('.code-input', 'loki.process "spare" {\n\tforward_to = [\n}');
@@ -357,22 +365,24 @@ try {
     // A nested block.
     const sources = file('10-sources.alloy');
     await tile('loki.source.syslog.network');
-    await press('[data-slot="listener"] > .add-block');
+    await press('[data-slot="listener"] > .add-slot > .add-block');
     report('new block: at least one field missing', await disabled('.review'));
     await type('[data-slot="listener"] > .nested:nth-of-type(2) [data-field="address"] input', '0.0.0.0:1600');
     await save();
     report('block added', changes(sources, file('10-sources.alloy')));
     await tile('loki.source.syslog.network');
-    await press('[data-slot="listener"] > .nested:nth-of-type(2) > .remove-block');
+    await press('[data-slot="listener"] > .nested:nth-of-type(2) > .card-head > .remove-block');
     await save();
     report('block removed: file as before', file('10-sources.alloy') === sources);
 
-    // References: tick boxes and a choice list.
+    // References: a choice of several and a choice of one.
     const processes = file('20-process.alloy');
     await tile('loki.process.spare');
-    await press('[data-field="forward_to"] mat-checkbox input');
+    await press('[data-field="forward_to"] .mat-mdc-select-trigger');
+    await press('mat-option');
+    await press('.cdk-overlay-backdrop');
     await save();
-    report('reference ticked', changes(processes, file('20-process.alloy')));
+    report('reference chosen', changes(processes, file('20-process.alloy')));
     const wired = file('10-sources.alloy');
     await tile('loki.source.journal.host');
     await press('[data-field="relabel_rules"] .mat-mdc-select-trigger');

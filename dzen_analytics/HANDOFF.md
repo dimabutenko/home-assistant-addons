@@ -1,17 +1,19 @@
 # Handoff
 
 ## Status
-1.48.0.1 (data kept by the add-on): pushed, image built and published by CI (`5b650ff`). Not yet installed.
+1.48.0.1 (data kept by the add-on): pushed, image built and published by CI (`5b650ff`). Installed; the browser data was migrated.
 
 ## Verified
+- On Home Assistant: add-on started, `api/health` through ingress, migration of the real data (token, operations,
+  Zenmoney cache, budgets, settings) in one write.
 - `tests/test_server.py`; `tests/e2e.mjs` with a test server in place of nginx.
 - CI image build, including `web/apply.sh` and `nginx -t`.
 - Upstream 1.48.0 with `web/apply.sh`: type check, build, tests (3 `backupCoverage` tests fail on Windows only,
   with or without the patch: they build a broken path).
 
 ## Not verified
-- The running container: `run.sh`, the storage server behind nginx.
-- Home Assistant ingress: request size and compression through its proxy, migration of the real data.
+- A second device and cleared browser data with the real data.
+- Home Assistant ingress: request size and compression through its proxy, saving of later changes.
 - Synchronization and sending with a real Zenmoney account.
 
 ## Decisions
@@ -19,4 +21,4 @@
 - One revision for the whole storage instead of merging changes (see ARCHITECTURE.md).
 
 ## Next
-Install, open the panel first in the browser that has the data, then check a second device.
+Check a second device, then a synchronization.

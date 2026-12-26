@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.48.0.3
+
+- Stopping, restarting and updating the add-on no longer waits 10 seconds and ends with a forced kill.
+
 ## 1.48.0.2
 
 - Every Home Assistant user has their own view settings on the same data: who they are in the Zenmoney account,

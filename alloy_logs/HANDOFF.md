@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 45 (the switch to Angular, 0.29.0) is done and not pushed, see "Task 45". The rest of this section is older.
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -23,7 +23,7 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, not pushed, not run on HA)
+## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, not run on HA)
 - Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.
   New dependency: `@types/node` 26.6.12 (dev), the one `ui/` had.
 - Next: the user reviews the whole page. To tell them: no dry runs and no dragging of stages; Copy and Delete of a rule

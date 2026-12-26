@@ -4,7 +4,7 @@ import { Block, literal, readableName } from './block.ts';
 import type { Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
-import { EnumField, ListField, NumberField, StringField } from './fields.ts';
+import { EnumField, ListField, NumberField, RegexField, StringField } from './fields.ts';
 
 interface Action {
   hint: string;
@@ -52,8 +52,9 @@ export const RULE_FIELDS = [
   new StringField('separator', {
     default: ';', emptyAllowed: true, hint: 'Put between the values of source_labels when they are joined. Default: ";".',
   }),
-  new StringField('regex', {
+  new RegexField('regex', {
     default: '(.*)',
+    wholeValue: true,
     hint: 'A regular expression (RE2) that the joined value, or a label name, must match. Default: "(.*)", everything.',
   }),
   new StringField('target_label', { hint: 'The label the result is written into.' }),

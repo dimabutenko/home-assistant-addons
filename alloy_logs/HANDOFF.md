@@ -1,8 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): task 51 (model of the regex blocks) is done, not released. Next: task 52. Specs 51-58 of the block
-editor are approved. Tasks 49 and 50 are done and will not be released on their own.
+Latest (2026-12-26): tasks 51 and 52 (model and window of the block editor) are done, not released. Next: task 53.
+Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
 - The user's remarks on the page with 49/50: too many inputs; selected parts of a sample cannot be deleted.
@@ -53,12 +53,17 @@ editor are approved. Tasks 49 and 50 are done and will not be released on their 
   with `ALLOY_CONFIG_DIR`) and `npm run build` passed; no user interface, so nothing to try on HA.
 - **Open for the user:** 10 real line filters are `raw` because of `(?i:...)`, a flag for a part of the expression. A
   block for it is not in the spec.
+- **Task 52** (done, 2026-12-26; not released): the pencil in `stage.drop` `expression` and relabel `regex` opens the
+  window; see `docs/tasks/52-regex-editor-window.md`, "As built". `npm test` (151 passed, 2 skipped without
+  `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py` and `52-check` (light, dark, 390 px, keyboard, a save
+  through `alloy validate`, no CSP violation; the only console error is a 404 of `favicon.ico` in the test server)
+  passed. Not run on HA. The user has not yet given remarks on the screenshots.
 - **Next** (new chat):
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
 ARCHITECTURE.md ("Block editor", "Angular front end"), HANDOFF.md ("Status", "Block editor") and
-docs/tasks/52-regex-editor-window.md. Implement task 52, update docs/tasks/00-index.md and HANDOFF.md, commit,
+docs/tasks/53-editor-matching.md. Implement task 53, update docs/tasks/00-index.md and HANDOFF.md, commit,
 show me screenshots, stop. No release and no push.
 ```
 

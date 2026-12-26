@@ -71,6 +71,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - `web/src/model/regex.ts`: `parseRegex` / `writeRegex` / `editBlock`. A block keeps its `source`; a group has none, its
   blocks have theirs. `raw` is always the whole expression, with the reason. The limit of two levels counts "one of"
   (also the top-level `|`), not optional or captured pieces, as the accepted mockup does.
+- Window (task 52): `web/src/regex-editor.ts` (a Material dialog) on the pure operations of `model/regex-edit.ts`; a
+  field opens it when its class is `RegexField` (`wholeValue`: relabel). The blocks are the state and the result text
+  is written from them; typing the result reads it again. **Apply** changes the field only when the text differs.
 
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,

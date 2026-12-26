@@ -64,6 +64,7 @@ export const INPUTS = {
   label: 'The name of the new component. Other blocks refer to it by type and label.',
   usedBy: 'The source that is to apply these rules to its lines.',
   stageType: 'What the new stage does.',
+  editRegex: 'Build and edit the expression as blocks.',
   emptyString: 'Write "" into the file. This differs from leaving the field out, which means the default.',
   expression: 'This value is not a plain text but code, such as a reference or sys.env(...). It is written as it is.',
 };

@@ -6,7 +6,7 @@ import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
 import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
-import { SelectorField, StringField, stringLiteral } from './fields.ts';
+import { RegexField, SelectorField, StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
@@ -161,7 +161,7 @@ export const STAGES: Record<string, Declaration> = {
     },
     fields: [
       text('source', 'The extracted value to test. Default: the log line.'),
-      text('expression', 'A regular expression that must match.'),
+      new RegexField('expression', { hint: 'A regular expression that must match.' }),
       text('value', 'The source must be exactly this.'),
       text('separator', 'Put between several sources. Default: ";".', ';'),
       text('older_than', 'Drop lines older than this, such as "24h".'),

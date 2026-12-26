@@ -24,3 +24,10 @@
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- `web/src/regex-editor.ts`, `web/src/model/regex-edit.ts` (+ test), `RegexField` in `model/fields.ts`; no new dependency.
+- Blocks are moved by **Move left** / **Move right**. **Add** at the end of each chain and **Add after** of a block.
+- **Or…** makes "this or …" of a block, one more variant of a group, one more word of a list of words.
+- With a change, Escape and a click beside the window do not close it: only **Cancel** and **Apply** do.
+- `docs/tasks/52-check/run.sh`: headless Edge, the repository `nginx.conf`, the backend; Alloy only as `alloy validate`.

@@ -101,6 +101,17 @@ export class StringField extends Field {
   }
 }
 
+/** A regex that the block editor opens. */
+export class RegexField extends StringField {
+  /** true: it has to match the whole value, not a part of it. */
+  readonly wholeValue: boolean;
+
+  constructor(name: string, options: FieldOptions & { wholeValue?: boolean }) {
+    super(name, options);
+    this.wholeValue = !!options.wholeValue;
+  }
+}
+
 /** The LogQL selector of stage.match; the page also shows it as conditions. */
 export class SelectorField extends StringField {
   override check(value: Value): string | undefined {

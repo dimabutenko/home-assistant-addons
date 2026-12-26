@@ -1,9 +1,10 @@
 // The inputs of any block, built from its declaration: one per field, and the same again for its nested blocks.
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,7 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { Block } from './model/block.ts';
 import { BUTTONS, INPUTS } from './model/controls.ts';
 import {
-  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField, SelectorField,
+  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField, RegexField, SelectorField,
 } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { newChild } from './model/settings.ts';
@@ -20,6 +21,8 @@ import { Data } from './data.ts';
 import { Help } from './help.ts';
 import { Icon } from './icon.ts';
 import { ListInput } from './list-input.ts';
+import { RegexEditor } from './regex-editor.ts';
+import type { RegexEdit } from './regex-editor.ts';
 import { SelectorBuilder } from './selector-builder.ts';
 import { TipFor } from './tooltip.ts';
 
@@ -90,8 +93,8 @@ export class MapInput {
 @Component({
   selector: 'app-field',
   imports: [
-    Help, ListInput, MapInput, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
-    SelectorBuilder,
+    Help, Icon, ListInput, MapInput, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
+    SelectorBuilder, TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field', '[class.off]': '!!off()', '[attr.data-field]': 'field().name' },
@@ -137,12 +140,20 @@ export class MapInput {
           <mat-label>{{ title() }}</mat-label>
           <textarea matInput class="code" spellcheck="false" [rows]="rows()" [value]="text()" [disabled]="disabled()"
             [placeholder]="field().multiline ? placeholder() : ''" (input)="type($any($event.target).value)"></textarea>
+          @if (regex()) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="editHint"
+              (click)="openEditor()"><app-icon name="edit" /></button>
+          }
         </mat-form-field>
       } @else {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>{{ title() }}</mat-label>
           <input matInput spellcheck="false" [attr.inputmode]="inputmode()" [value]="text()" [placeholder]="placeholder()"
             [disabled]="disabled()" (input)="type($any($event.target).value)">
+          @if (regex()) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="editHint"
+              (click)="openEditor()"><app-icon name="edit" /></button>
+          }
         </mat-form-field>
       }
       <app-help [tip]="hint()" [about]="field().name" />
@@ -179,6 +190,30 @@ export class FieldInput {
   readonly changed = output<Value | undefined>();
   private readonly data = inject(Data);
   protected readonly emptyHint = INPUTS.emptyString;
+  protected readonly editHint = INPUTS.editRegex;
+  private readonly dialog = inject(MatDialog);
+  private editor?: MatDialogRef<RegexEditor, string>;
+
+  constructor() {
+    // The window belongs to this input: it goes with it.
+    inject(DestroyRef).onDestroy(() => this.editor?.close());
+  }
+
+  /** The field whose text the block editor opens; undefined: none, or it cannot be edited. */
+  protected readonly regex = computed(() => {
+    const field = this.field();
+    return field instanceof RegexField && !this.value()?.expression && !this.disabled() ? field : undefined;
+  });
+
+  protected openEditor() {
+    const data: RegexEdit = { name: this.field().name, text: this.text(), wholeValue: this.regex()!.wholeValue };
+    this.editor = this.dialog.open<RegexEditor, RegexEdit, string>(RegexEditor,
+      { data, width: '760px', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' });
+    this.editor.afterClosed().subscribe((text) => {
+      this.editor = undefined;
+      if (text !== undefined) this.type(text);
+    });
+  }
 
   protected readonly title = computed(() =>
     this.field().name + (this.field().required ? ' *' : '') + (this.value()?.expression && !this.references() ? ' (expression)' : ''));

@@ -53,7 +53,7 @@
 | 49 | [Selector builder of stage.match](49-selector-builder.md) | DONE |
 | 50 | [A beginning of a line from a sample line](50-variant-from-sample-line.md) | DONE |
 | 51 | [Regex blocks: the model](51-regex-block-model.md) | DONE |
-| 52 | [Block editor: the window](52-regex-editor-window.md) | TODO |
+| 52 | [Block editor: the window](52-regex-editor-window.md) | DONE |
 | 53 | [Block editor: matching on lines](53-editor-matching.md) | TODO |
 | 54 | [Block editor: a block from a selection](54-editor-block-from-selection.md) | TODO |
 | 55 | [Block editor: the other regex fields](55-editor-other-regex-fields.md) | TODO |

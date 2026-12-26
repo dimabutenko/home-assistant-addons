@@ -1,28 +1,41 @@
 # Avent Local: handoff
 
-## State (2026-12-25, 0.1.0)
+## State (2026-12-26, 0.2.1)
 
-- Run against the SCD973/26 from the development PC: data points to entity states (no broker), RTSP with
-  H.264 1280x720 and PCMU audio. Go and Python tests pass.
-- **Not run:** the Docker image (no Docker on the PC), the add-on on Home Assistant, MQTT, any write.
-- Pushed to `origin/main` (87987bc). Installed on Home.
+0.2.1 is pushed to `origin/main`, installed on Home and in daily use. Watchdog is off. Options use the broker
+through `!secret`. Worktree branch: `avent_local/initial` (pushed with `HEAD:main`; other sessions push there too,
+so fetch and rebase first).
 
-## Next
+## Done
 
-Done 2026-12-26: installed on Home, options set (broker via `!secret`), started; log clean, 36
-`*.baby_monitor_*` entities with live values. Writes still not tried. Watchdog is off.
+- Cameras `camera.baby_monitor` (`/camera`) and `camera.baby_monitor_alerts` (`/camera_alert`, frames drawn in the
+  video); view `baby` on the Overview dashboard of Home uses the second one. The user likes the dashboard.
+- 0.2.1: a quiet monitor is asked for its state instead of being reconnected.
 
-1. Done 2026-12-26: `camera.baby_monitor` (`/camera`) and `camera.baby_monitor_alerts` (`/camera_alert`, 0.2.0,
-   installed on Home). Over WebRTC: frames visible 1.7 s after the test button, audio stream complete; Supervisor shows
-   about 13 % CPU for the add-on while watched, 1.6 % idle. Real motion events arrive with "Motion alert" on.
-   Not checked: a real sound or cry event, sound level with a real sound (about -62 dBFS in a quiet room),
-   picture-in-picture in the user's browser, added video delay.
-2. Done 2026-12-26: view `baby` on the Overview dashboard of Home, using the alert stream.
-3. Feasibility stages B (reboot, internet blocked, P2P password stability) and C (writes, alerts, parallel
-   sessions), daytime, each with the user's permission: `E:\src\avent-local\docs\feasibility.md`.
-4. Talkback; lullaby track selection.
+## Verified
+
+- On Home over WebRTC: alert frames visible 1.7 s after the test button, audio stream complete; Supervisor shows
+  about 13 % CPU for the add-on while watched, under 2 % idle (ffmpeg stops without viewers).
+- Real motion events arrive with "Motion alert" on. One write works: the user switched it on (data point 134).
+- 0.2.1: 7 minutes on Home with no child in bed, no reconnect (before: one every 105 s).
+
+## Not verified
+
+- A real sound or cry event; sound level with a real sound (about -62 dBFS in a quiet room).
+- Picture-in-picture in the user's browser; the video delay added by re-encoding.
+- Other writes; behaviour after a camera reboot or with its internet blocked; P2P password stability; parallel
+  sessions with the parent unit and the Philips app.
 
 ## Notes
 
 - Credentials for local runs: `E:\src\avent-local\spike\store.py` (encrypted, never print them).
-- Built without per-task specs in `docs/tasks/`; further work uses them.
+- The `local_key` was once printed into a chat by `smart-home/tools/ha_addon.py` (masking fixed since). The user was
+  told; re-pairing to change it was not discussed further.
+- `/config/www/baby-frame-*.svg` on Home are unused leftovers.
+
+## Next
+
+1. Feasibility stage B (reboot, internet blocked, P2P password stability) from
+   `E:\src\avent-local\docs\feasibility.md`: daytime, ask the user before each step.
+2. Stage C (writes, alerts, parallel sessions), each with the user's permission.
+3. Talkback; lullaby track selection.

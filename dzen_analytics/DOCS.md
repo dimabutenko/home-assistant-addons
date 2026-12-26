@@ -27,6 +27,12 @@ browser cache or another device needs no new setup.
 
 - **First start after updating from 1.48.0 or older:** open the panel first in the browser that has your data. While
   the add-on holds no token and no operations, such a browser uploads everything it has, once.
+- **Several users:** the data is shared, view settings are kept for each Home Assistant user: the answer to "Who are
+  you in this account?", hiding of other participants' personal accounts, off-balance accounts, theme and appearance,
+  dashboard, columns, menu, table views, remembered filters, hidden amounts and the tour. A user without an own
+  setting gets the one stored before; "Who are you" is asked from every user. The application's synchronization of
+  settings through Zenmoney does not carry these settings in the sidebar panel.
+  This is convenience, not access control: everyone who can open the panel can read and change all data.
 - **Several devices:** a page whose data was changed elsewhere cannot save or send anything. It asks to be reloaded,
   and reloads by itself when you return to it. If two devices change something at the same moment, the second one
   has to repeat its last action.

@@ -28,6 +28,20 @@ add-on's disk so that a cleared cache or a new device needs no new setup.
 - Migration: while the server has never held a token or transactions, a browser that has them uploads everything.
 - The Zenmoney token is stored unencrypted in `/data` and is part of Home Assistant backups (`backup: cold`).
 
+## Personal settings
+- The user is `X-Remote-User-Id`, which the Supervisor sets on ingress requests and removes from the browser's ones;
+  nginx port 8099 accepts only the Supervisor.
+- `server.py` holds the list of personal keys. Their values are in the table `personal` per user; the snapshot lays
+  them over the shared values, which are the defaults (`userOwner` has none). A deletion hides the default.
+- Personal writes need no current revision and no lease and do not change the revision; the last write wins.
+- A request without the header works with the shared values only.
+- `calibration` is personal because it depends on the user's off-balance setting; the page recalculates it from the
+  Zenmoney cache when it loads.
+- Upstream's settings transfer through Zenmoney skips the settings that are personal here, or one user's view would
+  overwrite another's.
+- The slice list and the active slice are one upstream value, so the choice of slice stays shared, like the list of
+  saved views.
+
 ## Upstream updates
 `web/apply.sh` fails the build if upstream `src/lib/db.ts` changed (checksum), a patch does not apply, or another
 file starts to use IndexedDB. Then compare the new upstream code, adjust `web/`, and run the tests.

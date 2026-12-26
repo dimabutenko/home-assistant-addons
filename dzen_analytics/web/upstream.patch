@@ -101,3 +101,70 @@ index 938248b..f0b48bc 100644
    const body: DiffRequest = {
      currentClientTimestamp: Math.floor(Date.now() / 1000),
      serverTimestamp,
+diff --git a/src/store/cloudSettingsFields.ts b/src/store/cloudSettingsFields.ts
+index eb005b2..ace4e2a 100644
+--- a/src/store/cloudSettingsFields.ts
++++ b/src/store/cloudSettingsFields.ts
+@@ -17,6 +17,7 @@
+ 
+ import type { StoreApi, UseBoundStore } from "zustand";
+ import { isUndoSeconds } from "../lib/undoTimer";
++import { isServerMode } from "../lib/serverStorage";
+ import { useTagModeStore } from "./useTagModeStore";
+ import { useOffBalanceStore } from "./useOffBalanceStore";
+ import { useFreeMoneyStore } from "./useFreeMoneyStore";
+@@ -91,7 +92,7 @@ const isStrings = (v: unknown): v is string[] =>
+ const isCount = (v: unknown): v is number =>
+   typeof v === "number" && Number.isFinite(v) && v > 0;
+ 
+-export const SYNCED_FIELDS: readonly SyncedField[] = [
++const ALL_FIELDS: readonly SyncedField[] = [
+   // ── Расчёты ──
+   field(useTagModeStore, "tagMode", (s) => s.mode, (v, s) =>
+     v === "hashtags" || v === "categories" ? s.setMode(v) : undefined
+@@ -344,6 +345,10 @@ export const SYNCED_FIELDS: readonly SyncedField[] = [
+   ),
+ ];
+ 
++/** The add-on keeps these per Home Assistant user, so they must not travel to other users through Zenmoney. */
++const PER_USER = /^(theme\.|display\.|home\.|(includeOffBalance|members\.hideForeignPrivate|accounts\.view|filterMemory\.enabled)$)/;
++export const SYNCED_FIELDS = isServerMode() ? ALL_FIELDS.filter((f) => !PER_USER.test(f.key)) : ALL_FIELDS;
++
+ export function syncedField(key: string): SyncedField | undefined {
+   return SYNCED_FIELDS.find((f) => f.key === key);
+ }
+diff --git a/src/store/useZenmoneyStore.ts b/src/store/useZenmoneyStore.ts
+index 02a8d90..dc9fa29 100644
+--- a/src/store/useZenmoneyStore.ts
++++ b/src/store/useZenmoneyStore.ts
+@@ -51,6 +51,7 @@ import {
+ } from "../lib/zenmoneyCache";
+ import { zenUsers, type ZenUserOption } from "../lib/zenUsers";
+ import { onMembersVisibilityChange, useMembersStore } from "./useMembersStore";
++import { isServerMode } from "../lib/serverStorage";
+ import {
+   buildPushItems,
+   buildBudgetPush,
+@@ -788,6 +789,22 @@ function zenPlanSeeds(cache: ZenCache) {
+  * Срабатывает, только когда курсов стало БОЛЬШЕ: прогрев, который ничего не
+  * нашёл, состояние тоже обновляет, и без этой проверки получилась бы петля.
+  */
++/**
++ * The add-on keeps the calibration per user, as it depends on the user's off-balance setting. Another user's
++ * synchronization does not update it, so it is recalculated from the cache once the rates are loaded.
++ */
++if (isServerMode()) {
++  let done = false;
++  const calibrate = async () => {
++    if (done || !useDataStore.getState().loaded) return;
++    done = true;
++    await useOffBalanceStore.getState().hydrate();
++    await recalcBalanceCalibration();
++  };
++  useDataStore.subscribe(() => void calibrate());
++  void calibrate();
++}
++
+ let ratesSeen = Object.keys(useDataStore.getState().histDayRates).length;
+ useDataStore.subscribe((s) => {
+   if (s.histWarming) return;

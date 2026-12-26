@@ -58,6 +58,36 @@ class StorageTest(unittest.TestCase):
         self.storage.write("a", 2, [{"op": "drop", "db": "dzenanalytics"}])
         self.assertTrue(self.storage.snapshot()["migrated"])
 
+    def test_personal_settings_per_user(self):
+        theme = lambda value: {"op": "local", "key": "dzen.theme", "value": value}
+        self.storage.write("a", 0, [theme("dark"), put("userOwner", "1"), put("headerNav", "[]")])
+        first = self.storage.snapshot("ann")
+        self.assertEqual(first["local"], {"dzen.theme": "dark"})
+        self.assertEqual(first["values"]["dzenanalytics"], {"headerNav": "[]"})  # userOwner is not inherited
+        self.assertEqual(self.storage.write("a", 1, [theme("light"), put("userOwner", "2")], "ann"), 1)
+        self.assertEqual(self.storage.rev(), 1)
+        ann, bob = self.storage.snapshot("ann"), self.storage.snapshot("bob")
+        self.assertEqual((ann["local"]["dzen.theme"], ann["values"]["dzenanalytics"]["userOwner"]), ("light", "2"))
+        self.assertEqual((bob["local"]["dzen.theme"], "userOwner" in bob["values"]["dzenanalytics"]), ("dark", False))
+
+    def test_personal_delete_hides_the_default_from_that_user_only(self):
+        self.storage.write("a", 0, [put("headerNav", "[]")])
+        self.storage.write("a", 1, [{"op": "del", "db": "dzenanalytics", "key": "headerNav"}], "ann")
+        self.assertNotIn("headerNav", self.storage.snapshot("ann")["values"]["dzenanalytics"])
+        self.assertIn("headerNav", self.storage.snapshot("bob")["values"]["dzenanalytics"])
+
+    def test_personal_writes_ignore_staleness_and_lease(self):
+        self.storage.write("a", 0, [put("k", "1")])
+        self.storage.lock("a", 1)
+        self.assertEqual(self.storage.write("b", 0, [put("hideAmounts", "true")], "bob"), 0)
+        self.conflict("stale", self.storage.write, "b", 0, [put("hideAmounts", "false"), put("k", "2")], "bob")
+        self.assertEqual(self.storage.snapshot("bob")["values"]["dzenanalytics"]["hideAmounts"], "true")
+
+    def test_dropped_database_loses_personal_settings(self):
+        self.storage.write("a", 0, [put("userOwner", "1", "other")], "ann")
+        self.storage.write("a", 0, [{"op": "drop", "db": "other"}], "ann")
+        self.assertEqual(self.storage.snapshot("ann")["values"], {})
+
     def test_lease(self):
         self.storage.lock("a", 0)
         self.conflict("locked", self.storage.lock, "b", 0)
@@ -100,6 +130,12 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(self.post(body, {}), 403)
         self.assertEqual(self.post(gzip.compress(body), {"X-Dzen-Storage": "1"}), 200)
         self.assertEqual(self.post(body, {"X-Dzen-Storage": "1"}), 409)
+        mine = json.dumps({"session": "a", "base": 0, "ops": [put("userOwner", "1")]}).encode()
+        headers = {"X-Dzen-Storage": "1", "X-Remote-User-Id": "ann"}
+        self.assertEqual(self.post(mine, headers), 200)
+        url = f"http://127.0.0.1:{self.server.server_port}/api/snapshot"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as answer:
+            self.assertEqual(json.load(answer)["values"]["dzenanalytics"]["userOwner"], "1")
 
 
 if __name__ == "__main__":

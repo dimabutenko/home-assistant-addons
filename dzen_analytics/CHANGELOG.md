@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.48.0.2
+
+- Every Home Assistant user has their own view settings on the same data: who they are in the Zenmoney account,
+  theme and appearance, dashboard, columns, menu, remembered filters and hidden amounts. After the update everyone is
+  asked once who they are.
+- These settings are no longer transferred through Zenmoney's synchronization of settings.
+
 ## 1.48.0.1
 
 - The data, including the Zenmoney token and settings, is kept by the add-on in `/data`: a cleared browser cache or a

@@ -1,4 +1,4 @@
-// Browser test of the server storage with two devices. In a copy of the upstream source:
+// Browser test of the server storage with two devices and two users. In a copy of the upstream source:
 //   sh <addon>/web/apply.sh . && npm ci && APP_BASE=/ npm run build && npx playwright install chromium
 //   node <addon>/tests/e2e.mjs <that directory>
 import { spawn } from "node:child_process";
@@ -23,11 +23,16 @@ const web = createServer((req, res) => {
   const path = req.url.split("?")[0];
   if (path.startsWith("/api/")) {
     if (mode === "browser") return res.end('{"mode":"browser"}');
-    const proxy = request({ port: 18098, path, method: req.method, headers: req.headers }, (answer) => {
+    // As ingress: the user comes from the session (here a cookie), a header sent by the browser is dropped.
+    const headers = { ...req.headers };
+    delete headers["x-remote-user-id"];
+    const user = /(?:^|; )user=(\w+)/.exec(req.headers.cookie ?? "")?.[1];
+    if (user) headers["x-remote-user-id"] = user;
+    const proxy = request({ port: 18098, path, method: req.method, headers }, (answer) => {
       res.writeHead(answer.statusCode, answer.headers);
       answer.pipe(res);
     });
-    proxy.on("error", () => res.writeHead(502).end());
+    proxy.on("error", () => (res.headersSent ? res : res.writeHead(502)).end());
     return req.pipe(proxy);
   }
   let file = join(app, "dist", path);
@@ -43,6 +48,7 @@ const errors = [];
 const device = async () => {
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await context.newPage();
+  page.setDefaultTimeout(20_000);
   page.on("pageerror", (error) => errors.push(error.message));
   return page;
 };
@@ -126,6 +132,76 @@ try {
   assert.equal(await notice(demo).count(), 0);
   assert.match(state.local["dzenanalytics:profiles"], /демо/, "the new profile survives the reload that follows it");
   step("application data is stored through the replaced layer");
+
+  // 7. Two Home Assistant users on the same data.
+  const demoProfile = JSON.parse(state.local["dzenanalytics:profiles"]).find((p) => /демо/.test(p.name)).id;
+  // The demo family has one Zenmoney user; "who are you" is asked only when there are several.
+  const demoName = `dzenanalytics-${demoProfile}`;
+  await demo.close();
+  state = await snapshot();
+  const cache = JSON.parse(state.values[demoName].zenmoneyCache);
+  cache.user.push({ ...cache.user[0], id: cache.user[0].id + 1, login: "second@example.com" });
+  const added = await fetch("http://127.0.0.1:18098/api/write", { method: "POST", headers: { "X-Dzen-Storage": "1" },
+    body: JSON.stringify({ session: "test", base: state.rev,
+      ops: [{ op: "put", db: demoName, key: "zenmoneyCache", value: JSON.stringify(cache) },
+        { op: "put", db: demoName, key: "calibration", value: '{"date":"2000-01-01","amount":1}' }] }) });
+  assert.equal(added.status, 200);
+  const as = async (user) => {
+    const page = await device();
+    await page.context().addCookies([{ name: "user", value: user, url }]);
+    await page.context().addInitScript((id) => localStorage.setItem("dzenanalytics:activeProfile", id), demoProfile);
+    await page.context().route(/api\.zenmoney\.ru|cbr-xml-daily/, (route) => route.abort());
+    await page.goto(`${url}settings`);
+    await settle(page);
+    return page;
+  };
+  const snapshotAs = async (user) => (await fetch("http://127.0.0.1:18098/api/snapshot",
+    { headers: { "X-Remote-User-Id": user } })).json();
+  const me = (page) => page.getByRole("radio", { name: /^Это я/ });
+  const checked = (page) => me(page).evaluateAll((radios) => radios.map((radio) => radio.checked));
+  const theme = (page) => page.evaluate(() => localStorage.getItem("dzen.theme"));
+  const openUsers = async (page) => {
+    if (await me(page).first().isVisible()) return;
+    await page.getByText("Аккаунты и устройства").first().click();
+    if (!(await me(page).first().isVisible())) await page.getByText("Совместный доступ").first().click();
+    await me(page).first().waitFor();
+  };
+
+  const ann = await as("ann");
+  const bob = await as("bob");
+  await openUsers(ann);
+  await openUsers(bob);
+  assert.ok((await checked(ann)).every((on) => !on), "nobody is chosen at first");
+  const revision = (await snapshot()).rev;
+  await me(ann).nth(0).click(); // checked only once the write is done, so not check()
+  await ann.evaluate(() => localStorage.setItem("dzen.theme", "dark"));
+  await settle(ann);
+  await me(bob).nth(1).click();
+  await bob.evaluate(() => localStorage.setItem("dzen.theme", "light"));
+  await settle(bob);
+  assert.equal((await snapshot()).rev, revision, "personal writes must not change the shared revision");
+  await bob.waitForTimeout(11_000); // one poll of the revision
+  assert.equal(await notice(ann).count() + await notice(bob).count(), 0);
+  step("personal settings leave the other user's page usable");
+
+  for (const [user, index, mode] of [["ann", 0, "dark"], ["bob", 1, "light"]]) {
+    const other = await as(user);
+    await openUsers(other);
+    assert.equal((await checked(other)).indexOf(true), index);
+    assert.equal(await theme(other), mode);
+    assert.equal((await snapshotAs(user)).local["dzen.theme"], mode);
+  }
+  step("each user finds their own answer and theme on another device");
+
+  // The shared calibration is a wrong one here: each user's page recalculates its own from the cache.
+  const own = JSON.parse((await snapshotAs("ann")).values[demoName].calibration);
+  assert.notEqual(own.date, "2000-01-01");
+  assert.match((await snapshot()).values[demoName].calibration, /2000-01-01/);
+  step("the calibration is recalculated per user");
+
+  await bob.evaluate(() => localStorage.setItem("dzen.probe", "1"));
+  await notice(ann).waitFor({ timeout: 15_000 });
+  step("a shared write still makes the other page stale");
 
   assert.deepEqual(errors, []);
   console.log("PASSED");

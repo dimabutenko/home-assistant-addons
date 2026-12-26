@@ -13,6 +13,29 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LEASE_SECONDS = 150
 MAX_BODY = 256 * 1024 * 1024
 
+# Settings every Home Assistant user keeps for themselves: keys of a database and keys of localStorage.
+# Everything else is shared. A shared value is the default of a user who has no own one.
+PERSONAL_KEYS = frozenset({
+    "userOwner", "membersShowForeign", "includeOffBalance", "calibration", "hideAmounts",
+    "displaySettings", "dashboardLayout", "columnWidths", "diffModes", "accountsView", "quickSettings",
+    "headerNav", "headerNavIconsOnly", "headerNavIconWidth", "filterMemory", "activeSavedViewId",
+})
+PERSONAL_LOCAL = frozenset({
+    "dzen.theme", "dzen.lightScheme", "dzen.darkScheme", "dzen.customLight", "dzen.customDark",
+    "dzenanalytics:tour",
+})
+PERSONAL_LOCAL_PREFIX = "lastOperationAccount:"
+# No default: every user says once who they are in the Zenmoney account.
+NOT_INHERITED = "userOwner"
+
+
+def is_personal(op):
+    if op["op"] in ("put", "del"):
+        return op["key"] in PERSONAL_KEYS
+    if op["op"] == "local":
+        return op["key"] in PERSONAL_LOCAL or op["key"].startswith(PERSONAL_LOCAL_PREFIX)
+    return False
+
 
 class Conflict(Exception):
     def __init__(self, reason, rev):
@@ -33,6 +56,9 @@ class Storage:
                 db.execute("CREATE TABLE IF NOT EXISTS kv (db TEXT, key TEXT, value TEXT, PRIMARY KEY (db, key))")
                 db.execute("CREATE TABLE IF NOT EXISTS local (key TEXT PRIMARY KEY, value TEXT)")
                 db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY, rev INTEGER, migrated INTEGER)")
+                # db is "" for localStorage; a NULL value hides the shared default from this user.
+                db.execute("CREATE TABLE IF NOT EXISTS personal (user TEXT, db TEXT, key TEXT, value TEXT, "
+                           "PRIMARY KEY (user, db, key))")
                 db.execute("INSERT OR IGNORE INTO state VALUES (1, 0, 0)")
             db.close()
 
@@ -55,7 +81,7 @@ class Storage:
             finally:
                 db.close()
 
-    def snapshot(self):
+    def snapshot(self, user=None):
         with self.mutex:
             db = self._connect()
             try:
@@ -64,27 +90,55 @@ class Storage:
                 for name, key, value in db.execute("SELECT db, key, value FROM kv"):
                     values.setdefault(name, {})[key] = value
                 local = dict(db.execute("SELECT key, value FROM local"))
+                if user:
+                    for own in values.values():
+                        own.pop(NOT_INHERITED, None)
+                    rows = db.execute("SELECT db, key, value FROM personal WHERE user = ?", (user,))
+                    for name, key, value in rows:
+                        target = values.setdefault(name, {}) if name else local
+                        if value is None:
+                            target.pop(key, None)
+                        else:
+                            target[key] = value
                 return {"rev": rev, "migrated": bool(migrated), "values": values, "local": local}
             finally:
                 db.close()
 
-    def write(self, session, base, ops):
-        """Apply all operations or none. Returns the new revision."""
+    def write(self, session, base, ops, user=None):
+        """Apply all operations or none. Returns the revision the page has now.
+
+        Personal settings of a known user neither need an up to date page nor change the revision: one user's view
+        never makes another user's page stale, and the last write of a key wins."""
         with self.mutex:
             db = self._connect()
             try:
                 with db:
                     rev, migrated = self._state(db)
+                    shared = []
+                    for op in ops:
+                        if user and is_personal(op):
+                            self._apply_personal(db, user, op)
+                        else:
+                            shared.append(op)
+                    if ops and not shared:
+                        # Not the current revision: a stale page must still notice that it is stale.
+                        return base
                     if base != rev:
                         raise Conflict("stale", rev)
                     if self._holder() not in (None, session):
                         raise Conflict("locked", rev)
-                    for op in ops:
+                    for op in shared:
                         migrated = self._apply(db, op) or migrated
                     db.execute("UPDATE state SET rev = ?, migrated = ? WHERE id = 1", (rev + 1, int(migrated)))
                 return rev + 1
             finally:
                 db.close()
+
+    @staticmethod
+    def _apply_personal(db, user, op):
+        name = "" if op["op"] == "local" else op["db"]
+        value = None if op["op"] == "del" else op["value"]
+        db.execute("INSERT OR REPLACE INTO personal VALUES (?, ?, ?, ?)", (user, name, op["key"], value))
 
     @staticmethod
     def _apply(db, op):
@@ -97,6 +151,7 @@ class Storage:
             db.execute("DELETE FROM kv WHERE db = ? AND key = ?", (op["db"], op["key"]))
         elif kind == "drop":
             db.execute("DELETE FROM kv WHERE db = ?", (op["db"],))
+            db.execute("DELETE FROM personal WHERE db = ?", (op["db"],))
         elif kind == "local" and op["value"] is None:
             db.execute("DELETE FROM local WHERE key = ?", (op["key"],))
         elif kind == "local":
@@ -130,6 +185,17 @@ class Storage:
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     storage = None
+    seen_users = set()
+
+    def user(self):
+        """The Home Assistant user. Ingress sets the header and removes one sent by the browser."""
+        user = self.headers.get("X-Remote-User-Id")
+        if user and user not in self.seen_users:
+            self.seen_users.add(user)
+            # Header bytes are read as Latin-1, the name is UTF-8.
+            name = self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or user
+            print(f"Home Assistant user: {name.encode('latin-1').decode('utf-8', 'replace')!r}", flush=True)
+        return user
 
     def log_message(self, *args):
         pass  # nginx logs the requests
@@ -149,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/rev":
             self.reply(200, {"rev": self.storage.rev()})
         elif self.path == "/api/snapshot":
-            self.reply(200, self.storage.snapshot())
+            self.reply(200, self.storage.snapshot(self.user()))
         else:
             self.reply(404, {"error": "not found"})
 
@@ -168,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw = gzip.decompress(raw)
             data = json.loads(raw)
             if self.path == "/api/write":
-                self.reply(200, {"rev": self.storage.write(data["session"], data["base"], data["ops"])})
+                self.reply(200, {"rev": self.storage.write(data["session"], data["base"], data["ops"], self.user())})
             elif self.path == "/api/lock":
                 self.reply(200, {"rev": self.storage.lock(data["session"], data["base"])})
             elif self.path == "/api/unlock":

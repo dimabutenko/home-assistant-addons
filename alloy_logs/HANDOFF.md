@@ -23,6 +23,24 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Remarks of the user on the Angular page (2026-12-26, nothing designed or changed yet)
+They like the page as a whole. On the page that edits processing (`#/process/<id>`):
+1. Remove the tree mode (read as: **Expanded** with the branch rail; confirm whether opening every `match` stays).
+2. Remove the pieces of code from the cards (the row summaries: regex, selector, setting names). Open: what then tells
+   apart rows of one type, above all the `match` rows (today only the selector names the container).
+3. Go through **all forms** and make them good. The user points at the approach of `twinkly_garland`:
+   `docs/tasks/09-angular-prototype.md` ("Decisions" and the rounds of their remarks: outline fields, a group is a card
+   with a title, settings parted by a thin line, "?" as a standard icon button, grouping by meaning, delete apart),
+   `08-ui-harmony.md`, `10` to `13`, and its front-end sources.
+- Next: in a new chat, propose first (with mockups or screenshots of one form), implement after their go-ahead.
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Remarks of the user on the
+Angular page") and ARCHITECTURE.md ("Angular front end"), and the form approach in twinkly_garland/docs/tasks/09-13.
+Propose how to do the three remarks, with mockups of the stage list and of one form. No code before my go-ahead. Do not
+push without approval.
+```
+
 ## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, runs on HA)
 - Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.
   New dependency: `@types/node` 26.6.12 (dev), the one `ui/` had.

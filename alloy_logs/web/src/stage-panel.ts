@@ -1,5 +1,5 @@
 // The side panel of a stage: a saved one in its form or text, saved at once; one that is not saved yet, or a new one, whose
-// form or text goes into the pending changes; and the operations on the chain.
+// form or text goes into the pending changes.
 import {
   ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, output, signal,
 } from '@angular/core';
@@ -12,9 +12,8 @@ import type { StageData } from '../../ui/src/model/api.ts';
 import { readableName } from '../../ui/src/model/block.ts';
 import type { Block } from '../../ui/src/model/block.ts';
 import { locate } from '../../ui/src/model/chain.ts';
-import type { Place, Result } from '../../ui/src/model/chain.ts';
+import type { Place } from '../../ui/src/model/chain.ts';
 import { BUTTONS, INPUTS } from '../../ui/src/model/controls.ts';
-import type { Control } from '../../ui/src/model/controls.ts';
 import { draft } from '../../ui/src/model/draft.ts';
 import type { Added } from '../../ui/src/model/draft.ts';
 import type { Fields } from '../../ui/src/model/edit.ts';
@@ -26,6 +25,7 @@ import type { Changes } from '../../ui/src/model/write.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, CommentInput, TextForm } from './forms.ts';
 import { BlockFields } from './inputs.ts';
+import { Operations } from './operations.ts';
 import { Source } from './panel.ts';
 import { Side } from './side.ts';
 import { TipFor } from './tooltip.ts';
@@ -198,16 +198,9 @@ export class NewStage {
   };
 }
 
-interface Operation {
-  control: Control;
-  /** undefined: there is nothing to do. */
-  result?: Result;
-  run: () => void;
-}
-
 @Component({
   selector: 'app-stage',
-  imports: [BlockForm, DraftForm, DraftText, MatButtonModule, Side, Source, TextForm, TipFor],
+  imports: [BlockForm, DraftForm, DraftText, MatButtonModule, Operations, Side, Source, TextForm, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as at) {
@@ -236,14 +229,7 @@ interface Operation {
         }
         @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @if (editor.operable()) {
-          <div class="actions operations">
-            @for (operation of operations(); track operation.control.label) {
-              <button mat-stroked-button type="button" [appTip]="operation.control.hint('stage')"
-                [disabled]="!operation.result || !!$any(operation.result).reason" (click)="operation.run()">
-                {{ operation.control.label }}</button>
-            }
-          </div>
-          @for (reason of reasons(); track reason) { <p class="failure">{{ reason }}</p> }
+          <app-operations [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)" />
         }
         @for (version of [at.version]; track version) {
           @if (at.added; as added) {
@@ -313,37 +299,6 @@ export class StagePanel {
     const chosen = this.chosen() ?? (this.shown()?.stage.hasForm ? 'form' : 'source');
     return chosen === 'edit' && !this.editor.editable() ? 'source' : chosen;
   });
-
-  protected readonly operations = computed<Operation[]>(() => {
-    const found = this.found();
-    const chain = this.editor.chain();
-    if (!found || !chain) return [];
-    const tree = this.editor.tree();
-    const { item, parent, index, siblings } = found;
-    const key = item.key;
-    const run = (result: Result) => () => {
-      this.editor.apply(result);
-      if ('tree' in result && !locate(result.tree, key)) this.closed.emit();
-    };
-    const move = (control: Control, to: number, side: Place['side']): Operation => {
-      const result = to < 0 || to >= siblings.length ? undefined : chain.move(tree, key, { parent, index: to, side });
-      return { control, result, run: run(result!) };
-    };
-    const add = (control: Control, place: Place): Operation =>
-      ({ control, result: chain.add(tree, place, { comment: '', code: 'stage {}' }), run: () => this.addAt.emit(place) });
-    const removal = chain.remove(tree, key);
-    return [
-      move(BUTTONS.moveUp, index - 1, 'before'),
-      move(BUTTONS.moveDown, index + 1, 'after'),
-      add(BUTTONS.addBefore, { parent, index, side: 'before' }),
-      add(BUTTONS.addAfter, { parent, index: index + 1, side: 'after' }),
-      ...(item.data && chain.kind.holds(item.data)
-        ? [add(BUTTONS.addInside, { parent: key, index: item.children.length, side: 'after' })] : []),
-      { control: BUTTONS.remove, result: removal, run: run(removal) },
-    ];
-  });
-  protected readonly reasons = computed(() =>
-    [...new Set(this.operations().flatMap(({ result }) => (result && 'reason' in result ? [result.reason] : [])))]);
 
   protected readonly applyText = (fields: Fields) => this.editor.apply(this.editor.chain()!.edit(this.editor.tree(), this.key(), fields));
   protected readonly applyForm = (changes: Changes) => {

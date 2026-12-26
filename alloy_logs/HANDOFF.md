@@ -29,12 +29,15 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - See it: `npm run build` in `web/`, then `docs/tasks/40-check/serve.sh "" C:/temp/<folder>`, page
   `http://127.0.0.1:12400/pipeline/`.
 - Open: the legend covers a card in left-to-right and much of a phone screen (open, no decision); no `favicon.ico`.
-- Next: the user's remarks; then the spec of the next task (component forms and saving), not written yet.
+- Next: the user's remarks on the page (not received yet: the last prompt had an unfilled `<remarks>`).
+- Spec of the next task is written: `docs/tasks/41-angular-forms-save.md` (change existing components and save). Add,
+  connect, disconnect and delete are split off into the task after it (no spec yet).
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
-HANDOFF.md ("Task 40") and docs/tasks/40-angular-pipeline-page.md. I have looked at the page: <remarks>. Fix them, then
-write the spec of the next task (component forms and saving). Do not push without approval.
+HANDOFF.md ("Task 40") and docs/tasks/40-angular-pipeline-page.md. My remarks on the page are below; fix them.
+Then, in another chat, do docs/tasks/41-angular-forms-save.md. Do not push without approval.
+Remarks:
 ```
 
 ## Task 39: spike of the component graph (done, 2026-12-26)

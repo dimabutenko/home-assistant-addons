@@ -42,3 +42,4 @@
 | 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
 | 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | DONE |
 | 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | IN_PROGRESS |
+| 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | TODO |

@@ -31,7 +31,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
 - The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
   ported; then one switch, and React is removed.
-- Order: skeleton and CSP (38), graph spike (39), pipeline page, component forms and saving, stage page, rules page,
+- Order: skeleton and CSP (38), graph spike (39), pipeline page, component forms and saving (41), add, connect and delete, stage page, rules page,
   switch. Only the next tasks have specs.
 - **Dry runs are not ported** (stages, rules, sample, captured lines): debugging is to be designed anew. The switched
   add-on has none until then; the backend endpoints stay.

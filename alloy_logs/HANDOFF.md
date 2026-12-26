@@ -23,17 +23,21 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, not run on HA)
+## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, runs on HA)
 - Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.
   New dependency: `@types/node` 26.6.12 (dev), the one `ui/` had.
 - Next: the user reviews the whole page. To tell them: no dry runs and no dragging of stages; Copy and Delete of a rule
   are in its panel; Settings are in the top bar.
 - Risk: HA builds the image on the host, short of memory. The build peaks at 0.8 GB on Windows (React: 0.2 GB). If the
   update fails there, this is the first thing to check; a CI-built image (`image:` in `config.yaml`) would avoid it.
-- Not verified: the Docker build, HA ingress, a real Alloy reload, touch, a screen reader.
+- On HA (read-only, 2026-12-26): the image built, 0.29.0 started, 11 components healthy, add-on memory 152 MB. Through
+  ingress in headless Edge: graph, the four `loki.process` pages (`journal`: 47 rows, 356 expanded), the three rules
+  pages, a stage panel; no CSP violation, only the `favicon.ico` 404.
+- Seen there, not a defect of the switch: a row of `stage.drop` or `stage.limit` shows setting names only; the line rate
+  jumps between 0 and 5/s (5 s windows, bursty traffic).
+- Not verified: saving and a real Alloy reload, touch, a screen reader.
 - Local review page: `sh docs/tasks/45-check/serve.sh <config folder> <empty work folder>` after `npm run build` in
-  `web/`. The one of this session: http://127.0.0.1:12430/pipeline/ (`C:/temp/alloy45/review`, made-up configs, saves go
-  to a copy). Servers of `40-check` from an earlier session also still run (`C:/temp/alloy40`).
+  `web/`. Servers of `40-check` from an earlier session also still run (`C:/temp/alloy40`).
 - Open: the legend covers much of a phone screen; no `favicon.ico`; the component id is cut on a phone.
 - Next, in a new chat:
 

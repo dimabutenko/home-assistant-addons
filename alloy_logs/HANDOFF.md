@@ -26,16 +26,15 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   differently. The released dry runs stay as they are.
 - Mockups are a Design artifact (not in the repo). Chosen: **A2** (list with sections, form on the right, `match`
   collapses) and, second, **A3** (all expanded, a branch rail on the left). Not chosen for now: B2, B3, C, D.
-- The user asks that the sections of A2 do not depend on comments. Proposed, not yet confirmed: derive them from what
-  consecutive blocks write (label names of `labels`, `static_labels`, `structured_metadata`, `label_drop`; a `match`
-  gives the union of its stages); blocks that write no label form "changes the line". A comment stays a note of a block.
-- Sample for the mockups: the structure of `loki.process "journal"` (about 30 stages, 10 `match`, one long).
-- Next: refine A2 and A3 with these sections, then a task spec. No code before the user approves a mockup.
-
-    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md ("Design of the stage
-    page"). Refine mockups A2 and A3 in the design artifact (link in your memory): sections derived from what the blocks
-    write, not from comments. No add-on code yet, no dry run elements. Do not change Home Assistant and do not push
-    without approval.
+- Refined 2026-12-26, not yet seen by the user. A3 is now the expanded mode of A2 (switch Collapsed/Expanded, same
+  rows, sections and form, plus the branch rail).
+- Sections come from what blocks write, not from comments. A section is a run of top-level blocks whose label sets
+  overlap (a `match` counts the union of its stages). Blocks writing no label form "Changes the line"; `label_drop` is
+  its own section "Removes". A comment stays a note of a block, shown in the form only.
+- A collapsed `match` shows its result: `name = value` for a constant, `name ← source` for a computed value,
+  "changes the line" when it also rewrites the line, and the number of stages.
+- Next: the user's remarks, then a task spec. No code before the user approves a mockup. Not designed: a `match` that
+  only drops lines, nested `match`, adding and moving blocks.
 
 ## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
 - HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,

@@ -32,7 +32,7 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - `@foblex/flow` prototyped too (`docs/tasks/39-spike/foblex/README.md`: comparison, checks pass in light and dark).
   Recommended over `ngx-vflow`; **the user has not decided**. `ARCHITECTURE.md` and the spec of task 40 still say
   `ngx-vflow`.
-- The user wants to see foblex in its native look (its full theme and default nodes and connectors): not done yet.
+- Native look of foblex (full default theme): `docs/tasks/39-spike/foblex/native/`, port 12396; not judged by the user yet.
 - Blockers: none. Task 40 (spec written) starts in a new chat, after the user's look at the prototype:
 
 ```

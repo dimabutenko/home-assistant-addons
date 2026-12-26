@@ -10,6 +10,13 @@ node check.mjs <work> [dark]
 nginx -p <work> -c nginx.conf -s stop    # and kill the backend process
 ```
 
+## Native look (`native/`)
+The same page with `@foblex/flow/styles/default` and default nodes and connectors, on 12396: `npx ng build` and
+`./serve.sh ../../config <work>` in `native/`. No kind colours, icons or health border: those are now text in the node.
+A default node is 120px wide, so the names wrap and `dagre` runs again with the rendered heights. The rings at the
+line ends are the theme's reassign handles (reassigning is off here). `../check.mjs` with the port changed to 12396
+passes in light and dark: no CSP violation, empty console.
+
 ## Result (2026-12-26, headless Edge, nginx on Windows, light and dark: no CSP violation, empty console)
 All points of the task work. Compared with `ngx-vflow`:
 
@@ -26,8 +33,7 @@ All points of the task work. Compared with `ngx-vflow`:
 | Initial total (transfer) | 551 kB (142 kB) | 787 kB (180 kB) |
 
 Not handled: the screen reader instructions of the library also name moving and deleting, which the page does not
-offer (`withA11y({ messages })` changes the text). Not tried: touch, pinch, a screen reader, the look of the library's
-own theme.
+offer (`withA11y({ messages })` changes the text). Not tried: touch, pinch, a screen reader.
 
 ## Recommendation
 `@foblex/flow`: no patch of a third-party package in the image build, and connecting works from the keyboard. The

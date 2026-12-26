@@ -23,3 +23,16 @@
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-27)
+- The pencil in `selector` opens `web/src/selector-editor.ts`; `selector-builder.ts` and `49-check/` are removed. The
+  blocks of the regex window moved to `web/src/regex-blocks.ts`, one per line condition. Backend unchanged, no new
+  dependency.
+- Under each chain its `Regex` text field: blocks that are not readable are edited there. The whole selector is edited
+  in `Result` below.
+- A line shows **passes** or not, and for each condition that fails it, why. A selected piece goes to the condition used
+  last (highlighted border); with no line condition it makes the first one.
+- Checks on Windows: `npm test` (155 and 2 skipped; 157 with `ALLOY_CONFIG_DIR`: 150 real selectors read and written
+  back unchanged), `npm run build`, `tests/test_addon.py`, `52-check` to `56-check` (`56-check`: light, dark, 390 px, a
+  save through `alloy validate`, no CSP violation; the only console error is a 404 of `favicon.ico` in the test server).
+  Not verified: on HA, touch, a screen reader.

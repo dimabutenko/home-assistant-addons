@@ -23,7 +23,8 @@ import { Icon } from './icon.ts';
 import { ListInput } from './list-input.ts';
 import { RegexEditor } from './regex-editor.ts';
 import type { RegexEdit } from './regex-editor.ts';
-import { SelectorBuilder } from './selector-builder.ts';
+import { SelectorEditor } from './selector-editor.ts';
+import type { SelectorEdit } from './selector-editor.ts';
 import { TipFor } from './tooltip.ts';
 
 /** A row that is still empty is not part of the text. */
@@ -94,14 +95,11 @@ export class MapInput {
   selector: 'app-field',
   imports: [
     Help, Icon, ListInput, MapInput, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
-    SelectorBuilder, TipFor,
+    TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field', '[class.off]': '!!off()', '[attr.data-field]': 'field().name' },
   template: `
-    @if (builder()) {
-      <app-selector [text]="text()" [expression]="!!value()?.expression" [disabled]="disabled()" (changed)="type($event)" />
-    }
     <div class="control">
       @if (references(); as refs) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -140,8 +138,8 @@ export class MapInput {
           <mat-label>{{ title() }}</mat-label>
           <textarea matInput class="code" spellcheck="false" [rows]="rows()" [value]="text()" [disabled]="disabled()"
             [placeholder]="field().multiline ? placeholder() : ''" (input)="type($any($event.target).value)"></textarea>
-          @if (regex()) {
-            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="editHint"
+          @if (pencil(); as hint) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
               (click)="openEditor()"><app-icon name="edit" /></button>
           }
         </mat-form-field>
@@ -150,8 +148,8 @@ export class MapInput {
           <mat-label>{{ title() }}</mat-label>
           <input matInput spellcheck="false" [attr.inputmode]="inputmode()" [value]="text()" [placeholder]="placeholder()"
             [disabled]="disabled()" (input)="type($any($event.target).value)">
-          @if (regex()) {
-            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="editHint"
+          @if (pencil(); as hint) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
               (click)="openEditor()"><app-icon name="edit" /></button>
           }
         </mat-form-field>
@@ -194,29 +192,35 @@ export class FieldInput {
   readonly changed = output<Value | undefined>();
   private readonly data = inject(Data);
   protected readonly emptyHint = INPUTS.emptyString;
-  protected readonly editHint = INPUTS.editRegex;
   private readonly dialog = inject(MatDialog);
-  private editor?: MatDialogRef<RegexEditor, string>;
+  private editor?: MatDialogRef<unknown, string>;
 
   constructor() {
     // The window belongs to this input: it goes with it.
     inject(DestroyRef).onDestroy(() => this.editor?.close());
   }
 
-  /** The field whose text the block editor opens; undefined: none, or it cannot be edited. */
-  protected readonly regex = computed(() => {
+  /** The hint of the pencil, which opens the block editor; undefined: the field has none, or cannot be edited. */
+  protected readonly pencil = computed(() => {
     const field = this.field();
-    return field instanceof RegexField && !this.value()?.expression && !this.disabled() ? field : undefined;
+    if (this.value()?.expression || this.disabled()) return undefined;
+    if (field instanceof SelectorField) return INPUTS.editSelector;
+    return field instanceof RegexField ? INPUTS.editRegex : undefined;
   });
 
   protected openEditor() {
-    const { use } = this.regex()!;
-    const data: RegexEdit = {
-      name: this.field().name, text: this.text(), use, reads: this.reads() || undefined,
-      replacement: use === 'replace' ? this.replacement() ?? '' : undefined,
-    };
-    this.editor = this.dialog.open<RegexEditor, RegexEdit, string>(RegexEditor,
-      { data, width: '760px', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' });
+    const field = this.field();
+    const size = { width: '760px', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' };
+    if (field instanceof RegexField) {
+      const { use } = field;
+      const data: RegexEdit = {
+        name: field.name, text: this.text(), use, reads: this.reads() || undefined,
+        replacement: use === 'replace' ? this.replacement() ?? '' : undefined,
+      };
+      this.editor = this.dialog.open<RegexEditor, RegexEdit, string>(RegexEditor, { data, ...size });
+    } else {
+      this.editor = this.dialog.open<SelectorEditor, SelectorEdit, string>(SelectorEditor, { data: { text: this.text() }, ...size });
+    }
     this.editor.afterClosed().subscribe((text) => {
       this.editor = undefined;
       if (text !== undefined) this.type(text);
@@ -255,7 +259,6 @@ export class FieldInput {
   });
   protected readonly empty = computed(() => !!this.value() && !this.value()!.expression && !this.text());
   protected readonly removed = computed(() => !!this.value() && !this.field().isDefault(this.value()!));
-  protected readonly builder = computed(() => this.field() instanceof SelectorField);
   protected readonly forward = computed(() => this.field() instanceof ForwardField);
   /** References are chosen, unless the expression is of another shape. */
   protected readonly references = computed(() => {

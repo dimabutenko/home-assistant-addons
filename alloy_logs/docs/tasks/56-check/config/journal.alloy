@@ -1,0 +1,26 @@
+// Made-up lines only. Selectors of stage.match.
+loki.process "journal" {
+	stage.match {
+		selector = `{job="journal", unit=~"cron|sshd"} |= "session" |~ "user \\d+" != "debug"`
+
+		stage.static_labels {
+			values = { kind = "session" }
+		}
+	}
+
+	stage.match {
+		selector = `{job="journal"} |= "warn" or "error"`
+
+		stage.static_labels {
+			values = { kind = "problem" }
+		}
+	}
+
+	forward_to = [loki.write.out.receiver]
+}
+
+loki.write "out" {
+	endpoint {
+		url = "http://127.0.0.1:12438/loki/api/v1/push"
+	}
+}

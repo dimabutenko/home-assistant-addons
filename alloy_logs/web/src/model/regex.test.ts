@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { stringLiteral } from './fields.ts';
 import { editBlock, looseDots, parseRegex, writeBlock, writeRegex } from './regex.ts';
 import type { Block, BlockRegex } from './regex.ts';
-import { parseSelector, regexOf } from './selector.ts';
+import { parseSelector } from './selector.ts';
 
 const parsed = (text: string): BlockRegex => {
   const regex = parseRegex(text);
@@ -197,7 +197,7 @@ test('the regexes of real files', { skip: !dir && 'ALLOY_CONFIG_DIR is not set' 
       else if (field !== 'selector') check(field, value, path);
       else {
         for (const condition of parseSelector(value)?.lines ?? []) {
-          if (/^[|!]~/.test(condition.source!)) check('line filter', regexOf(condition), path);
+          if (/^[|!]~/.test(condition.source!)) check('line filter', condition.regex, path);
         }
       }
     }

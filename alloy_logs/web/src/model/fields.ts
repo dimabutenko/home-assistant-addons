@@ -128,7 +128,7 @@ export class RegexField extends StringField {
   }
 }
 
-/** The LogQL selector of stage.match; the page also shows it as conditions. */
+/** The LogQL selector of stage.match; the block editor shows it as conditions. */
 export class SelectorField extends StringField {
   override check(value: Value): string | undefined {
     const selector = value.expression ? undefined : parseSelector(value.text);

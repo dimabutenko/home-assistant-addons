@@ -40,12 +40,13 @@ export const BUTTONS = {
 };
 
 export const INPUTS = {
-  /** The conditions of the selector of stage.match. */
-  selectorLabels: 'Conditions on the labels of the stream; all must hold, and Alloy needs at least one. The values of "is one of", '
-    + '"is none of" and of the regex operators are pieces of regex and are written as typed.',
-  selectorLines: 'Conditions on the line; all must hold. Words and beginnings of a line are pieces of regex and are written as typed. '
-    + 'The text of "contains" is plain text.',
-  selectorNone: 'This selector has more than label and line conditions, or it is not finished: edit the text.',
+  /** The window of the selector of stage.match. */
+  selectorLabels: 'Conditions on the labels of the stream; all must hold, and Alloy needs at least one. The values of =~ and !~ '
+    + 'are regexes that match the whole value.',
+  selectorLines: 'Conditions on the line; all must hold. Each one is a regex that matches anywhere in the line.',
+  selectorNoLabel: 'Alloy needs at least one label condition.',
+  /** With several line conditions, the one that a selection in a line goes to. */
+  selectorPick: 'Select a piece of a line to add it as a block to the line condition with the highlighted border.',
   /** Lines of the live debugging in the block editor. */
   sampleEnters: 'A line from the log is the one that enters this component: the stages above the match may have changed it.',
   sampleWaiting: 'No line has arrived yet. The page waits: a line appears as it enters the component.',
@@ -73,6 +74,7 @@ export const INPUTS = {
   usedBy: 'The source that is to apply these rules to its lines.',
   stageType: 'What the new stage does.',
   editRegex: 'Build and edit the expression as blocks.',
+  editSelector: 'Build and edit the selector as conditions.',
   emptyString: 'Write "" into the file. This differs from leaving the field out, which means the default.',
   expression: 'This value is not a plain text but code, such as a reference or sys.env(...). It is written as it is.',
 };

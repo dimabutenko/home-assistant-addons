@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { capturedValues, entryParts, pastedLines, segments } from './match.ts';
+import { capturedValues, entryParts, pastedLines, segments, filtered } from './match.ts';
 
 const shown = (all: ReturnType<typeof segments>) =>
   all.map((s) => (s.captured ? `{${s.text}}` : s.matched ? `[${s.text}]` : s.text)).join('');
@@ -30,4 +30,17 @@ test('nested pieces and captured values', () => {
 test('lines of multiline: a start, what is joined to it, and what comes before the first one', () => {
   assert.deepEqual(entryParts([false, true, false, false, true]), ['alone', 'start', 'joined', 'joined', 'start']);
   assert.deepEqual(entryParts([false, false]), ['alone', 'alone']);
+});
+
+test('a line passes when all its line filters hold', () => {
+  const filters = [{ number: 1, not: false, regex: 'a' }, { number: 3, not: true, regex: 'b' }];
+  const replies = [
+    { names: [], lines: [{ match: [0, 1] as [number, number] }, { match: null }] },
+    { names: [], lines: [{ match: null }, { match: [2, 3] as [number, number] }] },
+  ];
+  assert.deepEqual(filtered(2, filters, replies), [
+    { passes: true, spans: [[0, 1]], why: [] },
+    { passes: false, spans: [], why: ['condition 1 does not match', 'condition 3 matches, and must not'] },
+  ]);
+  assert.deepEqual(filtered(1, [], []), [{ passes: true, spans: [], why: [] }]);
 });

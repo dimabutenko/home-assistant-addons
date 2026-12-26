@@ -58,3 +58,34 @@ export function segments(line: string, match: Span | null, groups: (Span | null)
 export function capturedValues(line: string, names: string[], groups: (Span | null)[] = []): { name: string; value: string }[] {
   return groups.flatMap((g, i) => (g ? [{ name: names[i] || String(i + 1), value: line.slice(...g) }] : []));
 }
+
+/** A line filter of stage.match, with its number in the window. */
+export interface LineFilter {
+  number: number;
+  not: boolean;
+  regex: string;
+}
+
+export interface Filtered {
+  passes: boolean;
+  /** What the filters that look for something found in the line. */
+  spans: Span[];
+  /** Why the line does not pass, filter by filter. */
+  why: string[];
+}
+
+/** What all the filters together say of each line; `replies` has one answer per filter, in their order. */
+export function filtered(count: number, filters: LineFilter[], replies: MatchReply[]): Filtered[] {
+  return Array.from({ length: count }, (_, line) => {
+    const found: Filtered = { passes: true, spans: [], why: [] };
+    filters.forEach(({ number, not }, i) => {
+      const match = replies[i].lines[line].match;
+      if (!!match === not) {
+        found.passes = false;
+        found.why.push(`condition ${number} ${not ? 'matches, and must not' : 'does not match'}`);
+      }
+      if (match && !not) found.spans.push(match);
+    });
+    return found;
+  });
+}

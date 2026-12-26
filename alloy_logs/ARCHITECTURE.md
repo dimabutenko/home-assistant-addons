@@ -50,15 +50,19 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   and line conditions, with the text field kept as the source; an own parser in `web/src/model/`, nothing ready fits.
   A beginning of a line can be made from a line of the live debugging or a pasted one.
 
-### Selector builder (task 49)
+### Selector builder
 - **Line filters of `stage.match`** (read in the source of Alloy v1.23.0, `internal/component/common/logql`, and seen with
   its `validate` for `| json`): only `|=`, `!=`, `|~`, `!~`, also chained with `or`; no pattern filter (`|>`, `!>`), no
   `ip()`, no other stage; at least one label matcher.
 - `web/src/model/selector.ts`: own parser of that subset without `or`. Each condition keeps its source text until it is
-  edited. The forms of a regex (words, beginnings, contains without case) are recognized only when writing them gives
-  the same regex. `SelectorField` marks the field; `web/src/selector-builder.ts` is above its text input.
+  edited. A line condition is a regex: `|=` and `!=` are read as the regex of their text, and a condition that is one
+  piece of text is written as `|=` / `!=`, anything else as `|~` / `!~`. A text it does not read comes with the reason.
+- Window (task 56): `web/src/selector-editor.ts`, label conditions and one chain of blocks per line condition
+  (`web/src/regex-blocks.ts`, shared with the regex window). A line passes when all line conditions hold: the page asks
+  `api/match` once per condition and combines the answers (`filtered` in `model/match.ts`). The builder of task 49 above
+  the field is gone.
 
-### Block editor (decided by the user, 2026-12-26; specs 51-58; model of task 51 implemented)
+### Block editor (decided by the user, 2026-12-26; specs 51-58; tasks 51-56 implemented)
 - Replaces the selector builder of tasks 49 and 50, which are not released: too many inputs in the panel, selected parts
   of a sample could not be deleted.
 - Every regex field and the `selector` of `stage.match` open a popup from a pencil inside the field: the expression is

@@ -1,7 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): tasks 51-55 (model, window, matching, blocks from a selection, the other regex fields) are done, not released. Next: task 56.
+Latest (2026-12-27): tasks 51-56 (model, window, matching, blocks from a selection, the other regex fields, the selector)
+are done, not released. Next: task 57.
 Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
@@ -67,18 +68,21 @@ Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will 
   `docs/tasks/54-editor-block-from-selection.md`, "As built". New dependency: none. Passed: `npm test` (152, 2 skipped
   without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `54-check`, `52-check`, `53-check`; backend not
   changed. Not run on HA. Not verified: selecting by touch (the user tries it on the phone).
-- Until task 56 the selector of `stage.match` has no way to make a beginning from a line (the button of task 50 is gone).
 - **Task 55** (done, 2026-12-26; not released): every regex field has the editor, see
   `docs/tasks/55-editor-other-regex-fields.md`, "As built". New dependency: none. Passed: `go vet`, `go test`,
   `npm test` (155, 2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `55-check`,
   `52-check`, `53-check`, `54-check`. Not run on HA. The user has not yet given remarks on the screenshots.
-- Screenshots for the user: `C:\temp\alloy55-shots` (delete after the review).
+- **Task 56** (done, 2026-12-27; not released): the selector of `stage.match` is edited in the same kind of window, see
+  `docs/tasks/56-editor-selector.md`, "As built". The builder of task 49 is removed. New dependency: none. Passed:
+  `npm test` (155, 2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `52-check` to
+  `56-check`. Not run on HA. The user has not yet given remarks on the screenshots.
+- Screenshots for the user: `C:\temp\alloy56-shots` (and `alloy55-shots`; delete after the review).
 - **Next** (new chat):
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
-ARCHITECTURE.md ("Block editor", "Selector builder"), HANDOFF.md ("Status", "Block editor") and
-docs/tasks/56-editor-selector.md. Implement task 56, update docs/tasks/00-index.md and HANDOFF.md,
+ARCHITECTURE.md ("Block editor"), HANDOFF.md ("Status", "Block editor") and
+docs/tasks/57-hints-inside-fields.md. Implement task 57, update docs/tasks/00-index.md and HANDOFF.md,
 commit, show me screenshots, stop. No release and no push.
 ```
 

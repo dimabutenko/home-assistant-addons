@@ -4,8 +4,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { capturedValues, entryParts, MAX_MATCH_LINES, pastedLines, segments } from './model/match.ts';
-import type { EntryPart, MatchReply } from './model/match.ts';
+import { capturedValues, entryParts, filtered, MAX_MATCH_LINES, pastedLines, segments } from './model/match.ts';
+import type { EntryPart, Filtered, LineFilter, MatchReply } from './model/match.ts';
 import type { RegexUse } from './model/fields.ts';
 import { pickedOffers } from './model/regex-edit.ts';
 import type { Picked } from './model/regex-edit.ts';
@@ -40,7 +40,7 @@ const DELAY = 250;
     </mat-form-field>
     @if (failure()) { <p class="failure" role="status">{{ failure() }}</p> }
     @if (rows(); as rows) {
-      <p class="count" role="status">{{ found() }} of {{ rows.length }} {{ use() === 'firstline' ? 'start an entry' : 'match' }}</p>
+      <p class="count" role="status">{{ found() }} of {{ rows.length }} {{ filters() ? 'pass' : use() === 'firstline' ? 'start an entry' : 'match' }}</p>
       @if (more()) { <p class="note">Only the first {{ limit }} lines are checked.</p> }
       <ul aria-label="Checked lines">
         @for (row of rows; track $index) {
@@ -54,6 +54,7 @@ const DELAY = 250;
                 <p class="after"><span aria-label="after the replacement">→ </span>@for (part of after; track $index) {@if (part.matched) {<ins>{{
                   part.text }}</ins>} @else {<span>{{ part.text }}</span>}} @empty {<i>an empty line</i>}</p>
               }
+              @if (row.why) { <p class="note why">{{ row.why }}</p> }
               @for (value of row.captured; track $index) { <p class="value">{{ value.name }} = <b>{{ value.value }}</b></p> }
             </div>
           </li>
@@ -70,7 +71,7 @@ const DELAY = 250;
                   {{ offer.name }}</button>
               }
             </div>
-          } @else { <p class="note">{{ pickHint }}</p> }
+          } @else { <p class="note">{{ hint() || pickHint }}</p> }
         </div>
       }
     }
@@ -104,7 +105,11 @@ const DELAY = 250;
   `,
 })
 export class MatchLines {
-  readonly regex = input.required<string>();
+  readonly regex = input('');
+  /** Instead of one regex: the line filters of a selector, which a line has to pass all. */
+  readonly filters = input<LineFilter[] | undefined>(undefined);
+  /** What a selection does, where it is not the usual. */
+  readonly hint = input('');
   readonly use = input.required<RegexUse>();
   /** The extracted value the stage reads instead of the line. */
   readonly reads = input<string | undefined>(undefined);
@@ -170,12 +175,27 @@ export class MatchLines {
 
   private readonly lines = computed(() => [...this.live.lines(), ...pastedLines(this.pasted())]);
   protected readonly more = computed(() => this.lines().length > MAX_MATCH_LINES);
-  /** The reply and the lines it is about. */
-  protected readonly answer = signal<{ lines: string[]; reply: MatchReply } | undefined>(undefined);
+  /** The reply and the lines it is about; `checked` in place of the reply's lines for line filters. */
+  protected readonly answer = signal<{ lines: string[]; reply: MatchReply; checked?: Filtered[] } | undefined>(undefined);
   protected readonly failure = signal('');
   protected readonly rows = computed(() => {
     const answer = this.answer();
     if (!answer || answer.reply.error !== undefined || !answer.lines.length) return undefined;
+    const { checked } = answer;
+    if (checked) {
+      return answer.lines.map((line, i) => {
+        const { passes, spans, why } = checked[i];
+        return {
+          matched: passes,
+          mark: passes ? '✓' : '✗',
+          label: passes ? 'passes' : 'does not pass',
+          parts: segments(line, null, spans).map((s) => ({ ...s, matched: s.captured, captured: false })),
+          after: undefined,
+          why: why.join('; '),
+          captured: [],
+        };
+      });
+    }
     const { names, lines } = answer.reply;
     const parts = this.use() === 'firstline' ? entryParts(lines.map((l) => !!l.match)) : undefined;
     return answer.lines.map((line, i) => {
@@ -192,6 +212,7 @@ export class MatchLines {
           : segments(line, match, groups),
         after: replaced && segments(replaced.after, null, replaced.inserted).filter((s) => s.text)
           .map((s) => ({ text: s.text, matched: s.captured })),
+        why: '',
         captured: replaced ? [] : capturedValues(line, names, values),
       };
     });
@@ -211,6 +232,7 @@ export class MatchLines {
   constructor() {
     effect(() => {
       this.regex();
+      this.filters();
       this.lines();
       // Lines that keep arriving must not put the request off for ever.
       this.timer ??= setTimeout(() => this.check(), DELAY);
@@ -263,19 +285,34 @@ export class MatchLines {
     this.timer = undefined;
     const request = ++this.sent;
     const lines = this.lines().slice(0, MAX_MATCH_LINES);
+    const filters = this.filters();
     const replacement = this.use() === 'replace' ? this.replacement() ?? '' : undefined;
-    const body = JSON.stringify({ regex: this.regex(), wholeValue: this.use() === 'rule', lines, replacement });
     try {
-      const response = await fetch('api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-      const reply = await response.json().catch(() => ({})) as MatchReply;
-      if (!response.ok) throw new Error(reply.error ?? `HTTP ${response.status}`);
+      let answer: { lines: string[]; reply: MatchReply; checked?: Filtered[] };
+      if (filters) {
+        const replies = await Promise.all(filters.map(async ({ number, regex }) => {
+          const reply = await this.ask({ regex, wholeValue: false, lines });
+          return reply.error === undefined ? reply : { ...reply, error: `Condition ${number}: ${reply.error}` };
+        }));
+        const failed = replies.find((reply) => reply.error !== undefined);
+        answer = { lines, reply: failed ?? { names: [], lines: [] }, checked: failed ? undefined : filtered(lines.length, filters, replies) };
+      } else {
+        answer = { lines, reply: await this.ask({ regex: this.regex(), wholeValue: this.use() === 'rule', lines, replacement }) };
+      }
       if (request !== this.sent) return;
-      this.answer.set({ lines, reply });
+      this.answer.set(answer);
       this.failure.set('');
     } catch (e) {
       if (request !== this.sent) return;
       this.answer.set(undefined);
       this.failure.set(`The lines cannot be checked: ${(e as Error).message}`);
     }
+  }
+
+  private async ask(body: object): Promise<MatchReply> {
+    const response = await fetch('api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const reply = await response.json().catch(() => ({})) as MatchReply;
+    if (!response.ok) throw new Error(reply.error ?? `HTTP ${response.status}`);
+    return reply;
   }
 }

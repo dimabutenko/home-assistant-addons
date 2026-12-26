@@ -1,16 +1,13 @@
 // A beginning of a line from a real one: taken from the live debugging of the component or pasted, then selected. The
 // line stays in this component only. The model is in model/sample.ts.
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MAX_CAPTURED, readStream } from './model/capture.ts';
 import { INPUTS } from './model/controls.ts';
 import { beginningRegex, matchedPart, splitParts } from './model/sample.ts';
 import { Editor } from './editor.ts';
-
-const LIMIT = 5 * 60_000;
-const PAUSE = 2000;
+import { LiveLines } from './live-lines.ts';
 
 @Component({
   selector: 'app-sample-line',
@@ -83,10 +80,9 @@ export class SampleLine {
   protected readonly hints = INPUTS;
   private readonly editor = inject(Editor);
 
-  protected readonly lines = signal<string[]>([]);
-  protected readonly reading = signal(false);
-  private readonly failure = signal('');
-  private readonly asked = signal(false);
+  private readonly live = new LiveLines();
+  protected readonly lines = this.live.lines;
+  protected readonly reading = this.live.reading;
   protected readonly line = signal('');
   /** Where the selected beginning ends; another line has none. */
   protected readonly end = linkedSignal({ source: this.line, computation: () => 0 });
@@ -94,65 +90,23 @@ export class SampleLine {
   protected readonly regex = computed(() => beginningRegex(this.parts()));
   protected readonly matched = computed(() => matchedPart(this.parts(), this.line()));
   protected readonly state = computed(() => {
-    if (this.failure()) return this.failure();
-    if (!this.asked()) return '';
+    if (this.live.failure()) return this.live.failure();
+    if (!this.live.asked()) return '';
     const count = this.lines().length;
     if (this.reading()) return count ? INPUTS.samplePick : INPUTS.sampleWaiting;
     return count ? '' : INPUTS.sampleStopped;
   });
 
-  private running: AbortController | undefined;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.stop());
-  }
-
   protected stop() {
-    this.running?.abort();
-    this.reading.set(false);
+    this.live.stop();
   }
 
   protected read() {
-    const id = this.editor.componentId()!;
-    const control = new AbortController();
-    this.running = control;
-    this.lines.set([]);
-    this.failure.set('');
-    this.asked.set(true);
-    this.reading.set(true);
-    const timer = setTimeout(() => this.stop(), LIMIT);
-    this.follow(id, control.signal)
-      .catch((e: Error) => {
-        if (control.signal.aborted) return;
-        this.failure.set(/live debugging.*disabled/i.test(e.message) ? INPUTS.sampleOff : `The log cannot be read: ${e.message}`);
-        this.stop();
-      })
-      .finally(() => clearTimeout(timer));
-  }
-
-  private async follow(id: string, signal: AbortSignal) {
-    // A stream without entries is cut by the proxy after a while: open it again.
-    while (!signal.aborted) {
-      const response = await fetch(`../api/v0/web/debug/${id}?sampleProb=1`, { signal });
-      if (!response.ok || !response.body) throw new Error((await response.text()).trim() || `HTTP ${response.status}`);
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = '';
-      for (;;) {
-        const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }));
-        if (done || signal.aborted) break;
-        const { entries, rest } = readStream(buffer + value);
-        buffer = rest;
-        if (entries.length) this.lines.update((all) => [...all, ...entries.map((e) => e.line)].slice(0, MAX_CAPTURED));
-        if (this.lines().length >= MAX_CAPTURED) this.stop();
-      }
-      if (!signal.aborted) await new Promise((resolve) => setTimeout(resolve, PAUSE));
-    }
+    this.live.read(this.editor.componentId()!);
   }
 
   protected pick(line: string) {
-    this.stop();
-    this.asked.set(false);
-    this.lines.set([]);
+    this.live.clear();
     this.line.set(line);
   }
 

@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): tasks 51 and 52 (model and window of the block editor) are done, not released. Next: task 53.
+Latest (2026-12-26): tasks 51-53 (model, window and matching of the block editor) are done, not released. Next: task 54.
 Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
@@ -58,13 +58,18 @@ Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will 
   `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py` and `52-check` (light, dark, 390 px, keyboard, a save
   through `alloy validate`, no CSP violation; the only console error is a 404 of `favicon.ico` in the test server)
   passed. Not run on HA. The user has not yet given remarks on the screenshots.
+- **Task 53** (done, 2026-12-26; not released): the window shows what the expression matches, see
+  `docs/tasks/53-editor-matching.md`, "As built". New dependency: none. Passed: `go vet`, `go test`, `npm test` (155,
+  2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `53-check` (real Alloy, made-up lines,
+  no CSP violation), `50-check`, `52-check`. Not run on HA. The user has not yet given remarks on the screenshots.
+- Seen on the screenshots: at 900 px height the checked lines are below the fold of the window; scroll to see them.
 - **Next** (new chat):
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
 ARCHITECTURE.md ("Block editor", "Angular front end"), HANDOFF.md ("Status", "Block editor") and
-docs/tasks/53-editor-matching.md. Implement task 53, update docs/tasks/00-index.md and HANDOFF.md, commit,
-show me screenshots, stop. No release and no push.
+docs/tasks/54-editor-block-from-selection.md. Implement task 54, update docs/tasks/00-index.md and HANDOFF.md,
+commit, show me screenshots, stop. No release and no push.
 ```
 
 Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)

@@ -55,6 +55,9 @@ export const INPUTS = {
   sampleSelect: 'Select the beginning of the line with the mouse or a finger. It is taken from the start of the line to the '
     + 'end of the selection.',
   sampleParts: 'Tap a part to switch between "exactly this" and "any".',
+  /** Matching in the block editor. */
+  matchArriving: 'Lines appear as they enter the component.',
+  matchRule: 'A rule reads values of labels, not lines: paste values.',
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   /** For a graph that can also be drawn top to bottom and used from the keyboard. */
   ports: 'Drag from the dot where lines leave a block to the dot where they enter another one. From the keyboard: on a '

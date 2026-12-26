@@ -25,3 +25,15 @@
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- `backend/match.go` (+ test): `POST /api/match` `{regex, wholeValue, lines}`; the answer is `{error}` or
+  `{names, lines: [{match, groups}]}`. The first match of a line. Positions are UTF-16 code units, so the page slices its
+  strings with them. Limits: 256 KiB, 200 lines, 100 captured pieces.
+- `nginx.conf`: an own location keeps the body of `api/match` in memory, no temporary file.
+- `web/src/match-lines.ts` in the window, `model/match.ts` (+ test). `web/src/live-lines.ts` is the reader of live
+  debugging, shared with `sample-line.ts`; no new dependency.
+- **From the log** is offered in a `loki.process` stage without `source`; lines are pasted elsewhere. Under each line its
+  captured values.
+- `docs/tasks/53-check/run.sh`: a real Alloy 1.23.0 with live debugging, made-up lines pushed into it. 50-check and
+  52-check passed again.

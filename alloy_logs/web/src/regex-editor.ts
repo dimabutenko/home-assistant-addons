@@ -17,12 +17,15 @@ import {
 } from './model/regex-edit.ts';
 import type { Offer, Path } from './model/regex-edit.ts';
 import { Icon } from './icon.ts';
+import { MatchLines } from './match-lines.ts';
 
 export interface RegexEdit {
   /** The name of the field. */
   name: string;
   text: string;
   wholeValue: boolean;
+  /** The extracted value the stage reads instead of the line. */
+  reads?: string;
 }
 
 const COUNTS = [
@@ -39,7 +42,7 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
   selector: 'app-regex-editor',
   imports: [
     Icon, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
-    NgTemplateOutlet,
+    MatchLines, NgTemplateOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -188,6 +191,7 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
           (input)="type($any($event.target).value)"></textarea>
       </mat-form-field>
       @if (unread(); as reason) { <p class="warning unread" role="status">This is not read back as blocks: {{ reason }}.</p> }
+      <app-match-lines [regex]="text()" [wholeValue]="data.wholeValue" [reads]="data.reads" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" class="cancel" (click)="ref.close()">Cancel</button>

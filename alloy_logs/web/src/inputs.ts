@@ -178,6 +178,8 @@ export class FieldInput {
   readonly field = input.required<Field>();
   /** The id of the component whose form it is. */
   readonly holder = input.required<string>();
+  /** The `source` of the block, which a regex of it then reads. */
+  readonly reads = input<string | undefined>(undefined);
   readonly value = input.required<Value | undefined>();
   /** The value as the form was opened. */
   readonly initial = input<Value | undefined>(undefined);
@@ -206,7 +208,7 @@ export class FieldInput {
   });
 
   protected openEditor() {
-    const data: RegexEdit = { name: this.field().name, text: this.text(), wholeValue: this.regex()!.wholeValue };
+    const data: RegexEdit = { name: this.field().name, text: this.text(), wholeValue: this.regex()!.wholeValue, reads: this.reads() || undefined };
     this.editor = this.dialog.open<RegexEditor, RegexEdit, string>(RegexEditor,
       { data, width: '760px', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' });
     this.editor.afterClosed().subscribe((text) => {
@@ -297,7 +299,7 @@ export class FieldInput {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #input let-field>
-      <app-field [field]="field" [holder]="holder()" [value]="form().values[field.name]" [initial]="initial()?.values?.[field.name]"
+      <app-field [field]="field" [holder]="holder()" [reads]="form().values['source']?.text" [value]="form().values[field.name]" [initial]="initial()?.values?.[field.name]"
         [off]="off()[field.name]" [problem]="problems()[field.name]" [warning]="warnings()[field.name]" [editable]="editable()"
         (changed)="set(field.name, $event)" />
     </ng-template>

@@ -1,0 +1,45 @@
+// The answer of POST api/match (backend/match.go) and what the block editor shows of it. Positions are indexes of a
+// JavaScript string: the backend counts in UTF-16.
+export const MAX_MATCH_LINES = 200;
+
+export type Span = [number, number];
+
+export interface MatchReply {
+  /** The expression does not compile. */
+  error?: string;
+  /** Names of the captured pieces in order; '' for a piece without a name. */
+  names: string[];
+  lines: { match: Span | null; groups?: (Span | null)[] }[];
+}
+
+/** One value per line; empty lines are not values. */
+export function pastedLines(text: string): string[] {
+  return text.split(/\r?\n/).filter(Boolean);
+}
+
+export interface Segment {
+  text: string;
+  matched: boolean;
+  /** In a captured piece; the matched part then. */
+  captured: boolean;
+}
+
+/** The line cut where the match and the captured pieces begin and end. */
+export function segments(line: string, match: Span | null, groups: (Span | null)[] = []): Segment[] {
+  const pieces = groups.filter((g) => g !== null);
+  const cuts = [...new Set([0, line.length, ...(match ?? []), ...pieces.flat()])].sort((a, b) => a - b);
+  const inside = (span: Span, from: number, to: number) => span[0] <= from && to <= span[1];
+  return cuts.slice(1).map((to, i) => {
+    const from = cuts[i];
+    return {
+      text: line.slice(from, to),
+      matched: !!match && inside(match, from, to),
+      captured: pieces.some((g) => inside(g, from, to)),
+    };
+  });
+}
+
+/** The captured values of a line, each with the name of its piece or its number. */
+export function capturedValues(line: string, names: string[], groups: (Span | null)[] = []): { name: string; value: string }[] {
+  return groups.flatMap((g, i) => (g ? [{ name: names[i] || String(i + 1), value: line.slice(...g) }] : []));
+}

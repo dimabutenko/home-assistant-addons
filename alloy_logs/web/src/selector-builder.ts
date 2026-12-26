@@ -1,6 +1,6 @@
 // The selector of stage.match as conditions, above its text field; the two follow each other. The model is in
 // model/selector.ts.
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import type { MatChipInputEvent } from '@angular/material/chips';
@@ -9,10 +9,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { INPUTS } from './model/controls.ts';
+import { withVariant } from './model/sample.ts';
 import { editLabel, editLine, newLabel, newLine, parseSelector, writeSelector } from './model/selector.ts';
 import type { LabelCondition, LabelOp, LineCondition, LineForm, Selector } from './model/selector.ts';
 import { Help } from './help.ts';
 import { Icon } from './icon.ts';
+import { SampleLine } from './sample-line.ts';
 
 const ENTER = 13;
 
@@ -75,7 +77,8 @@ const LINE_OPS: { value: string; form: LineForm; not: boolean; label: string }[]
 
 @Component({
   selector: 'app-selector',
-  imports: [Help, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, Pieces],
+  imports: [Help, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, Pieces,
+    SampleLine],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (selector(); as s) {
@@ -145,8 +148,12 @@ const LINE_OPS: { value: string; form: LineForm; not: boolean; label: string }[]
                     [disabled]="disabled() || c.values.length === 1" (click)="removeVariant(i, j)"><app-icon name="close" /></button>
                 </div>
               }
-              <div><button matButton type="button" class="add-variant" [disabled]="disabled()" (click)="addVariant(i)">
-                Add beginning</button></div>
+              <div class="add-variants">
+                <button matButton type="button" class="add-variant" [disabled]="disabled()" (click)="addVariant(i)">Add beginning</button>
+                <button matButton type="button" class="from-sample" [disabled]="disabled()" [attr.aria-expanded]="sampling() === i"
+                  (click)="sampling.set(sampling() === i ? undefined : i)">From a sample line</button>
+              </div>
+              @if (sampling() === i && !disabled()) { <app-sample-line (used)="useVariant(i, $event)" /> }
             }
             @default {
               <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -186,6 +193,7 @@ const LINE_OPS: { value: string; form: LineForm; not: boolean; label: string }[]
     .op { flex: 0 0 8.5em; }
     .form { flex: 1; }
     .remove-condition, .remove-variant { flex: none; --icon-size: 18px; }
+    .add-variants { display: flex; flex-wrap: wrap; gap: 4px; }
     .toggles { display: flex; flex-wrap: wrap; gap: 8px 16px; }
     .no-builder { margin: 0; color: var(--mat-sys-on-surface-variant); }
   `,
@@ -209,6 +217,9 @@ export class SelectorBuilder {
       return previous?.value && writeSelector(previous.value) === text ? previous.value : parseSelector(text);
     },
   });
+
+  /** The line condition whose sample line is open. */
+  protected readonly sampling = signal<number | undefined>(undefined);
 
   private set(change: Partial<Selector>) {
     const next = { ...this.selector()!, ...change };
@@ -252,6 +263,7 @@ export class SelectorBuilder {
   }
 
   protected removeLine(at: number) {
+    this.sampling.set(undefined);
     this.lines((all) => all.filter((_, i) => i !== at));
   }
 
@@ -265,6 +277,11 @@ export class SelectorBuilder {
 
   protected addVariant(at: number) {
     this.variants(at, (all) => [...all, '']);
+  }
+
+  protected useVariant(at: number, variant: string) {
+    this.sampling.set(undefined);
+    this.variants(at, (all) => withVariant(all, variant));
   }
 
   protected removeVariant(at: number, variant: number) {

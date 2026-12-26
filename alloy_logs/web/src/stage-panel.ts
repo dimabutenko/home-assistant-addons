@@ -226,7 +226,7 @@ export class NewStage {
           }
         </div>
         @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
-        @for (version of [at.version]; track version) {
+        @for (version of [key() + ' ' + at.version]; track version) {
           @if (at.added; as added) {
             @if (added.origin && !asText()) {
               <app-draft-form [block]="at.block" [start]="at.start!" [apply]="applyForm" (cancelled)="closed.emit()" />

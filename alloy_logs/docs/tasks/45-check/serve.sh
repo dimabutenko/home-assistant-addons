@@ -2,7 +2,8 @@
 # Usage: ./serve.sh <config folder> <empty work folder>. Page: http://127.0.0.1:12430/pipeline/
 # The repository nginx.conf in front of the built page (`npm run build` in ../../../web) and the backend; only the ports,
 # the paths and the allow list are rewritten. 43-check/check.mjs and 44-check/check.mjs run against it with their configs.
-# Health and counters are files of the work folder, served on 12433 in place of Alloy; `alloy validate` of $ALLOY.
+# Health and counters are files of the work folder, served on 12433 in place of Alloy (ALLOY_AT=host:port: a real
+# one instead); `alloy validate` of $ALLOY.
 # Stop: kill the backend (PID printed) and `nginx -p <work folder> -c nginx.conf -s stop`.
 set -e
 here=$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)
@@ -19,7 +20,7 @@ location = /api/v0/web/components { default_type application/json; alias $work/c
 location = /metrics { default_type text/plain; alias $work/metrics.txt; } }"
 sed -e "s#listen 12345;#listen 127.0.0.1:12430;#" -e "/allow 172.30.32.2;/d" -e "/deny all;/d" \
   -e "s#/usr/share/alloy-graph#$here/../../../web/dist#g" -e "s#127.0.0.1:12347#127.0.0.1:12431#g" \
-  -e "s#127.0.0.1:12346#127.0.0.1:12433#g" -e "s#/tmp/nginx.pid#nginx.pid#" -e "s#/tmp/nginx/#temp/#g" \
+  -e "s#127.0.0.1:12346#${ALLOY_AT:-127.0.0.1:12433}#g" -e "s#/tmp/nginx.pid#nginx.pid#" -e "s#/tmp/nginx/#temp/#g" \
   -e "s#/dev/stderr#error.log#" \
   -e "s#include /etc/nginx/mime.types;#types { text/html html; text/javascript js; text/css css; image/svg+xml svg; font/woff2 woff2; }#" \
   -e "s#^http {#http {\n  $alloy_server#" "$here/../../../nginx.conf" > "$work/nginx.conf"

@@ -40,7 +40,7 @@ export interface Selector {
 }
 
 const META = /[\\.+*?()|[\]{}^$]/g;
-const quoteMeta = (text: string) => text.replace(META, '\\$&');
+export const quoteMeta = (text: string) => text.replace(META, '\\$&');
 
 /** The parts of a regex at its `|` of the top level; undefined: its groups or classes do not close. */
 export function alternatives(regex: string): string[] | undefined {

@@ -49,6 +49,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Selector builder** (decided by the user, 2026-12-26; specs 49, 50): the `selector` of `stage.match` is edited as label
   and line conditions, with the text field kept as the source; an own parser in `web/src/model/`, nothing ready fits.
   A beginning of a line can be made from a line of the live debugging or a pasted one.
+- **Sample line** (task 50): `web/src/sample-line.ts` reads `api/v0/web/debug/<component>` (the `[IN]` entries, parsed
+  by `model/capture.ts`) only while it is asked to; `model/sample.ts` makes the regex of `\d+`, `\S+` and escaped text
+  alone. The preview writes `\S` as the ASCII class of RE2. A stage of another key gets new inputs (`stage-panel.ts`).
 
 ### Selector builder (task 49)
 - **Line filters of `stage.match`** (read in the source of Alloy v1.23.0, `internal/component/common/logql`, and seen with

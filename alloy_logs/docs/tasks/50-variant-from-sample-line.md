@@ -30,5 +30,17 @@ Mockup, example of the beginning of a line (pasted line only): https://claude.ai
   stream, stated): both ways, the stream closes, light, dark, 390 px, no CSP violation. Screenshots.
 - Not verifiable here: selecting by touch (the user tries it on the phone).
 
+## As built
+- `From a sample line` is under the beginnings of both "starts with any of" and "does not start with any of".
+- **From the log** and the pasted line share one field, `Sample line`; a picked line can be edited there. The beginning
+  is from the start of the line to the end of the selection.
+- The stream also stops after 50 lines, after 5 minutes and with **Stop**; a quiet stream that the proxy cuts is opened
+  again (seen through the repository `nginx.conf`, no change to it was needed).
+- Checks on Windows, 2026-12-26: `web` 132 tests (1 skipped: real files, `ALLOY_CONFIG_DIR`) and build,
+  `tests/test_addon.py`, `50-check` in headless Edge against Alloy v1.23.0 with and without live debugging (light, dark,
+  390 px, no CSP violation), `alloy validate` of a selector made from a line with every regex character. The backend is
+  unchanged. Not verified: on HA (through Ingress, with the patched Alloy), selecting by touch, a screen reader.
+- Run: `sh run.sh <work folder>` in `50-check/`.
+
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.

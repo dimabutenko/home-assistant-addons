@@ -1,7 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): task 49 (selector builder) is done, not released; see "Task 49". The rest is older.
+Latest (2026-12-26): tasks 49 (selector builder) and 50 (beginning from a sample line) are done, not released; see
+"Task 50". The rest is older.
 
 Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)
 on 2026-12-26, not run on HA. Next: the user updates the add-on and looks at the page.
@@ -28,6 +29,20 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `journal` source answers.
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+## Task 50: a beginning from a sample line (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/50-variant-from-sample-line.md`, "As built". No new dependency, backend
+  unchanged. `45-check/serve.sh` takes `ALLOY_AT` for a real Alloy.
+- To tell the user: selecting by touch is not tried; on a phone the `Sample line` field opens the keyboard; any
+  change of the stage selection now gives new inputs.
+- Screenshots for the user: `C:\temp\alloy50-shots` (delete after the review).
+- Next: the user's look, then a release of 49 and 50 (version, `CHANGELOG.md`, push) only on approval. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 50", "Task 49") and ARCHITECTURE.md ("Angular front end"). Tasks 49 and 50 are done and not released.
+My remarks after looking at the page: <remarks>. Propose first; no release and no push without approval.
+```
 
 ## Task 49: selector builder of stage.match (done, 2026-12-26; not released)
 - What was built and checked: `docs/tasks/49-selector-builder.md`, "As built". No new dependency, backend unchanged.

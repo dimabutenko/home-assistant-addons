@@ -27,7 +27,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Angular front end (decided by the user, 2026-12-26; specs 37-39, no code)
+## Angular front end (decided by the user, 2026-12-26; specs 37-39; skeleton built)
 - The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
 - The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
   ported; then one switch, and React is removed.
@@ -39,6 +39,36 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   stages write (task 37), a switch Collapsed/Expanded, a collapsed `stage.match` shows its result, a branch rail in
   the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
   buttons of the panel; dragging in the list is a possible later task.
+
+### Skeleton, build and CSP (task 38)
+- `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,
+  rxjs 7.8.2 (lockfile). `ui/` stays on TypeScript 7.1; both compile the same `ui/src/model/`. No unit tests in `web/` yet.
+- The model, the logo and Roboto (regular face only) are taken from `../ui/src/`. The image build of the switch task
+  needs them beside `web/`.
+- `angular.json`: critical CSS and font inlining off, `baseHref` `./`, `.svg` through the `file` loader.
+- **CSP:** `default-src 'self'; style-src 'self' 'nonce-<id>'`. Material adds `<style>` elements at run time; without
+  the nonce the browser blocks them. No `'unsafe-inline'`. `index.html` carries the placeholder `CSP_NONCE` in
+  `ngCspNonce`; the build copies it to its own `<link>` and `<script>` tags.
+- nginx, for the switch task (`nginx.conf` is unchanged so far). `$request_id` is 16 random bytes, new per request.
+  The page is never stored and never answered with 304, so a body cannot meet the header of another response.
+  `/pipeline/` reaches the exact location through the index redirect.
+
+```nginx
+location = /pipeline/index.html {
+  alias /usr/share/alloy-graph/index.html;
+  sub_filter_once off;
+  sub_filter 'CSP_NONCE' '$request_id';
+  etag off;
+  if_modified_since off;
+  add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'nonce-$request_id'" always;
+  add_header Cache-Control no-store always;
+}
+location /pipeline/ {
+  alias /usr/share/alloy-graph/;
+  add_header Content-Security-Policy "default-src 'self'" always;
+  add_header Cache-Control no-cache;
+}
+```
 
 ## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.

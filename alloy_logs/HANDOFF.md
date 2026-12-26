@@ -1,6 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
+Latest: task 38 (Angular skeleton in `web/`) is `DONE`, see "Task 38". The rest of this section is older.
+
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
 the user updates the add-on, runs a dry run of stages and of rules; write duration and peak memory
@@ -21,6 +23,22 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 38: Angular skeleton (done, 2026-12-26; not released, not run on HA)
+- `web/`: top bar, Download with a tooltip, the component names from `api/pipeline`. The released page, `Dockerfile`,
+  `nginx.conf` and the version are unchanged. Versions, CSP and nginx lines: `ARCHITECTURE.md`, "Angular front end".
+- Verified on Windows: `web` build; `ui` 111 tests and build; `tests/test_addon.py`; headless Edge through nginx
+  1.31.11 (Windows) with those lines, the backend and a copy of the smart-home configs: light and dark, first load and
+  reload, no CSP violation, Download works, a new nonce each time. Without the nonce the browser reports violations.
+  The only console error was the missing `favicon.ico`.
+- Not verified: nginx of Debian, the Docker build (`npm ci` of `web/` on arm64), HA ingress. npm 11 did not run the
+  install scripts of `esbuild`, `lmdb`, `msgpackr-extract` here; the build works without them.
+- Next: task 37 or 39 (independent), each in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 38") and do alloy_logs/docs/tasks/39-angular-graph-spike.md. Do not push without approval.
+```
+
 ## Design of the stage page (2026-12-26, mockups only, no code)
 - The user: design the `loki.process` page first, without the dry runs; debugging is to be designed separately, maybe
   differently. The released dry runs stay as they are.
@@ -34,14 +52,8 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - A collapsed `match` shows its result: `name = value` for a constant, `name ← source` for a computed value,
   "changes the line" when it also rewrites the line, and the number of stages.
 - The user chose A3 and, on 2026-12-26, to move the whole page to Angular without the dry runs: `ARCHITECTURE.md`,
-  "Angular front end". Specs 37-39 are written, no code. Not designed: adding stages in the list.
-- Next: task 37 or 38 (independent), each in a new chat:
-
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
-HANDOFF.md ("Design of the stage page") and do alloy_logs/docs/tasks/38-angular-skeleton.md. Do not push without
-approval.
-```
+  "Angular front end". Specs 37-39 are written. Not designed: adding stages in the list.
+- Next step: "Task 38" above.
 
 ## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
 - HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,

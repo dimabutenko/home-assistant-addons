@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alloy pipeline</title>
+    <base href="./">
+  </head>
+  <body>
+    <!-- nginx replaces CSP_NONCE with the nonce of the response (ARCHITECTURE.md, "Angular front end"). -->
+    <app-root ngCspNonce="CSP_NONCE"></app-root>
+  </body>
+</html>

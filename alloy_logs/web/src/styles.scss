@@ -1,0 +1,47 @@
+@use '@angular/material' as mat;
+
+// Roboto comes from the repository (../ui/src/assets/NOTICE.md), only the regular face.
+@font-face {
+  font-family: 'Roboto';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../ui/src/assets/roboto-latin-400.woff2') format('woff2');
+}
+
+// The colours of the React page (../ui/src/style.css); the browser setting picks light or dark.
+html {
+  color-scheme: light dark;
+  @include mat.theme((color: mat.$blue-palette, typography: Roboto, density: -2));
+  @include mat.theme-overrides((
+    primary: light-dark(#1666c5, #6cb0ff),
+    surface: light-dark(#f7f8fa, #15181d),
+    on-surface: light-dark(#1c2128, #e6e8eb),
+    on-surface-variant: light-dark(#59636f, #9aa4b0),
+  ));
+}
+
+body {
+  margin: 0;
+  font: 14px/1.4 system-ui, sans-serif;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+a { color: var(--mat-sys-primary); }
+
+// The top bar follows features/layout/Navbar.module.css of the Alloy UI.
+.navbar {
+  display: flex;
+  height: 30px;
+  padding: 10px 16px;
+  font: 16px/200% 'Roboto', sans-serif;
+  background: light-dark(#ffffff, #1f242b);
+  border-bottom: 1px solid light-dark(#e4e5e6, #46505c);
+
+  a { color: light-dark(#25292e, #e6e8eb); text-decoration: none; }
+  .logo, .logo img { display: block; height: 26px; }
+  .logo { margin-top: 2px; }
+  nav { display: flex; flex: 1; min-width: 0; gap: 16px; padding-left: 16px; margin-right: 16px; white-space: nowrap; overflow: hidden; }
+}
+
+.banner { margin: 0; padding: 6px 16px; background: light-dark(#fff3cd, #4a3d10); white-space: pre-wrap; }

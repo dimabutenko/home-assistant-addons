@@ -27,7 +27,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Angular front end (decided by the user, 2026-12-26; specs 37-39; skeleton built)
+## Angular front end (decided by the user, 2026-12-26; specs 37-40; skeleton built)
 - The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
 - The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
   ported; then one switch, and React is removed.
@@ -69,6 +69,19 @@ location /pipeline/ {
   add_header Cache-Control no-cache;
 }
 ```
+
+### Component graph (task 39)
+**`ngx-vflow` 3.0.1** (MIT; Angular 20 to 22) over `@dagrejs/dagre` 3.1.5 (MIT, with `@dagrejs/graphlib` 4.1.0, MIT), the
+layout of the React page. In the minified bundle of the prototype: `ngx-vflow` 141 kB, `dagre` 49 kB, total 536 kB (139 kB
+transferred). Added to `web/` in task 40. Prototype and measured points: `docs/tasks/39-spike/`.
+- Why: tiles and lines are Angular templates, as in React Flow; connect by drag has a validator; tiles and lines are
+  focusable and named for screen readers; `fitView`, panels; no dependency besides `tslib` and `rxjs`.
+- Price: one static `style` attribute in its edge template breaks the lines under our CSP. A `prebuild` script removes it
+  and fails on a changed package; the CSP stays as in task 38. The image build of the switch task needs the script.
+- Handles cannot be used from the keyboard.
+- Looked at (package metadata and built code only, not prototyped): `@foblex/flow` 19.5.0 (MIT, no static `style`, the
+  second choice), `ng-diagram` 1.4.0 (Apache-2.0), `@swimlane/ngx-graph` 13.0.0 (MIT, brings `dagre` 0.8.5, d3 parts and
+  `webcola`). Own SVG drawing: pan, zoom, drag to connect and focus would be our code.
 
 ## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.

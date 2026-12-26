@@ -40,4 +40,5 @@
 | 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | IN_PROGRESS |
 | 37 | [Stage sections and match results: model](37-stage-sections-model.md) | TODO |
 | 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
-| 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | TODO |
+| 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | IN_PROGRESS |
+| 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | TODO |

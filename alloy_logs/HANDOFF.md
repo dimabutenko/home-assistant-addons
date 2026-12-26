@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 38 (Angular skeleton in `web/`) is `DONE`, see "Task 38". The rest of this section is older.
+Latest: task 39 (graph spike) waits for the user, see "Task 39". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -22,6 +22,19 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `journal` source answers.
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+## Task 39: spike of the component graph (2026-12-26, `IN_PROGRESS` until the user has seen it)
+- Chosen: `ngx-vflow` 3.0.1 with `dagre` (`ARCHITECTURE.md`, "Component graph"). Prototype, marks per point and how to
+  run it: `docs/tasks/39-spike/README.md`. New dependencies are in the spike only; `web/` and the add-on are unchanged.
+- Verified on Windows: `check.mjs` in headless Edge through nginx with the CSP, a made-up config of 10 components, light
+  and dark. Not verified: touch, pinch, a screen reader, the Docker build, HA ingress. Seen by the user: not yet.
+- Open: report the static `style` to `ngx-vflow` upstream (needs the user's word).
+- Blockers: none. Task 40 (spec written) starts in a new chat, after the user's look at the prototype:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 39") and do alloy_logs/docs/tasks/40-angular-pipeline-page.md. Do not push without approval.
+```
 
 ## Task 38: Angular skeleton (done, 2026-12-26; not released, not run on HA)
 - `web/`: top bar, Download with a tooltip, the component names from `api/pipeline`. The released page, `Dockerfile`,

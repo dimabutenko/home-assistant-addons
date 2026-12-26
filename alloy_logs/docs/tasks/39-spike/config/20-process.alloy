@@ -1,0 +1,25 @@
+loki.process "journal" {
+	stage.static_labels {
+		values = { job = "journal" }
+	}
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.process "syslog" {
+	stage.static_labels {
+		values = { job = "syslog" }
+	}
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.process "push" {
+	stage.static_labels {
+		values = { job = "push" }
+	}
+	forward_to = [loki.write.default.receiver]
+}
+
+// Not connected yet: for the connect by drag.
+loki.process "spare" {
+	forward_to = []
+}

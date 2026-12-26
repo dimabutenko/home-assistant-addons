@@ -39,7 +39,8 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
 ("Remarks of the user on the Angular page"), ARCHITECTURE.md ("Angular front end") and
-docs/tasks/46-stage-list-cards.md. Implement task 46, show me screenshots of the list, stop before task 47. No release
+docs/tasks/46-stage-list-cards.md. Implement task 46, update docs/tasks/00-index.md and HANDOFF.md, commit, show me
+screenshots of the list, stop before task 47. No release
 and no push without approval.
 ```
 

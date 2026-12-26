@@ -34,7 +34,7 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `ngx-vflow`.
 - Native look of foblex (full default theme): `docs/tasks/39-spike/foblex/native/`, port 12396; not judged by the user yet.
 - The user likes the look of three foblex examples. Built after them: `foblex/look/`, port 12398, with a direction
-  switch; not judged yet. The library's arrow markers break the CSP, `look/` draws its own (`foblex/README.md`).
+  switch. **The user likes it** (2026-12-26; asked for the kind colours in the legend, added). The library's arrow markers break the CSP, `look/` draws its own (`foblex/README.md`).
 - Blockers: none. Task 40 (spec written) starts in a new chat, after the user's look at the prototype:
 
 ```

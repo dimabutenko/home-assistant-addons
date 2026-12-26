@@ -9,6 +9,7 @@ import type { FCreateConnectionEvent } from '@foblex/flow';
 import type { PipelineData } from '../../../../../../ui/src/model/api.ts';
 import { createComponent } from '../../../../../../ui/src/model/component.ts';
 import { LINES } from '../../../../../../ui/src/model/controls.ts';
+import { KINDS } from '../../../../../../ui/src/model/kinds.ts';
 import { componentEdges, components } from '../../../../../../ui/src/model/graph.ts';
 import type { Component as Block, ComponentEdge } from '../../../../../../ui/src/model/graph.ts';
 import { Wiring } from '../../../../../../ui/src/model/wiring.ts';
@@ -134,6 +135,7 @@ const hint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].hint(
           <button mat-button type="button" class="fit" (click)="fit(true)">Fit view</button>
         </div>
         <div class="legend">
+          @for (kind of kinds; track kind[0]) { <span class="kind kind-{{ kind[0] }}">{{ kind[1] }}</span> }
           <div class="line-kind"><i></i>{{ lineKinds.data.label }}</div>
           <div class="line-kind"><i class="config"></i>{{ lineKinds.config.label }}</div>
         </div>
@@ -144,6 +146,7 @@ const hint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].hint(
 export class App {
   protected readonly tips = inject(Tooltips);
   private readonly graph = viewChild.required<ElementRef<HTMLElement>>('graph');
+  protected readonly kinds = Object.entries(KINDS);
   protected readonly lineKinds = LINES;
   protected readonly icons = ICONS;
   protected readonly direction = signal<Direction>('TB');

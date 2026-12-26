@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 39 (graph spike) waits for the user, see "Task 39". The rest of this section is older.
+Latest: task 39 (graph spike) is done; next is task 40, see "Task 39". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -23,19 +23,15 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 39: spike of the component graph (2026-12-26, `IN_PROGRESS` until the user has seen it)
-- Chosen: `ngx-vflow` 3.0.1 with `dagre` (`ARCHITECTURE.md`, "Component graph"). Prototype, marks per point and how to
-  run it: `docs/tasks/39-spike/README.md`. New dependencies are in the spike only; `web/` and the add-on are unchanged.
+## Task 39: spike of the component graph (done, 2026-12-26)
+- The user chose `@foblex/flow` with the look of `docs/tasks/39-spike/foblex/look/` (`ARCHITECTURE.md`, "Component
+  graph"; the spec of task 40 says the same). Comparison and other variants: `39-spike/foblex/README.md`.
 - Verified on Windows: `check.mjs` in headless Edge through nginx with the CSP, a made-up config of 10 components, light
-  and dark. Not verified: touch, pinch, a screen reader, the Docker build, HA ingress. Seen by the user: not yet.
-- Open: report the static `style` to `ngx-vflow` upstream (needs the user's word).
-- `@foblex/flow` prototyped too (`docs/tasks/39-spike/foblex/README.md`: comparison, checks pass in light and dark).
-  Recommended over `ngx-vflow`; **the user has not decided**. `ARCHITECTURE.md` and the spec of task 40 still say
-  `ngx-vflow`.
-- Native look of foblex (full default theme): `docs/tasks/39-spike/foblex/native/`, port 12396; not judged by the user yet.
-- The user likes the look of three foblex examples. Built after them: `foblex/look/`, port 12398, with a direction
-  switch. **The user likes it** (2026-12-26; asked for the kind colours in the legend, added). The library's arrow markers break the CSP, `look/` draws its own (`foblex/README.md`).
-- Blockers: none. Task 40 (spec written) starts in a new chat, after the user's look at the prototype:
+  and dark. Not verified: touch, pinch, a screen reader, the Docker build, HA ingress.
+- Open: in left-to-right the expanded legend covers the lower left card (the user was told, no decision). Report the
+  static `style` attributes to `ngx-vflow` or `@foblex/flow` upstream (needs the user's word).
+- Commits of the spike are on `alloy_logs/task31`, not pushed.
+- Next, in a new chat:
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),

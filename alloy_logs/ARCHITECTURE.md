@@ -71,17 +71,23 @@ location /pipeline/ {
 ```
 
 ### Component graph (task 39)
-**`ngx-vflow` 3.0.1** (MIT; Angular 20 to 22) over `@dagrejs/dagre` 3.1.5 (MIT, with `@dagrejs/graphlib` 4.1.0, MIT), the
-layout of the React page. In the minified bundle of the prototype: `ngx-vflow` 141 kB, `dagre` 49 kB, total 536 kB (139 kB
-transferred). Added to `web/` in task 40. Prototype and measured points: `docs/tasks/39-spike/`.
-- Why: tiles and lines are Angular templates, as in React Flow; connect by drag has a validator; tiles and lines are
-  focusable and named for screen readers; `fitView`, panels; no dependency besides `tslib` and `rxjs`.
-- Price: one static `style` attribute in its edge template breaks the lines under our CSP. A `prebuild` script removes it
-  and fails on a changed package; the CSP stays as in task 38. The image build of the switch task needs the script.
-- Handles cannot be used from the keyboard.
-- `@foblex/flow` 19.5.0 (MIT) was prototyped too and is recommended, decision pending: `docs/tasks/39-spike/foblex/`.
-- Looked at (package metadata and built code only, not prototyped): `ng-diagram` 1.4.0 (Apache-2.0), `@swimlane/ngx-graph` 13.0.0 (MIT, brings `dagre` 0.8.5, d3 parts and
-  `webcola`). Own SVG drawing: pan, zoom, drag to connect and focus would be our code.
+**`@foblex/flow` 19.5.0** (MIT; decided by the user, 2026-12-26) over `@dagrejs/dagre` 3.1.5 (MIT, with
+`@dagrejs/graphlib` 4.1.0, MIT), the layout of the React page. Added to `web/` in task 40. The model to follow is
+`docs/tasks/39-spike/foblex/look/`: initial total of its build 832 kB (187 kB transferred), made-up data included.
+- Why: nothing in the package is patched; connecting works from the keyboard.
+- Look, after the call center, marketing automation and AI model builder examples of flow.foblex.com: 224x84 cards
+  (kind icon and colour, title, label, count, rate, health or "sends nowhere"), dotted background, arrows, config links
+  dashed, minimap, a toolbar above the canvas (direction, zoom, Fit view), a vertical collapsible legend with the icons
+  of the cards. Direction: top to bottom by default, switchable to left to right. Icons are own inline SVG paths.
+- Theme: the library's tokens and only its flow, connection, background and minimap parts, mapped to Material tokens;
+  its dark tokens need the class `dark` on the root, set from the system preference.
+- **Never use the arrow markers of the library** (`f-connection-marker-arrow`, `svg[fMarker]`): they are inserted through
+  `innerHTML` with a `style` attribute, which the CSP blocks. The page draws its own `<marker>`, set by `marker-end` in CSS.
+- The canvas is one tab stop; arrows move over cards and lines (the active one is in `aria-activedescendant`). The
+  library's screen reader instructions also name moving and deleting: replace them with `withA11y({ messages })`.
+- Not used: `ngx-vflow` 3.0.1 (needs a patched package for the CSP, no connecting from the keyboard; `docs/tasks/39-spike/`).
+  Looked at, not prototyped: `ng-diagram` 1.4.0, `@swimlane/ngx-graph` 13.0.0. Own SVG drawing: pan, zoom, drag to
+  connect and focus would be our code.
 
 ## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.

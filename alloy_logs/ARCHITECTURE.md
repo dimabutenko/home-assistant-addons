@@ -80,7 +80,7 @@ transferred). Added to `web/` in task 40. Prototype and measured points: `docs/t
   and fails on a changed package; the CSP stays as in task 38. The image build of the switch task needs the script.
 - Handles cannot be used from the keyboard.
 - `@foblex/flow` 19.5.0 (MIT) was prototyped too and is recommended, decision pending: `docs/tasks/39-spike/foblex/`.
-- Looked at (package metadata and built code only, not prototyped), `ng-diagram` 1.4.0 (Apache-2.0), `@swimlane/ngx-graph` 13.0.0 (MIT, brings `dagre` 0.8.5, d3 parts and
+- Looked at (package metadata and built code only, not prototyped): `ng-diagram` 1.4.0 (Apache-2.0), `@swimlane/ngx-graph` 13.0.0 (MIT, brings `dagre` 0.8.5, d3 parts and
   `webcola`). Own SVG drawing: pan, zoom, drag to connect and focus would be our code.
 
 ## Stage 2: editing (0.4.0)

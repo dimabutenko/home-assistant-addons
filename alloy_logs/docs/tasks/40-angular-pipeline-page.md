@@ -27,3 +27,19 @@ backend and a copy of configs (extend `39-spike/check.mjs`): no violation, light
 
 ## Definition of Done
 The checks pass, the user has seen the page, index and handoff updated.
+
+## As built (2026-12-26)
+- `web/src/`: `app.ts` (top bar, banners, routes), `graph.ts`, `details.ts` (side panel), `tooltip.ts`, `data.ts`.
+- `api/pipeline` and the health are read every 5 s too, not only the counters: without it nothing could change the view.
+- New components or lines make a new `app-graph`: the view is fitted, the keyboard position in the canvas is lost.
+- Each card has a `?` mark (not in `look/`): a tap on a tile opens the panel, so touch needs another way to the tooltip.
+- The library keys for connecting, moving and deleting are empty lists, the connectors are disabled.
+- The new check is `docs/tasks/40-check/` (from `39-spike/foblex/check.mjs`, not from `39-spike/check.mjs`, which drives
+  the unused `ngx-vflow` variant).
+
+## Verification results
+Windows: `web` build (854 kB, 192 kB transferred); `ui` 111 tests and build; `tests/test_addon.py`. `40-check` in
+headless Edge through nginx with the CSP, the backend and a copy of the made-up configs of `39-spike`, light and dark:
+both directions, mouse, keyboard, emulated touch at 390 px, new health, counters and files; no CSP violation; the only
+console error is the missing `favicon.ico`. Not verified: a real touch device, pinch, a screen reader, a real Alloy,
+the Docker build, HA ingress.

@@ -1,50 +1,76 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import logo from '../../ui/src/assets/alloy-logo.svg';
-import type { PipelineData } from '../../ui/src/model/api.ts';
 import { BUTTONS } from '../../ui/src/model/controls.ts';
-import { components } from '../../ui/src/model/graph.ts';
+import { componentEdges, components } from '../../ui/src/model/graph.ts';
+import { Wiring } from '../../ui/src/model/wiring.ts';
+import { Data } from './data.ts';
+import { Details } from './details.ts';
+import { Graph } from './graph.ts';
+import type { Direction } from './graph.ts';
+import { TipFor } from './tooltip.ts';
 
-/** The skeleton: the top bar and the names of the components. URLs are relative to /pipeline/. */
+/** The page is `#/` (components) or `#/<page>/<component id>`; the latter are not ported yet. */
+function route(): string | undefined {
+  const found = /^#\/(?:process|rules)\/(.*)$/.exec(location.hash);
+  return found ? decodeURIComponent(found[1]) : undefined;
+}
+
 @Component({
   selector: 'app-root',
-  imports: [MatListModule, MatProgressBarModule, MatTooltipModule],
+  imports: [Details, Graph, MatProgressBarModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:hashchange)': 'navigate()' },
   template: `
     <header class="navbar">
       <a class="logo" href="../"><img [src]="logo" alt="Grafana Alloy Logo" title="Grafana Alloy"></a>
       <nav>
         <a href="../">Alloy UI</a>
         <a href="#/">Pipeline</a>
+        @if (current(); as id) { <span>{{ id }}</span> }
       </nav>
-      <a href="api/download" download [matTooltip]="download.hint('')">{{ download.label }}</a>
+      <a href="api/download" download [appTip]="download.hint('')">{{ download.label }}</a>
     </header>
-    @if (error()) {
-      <p class="banner">Cannot load the pipeline: {{ error() }}</p>
-    } @else if (!names()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading the pipeline" />
-    }
+    @if (data.error()) { <p class="banner">Cannot load the pipeline: {{ data.error() }}</p> }
+    @if (data.pipeline()?.stale) { <p class="banner">The files changed since the add-on started: Alloy still runs the previous version.</p> }
+    @for (error of fileErrors(); track $index) { <p class="banner">{{ error }}</p> }
     <main>
-      <mat-list>
-        @for (name of names(); track $index) {
-          <mat-list-item>{{ name }}</mat-list-item>
+      @if (current() !== undefined) {
+        <p class="missing">The page of this component is not ported yet. <a href="#/">Back to the pipeline</a></p>
+      } @else if (data.pipeline()) {
+        @for (key of [shape()]; track key) {
+          <app-graph [components]="all()" [links]="links()" [nowhere]="nowhere()" [(direction)]="direction" (opened)="selected.set($event)" />
         }
-      </mat-list>
+        @if (shown(); as block) { <app-details [block]="block" (closed)="selected.set('')" /> }
+      } @else if (!data.error()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading the pipeline" />
+      }
     </main>
   `,
 })
 export class App {
+  protected readonly data = inject(Data);
   protected readonly logo = logo;
   protected readonly download = BUTTONS.download;
-  protected readonly names = signal<string[] | undefined>(undefined);
-  protected readonly error = signal('');
+  protected readonly current = signal(route());
+  protected readonly direction = signal<Direction>('TB');
+  /** The id of the component in the side panel. */
+  protected readonly selected = signal('');
 
-  constructor() {
-    fetch('api/pipeline')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data: PipelineData) => this.names.set(components(data).map((c) => c.id)))
-      .catch((e: Error) => this.error.set(e.message));
+  protected readonly all = computed(() => components(this.data.pipeline() ?? { files: [] }));
+  /** The lines between components that exist, each once. */
+  protected readonly links = computed(() => {
+    const ids = new Set(this.all().map((c) => c.id));
+    const found = componentEdges(this.all()).filter((e) => ids.has(e.source) && ids.has(e.target));
+    return [...new Map(found.map((e) => [e.id, e])).values()];
+  });
+  /** What the layout depends on. */
+  protected readonly shape = computed(() => JSON.stringify([this.all().map((c) => c.id), this.links().map((l) => l.id)]));
+  protected readonly nowhere = computed(() => new Wiring(this.data.pipeline()?.files ?? []).sendsNowhere());
+  protected readonly shown = computed(() => this.all().find((c) => c.id === this.selected()));
+  protected readonly fileErrors = computed(() => this.data.pipeline()?.files.flatMap((f) => (f.error ? [f.error] : [])) ?? []);
+
+  protected navigate() {
+    this.current.set(route());
   }
 }

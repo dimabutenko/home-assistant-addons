@@ -12,6 +12,8 @@
     "@angular/core": "22.3.4",
     "@angular/material": "22.3.5",
     "@angular/platform-browser": "22.3.4",
+    "@dagrejs/dagre": "3.1.5",
+    "@foblex/flow": "19.5.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

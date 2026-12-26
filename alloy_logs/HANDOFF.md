@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 39 (graph spike) is done; next is task 40, see "Task 39". The rest of this section is older.
+Latest: task 40 (pipeline page in Angular) is built; the user has not seen it, see "Task 40". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -22,6 +22,20 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `journal` source answers.
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+## Task 40: pipeline page in Angular, read-only (built 2026-12-26; `IN_PROGRESS` until the user has seen it)
+- Details and what was verified: `docs/tasks/40-angular-pipeline-page.md`, "As built". Released add-on unchanged.
+- New dependencies of `web/`: `@foblex/flow` 19.5.0, `@dagrejs/dagre` 3.1.5.
+- See it: `npm run build` in `web/`, then `docs/tasks/40-check/serve.sh "" C:/temp/<folder>`, page
+  `http://127.0.0.1:12400/pipeline/`.
+- Open: the legend covers a card in left-to-right and much of a phone screen (open, no decision); no `favicon.ico`.
+- Next: the user's remarks; then the spec of the next task (component forms and saving), not written yet.
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 40") and docs/tasks/40-angular-pipeline-page.md. I have looked at the page: <remarks>. Fix them, then
+write the spec of the next task (component forms and saving). Do not push without approval.
+```
 
 ## Task 39: spike of the component graph (done, 2026-12-26)
 - The user chose `@foblex/flow` with the look of `docs/tasks/39-spike/foblex/look/` (`ARCHITECTURE.md`, "Component

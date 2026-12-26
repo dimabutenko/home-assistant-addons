@@ -83,8 +83,14 @@ location /pipeline/ {
   its dark tokens need the class `dark` on the root, set from the system preference.
 - **Never use the arrow markers of the library** (`f-connection-marker-arrow`, `svg[fMarker]`): they are inserted through
   `innerHTML` with a `style` attribute, which the CSP blocks. The page draws its own `<marker>`, set by `marker-end` in CSS.
-- The canvas is one tab stop; arrows move over cards and lines (the active one is in `aria-activedescendant`). The
-  library's screen reader instructions also name moving and deleting: replace them with `withA11y({ messages })`.
+- The canvas is one tab stop; arrows move over cards and lines (the active one is in `aria-activedescendant`). Keys of
+  what the page does not offer are switched off with `withA11y({ keys })`, its instructions replaced by `messages`.
+- One own tooltip (`web/src/tooltip.ts`) on the CDK overlay; its pane takes no pointer events, or it would catch a tap on
+  what it covers. The card `?` mark is for touch.
+- A change of the components or lines makes a new graph component, so the view is fitted; anything else updates it in
+  place. The files, the health and the counters are read every 5 s while the page is visible.
+- A drag by a tile moves the view and ends with a click; the start is taken in the capture phase, because the library
+  keeps a touch from the cards.
 - Not used: `ngx-vflow` 3.0.1 (needs a patched package for the CSP, no connecting from the keyboard; `docs/tasks/39-spike/`).
   Looked at, not prototyped: `ng-diagram` 1.4.0, `@swimlane/ngx-graph` 13.0.0. Own SVG drawing: pan, zoom, drag to
   connect and focus would be our code.

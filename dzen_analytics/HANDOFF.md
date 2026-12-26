@@ -23,4 +23,5 @@
 - One revision for the whole storage instead of merging changes (see ARCHITECTURE.md).
 
 ## Next
-Nothing planned.
+Task `docs/tasks/03-per-user-settings.md` (branch `dzen_analytics/server-storage`; four handoff commits and the spec are
+not pushed yet).

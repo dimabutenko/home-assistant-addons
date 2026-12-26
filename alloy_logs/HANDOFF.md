@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: tasks 37 and 43 (Angular stage page) are done, see "Task 43". The rest of this section is older.
+Latest: task 44 (Angular rules page) is done, see "Task 44". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -22,6 +22,19 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `journal` source answers.
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+## Task 44: rules page in Angular (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/44-angular-rules-page.md`, "As built". No new dependency; released add-on
+  unchanged. Not seen by the user. Every page of React is now ported, except the dry runs (dropped by decision).
+- To tell the user at the review: Copy and Delete of a rule are in its panel, not on its tile; Settings are in the top bar.
+- Remaining: the switch and removal of React (**no spec yet**; what it needs is under "Task 43").
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 44" and "Task 43"). Write the spec of the switch to the Angular page and the removal of React
+(new-task) and do it. I review the whole page after it. Do not push without approval.
+```
 
 ## Task 43: stage page in Angular (done, 2026-12-26; not released)
 - Task 37 (`ui/src/model/sections.ts`) and task 43: what was built and checked is in their "As built". No new

@@ -30,3 +30,14 @@ Out: dry run of rules and captured lines (not ported, `ARCHITECTURE.md`), the sw
 
 ## Definition of Done
 The checks pass, index and handoff updated. The user looks at the whole Angular page after React is removed.
+
+## As built (2026-12-26)
+- `web/src/rules.ts` (the list), `rule-panel.ts` (saved, added and new rule), `operations.ts` (both chains).
+- On a touch screen a rule is held for 300 ms before it is dragged, so a swipe scrolls the list.
+
+## Verification results
+Windows: `web` build (1.22 MB, 260 kB transferred); `ui` 119 tests and build. `44-check` (run with
+`../43-check/serve.sh config <work>`) in headless Edge: light, dark, 390 px, the backend without `-editable`; no CSP
+violation; console: the missing `favicon.ico` and the expected 409. The hold delay was added after the dark and read-only
+runs; the light run was repeated with it. `43-check` (light) as before. Not verified: dragging by touch, a screen reader,
+a real Alloy reload, the Docker build, HA ingress.

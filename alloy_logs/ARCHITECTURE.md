@@ -27,7 +27,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Angular front end (decided by the user, 2026-12-26; specs 37-42; pipeline page, forms and stage page built)
+## Angular front end (decided by the user, 2026-12-26; specs 37-44; all pages built, not switched)
 - The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
 - The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
   ported; then one switch, and React is removed.
@@ -42,6 +42,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
   buttons of the panel; dragging in the list is a possible later task, so a stage cannot be moved into or out of a
   `match` until then.
+- **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
 
 ### Skeleton, build and CSP (task 38)

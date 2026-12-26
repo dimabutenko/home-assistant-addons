@@ -45,4 +45,4 @@
 | 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | DONE |
 | 42 | [Angular front end: add, connect, disconnect, delete](42-angular-add-connect-delete.md) | DONE |
 | 43 | [Angular front end: the stage page](43-angular-stage-page.md) | DONE |
-| 44 | [Angular front end: the rules page](44-angular-rules-page.md) | IN_PROGRESS |
+| 44 | [Angular front end: the rules page](44-angular-rules-page.md) | DONE |

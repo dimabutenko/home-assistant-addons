@@ -5,6 +5,7 @@ import logo from '../../ui/src/assets/alloy-logo.svg';
 import { locate } from '../../ui/src/model/chain.ts';
 import type { Place } from '../../ui/src/model/chain.ts';
 import { createComponent } from '../../ui/src/model/component.ts';
+import type { Page } from '../../ui/src/model/component.ts';
 import { BUTTONS, PENDING } from '../../ui/src/model/controls.ts';
 import { componentEdges, components } from '../../ui/src/model/graph.ts';
 import { AddBlock } from './add.ts';
@@ -16,6 +17,8 @@ import { Editor } from './editor.ts';
 import { Graph } from './graph.ts';
 import type { Direction } from './graph.ts';
 import { Panel } from './panel.ts';
+import { NewRule, RulePanel } from './rule-panel.ts';
+import { Rules } from './rules.ts';
 import { Review } from './save.ts';
 import { Side } from './side.ts';
 import { NewStage, StagePanel } from './stage-panel.ts';
@@ -24,28 +27,32 @@ import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
 interface Route {
-  page: string;
+  page: Page;
   id: string;
 }
 
-/** The page is `#/` (components) or `#/<page>/<component id>`; the rules page is not ported yet. */
+/** The page is `#/` (components) or `#/<page>/<component id>`. */
 function route(): Route | undefined {
   const found = /^#\/(process|rules)\/(.*)$/.exec(location.hash);
-  return found ? { page: found[1], id: decodeURIComponent(found[2]) } : undefined;
+  return found ? { page: found[1] as Page, id: decodeURIComponent(found[2]) } : undefined;
 }
 
 /** What the side panel shows. */
 type Shown =
   | { kind: 'component'; id: string }
   | { kind: 'add' }
-  | { kind: 'stage'; key: number }
-  | { kind: 'new-stage'; place: Place }
+  /** A stage or a rule, by the page. */
+  | { kind: 'item'; key: number }
+  | { kind: 'new-item'; place: Place }
   | { kind: 'review' }
   | Change;
 
 @Component({
   selector: 'app-root',
-  imports: [AddBlock, ChangePanel, Graph, MatButtonModule, MatProgressBarModule, NewStage, Panel, Review, Side, StagePanel, Stages, TipFor],
+  imports: [
+    AddBlock, ChangePanel, Graph, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
+    StagePanel, Stages, TipFor,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:hashchange)': 'navigate()', '(window:beforeunload)': 'leaving($event)' },
   template: `
@@ -56,7 +63,7 @@ type Shown =
         <a href="#/">Pipeline</a>
         @if (current(); as at) {
           <span>{{ at.id }}</span>
-          @if (processor()) {
+          @if (paged()) {
             <button type="button" class="component-settings" [appTip]="settings.hint('')" (click)="open({ kind: 'component', id: at.id })">
               {{ settings.label }}</button>
           }
@@ -84,11 +91,13 @@ type Shown =
         <button type="button" (click)="saved.set('')">OK</button></p>
     }
     <main>
-      @if (processor()) {
-        <app-stages [selected]="selected()" (picked)="open({ kind: 'stage', key: $event })" (add)="addAtEnd()" />
+      @if (paged()?.page === 'process') {
+        <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
+      } @else if (paged()?.page === 'rules') {
+        <app-rules [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
       } @else if (current() && data.pipeline()) {
         <p class="missing">
-          {{ current()!.page === 'process' ? 'No such loki.process in the files.' : 'The page of this component is not ported yet.' }}
+          No such {{ current()!.page === 'process' ? 'loki.process' : 'relabel component' }} in the files.
           <a href="#/">Back to the pipeline</a></p>
       } @else if (data.pipeline()) {
         @for (key of [shape()]; track key) {
@@ -107,12 +116,21 @@ type Shown =
               (remove)="open({ kind: 'delete', id: $any(shown).id })" />
           }
           @case ('add') { <app-add (closed)="close()" (saved)="onCreated($event)" (reload)="reload()" /> }
-          @case ('stage') {
-            <app-stage [key]="$any(shown).key" (closed)="close()" (addAt)="open({ kind: 'new-stage', place: $event })"
-              (saved)="onSaved($event)" (reload)="reload()" />
+          @case ('item') {
+            @if (paged()?.page === 'rules') {
+              <app-rule [key]="$any(shown).key" (closed)="close()" (addAt)="open({ kind: 'new-item', place: $event })"
+                (copied)="open({ kind: 'item', key: $event })" (saved)="onSaved($event)" (reload)="reload()" />
+            } @else {
+              <app-stage [key]="$any(shown).key" (closed)="close()" (addAt)="open({ kind: 'new-item', place: $event })"
+                (saved)="onSaved($event)" (reload)="reload()" />
+            }
           }
-          @case ('new-stage') {
-            <app-new-stage [place]="$any(shown).place" (closed)="close()" (added)="onAdded($any(shown).place, $event)" />
+          @case ('new-item') {
+            @if (paged()?.page === 'rules') {
+              <app-new-rule [place]="$any(shown).place" (closed)="close()" (added)="onAdded($any(shown).place, $event)" />
+            } @else {
+              <app-new-stage [place]="$any(shown).place" (closed)="close()" (added)="onAdded($any(shown).place, $event)" />
+            }
           }
           @case ('review') {
             @if (editor.change(); as change) {
@@ -147,10 +165,10 @@ export class App {
   protected readonly direction = signal<Direction>('TB');
   protected readonly panel = signal<Shown | undefined>(undefined);
   protected readonly unsaved = inject(Unsaved);
-  // A stage page stays under unsaved input, whatever the address says.
+  // The page of a component stays under unsaved input, whatever the address says.
   protected readonly current = linkedSignal<{ address?: Route; dirty: boolean }, Route | undefined>({
     source: () => ({ address: this.address(), dirty: this.unsaved.dirty() }),
-    computation: ({ address, dirty }, previous) => (dirty && previous?.value?.page === 'process' ? previous.value : address),
+    computation: ({ address, dirty }, previous) => (dirty && previous?.value ? previous.value : address),
   });
   /** Another panel was asked for while input is unsaved. */
   protected readonly blocked = linkedSignal({ source: this.unsaved.dirty, computation: () => false });
@@ -171,44 +189,43 @@ export class App {
   protected readonly nowhere = computed(() => this.data.wiring().sendsNowhere());
   protected readonly fileErrors = computed(() => this.data.pipeline()?.files.flatMap((f) => (f.error ? [f.error] : [])) ?? []);
 
-  /** The component of a stage page, if the address names a loki.process. */
-  protected readonly processor = computed(() => {
+  /** The component of the page, if the address names one that has it. */
+  protected readonly paged = computed<Route | undefined>(() => {
     const at = this.current();
-    const component = at?.page === 'process' ? this.all().find((c) => c.id === at.id) : undefined;
-    return component && createComponent(component).page === 'process' ? component.id : undefined;
+    const component = at && this.all().find((c) => c.id === at.id);
+    return component && createComponent(component).page === at!.page ? at : undefined;
   });
   protected readonly selected = computed(() => {
     const panel = this.panel();
-    return panel?.kind === 'stage' ? panel.key : undefined;
+    return panel?.kind === 'item' ? panel.key : undefined;
   });
 
   constructor() {
-    effect(() => this.editor.componentId.set(this.processor()));
+    effect(() => this.editor.componentId.set(this.paged()?.id));
   }
 
   /** A type with a page of its own opens it, another one its panel. */
   protected openComponent(id: string) {
     const component = this.all().find((c) => c.id === id);
     const page = component && createComponent(component).page;
-    // The rules page is not ported yet.
-    if (page === 'process') location.hash = `#/${page}/${id}`;
+    if (page) location.hash = `#/${page}/${id}`;
     else this.open({ kind: 'component', id });
   }
 
   protected addAtEnd() {
-    this.open({ kind: 'new-stage', place: { parent: null, index: this.editor.tree().length, side: 'after' } });
+    this.open({ kind: 'new-item', place: { parent: null, index: this.editor.tree().length, side: 'after' } });
   }
 
-  /** The added stage takes the panel over from its input, inside an open match. */
+  /** The added block takes the panel over from its input, inside an open match. */
   protected onAdded(place: Place, key: number) {
     if (place.parent !== null) this.stages()?.open(place.parent);
-    this.panel.set({ kind: 'stage', key });
+    this.panel.set({ kind: 'item', key });
   }
 
   protected undo() {
     this.editor.undo();
     const panel = this.panel();
-    if (panel?.kind === 'new-stage' || (panel?.kind === 'stage' && !locate(this.editor.tree(), panel.key))) this.close();
+    if (panel?.kind === 'new-item' || (panel?.kind === 'item' && !locate(this.editor.tree(), panel.key))) this.close();
   }
 
   protected discard() {

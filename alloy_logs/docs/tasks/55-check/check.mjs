@@ -199,13 +199,29 @@ try {
   await paste('made-up: before any start\n2026-01-01 error in unit 4\n  at first()\n  at second()\n2026-01-01 ready');
   await about('6 firstline');
   await look('firstline');
-  await act(`${D} .cancel`);
+  await type(`${D} .result`, '^\\d{4}-\\d\\d-\\d\\d [a-z]+');
+  await act(`${D} .apply`);
+  await save(2, 'firstline');
+  await open();
 
   await open_(3, 'regex');
   await paste('ctx_user\nctx_unit\nlevel');
   await about('7 keys of json');
   await look('keys');
-  await act(`${D} .cancel`);
+  /** Changes a field of key names, saves it and reads it back. */
+  const saveKeys = async (n, value) => {
+    await type(`${D} .result`, value);
+    await act(`${D} .apply`);
+    await save(n, 'regex');
+    await open();
+  };
+  await saveKeys(3, '^(ctx|log)_');
+  for (const [n, kind, value] of [[5, '7a keys of logfmt', '^(unit|job)_'], [6, '7b keys of structured_metadata', '^(meta|trace)_']]) {
+    await open_(n, 'regex');
+    await paste('unit_name\nmeta_id\nlevel');
+    await about(kind);
+    await saveKeys(n, value);
+  }
 
   await open_(4, 'skip_regex');
   await paste('order 4111111111111111\ncard 4111111111111111');

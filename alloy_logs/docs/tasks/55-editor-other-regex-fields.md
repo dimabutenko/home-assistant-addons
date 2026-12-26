@@ -32,5 +32,5 @@ The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` up
   backend has RE2).
 - `extract`: the capture toggle gives a free name (`value`, `value2`), only named groups are listed.
 - `firstline`: ▶ starts an entry, ↳ is joined to it, – is before the first start.
-- Checked: `55-check` (a save through `alloy validate` of `replace`, `regex`, `skip_regex`; light, dark, 390 px; no CSP
-  violation). `multiline` and `json` were opened and not saved; `logfmt` and `structured_metadata` were not opened.
+- Checked: `55-check`, all seven fields opened and saved through `alloy validate`; light, dark, `replace` also at 390 px;
+  no CSP violation.

@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): tasks 51-54 (model, window, matching and blocks from a selection) are done, not released. Next: task 55.
+Latest (2026-12-26): tasks 51-55 (model, window, matching, blocks from a selection, the other regex fields) are done, not released. Next: task 56.
 Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10
+
+- Image `0.2.10`: the cause of each incident is now investigated by the model itself: it reads VictoriaMetrics metrics and searches the logs, and the result is checked. A ticket shows a confirmed cause, an unverified hypothesis or "Not established". `probes.json` is no longer used (your copy stays and is ignored). The run metrics `halog.cause_support` and `halog.second_judge.lines` are gone. A run takes longer. No new options; an existing checkpoint is kept.
+- New permission `homeassistant_api`: the agent reads the device list from Home Assistant to know which metrics belong to which device. If that fails, causes are investigated with log search only.
+
 ## 0.2.9
 
 - Image `0.2.9`: every run ends with a duplicate-merge step (open tickets that describe one incident become one; the newer is closed with a note "Merged into ..."); a ticket update adds evidence instead of replacing it; a report that reuses a known fingerprint for another event is filed as its own ticket; a new ticket whose title no cited line backs is skipped. No new options; an existing checkpoint is kept.

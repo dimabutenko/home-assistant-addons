@@ -2,7 +2,9 @@
 
 A background service without a web UI or ports. At start it analyzes the logs since its last checkpoint, then once a day at `agent_schedule_daily_at` (UTC). If Ollama is not reachable (your PC is off) it checks again every `agent_retry_minutes` and runs as soon as Ollama answers.
 
-Pipeline: Loki logs + VictoriaMetrics probes -> Ollama groups them into incidents -> tickets in the ticket store.
+Pipeline: Loki logs -> Ollama groups them into incidents -> for each incident the model investigates the cause with VictoriaMetrics metrics and log search -> tickets in the ticket store.
+
+The add-on uses the Home Assistant API (`homeassistant_api`) to read the device list (`POST /api/template`); it maps metrics to devices and add-ons. Without it, causes are investigated with log search only.
 
 ## Setup
 1. Install the Loki and VictoriaMetrics add-ons of this repository (the default URLs point to them).
@@ -36,7 +38,7 @@ Each option becomes the environment variable of the same name in upper case.
 Create an API token in Vikunja (Settings -> API Tokens) with `tasks`: create, read_one, read_all, update and `projects`: read_one, read_all. Put it only into `vikunja_token`. The project must belong to the `homeassistant` user. The hostname `896c87a1-vikunja` is shown in the *Hostname* field of the Vikunja add-on page. One ticket is one task; a later run updates the same task.
 
 ## Folders
-- `/config` (the add-on config folder, read-write): on the first start the agent copies `topology.md` (describes your installation) and `probes.json` (what deserves a ticket). Edit them; existing files are never overwritten. `topology.md.default` is rewritten at every start so you can compare.
+- `/config` (the add-on config folder, read-write): on the first start the agent copies `topology.md` (describes your installation). Edit it; an existing file is never overwritten. `topology.md.default` is rewritten at every start so you can compare.
 - `/homeassistant` (read-only): `automations.yaml` and `scripts.yaml` are read to name automations related to a ticket.
 - `/data`: private storage of the add-on; holds the Home Assistant options file. By default `issues.json` and `log-checkpoint.json` are kept in `/config` (see `issues_path`, `log_checkpoint_path`), so you can see them; set `/data/...` to keep them private.
 

@@ -73,7 +73,9 @@ function block(message: string): void {
   const button = document.createElement("button");
   button.textContent = "Reload";
   button.style.cssText = "padding:8px 24px;border:0;border-radius:8px;background:#fff;color:#000;cursor:pointer";
-  button.onclick = () => location.reload();
+  // Not location.reload(): in the iOS app, reloading an inner page of the panel ended in "404: Not Found", while
+  // opening the panel again worked. So open its start page.
+  button.onclick = () => location.assign(import.meta.env.BASE_URL);
   overlay.append(text, button);
   document.body.append(overlay);
 }

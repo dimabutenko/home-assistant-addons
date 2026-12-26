@@ -116,7 +116,9 @@ try {
   step("a stale page cannot overwrite");
 
   // 5. Reload brings it up to date.
+  await old.evaluate(() => history.pushState(null, "", "/settings"));
   await old.getByRole("button", { name: "Reload" }).click();
+  await old.waitForURL(url); // the start page, not the one the notice was shown on
   await settle(old);
   assert.equal(await notice(old).count(), 0);
   assert.equal(await old.evaluate(() => localStorage.getItem("dzen.theme")), "light");

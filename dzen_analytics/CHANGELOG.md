@@ -3,6 +3,8 @@
 ## 1.48.0.3
 
 - Stopping, restarting and updating the add-on no longer waits 10 seconds and ends with a forced kill.
+- The Reload button of the outdated-data notice opens the start page of the panel. In the iOS app, reloading in place
+  could end in "404: Not Found".
 
 ## 1.48.0.2
 

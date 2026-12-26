@@ -14,7 +14,7 @@ add-on's disk so that a cleared cache or a new device needs no new setup.
 - The page loads a snapshot with its revision `rev` and serves all reads from memory.
 - Every write sends the `rev` it is based on. The server applies it only if it equals the current one.
 - So a page becomes stale as soon as anybody else writes. A stale page cannot write; it shows a blocking notice with a
-  Reload button, and reloads by itself when it becomes visible again. It never reloads while visible by itself, so two
+  Reload button (it opens the start page: reloading an inner page failed in the iOS app), and reloads by itself when it becomes visible again. It never reloads while visible by itself, so two
   visible windows cannot reload each other in a loop.
 - Unchanged values are not written, so merely opening the application does not make other pages stale.
 - Zenmoney synchronization and sending of changes run under a server lease (`/api/lock`); `pushDiff` first checks

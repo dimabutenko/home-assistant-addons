@@ -1,9 +1,11 @@
 # Handoff
 
 ## Status
-1.48.0.3 (clean stop, task 04, `IN_PROGRESS`): committed, not pushed. Checked with `run.sh` and stand-in processes in
+1.48.0.3 (clean stop and the Reload button, task 04, `IN_PROGRESS`): committed, not pushed. Checked with `run.sh` and stand-in processes in
 Git's `sh` (not BusyBox): the old script ignores SIGQUIT, the new one exits at once. Verify on Home Assistant: a
 restart of 1.48.0.3 leaves no exit code 137 (the update from 1.48.0.2 still will).
+The Reload button now opens the start page: upstream build, `tsc -b` and `tests/e2e.mjs` passed; not tried on the
+iPhone. The reload on becoming visible is still `location.reload()`.
 
 1.48.0.2 (personal settings per Home Assistant user, task 03): pushed to `main` (`3140f35`), image built and
 published by CI. Installed on 2026-12-26.
@@ -34,11 +36,12 @@ work through ingress.
 - `panel_admin` is unchanged: ask the owner if the second user is not an administrator.
 
 ## Next
-Owner: approve the push, update the add-on, restart it once.
+Owner: approve the push, update the add-on, restart it once, try Reload on the iPhone.
 
 Open, no task yet:
 - iPhone app: a plain "404: Not Found" after the reload button of the outdated-data notice (reopening the panel from
-  the side menu helps). The add-on log has no such request, so the answer did not come from the add-on. Cause unknown.
+  the side menu helps). The add-on log has no such request, so the answer did not come from the add-on. Cause unknown;
+  1.48.0.3 has a workaround for the button only.
 - The notice appears on one device after what looks like a Zenmoney synchronization on the other.
 
 Toolchain note: in Git Bash build with

@@ -11,7 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { Block } from './model/block.ts';
 import { BUTTONS, INPUTS } from './model/controls.ts';
 import {
-  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField,
+  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField, SelectorField,
 } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { newChild } from './model/settings.ts';
@@ -20,6 +20,7 @@ import { Data } from './data.ts';
 import { Help } from './help.ts';
 import { Icon } from './icon.ts';
 import { ListInput } from './list-input.ts';
+import { SelectorBuilder } from './selector-builder.ts';
 import { TipFor } from './tooltip.ts';
 
 /** A row that is still empty is not part of the text. */
@@ -88,10 +89,16 @@ export class MapInput {
 /** One field: the input follows the class of the field, an expression is edited as code. */
 @Component({
   selector: 'app-field',
-  imports: [Help, ListInput, MapInput, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [
+    Help, ListInput, MapInput, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
+    SelectorBuilder,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field', '[class.off]': '!!off()', '[attr.data-field]': 'field().name' },
   template: `
+    @if (builder()) {
+      <app-selector [text]="text()" [expression]="!!value()?.expression" [disabled]="disabled()" (changed)="type($event)" />
+    }
     <div class="control">
       @if (references(); as refs) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -205,6 +212,7 @@ export class FieldInput {
   });
   protected readonly empty = computed(() => !!this.value() && !this.value()!.expression && !this.text());
   protected readonly removed = computed(() => !!this.value() && !this.field().isDefault(this.value()!));
+  protected readonly builder = computed(() => this.field() instanceof SelectorField);
   protected readonly forward = computed(() => this.field() instanceof ForwardField);
   /** References are chosen, unless the expression is of another shape. */
   protected readonly references = computed(() => {

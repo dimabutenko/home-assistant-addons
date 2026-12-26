@@ -50,6 +50,14 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   and line conditions, with the text field kept as the source; an own parser in `web/src/model/`, nothing ready fits.
   A beginning of a line can be made from a line of the live debugging or a pasted one.
 
+### Selector builder (task 49)
+- **Line filters of `stage.match`** (read in the source of Alloy v1.23.0, `internal/component/common/logql`, and seen with
+  its `validate` for `| json`): only `|=`, `!=`, `|~`, `!~`, also chained with `or`; no pattern filter (`|>`, `!>`), no
+  `ip()`, no other stage; at least one label matcher.
+- `web/src/model/selector.ts`: own parser of that subset without `or`. Each condition keeps its source text until it is
+  edited. The forms of a regex (words, beginnings, contains without case) are recognized only when writing them gives
+  the same regex. `SelectorField` marks the field; `web/src/selector-builder.ts` is above its text input.
+
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,
   rxjs 7.8.2 (lockfile). `npm test` runs the tests of the model and type-checks them (`tsconfig.test.json`,

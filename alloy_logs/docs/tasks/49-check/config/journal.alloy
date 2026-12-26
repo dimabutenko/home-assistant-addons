@@ -1,0 +1,37 @@
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Selectors of every shape, with made-up values.
+loki.process "journal" {
+	// Warnings of the two web services.
+	stage.match {
+		selector = `{service=~"web-front|web-api", env!="test"} |~ "(?i)\\b(warn(ing)?|timed out)\\b" !~ "^(\\[debug\\] |TRACE: )"`
+
+		stage.static_labels {
+			values = {level = "warning"}
+		}
+	}
+
+	stage.match {
+		selector = `{service="router"} |= "link down" |~ "^\u203a |^\\[err\\]"`
+		action   = "drop"
+	}
+
+	stage.match {
+		selector = `{service="printer"} |= "jam" or "toner"`
+		action   = "drop"
+	}
+
+	forward_to = [loki.write.out.receiver]
+}
+
+loki.write "out" {
+	endpoint {
+		url = "http://127.0.0.1:12438/loki/api/v1/push"
+	}
+}

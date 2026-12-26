@@ -1,6 +1,8 @@
 // The attributes a block can have. A field reads the text of an attribute into what a form shows and writes it back. A value that is
 // not a literal (`sys.env(...)`, a reference) stays an expression: it is shown and written as it is.
 
+import { parseSelector } from './selector.ts';
+
 export interface Value {
   text: string;
   expression: boolean;
@@ -96,6 +98,14 @@ export class StringField extends Field {
   protected code(text: string, previous?: string) {
     // A raw string stays raw: a regular expression keeps its single backslashes.
     return previous?.startsWith('`') && !text.includes('`') ? `\`${text}\`` : JSON.stringify(text);
+  }
+}
+
+/** The LogQL selector of stage.match; the page also shows it as conditions. */
+export class SelectorField extends StringField {
+  override check(value: Value): string | undefined {
+    const selector = value.expression ? undefined : parseSelector(value.text);
+    return selector && !selector.labels.length ? 'Alloy needs at least one label condition.' : super.check(value);
   }
 }
 

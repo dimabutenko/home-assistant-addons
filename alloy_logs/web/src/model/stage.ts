@@ -6,7 +6,7 @@ import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
 import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
-import { StringField, stringLiteral } from './fields.ts';
+import { SelectorField, StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
@@ -275,7 +275,7 @@ export const STAGES: Record<string, Declaration> = {
       'What happens': ['action', 'drop_counter_reason', 'pipeline_name'],
     },
     fields: [
-      new StringField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
+      new SelectorField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
       new EnumField('action', { keep: 'Run the inner stages on these lines.', drop: 'Drop these lines.' },
         { default: 'keep', hint: 'What happens to the lines that are picked. Default: keep.' }),
       text('drop_counter_reason', 'The reason under which dropped lines are counted. Default: "match_stage".', 'match_stage'),

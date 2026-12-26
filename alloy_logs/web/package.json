@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "ng build",
-    "test": "tsc -p tsconfig.test.json && node --test src/model/model.test.ts src/model/chain.test.ts src/model/block.test.ts src/model/rules.test.ts src/model/create.test.ts src/model/metrics.test.ts src/model/hints.test.ts src/model/settings.test.ts src/model/wiring.test.ts src/model/remove.test.ts src/model/stage.test.ts src/model/dryrun.test.ts src/model/stagedryrun.test.ts src/model/capture.test.ts src/model/sampledryrun.test.ts"
+    "test": "tsc -p tsconfig.test.json && node --test src/model/model.test.ts src/model/chain.test.ts src/model/block.test.ts src/model/rules.test.ts src/model/create.test.ts src/model/metrics.test.ts src/model/hints.test.ts src/model/settings.test.ts src/model/wiring.test.ts src/model/remove.test.ts src/model/stage.test.ts src/model/dryrun.test.ts src/model/stagedryrun.test.ts src/model/capture.test.ts src/model/sampledryrun.test.ts src/model/selector.test.ts"
   },
   "dependencies": {
     "@angular/cdk": "22.3.5",

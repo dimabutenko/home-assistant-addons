@@ -40,6 +40,12 @@ export const BUTTONS = {
 };
 
 export const INPUTS = {
+  /** The conditions of the selector of stage.match. */
+  selectorLabels: 'Conditions on the labels of the stream; all must hold, and Alloy needs at least one. The values of "is one of", '
+    + '"is none of" and of the regex operators are pieces of regex and are written as typed.',
+  selectorLines: 'Conditions on the line; all must hold. Words and beginnings of a line are pieces of regex and are written as typed. '
+    + 'The text of "contains" is plain text.',
+  selectorNone: 'This selector has more than label and line conditions, or it is not finished: edit the text.',
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   /** For a graph that can also be drawn top to bottom and used from the keyboard. */
   ports: 'Drag from the dot where lines leave a block to the dot where they enter another one. From the keyboard: on a '

@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): specs of tasks 49 and 50 are written, no code; see "Tasks 49, 50". The rest is older.
+Latest (2026-12-26): task 49 (selector builder) is done, not released; see "Task 49". The rest is older.
 
 Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)
 on 2026-12-26, not run on HA. Next: the user updates the add-on and looks at the page.
@@ -29,20 +29,24 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 49: selector builder of stage.match (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/49-selector-builder.md`, "As built". No new dependency, backend unchanged.
+- To tell the user: no pattern filters (Alloy refuses them); a selector with `or` is text only; **is one of** with one
+  value reopens as `=~`; 71 real selectors read as "starts with", 17 stay a regex (`^a|^b` and unanchored ones).
+- Screenshots for the user: `C:\temp\alloy49-shots` (delete after the review).
+- Next: the user's look, then task 50. No release and no push without approval. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 49"), ARCHITECTURE.md ("Angular front end") and docs/tasks/50-variant-from-sample-line.md. Implement task 50,
+update docs/tasks/00-index.md and HANDOFF.md, commit, show me screenshots, stop. No release and no push without approval.
+```
+
 ## Tasks 49, 50: selector builder (specs written, 2026-12-26, no code)
 - The user asked for an editor of `stage.match` selectors and picked "a variant from a sample line". Mockup:
   https://claude.ai/artifact/8xwhXXFeKCansGMdgv8NUi (hand-drawn; controls not tried by hand).
 - A count over the user's local configs (148 selectors, not compared with HA: SSH refused): all fit the model
   (label conditions + line filters); 51 are labels only, 9 words, 81 start-of-line regexes, 7 other regexes.
-- No new dependency planned. Next: task 49, then 50. No release and no push without approval. In a new chat:
-
-```
-Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
-("Tasks 49, 50"), ARCHITECTURE.md ("Angular front end") and docs/tasks/49-selector-builder.md. Implement task 49, update
-docs/tasks/00-index.md and HANDOFF.md, commit, show me screenshots, stop. No release and no push without approval.
-Real configs for the check: E:\src\smart-home\instances\home\logs\alloy (read only).
-```
-
 ## Task 48: the other forms in Angular Material (done, 2026-12-26; not released)
 - What was built and checked: `docs/tasks/48-other-forms-look.md`, "As built".
 - To tell the user: `forward_to` is a drop-down with ticks, not a column of checkboxes; nested blocks have no groups;

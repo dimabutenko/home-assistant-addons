@@ -41,5 +41,17 @@ https://claude.ai/artifact/8xwhXXFeKCansGMdgv8NUi. The "From a sample line" part
 - A browser check in `docs/tasks/49-check/` (as `43-check`): edit through the builder and through the text, light, dark,
   390 px, no CSP violation. Screenshots of the builder.
 
+## As built
+- Line filters: `|>` and `!>` are refused by `stage.match`, so pattern conditions are not offered (`ARCHITECTURE.md`,
+  "Selector builder").
+- A `selector` without a label condition has a problem under the field and cannot be applied: Alloy refuses it.
+- **is one of** with a single value is written as `=~` and reopens as `=~`. **any of the words** with both toggles off
+  is written as `(a|b)` and reopens as matches regex.
+- Chips of the builder are added by Enter only: a comma is a part of a regex.
+- Checks on Windows, 2026-12-26: `web` 125 tests (148 selectors of real files parse and are written back unchanged) and
+  build, `tests/test_addon.py`, `49-check` in headless Edge (light, dark, 390 px, save through `alloy validate` v1.23.0,
+  no CSP violation). Not verified: on HA, touch, a screen reader.
+- Run: `sh ../43-check/serve.sh ./config <work folder>`, then `node check.mjs <work folder> [dark]`.
+
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.

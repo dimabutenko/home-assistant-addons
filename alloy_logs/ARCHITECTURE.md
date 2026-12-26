@@ -30,8 +30,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - The user reviews the page as a whole, after the removal of React (2026-12-26).
 - **Dry runs are not ported** (stages, rules, sample, captured lines): debugging is to be designed anew. The switched
   add-on has none until then; the backend endpoints stay.
-- **Stage page** (decided by the user, 2026-12-26, after seeing A2/A3 built; task 46, until then the built page still
-  has the sections and the switch): one list in file order, no section headers, no tree mode. A card shows the type and
+- **Stage page** (decided by the user, 2026-12-26, after seeing A2/A3 built; built in task 46): one list in file order, no section headers, no tree mode. A card shows the type and
   below it the comment (cut, whole in the tooltip), never code. Each `stage.match` opens by its own arrow. The form of
   the selected stage is on the right. Stages move by the buttons of the panel; dragging in the list is a possible later
   task, so a stage cannot be moved into or out of a `match` until then.

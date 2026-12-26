@@ -2,7 +2,7 @@
 
 ## Status
 Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Next: tasks 46-48,
-see "Remarks of the user on the Angular page". The rest of this section is older.
+see "Task 46" (done, not released) and "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -24,6 +24,23 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 46: stage list as cards, no tree mode (done, 2026-12-26; not released)
+- One list in file order; a card is the type and the comment (cut, whole in the tooltip); each `match` opens by its arrow.
+  `web/src/model/sections.ts` and its test are deleted. `DOCS.md` follows. No new dependency, backend unchanged.
+- Run on Windows: `web` 111 tests and build, `tests/test_addon.py`, `docs/tasks/43-check` in headless Edge (light, dark,
+  390 px; long comment cut, no sideways scrolling, no CSP violation; 404 of `favicon.ico` and the expected 409 only).
+  Not verified: on HA, touch, a screen reader.
+- To tell the user: `drops lines` on a dropping `match` (chosen by Claude); arrows of matches without a comment have the
+  same name for a screen reader.
+- Next, after the user's look at the screenshots: task 47, in a new chat (spec says forms follow `twinkly_garland` task 09):
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 46" and "Remarks of the user on the Angular page"), ARCHITECTURE.md ("Angular front end") and
+docs/tasks/47-stage-forms-look.md. Implement task 47, update docs/tasks/00-index.md and HANDOFF.md, commit, show me
+screenshots of the forms, stop before task 48. No release and no push without approval.
+```
+
 ## Remarks of the user on the Angular page: decided, specs written (2026-12-26, no code yet)
 - Specs: `docs/tasks/46-stage-list-cards.md`, `47-stage-forms-look.md`, `48-other-forms-look.md` (all `TODO`).
 - Decided: no tree mode (the switch and the rail go; each `match` still opens by its arrow, several at once); a card is
@@ -33,16 +50,7 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   https://claude.ai/artifact/UxwKUJnQhuakDJ7eDEjSKf. It still shows the section headers, which are dropped.
 - Told to the user: two `match` cards without a comment look the same until opened.
 - Chosen by Claude, to tell the user with the screenshots of 46: `drops lines` on the right of a dropping `match`.
-- Pending: the user has not yet said to implement 46. No push, no release without approval.
-- Next: task 46, in a new chat:
-
-```
-Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
-("Remarks of the user on the Angular page"), ARCHITECTURE.md ("Angular front end") and
-docs/tasks/46-stage-list-cards.md. Implement task 46, update docs/tasks/00-index.md and HANDOFF.md, commit, show me
-screenshots of the list, stop before task 47. No release
-and no push without approval.
-```
+- Task 46 is done, see "Task 46". No push, no release without approval.
 
 ## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, runs on HA)
 - Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.

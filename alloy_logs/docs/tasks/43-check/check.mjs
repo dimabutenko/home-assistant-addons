@@ -103,18 +103,28 @@ try {
   await sleep(1000);
   report('from the graph: address, heading', [await js('location.hash'), await text('.stages h2')]);
   await open();
-  report('sections', await all('.stages > h3'));
   report('rows', await all('.row .pick'));
   report('dropped', await text('.reasons dl'));
-  await shot(`collapsed-${scheme}`);
+  await shot(`list-${scheme}`);
   await tapOn('.row .arrow[aria-expanded]');
   report('one match open: rows', await count('.row'));
-  await press('Expanded');
-  report('expanded: rows, rail dots, forks', [await count('.row'), await count('.lines .dot'), await count('.lines .fork')]);
-  await shot(`expanded-${scheme}`);
-  await press('Collapsed');
-  report('collapsed again: rows', await count('.row'));
-
+  // Every match that is still closed, the inner ones included.
+  const openAll = async () => {
+    while (await count('.row .arrow[aria-expanded="false"]')) await tapOn('.row .arrow[aria-expanded="false"]');
+  };
+  await openAll();
+  report('all open: rows, arrows', [await count('.row'), await all('.row .meta'),
+    await js(`[...document.querySelectorAll('.arrow[aria-label]')].map((e) => e.getAttribute('aria-label'))`)]);
+  await shot(`open-${scheme}`);
+  const commented = await centre('.row .pick:has(.comment)');
+  await move(commented.x, commented.y);
+  await sleep(200);
+  report('tooltip', await text('.tip'));
+  await move(5, 5);
+  report('long comment: cut, column overflow', await js(`(() => { const c = document.querySelector('.row .comment');
+    c.textContent = 'A very long comment. '.repeat(20); const s = document.querySelector('.stages');
+    return [c.scrollWidth > c.clientWidth, s.scrollWidth > s.clientWidth]; })()`));
+  await open();
   await pick(0);
   report('panel: heading, where, fields', [await heading(), await text('.details .where'), await count('.details app-field')]);
   if (readonly) {
@@ -208,9 +218,12 @@ try {
     + "[...document.querySelectorAll('.stages, .details')].some((e) => e.scrollWidth > e.clientWidth)]");
   report('390 px list: width, page overflow, column overflow', await size());
   await shot(`phone-${scheme}`);
-  await press('Expanded');
+  await tapOn('.row .arrow[aria-expanded]');
+  report('390 px long comment: cut, column overflow', await js(`(() => { const c = document.querySelector('.row .comment');
+    c.textContent = 'A very long comment. '.repeat(20); const s = document.querySelector('.stages');
+    return [c.scrollWidth > c.clientWidth, s.scrollWidth > s.clientWidth]; })()`));
   await pick(3);
-  report('390 px expanded with panel', await size());
+  report('390 px open match with panel', await size());
   await shot(`phone-panel-${scheme}`);
   report('csp violations', await js('csp'));
 } catch (e) {

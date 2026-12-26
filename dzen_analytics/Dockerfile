@@ -1,5 +1,5 @@
 # Upstream DzenAnalytics built from source so that it can run behind Home Assistant ingress.
-ARG UPSTREAM_VERSION=1.43.2
+ARG UPSTREAM_VERSION=1.48.0
 
 # The output is static files, so build on the runner's own platform (no emulation).
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build

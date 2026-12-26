@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.48.0
+
+- DzenAnalytics 1.48.0. Changes since 1.43.2: counterparty directory with linking of operations, search across it and
+  merging of duplicates, optional automatic linking, comparison of conflicting edits from two devices in the send
+  queue, rule suggestions while editing, planned payments for the next month. Details:
+  [upstream releases](https://github.com/DEADover/DzenAnalytics/releases).
+
 ## 1.43.2.1
 
 - The application opens in the Home Assistant sidebar (ingress). The add-on now builds its own image from the

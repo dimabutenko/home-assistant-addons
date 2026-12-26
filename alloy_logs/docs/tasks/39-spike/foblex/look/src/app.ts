@@ -134,11 +134,12 @@ const hint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].hint(
           <button mat-button type="button" class="in" aria-label="Zoom in" (click)="zoom()?.zoomIn()">+</button>
           <button mat-button type="button" class="fit" (click)="fit(true)">Fit view</button>
         </div>
-        <div class="legend">
-          @for (kind of kinds; track kind[0]) { <span class="kind kind-{{ kind[0] }}">{{ kind[1] }}</span> }
+        <details class="legend" open>
+          <summary>Legend</summary>
+          @for (kind of kinds; track kind[0]) { <div class="kind kind-{{ kind[0] }}"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[kind[0]]" /></svg></span>{{ kind[1] }}</div> }
           <div class="line-kind"><i></i>{{ lineKinds.data.label }}</div>
           <div class="line-kind"><i class="config"></i>{{ lineKinds.config.label }}</div>
-        </div>
+        </details>
       }
     </div>
   `,

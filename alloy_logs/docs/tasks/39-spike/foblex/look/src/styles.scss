@@ -77,9 +77,13 @@ f-flow .line:hover .f-connection-path { stroke: var(--mat-sys-primary); }
   border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; box-shadow: var(--mat-sys-level1); }
 .toolbar { position: static; order: -1; justify-content: center; gap: 4px; padding: 6px 8px; white-space: nowrap; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
 .toolbar button { min-width: 40px; }
-.legend { left: 12px; bottom: 12px; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100vw - 240px); padding: 6px 12px; font-size: 12.5px; }
+.legend { display: block; left: 12px; bottom: 12px; padding: 6px 12px; font-size: 12.5px; }
+.legend summary { cursor: pointer; font-weight: 600; }
+.legend[open] summary { margin-bottom: 6px; }
+.legend > :not(summary) { margin-top: 4px; }
 .kind { display: flex; gap: 6px; align-items: center; }
-.kind::before { content: ''; width: 12px; height: 12px; border-radius: 4px; background: var(--kind); }
+.kind .badge { width: 22px; height: 22px; border-radius: 6px; }
+.kind .badge svg { width: 14px; height: 14px; }
 .line-kind { display: flex; gap: 8px; align-items: center; }
 .line-kind i { width: 26px; border-top: 2px solid var(--mat-sys-outline); }
 .line-kind i.config { border-top-style: dashed; }

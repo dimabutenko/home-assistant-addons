@@ -1,6 +1,6 @@
 """Bridge between the monitor's LAN data points and MQTT; also runs the RTSP server.
 
-Nothing here talks to the internet. Secrets are never logged.
+Nothing here talks to the internet (signin.py does, when the user signs in). Secrets are never logged.
 """
 from __future__ import annotations
 
@@ -9,12 +9,16 @@ import logging
 import os
 import queue
 import subprocess
+import sys
+import threading
 import time
 import urllib.request
+from pathlib import Path
 
 import paho.mqtt.client as mqtt
 import tinytuya
 
+import signin
 from entities import ENTITIES, SENSEIQ_KEYS, SENSEIQ_STALE_S, alerts, discovery
 
 log = logging.getLogger("avent_local")
@@ -61,6 +65,17 @@ class Rtsp:
         self.process: subprocess.Popen | None = None
         self.started = 0.0
         self.shown: tuple[bool, bool] = (False, False)
+        self.stopped = False
+
+    def stop(self) -> None:
+        """End the video server for good."""
+        self.stopped = True
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
 
     def show(self, motion: bool, sound: bool) -> None:
         """Tell the video server which alert frames to draw."""
@@ -77,7 +92,7 @@ class Rtsp:
             log.warning("The video server does not take messages")
 
     def keep_running(self) -> None:
-        if self.config is None or (self.process and self.process.poll() is None):
+        if self.stopped or self.config is None or (self.process and self.process.poll() is None):
             return
         if time.monotonic() - self.started < RTSP_RESTART_S:
             return
@@ -249,13 +264,30 @@ def session(device, bridge: Bridge, rtsp: Rtsp) -> None:
 
 
 def main() -> None:
-    with open(os.environ.get("AVENT_OPTIONS", "/data/options.json"), encoding="utf-8") as handle:
+    options_path = Path(os.environ.get("AVENT_OPTIONS", "/data/options.json"))
+    with open(options_path, encoding="utf-8") as handle:
         options = json.load(handle)
     logging.basicConfig(level=(options.get("log_level") or "info").upper(), format="%(asctime)s %(levelname)s %(message)s")
-    missing = [key for key in ("camera_host", "device_id", "local_key") if not options.get(key)]
+    account = options_path.with_name("account.json")
+    rtsp: Rtsp | None = None
+
+    def restart() -> None:
+        """Start over with the new sign-in."""
+        log.info("Restarting with the new sign-in")
+        if rtsp:
+            rtsp.stop()
+        os.execv(sys.executable, [sys.executable, "-u", os.path.abspath(__file__)])
+
+    if os.environ.get("SUPERVISOR_TOKEN"):
+        signin.serve_page(options, account, restart)
+
+    settings = signin.apply(options, signin.load(account))
+    if settings.get("device_id") and not options.get("camera_host"):
+        settings = {**settings, "camera_host": signin.find_host(settings["device_id"]) or settings.get("camera_host", "")}
+    missing = [key for key in ("camera_host", "device_id", "local_key") if not settings.get(key)]
     if missing:
-        log.error("Fill in the add-on options: %s (see the Documentation tab)", ", ".join(missing))
-        raise SystemExit(1)
+        log.warning("Not set up (%s): open the add-on's web page and sign in", ", ".join(missing))
+        threading.Event().wait()
 
     broker = mqtt_settings(options)
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=BASE)
@@ -268,9 +300,9 @@ def main() -> None:
     client.connect_async(broker["host"], int(broker["port"]))
     client.loop_start()
 
-    rtsp = Rtsp(options)
+    rtsp = Rtsp(settings)
     rtsp.keep_running()
-    serve(options, bridge, rtsp)
+    serve(settings, bridge, rtsp)
 
 
 if __name__ == "__main__":

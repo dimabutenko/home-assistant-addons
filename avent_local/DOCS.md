@@ -5,11 +5,22 @@ Not a medical device. Do not rely on it for the child's safety: keep the parent 
 ## Setup
 
 1. Give the baby unit a fixed IP address on the router.
-2. Fill in the options. The credentials come once from the Tuya cloud; in the `avent-local` repository
-   `python spike/export.py` puts them on the clipboard as YAML for "Edit in YAML" of the options page.
-3. Start the add-on. A "Baby monitor" device appears in the MQTT integration.
+2. Start the add-on and open its web page. Sign in with the Baby Monitor+ account, enter the code from the
+   email, and choose the camera if there are several.
+3. The add-on restarts and a "Baby monitor" device appears in the MQTT integration.
 4. Video: add the "Generic Camera" integration with the stream source `rtsp://127.0.0.1:38556/camera`
    (RTSP transport TCP) and leave the still image URL empty.
+
+## Sign-in
+
+The cloud is used only while you sign in. The add-on keeps the camera's local key, video password and your
+account user id in `/data/account.json` (not encrypted, included in Home Assistant backups). Your account
+password and the cloud session are not stored.
+
+The saved sign-in replaces the keys in the configuration. Sign in again if the keys change, for example after
+pairing the camera again. An empty `camera_host` searches the network at every start; a value you type wins.
+
+Manual setup still works: fill in `camera_host`, `device_id`, `local_key`, `p2p_password` and `uid`.
 
 ## Alert frames
 
@@ -28,16 +39,16 @@ Motion and sound are the monitor's own alerts, so the matching alert must be swi
 | writes | only when you use a control: night light, lullabies, alerts, SenseIQ, privacy |
 | video | H.264 1280x720 and 8 kHz audio, opened while somebody watches, closed 20 s after |
 
-## State of verification (0.1.0)
+## State of verification
 
 - Verified on an SCD973/26: reading data points, opening the video and audio stream over the LAN.
-- **Not verified:** writing any control, motion and sound alerts,
+- **Not verified:** signing in on the add-on's page with a real account, finding the camera on the network,
   behaviour with the camera's internet blocked or after its reboot, stability of the P2P password.
   The meaning of the SenseIQ state codes comes from aventproxy.
 - No talkback yet.
 
 ## Troubleshooting
 
-- Entities unavailable: check the camera address; another program may hold its LAN sessions.
-- No video: check `p2p_password`; if it changed, export the options again. A camera that booted without
+- Entities unavailable: check the camera address (`camera_host`); another program may hold its LAN sessions.
+- No video: the video password may have changed; sign in again. A camera that booted without
   internet may answer and send no video.

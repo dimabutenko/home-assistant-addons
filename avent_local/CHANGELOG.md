@@ -1,3 +1,8 @@
+## 0.3.0
+
+- Sign in with the Baby Monitor+ account on the add-on's web page (email, password, emailed code): the add-on
+  gets the keys itself and finds the camera on the network. Manually entered keys keep working.
+
 ## 0.2.1
 
 - No more reconnecting every two minutes (entities briefly unavailable) while the monitor has nothing to report,

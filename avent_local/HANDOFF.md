@@ -6,6 +6,15 @@
 through `!secret`. Worktree branch: `avent_local/initial` (pushed with `HEAD:main`; other sessions push there too,
 so fetch and rebase first).
 
+## 0.3.0 (2026-12-26): sign-in page, not pushed
+
+[docs/tasks/02-account-sign-in.md](docs/tasks/02-account-sign-in.md). Offline tests pass with a fake cloud.
+**Not verified:** image build (no Docker on this PC), the page behind ingress (dynamic port), a real sign-in,
+finding the camera by its broadcasts, the restart after sign-in. Host network stays (stream over UDP); the
+page accepts only the ingress proxy.
+After the push: update on Home, user signs in, then check the log for "video password unchanged/changed"
+(part of stage B).
+
 ## Done
 
 - Cameras `camera.baby_monitor` (`/camera`) and `camera.baby_monitor_alerts` (`/camera_alert`, frames drawn in the

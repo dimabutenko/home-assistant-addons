@@ -1,6 +1,6 @@
 # Avent Local: architecture
 
-One add-on, two processes, no cloud calls at runtime.
+One add-on, two processes, no cloud calls at runtime (only the sign-in).
 
 - `app/` (Python): one LAN data connection (tinytuya, protocol 3.5) to the monitor, MQTT discovery,
   state and command topics under `avent_local/`. `entities.py` is pure (DPS tables, decoding), `main.py` does I/O.
@@ -11,7 +11,11 @@ One add-on, two processes, no cloud calls at runtime.
   on its stdin) and publishes back to the same server on a random path only it knows. The bridge sends the alert state
   to the server as JSON lines on stdin. Re-encoded with libx264 (Raspberry Pi 5 has no H.264 encoder), only while
   somebody reads it; audio is copied.
-- Credentials come from the add-on options; the add-on never logs in to the cloud.
+- Credentials come from the sign-in page (`app/signin.py`, ingress) or, as before, from the add-on options.
+  The sign-in is the only cloud access: the client in `app/aventproxy` is copied unmodified from aventproxy.
+  It saves the camera's keys to `/data/account.json`, not the password or the session, and the bridge restarts
+  itself (`execv`). The saved sign-in wins over the option keys; a typed `camera_host` wins over discovery.
+- The ingress server listens on the host network, so it answers only the ingress proxy (172.30.32.2).
 
 ## Decisions
 

@@ -1,7 +1,9 @@
-"""Offline tests: no camera, no broker. Needs paho-mqtt and tinytuya installed."""
+"""Offline tests: no camera, no broker. Needs paho-mqtt, tinytuya, aiohttp and cryptography installed."""
+import asyncio
 import base64
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -10,6 +12,7 @@ sys.path.insert(0, str(ROOT / "app"))
 
 import entities
 import main
+import signin
 
 BY_KEY = {e.key: e for e in entities.ENTITIES}
 
@@ -128,6 +131,111 @@ def test_bridge_publishes_once_and_expires_events():
     bridge.event_off["motion"] = 0
     bridge.tick()
     assert client.sent[-1] == ("avent_local/motion/state", "OFF", True)
+
+
+class Cloud:
+    """A fake account with two devices; the code is 123456."""
+
+    devices = [{"devId": "cam1", "name": "Nursery", "localKey": "key1"}, {"devId": "cam2", "name": "Other"}]
+
+    def __init__(self, http, api_url, country_code, device_id):
+        self.api_url, self.device_id, self.sid = api_url, device_id, ""
+
+    async def get_rsa_token(self, email):
+        return {"pbKey": PUBLIC_KEY, "token": "t"}
+
+    async def login_password(self, email, encrypted, token, mfa_code=""):
+        if not mfa_code:
+            raise signin.TuyaAPIError("MFA_NEED_SEND_CODE", "")
+        if mfa_code != "123456":
+            raise signin.TuyaAPIError("MFA_CODE_ERROR", "")
+        return {"sid": "s", "uid": "u1", "domain": {}}
+
+    async def trigger_mfa(self, email, encrypted, token):
+        pass
+
+    async def discover_cameras(self):
+        return self.devices
+
+    async def get_device(self, dev_id):
+        return {"localKey": "key2"}
+
+    async def get_rtc_config(self, dev_id):
+        return {"password": "p2p"}
+
+
+def public_key():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    pem = rsa.generate_private_key(65537, 2048).public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    return "".join(pem.decode().split("\n")[1:-2])
+
+
+PUBLIC_KEY = public_key()
+
+
+def test_sign_in():
+    signin.find_host = lambda device_id: "10.0.0.5"
+
+    async def run(path):
+        flow = signin.SignIn(path, api_class=Cloud)
+        assert await flow.start("a@b.c", "secret", "pl") == {"step": "code"}
+        try:
+            await flow.code("000000")
+            raise AssertionError("a wrong code was accepted")
+        except signin.TuyaAPIError:
+            pass
+        answer = await flow.code(" 123456 ")
+        assert [c["id"] for c in answer["cameras"]] == ["cam1", "cam2"]
+        assert flow.password == ""
+        assert await flow.choose("cam2") == {"step": "done", "found": True, "video": True}
+        try:
+            await flow.choose("cam1")
+            raise AssertionError("a finished sign-in was reused")
+        except signin.SignInError:
+            pass
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "account.json"
+        asyncio.run(run(path))
+        saved = signin.load(path)
+        text = path.read_text(encoding="utf-8")
+    assert saved["local_key"] == "key2" and saved["uid"] == "u1" and saved["camera_host"] == "10.0.0.5"
+    assert "secret" not in text and "a@b.c" not in text
+
+
+def test_sign_in_wins_over_options():
+    options = {"camera_host": "", "local_key": "old", "device_id": "old", "log_level": "info"}
+    assert signin.apply(options, {}) is options
+    saved = {"device_id": "d", "local_key": "new", "camera_host": "10.0.0.5"}
+    merged = signin.apply(options, saved)
+    assert merged["local_key"] == "new" and merged["camera_host"] == "10.0.0.5" and merged["log_level"] == "info"
+    assert signin.apply({**options, "camera_host": "10.0.0.9"}, saved)["camera_host"] == "10.0.0.9"
+
+
+def test_page_refuses_everyone_but_ingress():
+    from aiohttp.test_utils import TestClient, TestServer
+
+    async def run(path):
+        app = signin.application({}, signin.SignIn(path, api_class=Cloud), lambda: None)
+        async with TestClient(TestServer(app)) as client:
+            assert (await client.get("/")).status == 403
+            signin.INGRESS_PROXY = "127.0.0.1"
+            assert (await client.get("/")).status == 200
+            assert await (await client.get("/api/status")).json() == {"source": None, "host": False}
+            assert (await client.post("/api/login", data="email=a")).status == 415
+            response = await client.post("/api/code", json={"code": "1"})
+            assert response.status == 400 and "expired" in (await response.json())["error"]
+
+    proxy = signin.INGRESS_PROXY
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            asyncio.run(run(Path(folder) / "account.json"))
+        finally:
+            signin.INGRESS_PROXY = proxy
 
 
 def test_manifest():

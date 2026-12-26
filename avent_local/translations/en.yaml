@@ -1,12 +1,13 @@
 configuration:
   camera_host:
     name: Camera address
-    description: IP address of the baby unit. Give it a fixed address on the router.
+    description: IP address of the baby unit. Empty searches the network for it.
   device_id:
     name: Device id
+    description: Leave empty when you sign in on the add-on's web page.
   local_key:
     name: Local key
-    description: Tuya local key of the baby unit.
+    description: Tuya local key of the baby unit. Leave empty when you sign in.
   p2p_password:
     name: P2P password
     description: Needed for video and audio. Empty turns video off.

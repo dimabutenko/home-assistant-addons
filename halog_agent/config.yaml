@@ -7,6 +7,8 @@ arch: ["aarch64"]
 startup: application
 boot: auto
 image: "ghcr.io/dimabutenko/halog-agent"
+# Device registry (POST /api/template) for the metric catalog of the cause step.
+homeassistant_api: true
 map:
   - addon_config:rw
   - homeassistant_config:ro

@@ -1,10 +1,10 @@
 // The flow of every change: the inputs, then the diff of the files, then the only Save button.
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { changed, saveBody, sizeProblem } from '../../ui/src/model/change.ts';
-import type { FileChange } from '../../ui/src/model/change.ts';
-import { BUTTONS } from '../../ui/src/model/controls.ts';
-import { diffLines } from '../../ui/src/model/diff.ts';
+import { changed, saveBody, sizeProblem } from './model/change.ts';
+import type { FileChange } from './model/change.ts';
+import { BUTTONS } from './model/controls.ts';
+import { diffLines } from './model/diff.ts';
 import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 

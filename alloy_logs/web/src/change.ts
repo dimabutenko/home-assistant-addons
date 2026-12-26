@@ -1,9 +1,9 @@
 // A change that the page works out itself (a line drawn or removed, a component taken out): the diff, then the save.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { BUTTONS, LINES } from '../../ui/src/model/controls.ts';
-import type { ComponentEdge } from '../../ui/src/model/graph.ts';
-import type { Removal } from '../../ui/src/model/wiring.ts';
+import { BUTTONS, LINES } from './model/controls.ts';
+import type { ComponentEdge } from './model/graph.ts';
+import type { Removal } from './model/wiring.ts';
 import { Data } from './data.ts';
 import { Review } from './save.ts';
 import { Side } from './side.ts';

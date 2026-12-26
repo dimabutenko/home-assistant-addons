@@ -1,14 +1,14 @@
 // The changes of the child blocks of one component (the stages of a loki.process, later the rules) that are not saved yet,
-// and the chain of the component whose page is shown. The bytes come from ui/src/model/chain.ts.
+// and the chain of the component whose page is shown. The bytes come from model/chain.ts.
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
-import type { FileData } from '../../ui/src/model/api.ts';
-import type { FileChange } from '../../ui/src/model/change.ts';
-import { openChain } from '../../ui/src/model/chain.ts';
-import type { Chain, Item, Place, Result } from '../../ui/src/model/chain.ts';
-import { createComponent } from '../../ui/src/model/component.ts';
-import type { ComponentBlock } from '../../ui/src/model/component.ts';
-import type { Added } from '../../ui/src/model/draft.ts';
-import { components } from '../../ui/src/model/graph.ts';
+import type { FileData } from './model/api.ts';
+import type { FileChange } from './model/change.ts';
+import { openChain } from './model/chain.ts';
+import type { Chain, Item, Place, Result } from './model/chain.ts';
+import { createComponent } from './model/component.ts';
+import type { ComponentBlock } from './model/component.ts';
+import type { Added } from './model/draft.ts';
+import { components } from './model/graph.ts';
 import { Data } from './data.ts';
 import { Unsaved } from './unsaved.ts';
 

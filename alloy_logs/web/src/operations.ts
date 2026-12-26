@@ -1,10 +1,10 @@
 // The operations on one block of the chain: move, add, copy, delete. One that cannot be done is off and says why.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { locate } from '../../ui/src/model/chain.ts';
-import type { Place, Result } from '../../ui/src/model/chain.ts';
-import { BUTTONS } from '../../ui/src/model/controls.ts';
-import type { Control } from '../../ui/src/model/controls.ts';
+import { locate } from './model/chain.ts';
+import type { Place, Result } from './model/chain.ts';
+import { BUTTONS } from './model/controls.ts';
+import type { Control } from './model/controls.ts';
 import { Editor } from './editor.ts';
 import { TipFor } from './tooltip.ts';
 

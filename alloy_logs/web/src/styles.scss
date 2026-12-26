@@ -10,15 +10,15 @@
 @include flow.background();
 @include flow.minimap();
 
-// Roboto comes from the repository (../ui/src/assets/NOTICE.md), only the regular face.
+// Roboto comes from the repository (assets/NOTICE.md), only the regular face.
 @font-face {
   font-family: 'Roboto';
   font-weight: 400;
   font-display: swap;
-  src: url('../../ui/src/assets/roboto-latin-400.woff2') format('woff2');
+  src: url('./assets/roboto-latin-400.woff2') format('woff2');
 }
 
-// The colours of the React page (../ui/src/style.css); the browser setting picks light or dark.
+// The colours of the page; the browser setting picks light or dark.
 html {
   color-scheme: light dark;
   @include mat.theme((color: mat.$blue-palette, typography: Roboto, density: -2));

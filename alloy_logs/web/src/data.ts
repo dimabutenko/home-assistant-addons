@@ -1,10 +1,10 @@
 // The parsed files (our backend), the component health and the counters (Alloy, both optional), read again every few
 // seconds while the page is visible. URLs are relative to /pipeline/.
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import type { PipelineData } from '../../ui/src/model/api.ts';
-import { parseMetrics, parseReasons } from '../../ui/src/model/metrics.ts';
-import type { Sample } from '../../ui/src/model/metrics.ts';
-import { Wiring } from '../../ui/src/model/wiring.ts';
+import type { PipelineData } from './model/api.ts';
+import { parseMetrics, parseReasons } from './model/metrics.ts';
+import type { Sample } from './model/metrics.ts';
+import { Wiring } from './model/wiring.ts';
 
 const PERIOD = 5000;
 

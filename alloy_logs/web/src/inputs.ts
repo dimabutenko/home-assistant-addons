@@ -5,12 +5,12 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import type { Block } from '../../ui/src/model/block.ts';
-import { BUTTONS, INPUTS } from '../../ui/src/model/controls.ts';
-import { DecimalField, ForwardField, MapField, mapRows, NumberField, ReferenceField } from '../../ui/src/model/fields.ts';
-import type { Field, Value } from '../../ui/src/model/fields.ts';
-import { newChild } from '../../ui/src/model/settings.ts';
-import type { Child, Form, SettingsType } from '../../ui/src/model/settings.ts';
+import type { Block } from './model/block.ts';
+import { BUTTONS, INPUTS } from './model/controls.ts';
+import { DecimalField, ForwardField, MapField, mapRows, NumberField, ReferenceField } from './model/fields.ts';
+import type { Field, Value } from './model/fields.ts';
+import { newChild } from './model/settings.ts';
+import type { Child, Form, SettingsType } from './model/settings.ts';
 import { Data } from './data.ts';
 import { TipFor } from './tooltip.ts';
 

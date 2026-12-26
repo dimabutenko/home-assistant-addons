@@ -1,12 +1,12 @@
 // The side panel of a component: its form, its text, or the editor of the text.
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import type { FileData } from '../../ui/src/model/api.ts';
-import { createComponent } from '../../ui/src/model/component.ts';
-import { BUTTONS } from '../../ui/src/model/controls.ts';
-import { explain } from '../../ui/src/model/explain.ts';
-import type { Component as Found } from '../../ui/src/model/graph.ts';
-import { components } from '../../ui/src/model/graph.ts';
+import type { FileData } from './model/api.ts';
+import { createComponent } from './model/component.ts';
+import { BUTTONS } from './model/controls.ts';
+import { explain } from './model/explain.ts';
+import type { Component as Found } from './model/graph.ts';
+import { components } from './model/graph.ts';
 import { Data } from './data.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, TextForm } from './forms.ts';

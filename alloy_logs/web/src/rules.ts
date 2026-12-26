@@ -3,9 +3,9 @@ import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { placeBeside } from '../../ui/src/model/chain.ts';
-import { BUTTONS } from '../../ui/src/model/controls.ts';
-import { RULE_HINT, Rule } from '../../ui/src/model/rule.ts';
+import { placeBeside } from './model/chain.ts';
+import { BUTTONS } from './model/controls.ts';
+import { RULE_HINT, Rule } from './model/rule.ts';
 import { Editor } from './editor.ts';
 import { TipFor } from './tooltip.ts';
 

@@ -1,13 +1,13 @@
 // The side panel of a rule: a saved one in its form, saved at once; one that is not saved yet, or a new one, whose form goes
 // into the pending changes.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import type { NodeData } from '../../ui/src/model/api.ts';
-import { locate } from '../../ui/src/model/chain.ts';
-import type { Place } from '../../ui/src/model/chain.ts';
-import { draft, emptyOrigin, originNode } from '../../ui/src/model/draft.ts';
-import { RULE_HINT, Rule } from '../../ui/src/model/rule.ts';
-import { startForm } from '../../ui/src/model/settings.ts';
-import type { Changes } from '../../ui/src/model/write.ts';
+import type { NodeData } from './model/api.ts';
+import { locate } from './model/chain.ts';
+import type { Place } from './model/chain.ts';
+import { draft, emptyOrigin, originNode } from './model/draft.ts';
+import { RULE_HINT, Rule } from './model/rule.ts';
+import { startForm } from './model/settings.ts';
+import type { Changes } from './model/write.ts';
 import { Editor } from './editor.ts';
 import { BlockForm } from './forms.ts';
 import { Operations } from './operations.ts';

@@ -21,6 +21,22 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Design of the stage page (2026-12-26, mockups only, no code)
+- The user: design the `loki.process` page first, without the dry runs; debugging is to be designed separately, maybe
+  differently. The released dry runs stay as they are.
+- Mockups are a Design artifact (not in the repo). Chosen: **A2** (list with sections, form on the right, `match`
+  collapses) and, second, **A3** (all expanded, a branch rail on the left). Not chosen for now: B2, B3, C, D.
+- The user asks that the sections of A2 do not depend on comments. Proposed, not yet confirmed: derive them from what
+  consecutive blocks write (label names of `labels`, `static_labels`, `structured_metadata`, `label_drop`; a `match`
+  gives the union of its stages); blocks that write no label form "changes the line". A comment stays a note of a block.
+- Sample for the mockups: the structure of `loki.process "journal"` (about 30 stages, 10 `match`, one long).
+- Next: refine A2 and A3 with these sections, then a task spec. No code before the user approves a mockup.
+
+    Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md ("Design of the stage
+    page"). Refine mockups A2 and A3 in the design artifact (link in your memory): sections derived from what the blocks
+    write, not from comments. No add-on code yet, no dry run elements. Do not change Home Assistant and do not push
+    without approval.
+
 ## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
 - HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,
   peak 194 MiB (task 35, "On HA"). Not the `journal` pipeline by its size; **Compare** not run.

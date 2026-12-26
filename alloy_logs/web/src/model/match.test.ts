@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { capturedValues, pastedLines, segments } from './match.ts';
+import { capturedValues, entryParts, pastedLines, segments } from './match.ts';
 
 const shown = (all: ReturnType<typeof segments>) =>
   all.map((s) => (s.captured ? `{${s.text}}` : s.matched ? `[${s.text}]` : s.text)).join('');
@@ -25,4 +25,9 @@ test('nested pieces and captured values', () => {
   assert.equal(shown(segments('abc', [0, 3], [[0, 3], [1, 2]])), '{a}{b}{c}');
   assert.deepEqual(capturedValues('ERROR 42', ['level', '', ''], [[0, 5], null, [6, 8]]),
     [{ name: 'level', value: 'ERROR' }, { name: '3', value: '42' }]);
+});
+
+test('lines of multiline: a start, what is joined to it, and what comes before the first one', () => {
+  assert.deepEqual(entryParts([false, true, false, false, true]), ['alone', 'start', 'joined', 'joined', 'start']);
+  assert.deepEqual(entryParts([false, false]), ['alone', 'alone']);
 });

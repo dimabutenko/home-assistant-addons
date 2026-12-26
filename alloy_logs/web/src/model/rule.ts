@@ -54,7 +54,7 @@ export const RULE_FIELDS = [
   }),
   new RegexField('regex', {
     default: '(.*)',
-    wholeValue: true,
+    use: 'rule',
     hint: 'A regular expression (RE2) that the joined value, or a label name, must match. Default: "(.*)", everything.',
   }),
   new StringField('target_label', { hint: 'The label the result is written into.' }),

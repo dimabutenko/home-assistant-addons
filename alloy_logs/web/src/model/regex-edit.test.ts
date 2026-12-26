@@ -4,7 +4,7 @@ import { editBlock, parseRegex, writeRegex } from './regex.ts';
 import type { Block, BlockRegex } from './regex.ts';
 import type { Path } from './regex-edit.ts';
 import {
-  addOr, addPicked, blockAt, describe, describeCount, hidden, insert, move, OFFERS, pickedOffers, remove, removeVariant, replace, search, setCapture, show,
+  addOr, addPicked, blockAt, describe, describeCount, freeName, hidden, insert, move, OFFERS, pickedOffers, remove, removeVariant, replace, search, setCapture, show,
 } from './regex-edit.ts';
 
 const read = (regex: string) => (parseRegex(regex) as BlockRegex).variants;
@@ -114,4 +114,15 @@ test('a picked block goes after the selected one, else at the end', () => {
   const group = addOr(read('x'), [0, 0]);
   const inner = addPicked(group, undefined, digits, true);
   assert.equal(written(inner.variants), '(?:x|)\\d+');
+});
+
+test('a new captured value of stage.regex gets a name that is free', () => {
+  const variants = (text: string) => (parseRegex(text) as { variants: Block[][] }).variants;
+  assert.equal(freeName(variants('a(b)')), 'value');
+  assert.equal(freeName(variants('(?P<value>a)(?:(?P<value2>b)c)')), 'value3');
+});
+
+test('a new captured value of stage.regex gets a name that is free', () => {
+  assert.equal(freeName(read('a(b)')), 'value');
+  assert.equal(freeName(read('(?P<value>a)(?:(?P<value2>b)c)')), 'value3');
 });

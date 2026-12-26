@@ -69,6 +69,19 @@ export function removeVariant(variants: Block[][], at: Path, variant: number): B
 
 export const captured = (block: Block) => (block.type === 'group' || block.type === 'words') && block.capture !== null;
 
+/** A name for a captured piece that no other one has: Alloy rejects two groups of one name. */
+export function freeName(variants: Block[][]): string {
+  const taken = new Set<string>();
+  const visit = (chains: Block[][]) => chains.flat().forEach((block) => {
+    if ((block.type === 'group' || block.type === 'words') && block.capture) taken.add(block.capture);
+    if (block.type === 'group') visit(block.variants);
+  });
+  visit(variants);
+  let name = 'value';
+  for (let i = 2; taken.has(name); i++) name = `value${i}`;
+  return name;
+}
+
 /** Captures the block, or takes the capture away. */
 export function setCapture(variants: Block[][], at: Path, capture: Capture): Block[][] {
   const block = blockAt(variants, at)!;

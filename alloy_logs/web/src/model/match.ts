@@ -9,7 +9,22 @@ export interface MatchReply {
   error?: string;
   /** Names of the captured pieces in order; '' for a piece without a name. */
   names: string[];
-  lines: { match: Span | null; groups?: (Span | null)[] }[];
+  lines: { match: Span | null; groups?: (Span | null)[]; replaced?: Replaced }[];
+}
+
+/** What stage.replace makes of a line: the pieces it replaces, the line after and the new pieces in it. */
+export interface Replaced {
+  spans: Span[];
+  after: string;
+  inserted: Span[];
+}
+
+/** What a line is to stage.multiline: the start of an entry, a part of it, or a line before the first start. */
+export type EntryPart = 'start' | 'joined' | 'alone';
+
+export function entryParts(starts: boolean[]): EntryPart[] {
+  const first = starts.indexOf(true);
+  return starts.map((start, i) => (start ? 'start' : first >= 0 && i > first ? 'joined' : 'alone'));
 }
 
 /** One value per line; empty lines are not values. */

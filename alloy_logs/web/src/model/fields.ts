@@ -101,14 +101,30 @@ export class StringField extends Field {
   }
 }
 
+/** What a regex of a field does, which decides what the block editor shows for it. */
+export type RegexUse =
+  /** Picks lines, or a value named by `source`. */
+  | 'line'
+  /** `regex` of a relabel rule: the whole value of a label. */
+  | 'rule'
+  /** The groups are replaced (stage.replace). */
+  | 'replace'
+  /** The named groups become extracted values (stage.regex). */
+  | 'extract'
+  /** Picks the lines that start an entry (stage.multiline). */
+  | 'firstline'
+  /** Picks names of keys or values. */
+  | 'keys'
+  /** Picks pieces of text that are left alone (stage.luhn). */
+  | 'skip';
+
 /** A regex that the block editor opens. */
 export class RegexField extends StringField {
-  /** true: it has to match the whole value, not a part of it. */
-  readonly wholeValue: boolean;
+  readonly use: RegexUse;
 
-  constructor(name: string, options: FieldOptions & { wholeValue?: boolean }) {
+  constructor(name: string, options: FieldOptions & { use?: RegexUse }) {
     super(name, options);
-    this.wholeValue = !!options.wholeValue;
+    this.use = options.use ?? 'line';
   }
 }
 

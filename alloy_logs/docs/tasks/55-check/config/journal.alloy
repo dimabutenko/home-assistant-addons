@@ -1,0 +1,34 @@
+// Made-up lines only. One regex field of each kind.
+loki.process "journal" {
+	// Hide tokens.
+	stage.replace {
+		expression = `token=(\w+)`
+		replace    = "***"
+	}
+
+	// Values of a failure.
+	stage.regex {
+		expression = `unit (?P<unit>\d+) failed, code \d+`
+	}
+
+	// Lines of one trace.
+	stage.multiline {
+		firstline = `^\d{4}-\d\d-\d\d `
+	}
+
+	stage.json {
+		regex = `^ctx_`
+	}
+
+	stage.luhn {
+		skip_regex = `order \d+`
+	}
+
+	forward_to = [loki.write.out.receiver]
+}
+
+loki.write "out" {
+	endpoint {
+		url = "http://127.0.0.1:12438/loki/api/v1/push"
+	}
+}

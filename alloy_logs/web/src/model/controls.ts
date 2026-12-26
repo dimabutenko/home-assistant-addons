@@ -55,6 +55,14 @@ export const INPUTS = {
   matchArriving: 'Lines appear as they enter the component.',
   matchPick: 'Select a piece of a line to add it as a block: it goes after the selected block, else at the end.',
   matchRule: 'A rule reads values of labels, not lines: paste values.',
+  matchKeys: 'The expression is tried on names of keys, not on the line: paste names.',
+  matchSkip: 'A number in a piece of text that matches is not hidden: paste texts.',
+  matchReplace: 'What the groups in parentheses match is replaced, in every match.',
+  matchNoGroup: 'Without a group in parentheses nothing is replaced: turn on capture on a block, or write ( ) in the text.',
+  matchTemplate: 'The new text is a template: it is shown as written, not evaluated.',
+  matchExtract: 'Each named captured piece becomes an extracted value.',
+  matchNoName: 'Nothing is extracted: turn on capture on a block and give the value a name.',
+  matchFirstline: 'A line that matches starts an entry; the lines after it that do not are joined to it.',
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   /** For a graph that can also be drawn top to bottom and used from the keyboard. */
   ports: 'Drag from the dot where lines leave a block to the dot where they enter another one. From the keyboard: on a '

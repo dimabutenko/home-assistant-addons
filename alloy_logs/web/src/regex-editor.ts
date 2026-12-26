@@ -13,9 +13,10 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { editBlock, looseDots, parseRegex, writeRegex } from './model/regex.ts';
 import type { Block, Regex, RunSet } from './model/regex.ts';
 import {
-  addOr, addPicked, blockAt, captured, chainAt, describe, hidden, insert, move, remove, removeVariant, replace, RUNS, search, setCapture, show,
+  addOr, addPicked, blockAt, captured, chainAt, describe, freeName, hidden, insert, move, remove, removeVariant, replace, RUNS, search, setCapture, show,
 } from './model/regex-edit.ts';
 import type { Offer, Path } from './model/regex-edit.ts';
+import type { RegexUse } from './model/fields.ts';
 import { Icon } from './icon.ts';
 import { MatchLines } from './match-lines.ts';
 
@@ -23,9 +24,11 @@ export interface RegexEdit {
   /** The name of the field. */
   name: string;
   text: string;
-  wholeValue: boolean;
+  use: RegexUse;
   /** The extracted value the stage reads instead of the line. */
   reads?: string;
+  /** The `replace` of stage.replace; '': the matched groups are removed. */
+  replacement?: string;
 }
 
 const COUNTS = [
@@ -48,7 +51,7 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
   template: `
     <h2 mat-dialog-title>Regex of {{ data.name }}</h2>
     <mat-dialog-content>
-      @if (data.wholeValue) { <p class="note">It has to match the whole value.</p> }
+      @if (data.use === 'rule') { <p class="note">It has to match the whole value.</p> }
       @if (blocks(); as regex) {
         <mat-slide-toggle class="ignore-case" [checked]="regex.ignoreCase" (change)="ignoreCase($event.checked)">
           ignore case</mat-slide-toggle>
@@ -159,12 +162,12 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
             }
           }
           @if (capturable()) {
-            <mat-slide-toggle class="capture" [checked]="captured(block)" (change)="capture($event.checked ? '' : null)">
+            <mat-slide-toggle class="capture" [checked]="captured(block)" (change)="capture($event.checked ? newName() : null)">
               capture</mat-slide-toggle>
             @if (name() !== null) {
               <mat-form-field subscriptSizing="dynamic" floatLabel="always">
                 <mat-label>Name of the captured value</mat-label>
-                <input matInput #named class="name" spellcheck="false" placeholder="without a name" [value]="name()"
+                <input matInput #named class="name" spellcheck="false" [placeholder]="data.use === 'extract' ? 'without a name nothing is extracted' : 'without a name'" [value]="name()"
                   (input)="capture(named.value = named.value.replace(notWord, ''))">
               </mat-form-field>
             }
@@ -191,7 +194,7 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
           (input)="type($any($event.target).value)"></textarea>
       </mat-form-field>
       @if (unread(); as reason) { <p class="warning unread" role="status">This is not read back as blocks: {{ reason }}.</p> }
-      <app-match-lines [regex]="text()" [wholeValue]="data.wholeValue" [reads]="data.reads" [pickable]="!!blocks()"
+      <app-match-lines [regex]="text()" [use]="data.use" [reads]="data.reads" [replacement]="data.replacement" [pickable]="!!blocks()"
         (add)="addPicked($event.block, $event.atStart)" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -392,7 +395,7 @@ export class RegexEditor {
   }
 
   protected addPicked(block: Block, atStart: boolean) {
-    const added = addPicked(this.blocks()!.variants, this.selected(), block, atStart && !this.data.wholeValue);
+    const added = addPicked(this.blocks()!.variants, this.selected(), block, atStart && this.data.use !== 'rule');
     this.change(added.variants);
     this.adding.set(undefined);
     // The next piece goes behind this one.
@@ -433,6 +436,11 @@ export class RegexEditor {
 
   protected setLazy(lazy: boolean) {
     this.edit({ count: lazy ? `${this.count()}?` : this.count()!.slice(0, -1) });
+  }
+
+  /** In stage.regex only a named piece gives a value. */
+  protected newName() {
+    return this.data.use === 'extract' ? freeName(this.blocks()!.variants) : '';
   }
 
   protected capture(name: string | null) {

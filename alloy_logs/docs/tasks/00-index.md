@@ -56,7 +56,7 @@
 | 52 | [Block editor: the window](52-regex-editor-window.md) | DONE |
 | 53 | [Block editor: matching on lines](53-editor-matching.md) | DONE |
 | 54 | [Block editor: a block from a selection](54-editor-block-from-selection.md) | DONE |
-| 55 | [Block editor: the other regex fields](55-editor-other-regex-fields.md) | TODO |
+| 55 | [Block editor: the other regex fields](55-editor-other-regex-fields.md) | DONE |
 | 56 | [Block editor: the selector](56-editor-selector.md) | TODO |
 | 57 | [The "?" inside the fields](57-hints-inside-fields.md) | TODO |
 | 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | TODO |

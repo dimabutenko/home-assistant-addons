@@ -22,3 +22,15 @@
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- `RegexField.use` (`line`, `rule`, `replace`, `extract`, `firstline`, `keys`, `skip`) replaces `wholeValue`; the
+  window and the matching follow it.
+- Backend: `POST api/match` takes an optional `replacement` and answers per matching line `replaced`
+  `{spans, after, inserted}`, as `getReplacedEntry` of `replace.go` does it; all replaced lines together at most 1 MiB.
+  The cases of `replace_test.go` without templates are in `backend/replace_preview_test.go` (not in `web/`: only the
+  backend has RE2).
+- `extract`: the capture toggle gives a free name (`value`, `value2`), only named groups are listed.
+- `firstline`: ▶ starts an entry, ↳ is joined to it, – is before the first start.
+- Checked: `55-check` (a save through `alloy validate` of `replace`, `regex`, `skip_regex`; light, dark, 390 px; no CSP
+  violation). `multiline` and `json` were opened and not saved; `logfmt` and `structured_metadata` were not opened.

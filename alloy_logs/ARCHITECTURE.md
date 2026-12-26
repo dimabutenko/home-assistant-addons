@@ -68,6 +68,8 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - Matching (task 53): `POST api/match` (`backend/match.go`) takes the expression, whether it is the whole value, and
   lines; it answers the compile error or per line the first match and its groups **in UTF-16 code units**. It stores and
   logs nothing. `web/src/match-lines.ts` shows it in the window; live lines come from `web/src/live-lines.ts`.
+- Every regex field (task 55): `RegexField.use` says what the result means. The preview of `stage.replace` is
+  computed by the backend (all matches, groups only, a template as written), as `replace.go` does.
 - Blocks from a selection (task 54): a piece selected in a checked line is added after the selected block
   (`pickedOffers`, `addPicked` in `model/regex-edit.ts`); only blocks that match it are offered. It replaced the sample
   line of task 50. The offers keep a fixed place under the lines: a layout that moves while the mouse selects spoils the

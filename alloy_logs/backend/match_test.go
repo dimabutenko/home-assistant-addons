@@ -10,7 +10,7 @@ import (
 
 func matched(t *testing.T, expression string, wholeValue bool, lines ...string) matchResult {
 	t.Helper()
-	result, err := matchLines(expression, wholeValue, lines)
+	result, err := matchLines(expression, wholeValue, lines, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,10 +64,10 @@ func TestMatchBadRegex(t *testing.T) {
 }
 
 func TestMatchLimits(t *testing.T) {
-	if _, err := matchLines("a", false, make([]string, maxMatchLines+1)); err == nil {
+	if _, err := matchLines("a", false, make([]string, maxMatchLines+1), nil); err == nil {
 		t.Error("too many lines are taken")
 	}
-	if _, err := matchLines(strings.Repeat("(a)", maxMatchGroups+1), false, nil); err == nil {
+	if _, err := matchLines(strings.Repeat("(a)", maxMatchGroups+1), false, nil, nil); err == nil {
 		t.Error("too many groups are taken")
 	}
 	post := func(contentType, body string) int {

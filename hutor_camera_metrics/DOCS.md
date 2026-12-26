@@ -77,6 +77,7 @@ It is a read-only GET: no camera setting or preset is touched.
   `diag snapshot ...`, carries the counters. Lines older than 6.5 days are not sent (Loki rejects them); they are only counted in the log.
 - **Dedupe**: the dump is a snapshot of ring buffers, so consecutive dumps overlap. A line is sent only if its (time, text,
   multiplicity) was not sent before; the state is in `/data/diag/state.json` and is updated only after Loki accepted the batch.
+- **Line order**: the camera stamps whole seconds, so the ordinal of a line inside its second is added to the timestamp as nanoseconds.
 - **No dump is stored**: only the significant lines go to Loki; the camera dump is dropped after parsing.
 - **Metrics**: `hutor_cam_enc_lost_frame_total{chn=0|1|2}` (counter of the encoder, resets on reboot),
   `hutor_cam_diag_fld_pairs` (number of `FLD start!` lines in the dump), `hutor_cam_tcp_retrans_segs`,

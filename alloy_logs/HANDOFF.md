@@ -1,8 +1,61 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): tasks 49 (selector builder) and 50 (beginning from a sample line) are done, not released; see
-"Task 50". The rest is older.
+Latest (2026-12-26): specs 51-58 of the block editor are written and approved, no code. Next: task 51. Tasks 49 and 50
+are done and will not be released on their own.
+
+## Block editor of selectors and regexes (idea agreed in chat 2026-12-26; no spec, no code)
+- The user's remarks on the page with 49/50: too many inputs; selected parts of a sample cannot be deleted.
+- Direction (user): a popup editor for every selector and regex field, the editor kind taken from the field, so that a
+  regex is not typed whole by hand (typing in the editor is fine). "Do what the editor can do."
+- Proposed, not yet approved as a design: the expression is a chain of readable blocks, added by selecting in a sample
+  line or from a searchable list; what is not recognized stays a "regex" block with its text; matches are checked live
+  on log lines, with RE2 in the backend; templates for passwords, tokens, JWT, start of a traceback.
+- Fields: `selector` of `stage.match` (LogQL: labels and line filters), `expression` of `stage.drop`, `stage.replace`,
+  `stage.regex`, `firstline` of `stage.multiline`, `regex` of relabel rules (matches the whole value). `stage.pattern`
+  is not a regex.
+- Mockup: https://claude.ai/artifact/8bFPXoxuKg6sawy1xcwSpv (source `C:\temp\alloy-editor-mock\selector-editor.html`).
+  Rebuilt 2026-12-26 on the block set (version "Block editor"): six field tabs, parses existing values, three presets,
+  OTBR stays raw. Its parser read and rewrote all 122 expressions unchanged. Matching is the browser engine, not RE2.
+  Accepted by the user (2026-12-26, "such an editor will do").
+- No ready editor to embed was found (web search: plain-regex, chenz24/regex-studio (AGPL), VisualRegex, regulex, grex
+  (WASM, our CSP would block it), elastic/go-grok as a source of named patterns).
+- Count over `E:\src\smart-home\instances\home\logs\alloy` (not compared with HA), by the constructs used, not tried in
+  an editor. "now" = only literals, `\d+`, `\S+`, `.*?`; "additions" = also one of words, optional piece, end of line,
+  ignore case, `[^x]+`, `\s`, `\w`, `\b`; "text" = the rest.
+
+  | Where | Total | now | additions | text |
+  |---|---|---|---|---|
+  | `stage.replace` | 63 | 13 | 3 | 47 |
+  | `firstline` | 24 | 0 | 0 | 24 |
+  | relabel `regex` | 22 | 20 | 2 | 0 |
+  | `stage.drop` | 8 | 5 | 2 | 1 |
+  | `stage.regex` | 5 | 0 | 1 | 4 |
+
+  `firstline`: the script gave 15 "additions" (`^[^...]`, a negation), moved by hand to "text". Relabel: 9 are IP
+  addresses with an unescaped dot, counted as "now". Selectors: 148, all fit the model of task 49, 17 keep a raw line
+  regex.
+- **Decomposition into blocks** (done 2026-12-26 with a throwaway parser; 122 expressions, 61 distinct; structure only,
+  matches not tested): all split into blocks. Flat chain 91, one level of "one of" 17, two levels 11, three levels 3.
+  Recommended as raw: 2 (`firstline` of OTBR, a negation spelled out in three levels).
+- Blocks: text (with chips for newline, tab, CR, ESC), character run (digits, non-space, space, word, set, all except)
+  with a count, any character, start/end/word boundary, one of words, one of variants (nested), optional piece,
+  captured piece (plain or named), ignore case; a repeated group occurs once. Presets worth having: "line does not
+  start with" (15 `firstline` are only that), exception line (10 `stage.replace`), date and time.
+- 9 relabel values are IP addresses with an unescaped dot: the editor must not silently change them.
+- **Specs** 51-58 (2026-12-26, approved). No release of 49/50. Kept: the parser of `model/selector.ts` (without its
+  words/starts/contains forms) and the reading of live lines; `selector-builder.ts`, the sample-line UI and
+  `model/sample.ts` are replaced. Added by the user: the pencil as a suffix inside the field, the `?` there too.
+- Read in Alloy v1.23.0 while writing: `stage.replace` replaces only the groups (the mockup replaced a match without
+  groups); relabel `regex` is `^(?s:...)$`; there are also `regex` fields in `json`, `logfmt`,
+  `structured_metadata` and `skip_regex` in `luhn`.
+- **Next** (new chat):
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
+ARCHITECTURE.md ("Block editor"), HANDOFF.md ("Status", "Block editor") and docs/tasks/51-regex-block-model.md.
+Implement task 51, update docs/tasks/00-index.md and HANDOFF.md, commit, stop. No release and no push.
+```
 
 Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)
 on 2026-12-26, not run on HA. Next: the user updates the add-on and looks at the page.

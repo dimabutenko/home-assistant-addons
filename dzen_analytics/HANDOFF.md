@@ -4,6 +4,7 @@
 1.48.0.1 (data kept by the add-on): pushed, image built and published by CI (`5b650ff`). Installed; the browser data was migrated.
 
 ## Verified
+- On Home Assistant: a second device opened the data; opening it wrote nothing.
 - On Home Assistant: a real synchronization saved to the add-on under the lease, no errors.
 - On Home Assistant: add-on started, `api/health` through ingress, migration of the real data (token, operations,
   Zenmoney cache, budgets, settings) in one write.
@@ -13,7 +14,7 @@
   with or without the patch: they build a broken path).
 
 ## Not verified
-- A second device and cleared browser data with the real data.
+- Cleared browser data with the real data; a conflict between two real devices.
 - Home Assistant ingress: request size and compression through its proxy, sending changes to Zenmoney.
 - Sending changes to a real Zenmoney account.
 
@@ -22,4 +23,4 @@
 - One revision for the whole storage instead of merging changes (see ARCHITECTURE.md).
 
 ## Next
-Check a second device.
+Nothing planned.

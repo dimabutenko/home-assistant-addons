@@ -41,5 +41,6 @@
 | 37 | [Stage sections and match results: model](37-stage-sections-model.md) | TODO |
 | 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
 | 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | DONE |
-| 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | IN_PROGRESS |
-| 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | TODO |
+| 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | DONE |
+| 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | DONE |
+| 42 | [Angular front end: add, connect, disconnect, delete](42-angular-add-connect-delete.md) | TODO |

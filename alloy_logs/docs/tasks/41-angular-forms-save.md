@@ -45,3 +45,21 @@ Out (the next task): add, connect, disconnect, delete. Out (later tasks): stages
 
 ## Definition of Done
 The checks pass, the user has seen the forms, index and handoff updated.
+
+## As built (2026-12-26)
+- `web/src/`: `panel.ts` (replaces `details.ts`), `forms.ts` (block form, text form), `inputs.ts` (fields, map, nested
+  blocks), `save.ts` (review, edit flow), `unsaved.ts`.
+- The text button is labelled **Code**, the label of `controls.ts`, not "Source".
+- Form fields are `outline`: at density -2 Material hides the label of a filled field.
+- "A default chosen for an absent attribute is no change" applies to choice lists only. The React page applies it to
+  typed fields too and empties an input whose text becomes the default.
+- After a save the data is read at once; the health follows with the 5 s refresh, there is no extra read.
+- `docs/tasks/41-check/` uses ports 12410-12412 and needs the local Alloy (`$ALLOY`, default the installed 1.23.0).
+
+## Verification results
+Windows: `web` build (1.09 MB, 234 kB transferred); `ui` 111 tests and build; `tests/test_addon.py`. `41-check` in
+headless Edge through nginx with the CSP, the backend and Alloy 1.23.0 `validate` (the reload is faked), light and dark,
+390 px for the forms: the list of the spec, and the backend without `-editable`; no CSP violation. The console shows the
+missing `favicon.ico` and the expected 409 and 422. The script at times hung on a navigation of headless Edge; a read of
+the page before leaving it stops that, the cause is not found. Not verified: a real touch device, a screen reader, a
+real Alloy reload, the Docker build, HA ingress; typing by real key events (the check sets the values).

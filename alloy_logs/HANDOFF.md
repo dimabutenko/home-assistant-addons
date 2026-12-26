@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 40 (pipeline page in Angular) is built; the user has not seen it, see "Task 40". The rest of this section is older.
+Latest: tasks 40 and 41 (Angular pipeline page and forms) are done, see "Task 41". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -23,23 +23,28 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 40: pipeline page in Angular, read-only (built 2026-12-26; `IN_PROGRESS` until the user has seen it)
+## Task 41: component forms and saving in Angular (done, 2026-12-26; not released)
+- The user saw the page of task 40: no remarks. They want the whole port up to the removal of React and review it then.
+- Built and checked: `docs/tasks/41-angular-forms-save.md`, "As built". New dependency of `web/`: `@angular/forms`
+  22.3.4. Released add-on unchanged.
+- Remaining: 42 (spec written), stage page, rules page, switch and removal of React (no specs yet). The switched add-on
+  has no dry runs until debugging is designed anew.
+- Servers of the `40-check` of an earlier session may still run (`C:/temp/alloy40`, ports 12400-12401).
+- Open: the legend covers much of a phone screen; no `favicon.ico`.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 41") and do alloy_logs/docs/tasks/42-angular-add-connect-delete.md. The port goes on to the removal of
+React without reviews between the tasks. Do not push without approval.
+```
+
+## Task 40: pipeline page in Angular, read-only (done 2026-12-26)
 - Details and what was verified: `docs/tasks/40-angular-pipeline-page.md`, "As built". Released add-on unchanged.
 - New dependencies of `web/`: `@foblex/flow` 19.5.0, `@dagrejs/dagre` 3.1.5.
 - See it: `npm run build` in `web/`, then `docs/tasks/40-check/serve.sh "" C:/temp/<folder>`, page
   `http://127.0.0.1:12400/pipeline/`.
 - Open: the legend covers a card in left-to-right and much of a phone screen (open, no decision); no `favicon.ico`.
-- Next: the user's remarks on the page (not received yet: the last prompt had an unfilled `<remarks>`).
-- Spec of the next task is written: `docs/tasks/41-angular-forms-save.md` (change existing components and save). Add,
-  connect, disconnect and delete are split off into the task after it (no spec yet).
-
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
-HANDOFF.md ("Task 40") and docs/tasks/40-angular-pipeline-page.md. My remarks on the page are below; fix them.
-Then, in another chat, do docs/tasks/41-angular-forms-save.md. Do not push without approval.
-Remarks:
-```
-
 ## Task 39: spike of the component graph (done, 2026-12-26)
 - The user chose `@foblex/flow` with the look of `docs/tasks/39-spike/foblex/look/` (`ARCHITECTURE.md`, "Component
   graph"; the spec of task 40 says the same). Comparison and other variants: `39-spike/foblex/README.md`.

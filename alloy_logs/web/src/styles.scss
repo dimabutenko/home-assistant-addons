@@ -78,6 +78,27 @@ main > mat-progress-bar { align-self: flex-start; }
 .details .where { color: var(--mat-sys-on-surface-variant); }
 .details .comment { white-space: pre-wrap; }
 .details pre { font-size: 12px; overflow: auto; }
+.details .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.details small { display: block; color: var(--mat-sys-on-surface-variant); }
+.details .failure { color: var(--mat-sys-error); white-space: pre-wrap; }
+.details .warning { color: light-dark(#8a5300, #ffc46b); }
+.field { display: block; margin: 16px 0; }
+.control { display: flex; align-items: flex-start; gap: 4px; }
+.control > :not(.hint) { flex: 1; min-width: 0; }
+.control > .hint { margin-top: 10px; }
+.field fieldset { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; margin: 0; padding: 4px 12px 8px; }
+.references mat-checkbox { display: block; }
+.map-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.map-row mat-form-field { flex: 1; min-width: 0; }
+.map-row button { min-width: 40px; }
+.empty-row { display: flex; align-items: center; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.slot h3 { font-size: 14px; margin: 16px 0 4px; }
+.nested { border-left: 2px solid var(--mat-sys-outline-variant); padding-left: 12px; margin-bottom: 8px; }
+.diff span { display: block; }
+.diff .add { background: light-dark(#d9f2e3, #173d29); }
+.diff .del { background: light-dark(#fbe0e0, #4a1f1f); }
+.diff .hunk { color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 700px) {
   main { flex-direction: column; }
   .details { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--mat-sys-outline-variant); }

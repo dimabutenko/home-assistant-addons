@@ -1,9 +1,10 @@
 // The parsed files (our backend), the component health and the counters (Alloy, both optional), read again every few
 // seconds while the page is visible. URLs are relative to /pipeline/.
-import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { PipelineData } from '../../ui/src/model/api.ts';
 import { parseMetrics } from '../../ui/src/model/metrics.ts';
 import type { Sample } from '../../ui/src/model/metrics.ts';
+import { Wiring } from '../../ui/src/model/wiring.ts';
 
 const PERIOD = 5000;
 
@@ -18,6 +19,8 @@ export class Data {
   readonly pipeline = signal<PipelineData | undefined>(undefined);
   /** Why the files could not be read the last time; what was read before stays. */
   readonly error = signal('');
+  /** What can be connected to what. */
+  readonly wiring = computed(() => new Wiring(this.pipeline()?.files ?? []));
   /** By component id. */
   readonly health = signal<Record<string, string>>({});
   /** The last two samples of the counters. */
@@ -29,7 +32,7 @@ export class Data {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  private load() {
+  load() {
     // The first load also happens in a tab that is opened in the background.
     if (document.hidden && this.pipeline()) return;
     get('api/pipeline').then((r) => r.json())

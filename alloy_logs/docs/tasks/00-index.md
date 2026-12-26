@@ -50,3 +50,5 @@
 | 46 | [Stage list: cards without code, no tree mode](46-stage-list-cards.md) | DONE |
 | 47 | [Forms: the shared frame and the stage forms](47-stage-forms-look.md) | DONE |
 | 48 | [Forms: components, rules, add block, text and review](48-other-forms-look.md) | DONE |
+| 49 | [Selector builder of stage.match](49-selector-builder.md) | TODO |
+| 50 | [A beginning of a line from a sample line](50-variant-from-sample-line.md) | TODO |

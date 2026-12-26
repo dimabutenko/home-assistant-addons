@@ -46,6 +46,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   `Form | Code` is hidden, not removed, under unsaved input: removed, the form moved away from an open list.
 - **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
+- **Selector builder** (decided by the user, 2026-12-26; specs 49, 50): the `selector` of `stage.match` is edited as label
+  and line conditions, with the text field kept as the source; an own parser in `web/src/model/`, nothing ready fits.
+  A beginning of a line can be made from a line of the live debugging or a pasted one.
 
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,

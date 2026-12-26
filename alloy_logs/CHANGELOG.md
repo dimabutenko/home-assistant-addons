@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+- The **Pipeline graph** page is new (Angular instead of React), with the same files, checks and saving.
+- Component graph: top to bottom or left to right, zoom, minimap, legend; connecting also from the keyboard.
+- Stages of a `loki.process`: a list in sections by what the stages write, collapsed or expanded, a `stage.match` shows its result. Stages move by **Move up** and **Move down**.
+- Label rules: a numbered list; **Copy** and **Delete** are in the panel of a rule.
+- **Gone for now:** the dry runs of stages and rules with **Capture lines**, **Run all** and **Compare**, and dragging a stage (so a stage cannot be moved into or out of a `stage.match`; edit the text). Live debugging in the Alloy UI stays.
+
 ## 0.28.0
 - **Compare** on the dry run of a `loki.process`: after a change of the stages the lines of the last run go through them again. The panel lists the lines that end differently, no longer come out or come out now, with the entry before and after, and each card shows the old number beside a number that changed. Only the stages whose result can differ are run, so it is often much faster than **Run all**.
 

@@ -1,7 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". The rest of this section is older.
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Next: tasks 46-48,
+see "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -23,22 +24,23 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Remarks of the user on the Angular page (2026-12-26, nothing designed or changed yet)
-They like the page as a whole. On the page that edits processing (`#/process/<id>`):
-1. Remove the tree mode (read as: **Expanded** with the branch rail; confirm whether opening every `match` stays).
-2. Remove the pieces of code from the cards (the row summaries: regex, selector, setting names). Open: what then tells
-   apart rows of one type, above all the `match` rows (today only the selector names the container).
-3. Go through **all forms** and make them good. The user points at the approach of `twinkly_garland`:
-   `docs/tasks/09-angular-prototype.md` ("Decisions" and the rounds of their remarks: outline fields, a group is a card
-   with a title, settings parted by a thin line, "?" as a standard icon button, grouping by meaning, delete apart),
-   `08-ui-harmony.md`, `10` to `13`, and its front-end sources.
-- Next: in a new chat, propose first (with mockups or screenshots of one form), implement after their go-ahead.
+## Remarks of the user on the Angular page: decided, specs written (2026-12-26, no code yet)
+- Specs: `docs/tasks/46-stage-list-cards.md`, `47-stage-forms-look.md`, `48-other-forms-look.md` (all `TODO`).
+- Decided: no tree mode (the switch and the rail go; each `match` still opens by its arrow, several at once); a card is
+  the type and under it the comment, cut, whole in the tooltip, no code and no generated phrases; section headers go;
+  forms after `twinkly_garland` task 09; lists are typed as chips; `true`/`false` settings are toggles.
+- Mockup (cards and `stage.drop` form, drawn by hand, not Material, not checked in a browser):
+  https://claude.ai/artifact/UxwKUJnQhuakDJ7eDEjSKf. It still shows the section headers, which are dropped.
+- Told to the user: two `match` cards without a comment look the same until opened.
+- Chosen by Claude, to tell the user with the screenshots of 46: `drops lines` on the right of a dropping `match`.
+- Pending: the user has not yet said to implement 46. No push, no release without approval.
+- Next: task 46, in a new chat:
 
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Remarks of the user on the
-Angular page") and ARCHITECTURE.md ("Angular front end"), and the form approach in twinkly_garland/docs/tasks/09-13.
-Propose how to do the three remarks, with mockups of the stage list and of one form. No code before my go-ahead. Do not
-push without approval.
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Remarks of the user on the Angular page"), ARCHITECTURE.md ("Angular front end") and
+docs/tasks/46-stage-list-cards.md. Implement task 46, show me screenshots of the list, stop before task 47. No release
+and no push without approval.
 ```
 
 ## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, runs on HA)

@@ -105,3 +105,11 @@ test('the reason under which a stage counts its dropped lines', () => {
   assert.equal(reason('limit', '  drop = true'), 'ratelimit_drop_stage');
   assert.equal(reason('limit', '  rate = 1'), undefined);
 });
+
+test('every field of every stage type is in exactly one card', () => {
+  for (const type of Object.keys(STAGES)) {
+    const stage = draftStage(type, newOrigin(type, {}, '\t'));
+    const grouped = stage.groups.flatMap((g) => g.fields.map((f) => f?.name));
+    assert.deepEqual(grouped.sort(), stage.fields.map((f) => f.name).sort(), type);
+  }
+});

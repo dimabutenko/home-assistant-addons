@@ -79,6 +79,19 @@ loki.process "journal" {
 		values = ["container_name", "job"]
 	}
 
+	// Old health checks
+	stage.drop {
+		expression = "GET /health"
+	}
+
+	stage.metrics {
+		metric.histogram {
+			name    = "request_seconds"
+			source  = "seconds"
+			buckets = [0.1, 1, 10]
+		}
+	}
+
 	forward_to = [loki.write.default.receiver]
 }
 

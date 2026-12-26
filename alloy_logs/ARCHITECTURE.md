@@ -37,6 +37,10 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Forms** (decided by the user, 2026-12-26; tasks 47, 48): the approach of `twinkly_garland` task 09: titled cards by
   meaning, groups declared with the block types in the model, outlined fields, "?" as a standard icon button, Delete
   apart, lists typed as chips.
+- **Built in task 47:** `Block.groups` gives the cards of a form (`groups` of a stage type in `web/src/model/stage.ts`,
+  else one card `Settings`). Shared by every block: `app-help` (the `?`), `app-list` (chips; the value stays the
+  comma-joined text), slide toggles, nested blocks as cards. Only the stage panel has the group cards, the icon head and
+  the pinned footer (`app-side` with `pinned`); component and rule panels follow in task 48. Icons: `web/src/icon.ts`.
 - **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
 

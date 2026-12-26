@@ -25,6 +25,11 @@ export function readableName(type: string): string {
   return Object.hasOwn(NAMES, type) ? NAMES[type] : type.charAt(0).toUpperCase() + type.slice(1).replaceAll('_', ' ');
 }
 
+export interface Group {
+  title: string;
+  fields: readonly Field[];
+}
+
 export abstract class Block<D extends NodeData = NodeData> {
   readonly data: D;
   readonly fields: readonly Field[];
@@ -38,6 +43,11 @@ export abstract class Block<D extends NodeData = NodeData> {
   }
 
   abstract get title(): string;
+
+  /** The fields as the form shows them, in cards with a title. */
+  get groups(): Group[] {
+    return this.fields.length ? [{ title: 'Settings', fields: this.fields }] : [];
+  }
 
   /** What the block does. */
   abstract get hint(): string;

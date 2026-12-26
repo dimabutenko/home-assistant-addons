@@ -37,3 +37,13 @@ grouped by meaning, lists typed as chips. Every block type gets the look of its 
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- As specified. `Delete` stands under the form, above the pinned footer. `Code` of a stage that is not saved shows the
+  text to edit, as before; with nothing changed the toggle also leads back to the form.
+- The rules page and the component panels got the shared inputs and, through `app-side`, the new head (`?` and close as
+  icons); their operation buttons are unchanged.
+- `scroll-padding` on the stage panel: a field scrolled into view was covered by the footer.
+- Run in headless Edge on Windows: `43-check` (light, dark, read-only, 390 px) and `44-check` (light, dark); no CSP
+  violation. Peak memory of the build, sampled over the process tree: 0.68 GB (before: 0.93 GB; the sampling is noisy).
+- Not verified: on HA, touch, a screen reader, an IME or a phone keyboard in the chip inputs.

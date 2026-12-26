@@ -48,5 +48,5 @@
 | 44 | [Angular front end: the rules page](44-angular-rules-page.md) | DONE |
 | 45 | [Angular front end: the switch and the removal of React](45-switch-to-angular.md) | DONE |
 | 46 | [Stage list: cards without code, no tree mode](46-stage-list-cards.md) | DONE |
-| 47 | [Forms: the shared frame and the stage forms](47-stage-forms-look.md) | TODO |
+| 47 | [Forms: the shared frame and the stage forms](47-stage-forms-look.md) | DONE |
 | 48 | [Forms: components, rules, add block, text and review](48-other-forms-look.md) | TODO |

@@ -1,6 +1,6 @@
 import type { StageData } from './api.ts';
 import { Block, readableName } from './block.ts';
-import type { Values } from './block.ts';
+import type { Group, Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
@@ -24,6 +24,13 @@ export abstract class Stage extends Block<StageData> {
 
   get title(): string {
     return readableName(this.data.type);
+  }
+
+  override get groups(): Group[] {
+    const declared = STAGES[this.data.type]?.groups;
+    if (!declared) return super.groups;
+    return Object.entries(declared).map(([title, names]) =>
+      ({ title, fields: names.map((name) => this.fields.find((f) => f.name === name)!) }));
   }
 
   get hint(): string {
@@ -104,6 +111,8 @@ interface Declaration extends FormDoc {
   /** The argument of the summary. */
   key?: string;
   cls?: new (data: StageData) => Stage;
+  /** The names of the fields by the title of their card; absent: one card with all of them. */
+  groups?: Record<string, readonly string[]>;
   /** Where a new stage is offered; only a type with fields has one. */
   group?: 'Parse' | 'Change' | 'Labels' | 'Filter' | 'Metrics';
   /** By field name, a combination of values that Alloy rejects. */
@@ -148,6 +157,11 @@ export const STAGES: Record<string, Declaration> = {
   docker: { group: 'Parse', hint: 'Reads the Docker JSON log format: time, stream and message.', fields: [] },
   drop: {
     group: 'Filter', hint: 'Drops the lines that meet all the conditions given here.',
+    groups: {
+      'Which lines': ['source', 'expression', 'value', 'separator'],
+      'Age and size': ['older_than', 'longer_than'],
+      Counting: ['drop_counter_reason'],
+    },
     fields: [
       text('source', 'The extracted value to test. Default: the log line.'),
       text('expression', 'A regular expression that must match.'),
@@ -166,6 +180,10 @@ export const STAGES: Record<string, Declaration> = {
   eventlogmessage: { group: 'Parse', hint: 'Extracts fields from the Message of a Windows event.', fields: windowsEvent },
   geoip: {
     group: 'Parse', hint: 'Looks up where an IP address is, in a MaxMind database.',
+    groups: {
+      Database: ['db', 'db_type', 'custom_lookups'],
+      Input: ['source'],
+    },
     fields: [
       needed('db', 'The path of the database file.'),
       needed('source', 'The extracted value that holds the IP address.'),
@@ -177,6 +195,10 @@ export const STAGES: Record<string, Declaration> = {
   },
   json: {
     group: 'Parse', hint: 'Reads the line as JSON and takes values out of it for later stages.',
+    groups: {
+      Values: ['expressions', 'regex'],
+      Input: ['source', 'drop_malformed'],
+    },
     fields: [
       map('expressions', 'Name of an extracted value = JMESPath expression that finds it.'),
       text('regex', 'Also take the keys that match this.'),
@@ -206,6 +228,10 @@ export const STAGES: Record<string, Declaration> = {
   },
   limit: {
     group: 'Filter', hint: 'Limits how many lines per second pass.',
+    groups: {
+      Rate: ['rate', 'burst', 'drop'],
+      'Per label': ['by_label_name', 'max_distinct_labels'],
+    },
     fields: [
       new DecimalField('rate', { required: true, hint: 'Lines per second.' }),
       new NumberField('burst', { required: true, hint: 'How many lines may pass at once above the rate.' }),
@@ -218,6 +244,10 @@ export const STAGES: Record<string, Declaration> = {
   },
   logfmt: {
     group: 'Parse', hint: 'Reads the line as logfmt (key=value pairs) and takes values out of it.',
+    groups: {
+      Values: ['mapping', 'regex'],
+      Input: ['source'],
+    },
     fields: [
       map('mapping', 'Name of an extracted value = key in the line; an empty value means the same name.'),
       text('regex', 'Also take the keys that match this.'),
@@ -227,6 +257,11 @@ export const STAGES: Record<string, Declaration> = {
   },
   luhn: {
     group: 'Change', hint: 'Hides numbers that pass the Luhn check, such as payment card numbers.',
+    groups: {
+      'What is hidden': ['min_length', 'delimiters', 'skip_regex'],
+      Replacement: ['replacement'],
+      Input: ['source'],
+    },
     fields: [
       text('replacement', 'What is written instead. Default: "**REDACTED**".', '**REDACTED**'),
       number('min_length', 'The fewest digits of such a number. Default: 13.', '13'),
@@ -238,6 +273,10 @@ export const STAGES: Record<string, Declaration> = {
   match: {
     cls: MatchStage, key: 'selector', group: 'Filter',
     hint: 'Runs the stages inside it only for the lines that the selector picks, or drops those lines.',
+    groups: {
+      'Which lines': ['selector'],
+      'What happens': ['action', 'drop_counter_reason', 'pipeline_name'],
+    },
     fields: [
       new StringField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
       new EnumField('action', { keep: 'Run the inner stages on these lines.', drop: 'Drop these lines.' },
@@ -278,6 +317,10 @@ export const STAGES: Record<string, Declaration> = {
   },
   multiline: {
     key: 'firstline', group: 'Parse', hint: 'Joins several lines into one entry, for example a stack trace.',
+    groups: {
+      'Start of an entry': ['firstline'],
+      Limits: ['max_lines', 'max_wait_time', 'trim_newlines'],
+    },
     fields: [
       new StringField('firstline', { required: true, hint: 'A regular expression that finds the first line of an entry.' }),
       number('max_lines', 'The most lines in one entry. Default: 128.', '128'),
@@ -371,6 +414,10 @@ export const STAGES: Record<string, Declaration> = {
   },
   timestamp: {
     group: 'Change', hint: 'Sets the time of the entry from an extracted value.',
+    groups: {
+      Reading: ['source', 'format', 'fallback_formats', 'location'],
+      'When it goes wrong': ['action_on_failure', 'action_on_duplicate_timestamp'],
+    },
     fields: [
       needed('source', 'The extracted value that is read.'),
       needed('format', 'The format of the time, such as "RFC3339" or "Unix".'),

@@ -64,7 +64,8 @@ main { display: flex; flex: 1; min-height: 0; }
 main > mat-progress-bar { align-self: flex-start; }
 .missing { padding: 0 16px; }
 .graph { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-.hint { flex: none; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle; font: 12px/16px system-ui, sans-serif;
+// The small mark of the graph and of the rules page; the panels have app-help.
+.hint:not(.mat-mdc-icon-button) { flex: none; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle; font: 12px/16px system-ui, sans-serif;
   color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 50%; cursor: help; }
 .head .hint { align-self: flex-start; margin-left: auto; }
@@ -75,7 +76,7 @@ app-add, app-change { display: contents; }
 .details { box-sizing: border-box; width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--mat-sys-surface-container-lowest);
   border-left: 1px solid var(--mat-sys-outline-variant); }
 .details h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.details .close { float: right; min-width: 32px; min-height: 32px; font: inherit; color: inherit; background: none; cursor: pointer;
+.details > .close { float: right; min-width: 32px; min-height: 32px; font: inherit; color: inherit; background: none; cursor: pointer;
   border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; }
 .details .where { color: var(--mat-sys-on-surface-variant); }
 .details .comment { white-space: pre-wrap; }
@@ -85,9 +86,15 @@ app-add, app-change { display: contents; }
 .details .failure { color: var(--mat-sys-error); white-space: pre-wrap; }
 .details .warning { color: light-dark(#8a5300, #ffc46b); }
 .field { display: block; margin: 16px 0; }
+// A thin line between settings.
+.details app-field { margin: 0; padding: 12px 0; }
+.details app-field + app-field { border-top: 1px solid var(--mat-sys-outline-variant); }
+// Material hides the touch area of an icon button at the density of the page.
+.details { @include mat.icon-button-overrides((state-layer-size: 40px, touch-target-display: block)); }
 .control { display: flex; align-items: flex-start; gap: 4px; }
-.control > :not(.hint) { flex: 1; min-width: 0; }
-.control > .hint { margin-top: 10px; }
+.control > :not(app-help) { flex: 1; min-width: 0; }
+.control > mat-slide-toggle { align-self: center; }
+.control > app-help { margin-top: 4px; }
 .field fieldset { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; margin: 0; padding: 4px 12px 8px; }
 .references mat-checkbox { display: block; }
 .map-row { display: flex; gap: 8px; margin-bottom: 4px; }
@@ -95,8 +102,32 @@ app-add, app-change { display: contents; }
 .map-row button { min-width: 40px; }
 .empty-row { display: flex; align-items: center; }
 .code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.slot h3 { font-size: 14px; margin: 16px 0 4px; }
-.nested { border-left: 2px solid var(--mat-sys-outline-variant); padding-left: 12px; margin-bottom: 8px; }
+.details mat-card.group { display: block; margin: 12px 0; padding: 4px 8px 4px 16px; }
+.group h3 { margin: 10px 0 0; font-size: 14px; }
+.group .card-head { display: flex; align-items: center; gap: 4px; }
+.group .card-head h3 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.group app-comment { display: block; margin: 0; }
+.group > .control, .group app-comment .control { padding: 12px 0 8px; }
+.add-slot { display: flex; align-items: center; gap: 4px; margin: 8px 0; }
+
+// The head of a panel: titles, the icons, close; the reasons of the operations below.
+.side-head { display: flex; flex-wrap: wrap; align-items: center; margin-right: -8px; }
+.side-head .titles { flex: 1; min-width: 0; }
+.side-head .where { margin: 2px 0 0; }
+.side-head app-operations { display: contents; }
+.side-head .reason { order: 1; flex-basis: 100%; margin: 4px 0; }
+.details .views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.delete-row { display: block; order: 1; margin: 4px 0 12px; }
+.delete-row .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); }
+// The panel of a stage: the buttons of the form are pinned to its bottom.
+.details.stage-panel { display: flex; flex-direction: column; padding-bottom: 0;
+  // A field that is scrolled into view must not end up under the footer.
+  scroll-padding-bottom: 72px;
+  > * { flex: none; }
+  :is(app-block-form, app-text-form, app-draft-form, app-draft-text, app-edit-flow, app-review) { display: contents; }
+  .footer { position: sticky; bottom: 0; z-index: 1; order: 2; margin: auto -16px 0; padding: 10px 16px;
+    background: var(--mat-sys-surface-container-lowest); border-top: 1px solid var(--mat-sys-outline-variant); }
+}
 .diff span { display: block; }
 .diff .add { background: light-dark(#d9f2e3, #173d29); }
 .diff .del { background: light-dark(#fbe0e0, #4a1f1f); }

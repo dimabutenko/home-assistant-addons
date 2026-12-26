@@ -13,6 +13,7 @@ import { sameForm } from './model/write.ts';
 import type { Form } from './model/settings.ts';
 import { Data } from './data.ts';
 import { CommentInput } from './forms.ts';
+import { Help } from './help.ts';
 import { BlockFields } from './inputs.ts';
 import { EditFlow } from './save.ts';
 import { Side } from './side.ts';
@@ -27,7 +28,7 @@ export interface Created {
 
 @Component({
   selector: 'app-create',
-  imports: [BlockFields, CommentInput, EditFlow, MatFormFieldModule, MatInputModule, MatSelectModule, TipFor],
+  imports: [BlockFields, CommentInput, EditFlow, Help, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-edit-flow [changes]="changes()" [dirty]="dirty()" [invalid]="invalid()" (cancelled)="cancelled.emit()"
@@ -38,7 +39,7 @@ export interface Created {
             <mat-label>label *</mat-label>
             <input matInput class="label-input" spellcheck="false" [value]="label()" (input)="label.set($any($event.target).value)">
           </mat-form-field>
-          <button type="button" class="hint" [appTip]="labelHint" aria-label="Hint: label">?</button>
+          <app-help [tip]="labelHint" about="label" />
         </div>
         @if (problem()) { <small class="failure">{{ problem() }}</small> }
       </div>
@@ -58,7 +59,7 @@ export interface Created {
                 }
               </mat-select>
             </mat-form-field>
-            <button type="button" class="hint" [appTip]="usedByHint" aria-label="Hint: Used by the source">?</button>
+            <app-help [tip]="usedByHint" about="Used by the source" />
           </div>
           @if (source(); as chosen) {
             @if (chosen.from) { <small>{{ chosen.from }} will be disconnected from {{ chosen.id }}. The block itself stays.</small> }

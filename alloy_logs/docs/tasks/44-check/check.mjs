@@ -174,7 +174,7 @@ try {
     await drag(2, 0);
     report('dragged up: rows', await rows());
     await pick(1);
-    report('saved text while pending: review, locked', [await count('.details .review'), await text('.details .where ~ .where')]);
+    report('saved text while pending: review, locked', [await count('.details .review'), await text('.details > .where')]);
     await press('Delete');
     await press('Review changes');
     report('review: diff lines', [await count('.details pre.diff span.add'), await count('.details pre.diff span.del')]);

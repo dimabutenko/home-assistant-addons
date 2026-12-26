@@ -10,6 +10,7 @@ import { components } from './model/graph.ts';
 import { Data } from './data.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, TextForm } from './forms.ts';
+import { Help } from './help.ts';
 import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
@@ -52,13 +53,13 @@ type View = 'form' | 'source' | 'edit';
 /** The page makes a new one for another component. */
 @Component({
   selector: 'app-panel',
-  imports: [BlockForm, MatButtonModule, Source, TextForm, TipFor],
+  imports: [BlockForm, Help, MatButtonModule, Source, TextForm, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'details', role: 'complementary', '[attr.aria-label]': 'componentId()' },
   template: `
     @if (!unsaved.dirty()) { <button type="button" class="close" aria-label="Close" (click)="closed.emit()">×</button> }
     @if (opened(); as at) {
-      <h2>{{ componentId() }}<button type="button" class="hint" [appTip]="block()!.hint" [attr.aria-label]="'Hint: ' + componentId()">?</button></h2>
+      <h2>{{ componentId() }}<app-help [tip]="block()!.hint" [about]="componentId()" /></h2>
       <p class="where">{{ at.component.file }}:{{ at.component.line }}</p>
       @if (view() !== 'edit' && !unsaved.dirty()) {
         <div class="actions">

@@ -72,12 +72,23 @@ const pick = async (n) => {
 };
 const heading = () => text('.details h2');
 const titles = () => all('.row .pick strong');
+// By the text or, for an icon, by the name; what is not on the page is looked for in the menu of the panel head.
 const press = async (label) => {
-  const found = await js(`(() => { const b = [...document.querySelectorAll('button')]
-    .find((b) => b.innerText.trim() === ${JSON.stringify(label)} && b.getClientRects().length && !b.disabled); b?.click(); return !!b; })()`);
+  const click_ = () => js(`(() => { const b = [...document.querySelectorAll('button')].find((b) => (b.innerText.trim() === ${JSON.stringify(label)}
+    || b.getAttribute('aria-label') === ${JSON.stringify(label)}) && b.getClientRects().length && !b.disabled); b?.click(); return !!b; })()`);
+  let found = await click_();
+  if (!found && await count('.details .more')) {
+    await js(`document.querySelector('.details .more').click()`);
+    await sleep(300);
+    found = await click_();
+    if (!found) await key('Escape', 27);
+  }
   if (!found) report('NO BUTTON', label);
-  await sleep(250);
+  await sleep(350);
 };
+/** Types into the focused element. */
+const insert = async (value) => { await send('Input.insertText', { text: value }); await sleep(100); };
+const chips = () => all('.details mat-chip-row');
 const file = () => readFileSync(`${work}/config/journal.alloy`, 'utf8').replace(/\r\n/g, '\n');
 const save = async () => { await press('Save'); await sleep(1500); };
 const open = async (hash = '#/process/loki.process.journal') => {
@@ -128,7 +139,7 @@ try {
   await pick(0);
   report('panel: heading, where, fields', [await heading(), await text('.details .where'), await count('.details app-field')]);
   if (readonly) {
-    report('read-only: add, operations, review, edit', [await count('.add-stage'), await count('.operations button'),
+    report('read-only: add, operations, review, edit', [await count('.add-stage'), await count('.details .more, .details .delete'),
       await count('.details .review'), await count('.details .edit')]);
     await press('Code');
     report('read-only code: edit', await count('.details .edit'));
@@ -168,7 +179,7 @@ try {
     await press('Delete');
     report('delete first: rows, banner', [(await titles()).slice(0, 2), await count('.banner.pending')]);
     await pick(0);
-    report('saved text while pending: review, locked', [await count('.details .review'), await text('.details .where ~ .where')]);
+    report('saved text while pending: review, locked', [await count('.details .review'), await text('.details > .where')]);
     await press('Undo');
     report('undo: rows, banner', [(await titles()).slice(0, 2), await count('.banner.pending')]);
 
@@ -210,6 +221,57 @@ try {
     report('after reload: banner, panel', [await count('.banner.pending'), await count('.details')]);
     await press('Settings');
     report('settings of the component', await heading());
+
+    await open();
+    await pick(8);
+    report('drop: head, cards', [await heading(), await all('.details mat-card h3'),
+      await js(`[...document.querySelectorAll('.side-head button')].map((b) => b.getAttribute('aria-label'))`),
+      await js(`(() => { const r = document.querySelector('.details app-help button .mat-mdc-button-touch-target');
+        return r && [r.getBoundingClientRect().width, getComputedStyle(r).display]; })()`)]);
+    await shot(`drop-${scheme}`);
+    await pick(9);
+    report('metrics: cards, chips', [await all('.details mat-card h3'), await chips()]);
+    await shot(`metrics-${scheme}`);
+    const input = '.details mat-chip-grid ~ input, .details [data-field="buckets"] input';
+    await tapOn(input);
+    await sleep(200);
+    await insert('30');
+    await key('Enter', 13, '\r');
+    await insert('60,');
+    await insert('120');
+    report('chips: Enter, comma', await chips());
+    await tapOn('.details .comment-input');
+    await sleep(200);
+    report('chips: blur', await chips());
+    await js(`document.querySelector('.details mat-chip-row button').click()`);
+    await sleep(200);
+    report('chips: removed', await chips());
+    const toggle = '.details [data-field="match_all"] mat-slide-toggle button';
+    await pick(8);
+    report('chips are unsaved input: blocked', await count('.banner.blocked'));
+    await press('Review changes');
+    await save();
+    report('chips saved', file().match(/buckets = .*/)?.[0]);
+
+    await pick(9);
+    await js(`[...document.querySelectorAll('.details .add-block')].find((b) => b.innerText.includes('counter')).click()`);
+    await sleep(300);
+    const on = () => js(`document.querySelector(${JSON.stringify(toggle)}).getAttribute('aria-checked')`);
+    const before2 = await on();
+    await js(`document.querySelector(${JSON.stringify(toggle)}).click()`);
+    await sleep(200);
+    const after = await on();
+    await js(`document.querySelector(${JSON.stringify(toggle)}).click()`);
+    await sleep(200);
+    report('toggle: absent, on, off again', [before2, after, await on(), await count('.details .nested')]);
+    await shot(`nested-${scheme}`);
+    await press('Discard');
+
+    await pick(8);
+    await press('Code');
+    report('code view: source, edit, delete', [await count('.details app-source'), await count('.details .edit'), await count('.details .delete')]);
+    await press('Form');
+    report('form again', await count('.details mat-card'));
   }
 
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 2, mobile: true });
@@ -225,6 +287,22 @@ try {
   await pick(3);
   report('390 px open match with panel', await size());
   await shot(`phone-panel-${scheme}`);
+  for (const [name, title] of [['drop', 'Drop'], ['metrics', 'Metrics']]) {
+    await js(`[...document.querySelectorAll('.row .pick')].find((b) => b.querySelector('strong').innerText.trim() === '${title}').click()`);
+    await sleep(400);
+    report(`390 px ${name}`, await size());
+    await shot(`phone-${name}-${scheme}`);
+  }
+  // The forms in a window tall enough to show them whole.
+  for (const [prefix, width, height, scale] of [['form', 1500, 1500, 1], ['form-phone', 390, 2400, 2]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: width < 700 });
+    await open();
+    for (const title of ['Drop', 'Metrics']) {
+      await js(`[...document.querySelectorAll('.row .pick')].find((b) => b.querySelector('strong').innerText.trim() === '${title}').click()`);
+      await sleep(500);
+      await shot(`${prefix}-${title.toLowerCase()}-${scheme}`);
+    }
+  }
   report('csp violations', await js('csp'));
 } catch (e) {
   report('FAILED', e.stack);

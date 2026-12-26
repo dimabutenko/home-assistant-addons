@@ -25,7 +25,7 @@ interface Failure {
     }
     @if (tooLarge(); as problem) { <p class="failure">{{ problem }}</p> }
     @if (failure(); as f) { <pre class="failure">{{ f.message }}</pre> }
-    <div class="actions">
+    <div class="actions footer">
       <button mat-flat-button type="button" class="save" [appTip]="hint" [disabled]="busy() || !ready() || !!tooLarge()"
         (click)="save()">{{ busy() ? 'Saving…' : label }}</button>
       <ng-content />
@@ -87,7 +87,7 @@ export class Review {
         </app-review>
       } @else {
         @if (tooLarge(); as problem) { <p class="failure">{{ problem }}</p> }
-        <div class="actions">
+        <div class="actions footer">
           <button mat-flat-button type="button" class="review" [appTip]="reviewHint" [disabled]="!ready()" (click)="review.set(true)">
             {{ reviewLabel }}</button>
           <button mat-button type="button" class="cancel" (click)="cancelled.emit()">{{ cancel() }}</button>

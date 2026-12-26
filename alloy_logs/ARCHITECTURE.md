@@ -27,6 +27,19 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
+## Angular front end (decided by the user, 2026-12-26; specs 37-39, no code)
+- The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
+- The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
+  ported; then one switch, and React is removed.
+- Order: skeleton and CSP (38), graph spike (39), pipeline page, component forms and saving, stage page, rules page,
+  switch. Only the next tasks have specs.
+- **Dry runs are not ported** (stages, rules, sample, captured lines): debugging is to be designed anew. The switched
+  add-on has none until then; the backend endpoints stay.
+- **Stage page:** mockup A3 is the expanded mode of A2. A list instead of the graph: sections derived from what the
+  stages write (task 37), a switch Collapsed/Expanded, a collapsed `stage.match` shows its result, a branch rail in
+  the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
+  buttons of the panel; dragging in the list is a possible later task.
+
 ## Stage 2: editing (0.4.0)
 - **The master copy of the config files is on HA.** The UI has a download button to carry them elsewhere.
 - 0.4.0: a text editor per component or stage, with a separate multi-line field for its comment (the `//` lines directly above it),

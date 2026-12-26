@@ -33,8 +33,15 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   its own section "Removes". A comment stays a note of a block, shown in the form only.
 - A collapsed `match` shows its result: `name = value` for a constant, `name ← source` for a computed value,
   "changes the line" when it also rewrites the line, and the number of stages.
-- Next: the user's remarks, then a task spec. No code before the user approves a mockup. Not designed: a `match` that
-  only drops lines, nested `match`, adding and moving blocks.
+- The user chose A3 and, on 2026-12-26, to move the whole page to Angular without the dry runs: `ARCHITECTURE.md`,
+  "Angular front end". Specs 37-39 are written, no code. Not designed: adding stages in the list.
+- Next: task 37 or 38 (independent), each in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Design of the stage page") and do alloy_logs/docs/tasks/38-angular-skeleton.md. Do not push without
+approval.
+```
 
 ## Task 36: sample dry run, before and after (0.28.0, pushed 2026-12-25, not run on HA)
 - HA, 2026-12-25 (read-only): 0.27.0 installed, 0.28.0 offered. **Run all** there: 19 and 50 lines, 20 prefixes, 24 s,

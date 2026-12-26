@@ -9,12 +9,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { INPUTS } from './model/controls.ts';
-import { withVariant } from './model/sample.ts';
 import { editLabel, editLine, newLabel, newLine, parseSelector, writeSelector } from './model/selector.ts';
 import type { LabelCondition, LabelOp, LineCondition, LineForm, Selector } from './model/selector.ts';
 import { Help } from './help.ts';
 import { Icon } from './icon.ts';
-import { SampleLine } from './sample-line.ts';
 
 const ENTER = 13;
 
@@ -77,8 +75,7 @@ const LINE_OPS: { value: string; form: LineForm; not: boolean; label: string }[]
 
 @Component({
   selector: 'app-selector',
-  imports: [Help, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, Pieces,
-    SampleLine],
+  imports: [Help, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, Pieces],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (selector(); as s) {
@@ -150,10 +147,7 @@ const LINE_OPS: { value: string; form: LineForm; not: boolean; label: string }[]
               }
               <div class="add-variants">
                 <button matButton type="button" class="add-variant" [disabled]="disabled()" (click)="addVariant(i)">Add beginning</button>
-                <button matButton type="button" class="from-sample" [disabled]="disabled()" [attr.aria-expanded]="sampling() === i"
-                  (click)="sampling.set(sampling() === i ? undefined : i)">From a sample line</button>
               </div>
-              @if (sampling() === i && !disabled()) { <app-sample-line (used)="useVariant(i, $event)" /> }
             }
             @default {
               <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -218,9 +212,6 @@ export class SelectorBuilder {
     },
   });
 
-  /** The line condition whose sample line is open. */
-  protected readonly sampling = signal<number | undefined>(undefined);
-
   private set(change: Partial<Selector>) {
     const next = { ...this.selector()!, ...change };
     this.selector.set(next);
@@ -263,7 +254,6 @@ export class SelectorBuilder {
   }
 
   protected removeLine(at: number) {
-    this.sampling.set(undefined);
     this.lines((all) => all.filter((_, i) => i !== at));
   }
 
@@ -277,11 +267,6 @@ export class SelectorBuilder {
 
   protected addVariant(at: number) {
     this.variants(at, (all) => [...all, '']);
-  }
-
-  protected useVariant(at: number, variant: string) {
-    this.sampling.set(undefined);
-    this.variants(at, (all) => withVariant(all, variant));
   }
 
   protected removeVariant(at: number, variant: number) {

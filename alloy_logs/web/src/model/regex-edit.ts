@@ -173,3 +173,35 @@ export function search(text: string): readonly Offer[] {
   const wanted = text.trim().toLowerCase();
   return OFFERS.filter(({ name, hint }) => `${name} ${hint}`.toLowerCase().includes(wanted));
 }
+
+// ---- blocks from a selection in a line ----
+
+/** A piece selected in a line: its text, and whether the line begins with it. */
+export interface Picked {
+  text: string;
+  atStart: boolean;
+}
+
+/** The blocks a selected piece can become: only those that match it. `.` takes a new line only in a whole value. */
+export function pickedOffers(text: string, wholeValue: boolean): { name: string; block: Block }[] {
+  const offers: { name: string; block: Block }[] = [{ name: 'This text', block: word(text) }];
+  if (/^\d+$/.test(text)) offers.push({ name: 'A number', block: { type: 'run', set: 'digits', count: '+' } });
+  // \S of RE2 is all but ASCII white space.
+  if (/^[^\t\n\f\r ]+$/.test(text)) offers.push({ name: 'A word', block: { type: 'run', set: 'non-space', count: '+' } });
+  if (wholeValue || !text.includes('\n')) offers.push({ name: 'Any text', block: { type: 'any', count: '*?' } });
+  return offers;
+}
+
+/**
+ * The block after the selected one, else at the end of the last variant. With `lineStart`, an empty chain of the whole
+ * expression also gets the anchor. `at` is where the block is now.
+ */
+export function addPicked(variants: Block[][], selected: Path | undefined, block: Block, lineStart: boolean):
+  { variants: Block[][]; at: Path } {
+  const chain = selected ? selected.slice(0, -1) : [variants.length - 1];
+  const index = selected ? selected[selected.length - 1] + 1 : chainAt(variants, chain).length;
+  const anchored = lineStart && chain.length === 1 && !chainAt(variants, chain).length;
+  const at = [...chain, anchored ? 1 : index];
+  const before = anchored ? insert(variants, [...chain, 0], { type: 'start' }) : variants;
+  return { variants: insert(before, at, block), at };
+}

@@ -1,11 +1,14 @@
 // What the expression of the block editor matches: lines of the live debugging or pasted ones, checked by the backend
 // with the RE2 that Alloy uses. The lines stay in this component and in the request.
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { capturedValues, MAX_MATCH_LINES, pastedLines, segments } from './model/match.ts';
 import type { MatchReply } from './model/match.ts';
+import { pickedOffers } from './model/regex-edit.ts';
+import type { Picked } from './model/regex-edit.ts';
+import type { Block } from './model/regex.ts';
 import { INPUTS } from './model/controls.ts';
 import { Editor } from './editor.ts';
 import { LiveLines } from './live-lines.ts';
@@ -50,6 +53,20 @@ const DELAY = 250;
           </li>
         }
       </ul>
+      @if (pickable()) {
+        <!-- A place of its own height under the lines: were they to move while the mouse selects, the selection would. -->
+        <div class="slot">
+          @if (picked(); as piece) {
+            <p class="piece">Add <code>{{ piece.text }}</code> as</p>
+            <div class="picked" role="group" aria-label="Add the selected piece as a block">
+              @for (offer of offers(); track offer.name) {
+                <button matButton="outlined" type="button" (mousedown)="$event.preventDefault()" (click)="use(offer.block)">
+                  {{ offer.name }}</button>
+              }
+            </div>
+          } @else { <p class="note">{{ pickHint }}</p> }
+        </div>
+      }
     }
   `,
   styles: `
@@ -70,6 +87,11 @@ const DELAY = 250;
     .line { white-space: pre-wrap; overflow-wrap: anywhere; }
     .value { color: var(--mat-sys-on-surface-variant); white-space: pre-wrap; overflow-wrap: anywhere; }
     mark { background: color-mix(in srgb, var(--mat-sys-primary) 28%, transparent); color: inherit; }
+    .slot { min-height: 66px; }
+    .piece { height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .piece code { white-space: pre; font-size: 13px; }
+    .picked { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+    @media (max-width: 500px) { .slot { min-height: 110px; } }
     mark.captured { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
   `,
 })
@@ -78,6 +100,17 @@ export class MatchLines {
   readonly wholeValue = input.required<boolean>();
   /** The extracted value the stage reads instead of the line. */
   readonly reads = input<string | undefined>(undefined);
+  /** There are blocks to add to. */
+  readonly pickable = input.required<boolean>();
+  /** A block made from a piece selected in a line. */
+  readonly add = output<{ block: Block; atStart: boolean }>();
+
+  protected readonly pickHint = INPUTS.matchPick;
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** The last piece selected in a line. It stays when a tap on a button takes the selection away. */
+  protected readonly picked = signal<Picked | undefined>(undefined);
+  protected readonly offers = computed(() => pickedOffers(this.picked()?.text ?? '', this.wholeValue()));
+  private readonly selected = () => this.pick();
 
   private readonly editor = inject(Editor);
   protected readonly live = new LiveLines();
@@ -129,11 +162,43 @@ export class MatchLines {
       // Lines that keep arriving must not put the request off for ever.
       this.timer ??= setTimeout(() => this.check(), DELAY);
     });
+    document.addEventListener('selectionchange', this.selected);
   }
 
   ngOnDestroy() {
     clearTimeout(this.timer);
     this.sent++;
+    document.removeEventListener('selectionchange', this.selected);
+  }
+
+  private lineOf(node: Node): HTMLElement | null {
+    const line = (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('.line') ?? null;
+    return line && this.element.contains(line) ? line : null;
+  }
+
+  private pick() {
+    const selection = document.getSelection();
+    if (!selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const line = this.lineOf(range.startContainer);
+    // A selection elsewhere changes nothing; a click in a line, or a selection over several, drops the piece.
+    if (!line) return;
+    const text = range.toString();
+    const rest = document.createRange();
+    rest.selectNodeContents(line);
+    rest.setStart(range.startContainer, range.startOffset);
+    // A selection to the end of a line may end in the next element; one that takes more than this line does not count.
+    if (!text || !rest.toString().startsWith(text)) return this.picked.set(undefined);
+    const before = document.createRange();
+    before.setStart(line, 0);
+    before.setEnd(range.startContainer, range.startOffset);
+    this.picked.set({ text, atStart: !before.toString() });
+  }
+
+  protected use(block: Block) {
+    this.add.emit({ block, atStart: this.picked()!.atStart });
+    this.picked.set(undefined);
+    document.getSelection()?.removeAllRanges();
   }
 
   protected toggle() {

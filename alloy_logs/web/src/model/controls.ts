@@ -46,17 +46,14 @@ export const INPUTS = {
   selectorLines: 'Conditions on the line; all must hold. Words and beginnings of a line are pieces of regex and are written as typed. '
     + 'The text of "contains" is plain text.',
   selectorNone: 'This selector has more than label and line conditions, or it is not finished: edit the text.',
-  /** A beginning of a line made from a sample line. */
+  /** Lines of the live debugging in the block editor. */
   sampleEnters: 'A line from the log is the one that enters this component: the stages above the match may have changed it.',
   sampleWaiting: 'No line has arrived yet. The page waits: a line appears as it enters the component.',
-  samplePick: 'Tap a line to take it.',
   sampleStopped: 'No line arrived. Read the log again or paste a line.',
   sampleOff: 'Live debugging is off: turn on the add-on option live_debugging and restart, or paste a line.',
-  sampleSelect: 'Select the beginning of the line with the mouse or a finger. It is taken from the start of the line to the '
-    + 'end of the selection.',
-  sampleParts: 'Tap a part to switch between "exactly this" and "any".',
   /** Matching in the block editor. */
   matchArriving: 'Lines appear as they enter the component.',
+  matchPick: 'Select a piece of a line to add it as a block: it goes after the selected block, else at the end.',
   matchRule: 'A rule reads values of labels, not lines: paste values.',
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   /** For a graph that can also be drawn top to bottom and used from the keyboard. */

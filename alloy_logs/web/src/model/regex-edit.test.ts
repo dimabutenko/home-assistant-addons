@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { editBlock, parseRegex, writeRegex } from './regex.ts';
 import type { Block, BlockRegex } from './regex.ts';
+import type { Path } from './regex-edit.ts';
 import {
-  addOr, blockAt, describe, describeCount, hidden, insert, move, OFFERS, remove, removeVariant, replace, search, setCapture, show,
+  addOr, addPicked, blockAt, describe, describeCount, hidden, insert, move, OFFERS, pickedOffers, remove, removeVariant, replace, search, setCapture, show,
 } from './regex-edit.ts';
 
 const read = (regex: string) => (parseRegex(regex) as BlockRegex).variants;
@@ -58,4 +59,59 @@ test('every offered block can be written and read back', () => {
     assert.ok(describe(make()).kind, name);
   }
   assert.deepEqual(search('UNLOAD').map((o) => o.name), ['One of words']);
+});
+
+/** The expression after the pieces of `line` were picked one after another. */
+function fromPieces(line: string, pieces: [string, string][], wholeValue = false): string {
+  let variants: Block[][] = [[]];
+  let selected: Path | undefined;
+  let from = 0;
+  for (const [text, name] of pieces) {
+    const start = line.indexOf(text, from);
+    from = start + text.length;
+    const { block } = pickedOffers(text, wholeValue).find((o) => o.name === name)!;
+    ({ variants, at: selected } = addPicked(variants, selected, block, start === 0 && !wholeValue));
+  }
+  return written(variants);
+}
+
+test('a picked piece offers only blocks that match it', () => {
+  const names = (text: string, wholeValue = false) => pickedOffers(text, wholeValue).map((o) => o.name);
+  assert.deepEqual(names('42'), ['This text', 'A number', 'A word', 'Any text']);
+  assert.deepEqual(names('eth0'), ['This text', 'A word', 'Any text']);
+  assert.deepEqual(names('a b'), ['This text', 'Any text']);
+  assert.deepEqual(names('a\nb'), ['This text']);
+  assert.deepEqual(names('a\nb', true), ['This text', 'Any text']);
+});
+
+test('the block of each choice, and the line start', () => {
+  assert.equal(fromPieces('42 x', [['42', 'This text']]), '^42');
+  assert.equal(fromPieces('42 x', [['42', 'A number']]), '^\\d+');
+  assert.equal(fromPieces('42 x', [['42', 'A word']]), '^\\S+');
+  assert.equal(fromPieces('42 x', [['42', 'Any text']]), '^.*?');
+  assert.equal(fromPieces('a 42', [['42', 'A number']]), '\\d+');
+  assert.equal(fromPieces('42 x', [['42', 'A number']], true), '\\d+');
+});
+
+test('picked text is escaped and the expression matches its line', () => {
+  const line = '[12:03] (eth0) a+b|c {1}\t$5 ^\\d. "x" end';
+  const regex = fromPieces(line, [
+    ['[', 'This text'], ['12', 'A number'], [':03] (', 'This text'], ['eth0', 'A word'], [') a+b|c {1}\t$5 ^\\d. ', 'This text'],
+    ['"x"', 'Any text'], [' end', 'This text'],
+  ]);
+  assert.equal(regex, '^\\[\\d+:03\\] \\(\\S+\\) a\\+b\\|c \\{1\\}\\t\\$5 \\^\\\\d\\. .*? end');
+  assert.match(line, new RegExp(regex));
+  assert.ok(!('raw' in parseRegex(regex)));
+});
+
+test('a picked block goes after the selected one, else at the end', () => {
+  const variants = read('a$|b');
+  const digits: Block = { type: 'run', set: 'digits', count: '+' };
+  assert.equal(written(addPicked(variants, undefined, digits, true).variants), 'a$|b\\d+');
+  const after = addPicked(variants, [0, 0], digits, false);
+  assert.deepEqual([written(after.variants), after.at], ['a\\d+$|b', [0, 1]]);
+  // No anchor inside a group, even in an empty variant of it.
+  const group = addOr(read('x'), [0, 0]);
+  const inner = addPicked(group, undefined, digits, true);
+  assert.equal(written(inner.variants), '(?:x|)\\d+');
 });

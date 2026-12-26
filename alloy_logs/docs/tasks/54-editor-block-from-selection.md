@@ -20,3 +20,16 @@
 
 ## Definition of Done
 The checks pass, screenshots sent to the user, `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- The selection is made in a checked line of the window (live or pasted); no new dependency, backend unchanged.
+  `pickedOffers` and `addPicked` in `model/regex-edit.ts`, the selection and the buttons in `match-lines.ts`.
+- Only the choices that match the selection are offered: **A number** for digits, **A word** without white space, **Any
+  text** not across a new line (except in a whole value). The added block is selected, so the next piece follows it.
+- No line start in a whole value (relabel), which is anchored anyway, nor inside a group.
+- A raw expression has no blocks: nothing is offered.
+- The offers have a place of fixed height under the lines: when they appeared in a new row, the window grew, moved the
+  line under the mouse and spoilt the selection.
+- Removed: `sample-line.ts`, `model/sample.ts` and its test, `50-check/`, the button of the selector builder.
+- `docs/tasks/54-check/run.sh`: selects with mouse events in pasted lines, light, dark, 390 px; `52-check` and
+  `53-check` passed again. A drag that ends near the edge of the window scrolls it, as in any scrolled area.

@@ -13,7 +13,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { editBlock, looseDots, parseRegex, writeRegex } from './model/regex.ts';
 import type { Block, Regex, RunSet } from './model/regex.ts';
 import {
-  addOr, blockAt, captured, chainAt, describe, hidden, insert, move, remove, removeVariant, replace, RUNS, search, setCapture, show,
+  addOr, addPicked, blockAt, captured, chainAt, describe, hidden, insert, move, remove, removeVariant, replace, RUNS, search, setCapture, show,
 } from './model/regex-edit.ts';
 import type { Offer, Path } from './model/regex-edit.ts';
 import { Icon } from './icon.ts';
@@ -191,7 +191,8 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
           (input)="type($any($event.target).value)"></textarea>
       </mat-form-field>
       @if (unread(); as reason) { <p class="warning unread" role="status">This is not read back as blocks: {{ reason }}.</p> }
-      <app-match-lines [regex]="text()" [wholeValue]="data.wholeValue" [reads]="data.reads" />
+      <app-match-lines [regex]="text()" [wholeValue]="data.wholeValue" [reads]="data.reads" [pickable]="!!blocks()"
+        (add)="addPicked($event.block, $event.atStart)" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" class="cancel" (click)="ref.close()">Cancel</button>
@@ -388,6 +389,14 @@ export class RegexEditor {
     this.adding.set(undefined);
     this.selected.set(at);
     this.focus(`[data-at="${at.join('.')}"]`);
+  }
+
+  protected addPicked(block: Block, atStart: boolean) {
+    const added = addPicked(this.blocks()!.variants, this.selected(), block, atStart && !this.data.wholeValue);
+    this.change(added.variants);
+    this.adding.set(undefined);
+    // The next piece goes behind this one.
+    this.selected.set(added.at);
   }
 
   private replace(block: Block) {

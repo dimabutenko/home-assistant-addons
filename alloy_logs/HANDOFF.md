@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): tasks 51-53 (model, window and matching of the block editor) are done, not released. Next: task 54.
+Latest (2026-12-26): tasks 51-54 (model, window, matching and blocks from a selection) are done, not released. Next: task 55.
 Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
@@ -63,12 +63,18 @@ Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will 
   2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `53-check` (real Alloy, made-up lines,
   no CSP violation), `50-check`, `52-check`. Not run on HA. The user has not yet given remarks on the screenshots.
 - Seen on the screenshots: at 900 px height the checked lines are below the fold of the window; scroll to see them.
+- **Task 54** (done, 2026-12-26; not released): a piece selected in a checked line becomes a block, see
+  `docs/tasks/54-editor-block-from-selection.md`, "As built". New dependency: none. Passed: `npm test` (152, 2 skipped
+  without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `54-check`, `52-check`, `53-check`; backend not
+  changed. Not run on HA. Not verified: selecting by touch (the user tries it on the phone).
+- Until task 56 the selector of `stage.match` has no way to make a beginning from a line (the button of task 50 is gone).
+- Screenshots for the user: `C:\temp\alloy54-shots` (delete after the review).
 - **Next** (new chat):
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
 ARCHITECTURE.md ("Block editor", "Angular front end"), HANDOFF.md ("Status", "Block editor") and
-docs/tasks/54-editor-block-from-selection.md. Implement task 54, update docs/tasks/00-index.md and HANDOFF.md,
+docs/tasks/55-editor-other-regex-fields.md. Implement task 55, update docs/tasks/00-index.md and HANDOFF.md,
 commit, show me screenshots, stop. No release and no push.
 ```
 

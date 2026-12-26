@@ -46,4 +46,4 @@
 | 42 | [Angular front end: add, connect, disconnect, delete](42-angular-add-connect-delete.md) | DONE |
 | 43 | [Angular front end: the stage page](43-angular-stage-page.md) | DONE |
 | 44 | [Angular front end: the rules page](44-angular-rules-page.md) | DONE |
-| 45 | [Angular front end: the switch and the removal of React](45-switch-to-angular.md) | IN_PROGRESS |
+| 45 | [Angular front end: the switch and the removal of React](45-switch-to-angular.md) | DONE |

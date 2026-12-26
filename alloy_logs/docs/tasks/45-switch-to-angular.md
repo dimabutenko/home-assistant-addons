@@ -30,3 +30,17 @@ Out: the backend (the dry run endpoints stay), new page features, the dry runs, 
 ## Definition of Done
 The checks pass; `ARCHITECTURE.md`, `CLAUDE.md`, index and handoff updated; two commits, not pushed. The user then
 reviews the whole page.
+
+## As built (2026-12-26)
+- Commits: the switch (`Dockerfile`, `nginx.conf`, tests, 0.29.0, `DOCS.md`, `45-check`), the removal of React, and one
+  more that was not in the scope: `NG_BUILD_MAX_WORKERS=1 NG_BUILD_PARALLEL_TS=0` in the `Dockerfile`.
+- `web/` now holds the model (`src/model/`), the assets (`src/assets/`) and `npm test`.
+
+## Verification results
+Windows: `tests/test_addon.py`; `go vet`, `go test` (cached, the backend is unchanged); `web`: 119 tests with their type
+check (the count of `ui/`), build 1.22 MB, 261 kB transferred. A copy of the tracked files of `web/`: `npm ci` and
+build. `45-check`: `headers.sh` OK; `43-check` (light; its output equals that with its own `nginx.conf` on the build
+before the removal) and `44-check` (dark, after the removal), no CSP violation; console: the missing `favicon.ico` and
+the expected 409. `40-check` to `42-check` were not run again.
+Peak working set of the build: 1160 MB by default, 817 MB with the setting, 192 MB for the Vite build of the React page.
+Not verified: the Docker build (arm64), HA ingress, a real Alloy reload, a touch device, a screen reader.

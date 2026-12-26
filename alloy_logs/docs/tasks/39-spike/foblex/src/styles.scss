@@ -1,0 +1,68 @@
+@use '@angular/material' as mat;
+@use '@angular/cdk' as cdk;
+@use '@foblex/flow/styles' as flow;
+
+@include cdk.overlay();
+@include flow.theme-tokens();
+// Not `theme-all`: its node and connector styles fight the tiles of the page.
+@include flow.flow-canvas();
+@include flow.connection();
+
+html {
+  color-scheme: light dark;
+  @include mat.theme((color: mat.$blue-palette, typography: system-ui, density: -2));
+}
+
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+.log { margin: 0; padding: 4px 16px; height: 20px; }
+.graph { position: relative; height: calc(100vh - 28px); }
+f-flow { display: block; width: 100%; height: 100%;
+  --ff-flow-background-color: var(--mat-sys-surface); --ff-canvas-background-color: transparent;
+  --ff-flow-text-color: var(--mat-sys-on-surface); --ff-flow-font-family: inherit; --ff-flow-font-size: inherit; --ff-connection-color: var(--mat-sys-outline);
+  --ff-connection-selected-color: var(--mat-sys-primary); --ff-connection-width: 1.5px; --ff-connection-hit-width: 20px;
+  --ff-connection-hover-color: transparent; }
+
+.kind-rules { --kind: light-dark(#8a3fb0, #b877d9); }
+.kind-source { --kind: light-dark(#1f62e0, #5794f2); }
+.kind-processing { --kind: light-dark(#9a7a00, #e0b400); }
+.kind-output { --kind: light-dark(#007575, #2fb3b3); }
+.kind-other { --kind: var(--mat-sys-outline); }
+
+.tile { box-sizing: border-box; position: relative; display: flex; align-items: center; gap: 10px; width: 250px; height: 64px;
+  padding: 8px 12px; cursor: pointer; border: 1px solid var(--mat-sys-outline-variant); border-left: 6px solid var(--mat-sys-outline);
+  border-radius: 8px; background: color-mix(in srgb, var(--kind) 14%, var(--mat-sys-surface)); }
+.health-healthy { border-left-color: #2e9e5b; }
+.health-unhealthy, .health-exited { border-left-color: #d64545; }
+.icon { flex: none; width: 26px; height: 26px; fill: var(--kind); }
+.names { flex: 1; min-width: 0; display: flex; flex-direction: column; white-space: nowrap; }
+.names strong { font-size: 16px; }
+.names span { font-size: 12.5px; }
+.names .nowhere { font-size: 11px; color: light-dark(#8a5300, #ffc46b); }
+.rate, .count { position: absolute; right: 10px; font-style: normal; font-size: 11.5px; color: var(--mat-sys-on-surface-variant); }
+.rate { top: 5px; }
+.count { bottom: 5px; }
+
+.port { position: absolute; top: calc(50% - 5.5px); box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%;
+  border: 1px solid var(--mat-sys-surface); background: var(--mat-sys-outline); }
+.port.in { left: -9px; }
+.port.out { right: -6px; cursor: crosshair; }
+.port.f-connector-connectable { background: #2e9e5b; }
+
+.line { cursor: pointer; }
+.line.config .f-connection-path { stroke-dasharray: 6 4; }
+f-flow .line:hover .f-connection-path, f-flow .line.f-selected .f-connection-path { stroke: var(--mat-sys-primary); stroke-width: 2.5; }
+f-flow .tile.f-selected { outline: 2px solid var(--mat-sys-primary); }
+
+.legend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: calc(100vw - 32px); }
+.legend > span { padding: 3px 10px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px;
+  background: color-mix(in srgb, var(--kind) 14%, var(--mat-sys-surface)); }
+.line-kind { display: flex; gap: 8px; align-items: center; }
+.line-kind i { width: 26px; border-top: 2px solid var(--mat-sys-outline); }
+.line-kind i.config { border-top-style: dashed; }
+
+.tip { display: flex; flex-direction: column; gap: 4px; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; font-size: 13px;
+  background: var(--mat-sys-surface-container-high); border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px;
+  box-shadow: 0 8px 22px #0006; pointer-events: none; }
+.tip dl { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.tip dl div { display: flex; justify-content: space-between; gap: 16px; }
+.tip dd { margin: 0; }

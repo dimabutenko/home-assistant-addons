@@ -29,6 +29,10 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Verified on Windows: `check.mjs` in headless Edge through nginx with the CSP, a made-up config of 10 components, light
   and dark. Not verified: touch, pinch, a screen reader, the Docker build, HA ingress. Seen by the user: not yet.
 - Open: report the static `style` to `ngx-vflow` upstream (needs the user's word).
+- `@foblex/flow` prototyped too (`docs/tasks/39-spike/foblex/README.md`: comparison, checks pass in light and dark).
+  Recommended over `ngx-vflow`; **the user has not decided**. `ARCHITECTURE.md` and the spec of task 40 still say
+  `ngx-vflow`.
+- The user wants to see foblex in its native look (its full theme and default nodes and connectors): not done yet.
 - Blockers: none. Task 40 (spec written) starts in a new chat, after the user's look at the prototype:
 
 ```

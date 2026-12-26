@@ -38,7 +38,7 @@
 | 34 | [Sample dry run: backend](34-sample-run-backend.md) | DONE |
 | 35 | [Sample dry run: page](35-sample-run-ui.md) | IN_PROGRESS |
 | 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | IN_PROGRESS |
-| 37 | [Stage sections and match results: model](37-stage-sections-model.md) | TODO |
+| 37 | [Stage sections and match results: model](37-stage-sections-model.md) | DONE |
 | 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
 | 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | DONE |
 | 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | DONE |

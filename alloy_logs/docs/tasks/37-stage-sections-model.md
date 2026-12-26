@@ -31,3 +31,14 @@ written as a fixture without private values).
 ## Definition of Done
 Tests cover each section kind, the overlap rule, nested and dropping `match`, and the source tracing; index and
 handoff updated.
+
+## As built (2026-12-26)
+- `ui/src/model/sections.ts`: `sections()`, `matchResult()`, `resultText()`, `writeText()`.
+- `cri` and `docker` set the label `stream` and rewrite the line (source of Alloy v1.23.0, `cri.go` `setCRIProperties`,
+  `docker.go`; the reference page says so for `docker` only). So they form a "Writes stream" section.
+- The extracted values of `cri`, `docker` and `geoip` are not traced; such a name is shown as it is.
+- A match is traced with the stages before it, outer ones included.
+- `structured_metadata` with `regex` writes an entry `matching <regex>`; `label_keep` removes `all except <names>`.
+
+## Verification results
+`npm test` (119) and `npm run build` in `ui/`.

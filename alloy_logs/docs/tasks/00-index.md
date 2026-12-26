@@ -59,4 +59,4 @@
 | 55 | [Block editor: the other regex fields](55-editor-other-regex-fields.md) | DONE |
 | 56 | [Block editor: the selector](56-editor-selector.md) | DONE |
 | 57 | [The "?" inside the fields](57-hints-inside-fields.md) | DONE |
-| 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | TODO |
+| 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | DONE |

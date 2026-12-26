@@ -1,13 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-27): tasks 51-56 (model, window, matching, blocks from a selection, the other regex fields, the selector)
-are done, not released. Task 57 (the `?` inside the fields) is done, not released: `npm test`, `npm run build`,
-`tests/test_addon.py` and `docs/tasks/57-check/run.sh` (headless Edge, light, dark, 390 px) pass; not run on HA.
-Next: task 58 (release 0.31.0).
-Prompt: "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md` (Block editor), `HANDOFF.md` (Status)
-and `docs/tasks/58-release-block-editor.md`; implement task 58 and ask before the push." New chat.
-Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
+Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): version commit made,
+**not pushed** (waits for the user's approval), not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
+`go test` (without and with `ALLOY_CONFIG_DIR`; with it `TestDryRunStagesReal` also needs `DRYRUN_LABELS`),
+`npm test` (157), `npm run build`, `45-check/headers.sh` (CSP), `52-check` to `57-check` (no CSP violation). The check
+`run.sh` scripts exit 0 even when `check.mjs` fails: read their output. Docker image not built (no Docker on this PC).
+The user has given no remarks on the screenshots, so none are listed. Open: a block for `(?i:...)` on a part of an
+expression. After the push and the update by the user: read-only checks on HA; selecting by touch on the phone.
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and `ARCHITECTURE.md`
+(Block editor). I updated to 0.31.0: run the read-only checks on HA. My remarks: ..."
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
 - The user's remarks on the page with 49/50: too many inputs; selected parts of a sample cannot be deleted.

@@ -62,8 +62,8 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   `api/match` once per condition and combines the answers (`filtered` in `model/match.ts`). The builder of task 49 above
   the field is gone.
 
-### Block editor (decided by the user, 2026-12-26; specs 51-58; tasks 51-56 implemented)
-- Replaces the selector builder of tasks 49 and 50, which are not released: too many inputs in the panel, selected parts
+### Block editor (decided by the user, 2026-12-26; specs 51-58; released in 0.31.0)
+- Replaces the selector builder of tasks 49 and 50, which were never released: too many inputs in the panel, selected parts
   of a sample could not be deleted.
 - Every regex field and the `selector` of `stage.match` open a popup from a pencil inside the field: the expression is
   a chain of blocks, what the blocks cannot say stays raw text, and an untouched expression is not changed.

@@ -4,6 +4,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+# HA builds the image on the host, which is short of memory: one build worker takes the peak from 1.2 to 0.8 GB.
+ENV NG_BUILD_MAX_WORKERS=1 NG_BUILD_PARALLEL_TS=0
 RUN npm run build
 
 FROM golang:1.27.5-trixie AS backend

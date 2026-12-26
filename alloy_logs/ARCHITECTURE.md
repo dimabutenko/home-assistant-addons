@@ -42,6 +42,8 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,
   rxjs 7.8.2 (lockfile). `npm test` runs the tests of the model and type-checks them (`tsconfig.test.json`,
   `@types/node`); there are no tests of the components, only the browser checks of `docs/tasks/`.
+- Build memory (peak working set, Windows): 1.2 GB by default, 0.8 GB with one worker and no parallel type check, which
+  the `Dockerfile` sets; the Vite build of the React page took 0.2 GB. The build on the HA host is not tried.
 - The logo and Roboto (regular face only) are in `web/src/assets/` (`NOTICE.md` there).
 - `angular.json`: critical CSS and font inlining off, `baseHref` `./`, `.svg` through the `file` loader.
 - **CSP:** `default-src 'self'; style-src 'self' 'nonce-<id>'`. Material adds `<style>` elements at run time; without

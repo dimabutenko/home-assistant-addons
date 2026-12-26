@@ -28,3 +28,13 @@ reference for the behaviour, not code to copy.
 
 ## Definition of Done
 The checks pass; `00-index.md` and `HANDOFF.md` updated.
+
+## As built (2026-12-26)
+- `web/src/model/regex.ts` and `regex.test.ts`; no new dependency. `looseDots` reports the dots of an address.
+- An anchor keeps its source (`\A`, `\z`), but written anew it is `^` or `$`. `\B` and a repeated anchor are `raw`.
+- Equal classes in a row are one run (`\d\d` is digits, `{2}`).
+- Real files (local copy, not compared with HA): 79 `expression`, 24 `firstline`, 103 line filters, 22 relabel `regex`,
+  all written back unchanged; 13 are `raw`: 3 nested too deeply, 10 line filters with a scoped `(?i:`.
+- One-off comparison with Go `regexp/syntax` (go 1.27.5) on 400 000 random expressions: Go refused none of those read
+  as blocks, and writing them anew did not change their meaning. The script is not in the repository.
+

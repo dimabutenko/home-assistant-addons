@@ -61,13 +61,16 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   edited. The forms of a regex (words, beginnings, contains without case) are recognized only when writing them gives
   the same regex. `SelectorField` marks the field; `web/src/selector-builder.ts` is above its text input.
 
-### Block editor (decided by the user, 2026-12-26; specs 51-58, no code)
+### Block editor (decided by the user, 2026-12-26; specs 51-58; model of task 51 implemented)
 - Replaces the selector builder of tasks 49 and 50, which are not released: too many inputs in the panel, selected parts
   of a sample could not be deleted.
 - Every regex field and the `selector` of `stage.match` open a popup from a pencil inside the field: the expression is
   a chain of blocks, what the blocks cannot say stays raw text, and an untouched expression is not changed.
 - Matching on sample lines is done by the backend with Go `regexp` (RE2), not by the browser.
 - The `?` of a form field moves inside the field, beside the pencil (task 57).
+- `web/src/model/regex.ts`: `parseRegex` / `writeRegex` / `editBlock`. A block keeps its `source`; a group has none, its
+  blocks have theirs. `raw` is always the whole expression, with the reason. The limit of two levels counts "one of"
+  (also the top-level `|`), not optional or captured pieces, as the accepted mockup does.
 
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,

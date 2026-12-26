@@ -1,10 +1,10 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-26): specs 51-58 of the block editor are written and approved, no code. Next: task 51. Tasks 49 and 50
-are done and will not be released on their own.
+Latest (2026-12-26): task 51 (model of the regex blocks) is done, not released. Next: task 52. Specs 51-58 of the block
+editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
-## Block editor of selectors and regexes (idea agreed in chat 2026-12-26; no spec, no code)
+## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
 - The user's remarks on the page with 49/50: too many inputs; selected parts of a sample cannot be deleted.
 - Direction (user): a popup editor for every selector and regex field, the editor kind taken from the field, so that a
   regex is not typed whole by hand (typing in the editor is fine). "Do what the editor can do."
@@ -49,12 +49,17 @@ are done and will not be released on their own.
 - Read in Alloy v1.23.0 while writing: `stage.replace` replaces only the groups (the mockup replaced a match without
   groups); relabel `regex` is `^(?s:...)$`; there are also `regex` fields in `json`, `logfmt`,
   `structured_metadata` and `skip_regex` in `luhn`.
+- **Task 51** (done, 2026-12-26; not released): see `docs/tasks/51-regex-block-model.md`, "As built". `npm test` (147,
+  with `ALLOY_CONFIG_DIR`) and `npm run build` passed; no user interface, so nothing to try on HA.
+- **Open for the user:** 10 real line filters are `raw` because of `(?i:...)`, a flag for a part of the expression. A
+  block for it is not in the spec.
 - **Next** (new chat):
 
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
-ARCHITECTURE.md ("Block editor"), HANDOFF.md ("Status", "Block editor") and docs/tasks/51-regex-block-model.md.
-Implement task 51, update docs/tasks/00-index.md and HANDOFF.md, commit, stop. No release and no push.
+ARCHITECTURE.md ("Block editor", "Angular front end"), HANDOFF.md ("Status", "Block editor") and
+docs/tasks/52-regex-editor-window.md. Implement task 52, update docs/tasks/00-index.md and HANDOFF.md, commit,
+show me screenshots, stop. No release and no push.
 ```
 
 Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)

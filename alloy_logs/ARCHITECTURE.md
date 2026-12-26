@@ -86,7 +86,11 @@ location /pipeline/ {
 - **Never use the arrow markers of the library** (`f-connection-marker-arrow`, `svg[fMarker]`): they are inserted through
   `innerHTML` with a `style` attribute, which the CSP blocks. The page draws its own `<marker>`, set by `marker-end` in CSS.
 - The canvas is one tab stop; arrows move over cards and lines (the active one is in `aria-activedescendant`). Keys of
-  what the page does not offer are switched off with `withA11y({ keys })`, its instructions replaced by `messages`.
+  what the page does not offer (move, delete) are switched off with `withA11y({ keys })`, its instructions replaced by
+  `messages`.
+- Connecting (task 42): from a source port to a target port, by drag or by `C`, arrows, Enter. A source port lists the
+  ports that `Wiring.matches` allows (`fCanBeConnectedTo`) and is off without any: an empty list means "every port".
+- A component that wraps the side panel has `display: contents`, else the panel is not the child of the flex row.
 - One own tooltip (`web/src/tooltip.ts`) on the CDK overlay; its pane takes no pointer events, or it would catch a tap on
   what it covers. The card `?` mark is for touch.
 - A change of the components or lines makes a new graph component, so the view is fitted; anything else updates it in

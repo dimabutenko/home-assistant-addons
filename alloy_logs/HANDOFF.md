@@ -1,7 +1,7 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: tasks 40 and 41 (Angular pipeline page and forms) are done, see "Task 41". The rest of this section is older.
+Latest: tasks 40-42 (Angular pipeline page, forms, add/connect/delete) are done, see "Task 42". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -22,6 +22,20 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
   `journal` source answers.
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
+
+## Task 42: add, connect, disconnect, delete (done, 2026-12-26; not released)
+- Built and checked: `docs/tasks/42-angular-add-connect-delete.md`, "As built" (one deviation: `INPUTS.ports`). No new
+  dependency; released add-on unchanged.
+- Remaining: stage page, rules page, switch and removal of React. **No specs yet**: the next session writes the spec of
+  the stage page (task 37, stage sections model, is still `TODO` and the page builds on it) and then does it.
+- Next, in a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Angular front end"),
+HANDOFF.md ("Task 42") and alloy_logs/docs/tasks/37-stage-sections-model.md. Do task 37, then write the spec of the
+Angular stage page (new-task) and do it. The port goes on to the removal of React without reviews between the tasks.
+Do not push without approval.
+```
 
 ## Task 41: component forms and saving in Angular (done, 2026-12-26; not released)
 - The user saw the page of task 40: no remarks. They want the whole port up to the removal of React and review it then.

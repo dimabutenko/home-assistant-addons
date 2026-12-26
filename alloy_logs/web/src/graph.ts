@@ -1,15 +1,16 @@
-// The component graph, read-only, on @foblex/flow with a dagre layout (ARCHITECTURE.md, "Component graph").
+// The component graph on @foblex/flow with a dagre layout (ARCHITECTURE.md, "Component graph").
 import dagre from '@dagrejs/dagre';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, output, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { FCanvasComponent, FFlowModule, FZoomDirective, PointExtensions, provideFFlow, withA11y } from '@foblex/flow';
 import { createComponent } from '../../ui/src/model/component.ts';
-import { LINES, NOWHERE } from '../../ui/src/model/controls.ts';
+import { BUTTONS, INPUTS, LINES, NOWHERE } from '../../ui/src/model/controls.ts';
 import type { Component as Block, ComponentEdge } from '../../ui/src/model/graph.ts';
 import { KINDS } from '../../ui/src/model/kinds.ts';
 import { LABELS, rate } from '../../ui/src/model/metrics.ts';
 import type { Counter } from '../../ui/src/model/metrics.ts';
+import type { Wiring } from '../../ui/src/model/wiring.ts';
 import { Data } from './data.ts';
 import { TipFor, Tooltips } from './tooltip.ts';
 import type { Tip } from './tooltip.ts';
@@ -46,23 +47,28 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
 @Component({
   selector: 'app-graph',
   imports: [MatButtonModule, MatButtonToggleModule, FFlowModule, TipFor],
-  // Nothing can be connected, moved or deleted: those keys are off and the instructions do not name them.
+  // Nothing can be moved or deleted by key: those keys are off and the instructions do not name them.
   providers: [provideFFlow(withA11y({
-    keys: { connect: [], grab: [], deleteSelected: [] },
-    messages: { flow: 'Pipeline', instructions: 'Arrows move between blocks and lines. Enter opens a block. Plus, minus and 0 zoom.' },
+    keys: { grab: [], deleteSelected: [] },
+    messages: {
+      flow: 'Pipeline',
+      instructions: 'Arrows move between blocks and lines. Enter opens a block or a line. Where the files can be changed, C '
+        + 'connects from a block: arrows choose the target, Enter connects, Escape cancels. Plus, minus and 0 zoom.',
+    },
   }))],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'graph', '(keydown)': 'keydown($event)', '(keyup)': 'keyup($event)' },
+  host: { class: 'graph', '[class.wirable]': '!!wiring()', '(keydown)': 'keydown($event)', '(keyup)': 'keyup($event)' },
   template: `
-    <f-flow fDraggable aria-label="Pipeline" (fFullRendered)="fit(false)" (focusout)="tips.close()">
+    <f-flow fDraggable aria-label="Pipeline" (fCreateConnection)="drawn($event)" (fFullRendered)="fit(false)" (focusout)="tips.close()">
       <f-background><f-circle-pattern /></f-background>
       <f-canvas fZoom [fZoomMinimum]="0.1" [fZoomMaximum]="2">
+        <f-connection-for-create fType="bezier" />
         <ng-container ngProjectAs="[fConnections]">
           @for (link of links(); track link.id) {
             <f-connection class="line" [class.config]="!link.data" [attr.data-line]="link.id" [attr.aria-label]="lineHint(link)"
               [fConnectionId]="link.id" [fSourceId]="'out:' + link.source" [fTargetId]="'in:' + link.target"
               fBehavior="fixed" fType="bezier" [fReassignDisabled]="true"
-              (pointerenter)="hoverLine($event, link)" (pointerleave)="leave($event)" (click)="tapLine($event, link)" />
+              (pointerenter)="hoverLine($event, link)" (pointerleave)="leave($event)" (click)="clickLine($event, link)" />
           }
         </ng-container>
 
@@ -71,7 +77,7 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
             <div fNode class="card kind-{{ tile.kind }}" [attr.data-node]="tile.id" [attr.aria-label]="tile.id"
               [fNodeId]="tile.id" [fNodePosition]="tile.point" [fNodeDraggingDisabled]="true"
               (click)="click($event, tile.id)" (pointerenter)="hoverTile($event, tile.tip)" (pointerleave)="leave($event)">
-              <span fConnector fConnectorType="target" [fConnectorId]="'in:' + tile.id" [fConnectorDisabled]="true"
+              <span fConnector fConnectorType="target" [fConnectorId]="'in:' + tile.id" [fConnectorDisabled]="!wiring()"
                 [fConnectorConnectableSide]="direction() === 'TB' ? 'top' : 'left'" class="port {{ direction() === 'TB' ? 'top' : 'left' }}"></span>
               <div class="head">
                 <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[tile.kind]" /></svg></span>
@@ -91,7 +97,8 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
                   <span class="status {{ tile.health }}">{{ tile.health }}</span>
                 }
               </div>
-              <span fConnector fConnectorType="source" [fConnectorId]="'out:' + tile.id" [fConnectorDisabled]="true"
+              <span fConnector fConnectorType="source" [fConnectorId]="'out:' + tile.id" [fConnectorDisabled]="!tile.targets.length"
+                [fCanBeConnectedTo]="tile.targets"
                 [fConnectorConnectableSide]="direction() === 'TB' ? 'bottom' : 'right'" class="port {{ direction() === 'TB' ? 'bottom' : 'right' }}"></span>
             </div>
           }
@@ -107,6 +114,10 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
       </marker>
     </svg>
     <div class="toolbar">
+      @if (wiring()) {
+        <button mat-flat-button type="button" class="add-component" [appTip]="addBlock.hint('')" (click)="add.emit()">
+          {{ addBlock.label }}</button>
+      }
       <mat-button-toggle-group aria-label="Direction" hideSingleSelectionIndicator [value]="direction()"
         (change)="turn($event.value)">
         <mat-button-toggle value="TB">Top to bottom</mat-button-toggle>
@@ -127,6 +138,9 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
           <button type="button" class="hint" [appTip]="line[1].legend" [attr.aria-label]="'Hint: ' + line[1].label">?</button>
         </div>
       }
+      @if (wiring()) {
+        <div class="line-kind wiring">Connect<button type="button" class="hint" [appTip]="wiringHint" aria-label="Hint: Connect">?</button></div>
+      }
     </details>
   `,
 })
@@ -136,7 +150,12 @@ export class Graph {
   /** The ids of the blocks whose log lines reach no output. */
   readonly nowhere = input.required<ReadonlySet<string>>();
   readonly direction = model.required<Direction>();
+  /** Absent: nothing can be changed. */
+  readonly wiring = input<Wiring | undefined>(undefined);
   readonly opened = output<string>();
+  readonly add = output<void>();
+  readonly connected = output<{ from: string; to: string }>();
+  readonly line = output<ComponentEdge>();
 
   protected readonly tips = inject(Tooltips);
   private readonly data = inject(Data);
@@ -146,6 +165,8 @@ export class Graph {
   protected readonly kinds = Object.entries(KINDS);
   protected readonly lineKinds = Object.entries(LINES);
   protected readonly icons = ICONS;
+  protected readonly addBlock = BUTTONS.addBlock;
+  protected readonly wiringHint = INPUTS.ports;
   protected readonly nowhereLabel = NOWHERE.label;
   protected readonly lineHint = lineHint;
 
@@ -160,6 +181,7 @@ export class Graph {
     const health = this.data.health();
     const { before, now } = this.data.samples();
     const nowhere = this.nowhere();
+    const wiring = this.wiring();
     return this.components().map((c) => {
       const block = createComponent(c);
       const counters = now?.counters[c.id];
@@ -172,6 +194,7 @@ export class Graph {
       return {
         id: c.id, label: c.label, point: places.get(c.id)!, kind: block.kind, title: block.title, count: block.count(),
         rate: rate(c.id, before, now), health: health[c.id], nowhere: nowhere.has(c.id), tip,
+        targets: this.components().filter((o) => wiring?.matches(c.id, o.id)).map((o) => `in:${o.id}`),
       };
     });
   });
@@ -192,16 +215,11 @@ export class Graph {
   }
 
   protected hoverLine(event: PointerEvent, link: ComponentEdge) {
-    if (event.pointerType === 'mouse') this.tapLine(event, link);
+    if (event.pointerType === 'mouse') this.tips.show({ x: event.clientX, y: event.clientY }, { lines: [lineHint(link)] });
   }
 
   protected leave(event: PointerEvent) {
     if (event.pointerType === 'mouse') this.tips.close();
-  }
-
-  /** A line shows its hint only. */
-  protected tapLine(event: MouseEvent, link: ComponentEdge) {
-    this.tips.show({ x: event.clientX, y: event.clientY }, { lines: [lineHint(link)] });
   }
 
   private pressed = { x: 0, y: 0 };
@@ -214,8 +232,28 @@ export class Graph {
   }
 
   /** A drag that starts on a tile moves the view and ends with a click: that one does not open the tile. */
-  protected click({ clientX, clientY }: MouseEvent, id: string) {
-    if (Math.hypot(clientX - this.pressed.x, clientY - this.pressed.y) <= 5) this.open(id);
+  protected click(event: MouseEvent, id: string) {
+    if (!this.dragged(event)) this.open(id);
+  }
+
+  protected clickLine(event: MouseEvent, link: ComponentEdge) {
+    if (!this.dragged(event)) this.openLine(link);
+  }
+
+  private dragged({ clientX, clientY }: MouseEvent) {
+    return Math.hypot(clientX - this.pressed.x, clientY - this.pressed.y) > 5;
+  }
+
+  private openLine(link: ComponentEdge) {
+    this.tips.close();
+    this.line.emit(link);
+  }
+
+  /** A line drawn from a port, by the pointer or the keys; dropped beside the ports it has no target. */
+  protected drawn({ sourceId, targetId }: { sourceId: string; targetId?: string }) {
+    if (!targetId) return;
+    this.tips.close();
+    this.connected.emit({ from: sourceId.slice('out:'.length), to: targetId.slice('in:'.length) });
   }
 
   private open(id: string) {
@@ -250,9 +288,10 @@ export class Graph {
   protected keydown(event: KeyboardEvent) {
     // A zoom key moves the view.
     if (['+', '=', '-', '_', '0'].includes(event.key)) this.tips.close();
-    if (event.key !== 'Enter') return;
+    // While a connection is drawn, the library takes Enter for itself.
+    if (event.key !== 'Enter' || event.defaultPrevented) return;
     const { link, tile } = this.active(event);
     if (tile) this.open(tile.id);
-    else if (link) this.showActive(event);
+    else if (link) this.openLine(link);
   }
 }

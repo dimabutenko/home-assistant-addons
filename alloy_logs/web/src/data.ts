@@ -32,10 +32,11 @@ export class Data {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  load() {
+  /** Resolves when the files are read, or could not be. */
+  load(): Promise<void> {
     // The first load also happens in a tab that is opened in the background.
-    if (document.hidden && this.pipeline()) return;
-    get('api/pipeline').then((r) => r.json())
+    if (document.hidden && this.pipeline()) return Promise.resolve();
+    const files = get('api/pipeline').then((r) => r.json())
       .then((data: PipelineData) => {
         this.pipeline.set(data);
         this.error.set('');
@@ -49,5 +50,6 @@ export class Data {
       .then((text) => this.samples.update((s) => ({ before: s.now, now: { time: Date.now(), counters: parseMetrics(text) } })))
       // Without counters the cards show no numbers.
       .catch(() => this.samples.set({}));
+    return files;
   }
 }

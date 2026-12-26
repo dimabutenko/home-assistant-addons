@@ -40,6 +40,9 @@ export const BUTTONS = {
 
 export const INPUTS = {
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
+  /** For a graph that can also be drawn top to bottom and used from the keyboard. */
+  ports: 'Drag from the dot where lines leave a block to the dot where they enter another one. From the keyboard: on a '
+    + 'block press C, choose the target with the arrows, press Enter. To disconnect, open a line: click, tap or Enter.',
   comment: 'A note for people, kept as // lines above the block. Alloy ignores it.',
   code: 'The text of the block in the Alloy configuration language.',
   label: 'The name of the new component. Other blocks refer to it by type and label.',

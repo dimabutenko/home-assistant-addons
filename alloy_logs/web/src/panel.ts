@@ -73,6 +73,9 @@ type View = 'form' | 'source' | 'edit';
             <button mat-stroked-button type="button" class="source" [appTip]="source.hint('')" (click)="chosen.set('source')">
               {{ source.label }}</button>
           }
+          @if (editable()) {
+            <button mat-stroked-button type="button" class="delete" [appTip]="delete.hint('')" (click)="remove.emit()">{{ delete.label }}</button>
+          }
         </div>
       }
       @for (version of [at.file.hash]; track version) {
@@ -99,6 +102,8 @@ type View = 'form' | 'source' | 'edit';
 export class Panel {
   readonly componentId = input.required<string>();
   readonly closed = output<void>();
+  /** The component is to be deleted. */
+  readonly remove = output<void>();
   /** The names of the saved files. */
   readonly saved = output<string>();
   readonly reload = output<void>();
@@ -107,6 +112,7 @@ export class Panel {
   protected readonly settings = BUTTONS.settings;
   protected readonly source = BUTTONS.source;
   protected readonly edit = BUTTONS.edit;
+  protected readonly delete = BUTTONS.deleteComponent;
 
   private readonly found = computed(() => {
     for (const file of this.data.pipeline()?.files ?? []) {

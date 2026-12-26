@@ -1,6 +1,7 @@
 // A change that the page works out itself (a line drawn or removed, a component taken out): the diff, then the save.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { BUTTONS, LINES } from './model/controls.ts';
 import type { ComponentEdge } from './model/graph.ts';
 import type { Removal } from './model/wiring.ts';
@@ -17,12 +18,14 @@ export type Change =
 /** The page makes a new one for another change. */
 @Component({
   selector: 'app-change',
-  imports: [MatButtonModule, Review, Side, TipFor],
+  imports: [MatButtonModule, MatCardModule, Review, Side, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-side [heading]="heading()" (closed)="closed.emit()">
-      <p>{{ about() }}</p>
-      @if (notes().length) { <ul>@for (note of notes(); track note) { <li>{{ note }}</li> }</ul> }
+      <mat-card appearance="outlined" class="group about">
+        <p>{{ about() }}</p>
+        @if (notes().length) { <ul>@for (note of notes(); track note) { <li>{{ note }}</li> }</ul> }
+      </mat-card>
       @if (outcome(); as result) {
         @if (change().kind === 'line' && !asked()) {
           <div class="actions">

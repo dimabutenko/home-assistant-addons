@@ -1,6 +1,7 @@
 // The flow of every change: the inputs, then the diff of the files, then the only Save button.
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { changed, saveBody, sizeProblem } from './model/change.ts';
 import type { FileChange } from './model/change.ts';
 import { BUTTONS } from './model/controls.ts';
@@ -16,16 +17,18 @@ interface Failure {
 /** The diff and Save. What is projected stands behind Save. */
 @Component({
   selector: 'app-review',
-  imports: [MatButtonModule, TipFor],
+  imports: [MatButtonModule, MatCardModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (file of files(); track file.name) {
-      <p class="where">{{ file.name }}{{ file.note }}</p>
-      <pre class="diff">@for (line of file.lines; track $index) {<span [class]="line.kind">{{ line.text }}</span>}</pre>
+      <mat-card appearance="outlined" class="group file">
+        <h3>{{ file.name }}{{ file.note }}</h3>
+        <pre class="diff">@for (line of file.lines; track $index) {<span [class]="line.kind">{{ line.text }}</span>}</pre>
+      </mat-card>
     }
     @if (tooLarge(); as problem) { <p class="failure">{{ problem }}</p> }
     @if (failure(); as f) { <pre class="failure">{{ f.message }}</pre> }
-    <div class="actions">
+    <div class="actions footer">
       <button mat-flat-button type="button" class="save" [appTip]="hint" [disabled]="busy() || !ready() || !!tooLarge()"
         (click)="save()">{{ busy() ? 'Saving…' : label }}</button>
       <ng-content />
@@ -87,7 +90,7 @@ export class Review {
         </app-review>
       } @else {
         @if (tooLarge(); as problem) { <p class="failure">{{ problem }}</p> }
-        <div class="actions">
+        <div class="actions footer">
           <button mat-flat-button type="button" class="review" [appTip]="reviewHint" [disabled]="!ready()" (click)="review.set(true)">
             {{ reviewLabel }}</button>
           <button mat-button type="button" class="cancel" (click)="cancelled.emit()">{{ cancel() }}</button>

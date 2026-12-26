@@ -22,7 +22,7 @@ const HEIGHT = 84;
 export type Direction = 'TB' | 'LR';
 
 /** Own drawings: the page's CSP forbids an icon font from outside. */
-const ICONS: Record<string, string> = {
+export const ICONS: Record<string, string> = {
   rules: 'M4 6h16M7 12h10M10 18h4',
   source: 'M12 3v12m-5-5 5 5 5-5M5 20h14',
   processing: 'M4 8h16M4 16h16M9 5v6M15 13v6',

@@ -1,7 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 45 (the switch to Angular, 0.29.0) is done and not pushed, see "Task 45". The rest of this section is older.
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are done, not released:
+see "Task 48", "Task 47", "Task 46" and "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
 stage and rule names (0.22.0) and task 27 are pushed. Task 26 (rules, 0.20.0) is not run on HA either. Next:
@@ -23,17 +24,67 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
-## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, not pushed, not run on HA)
+## Task 48: the other forms in Angular Material (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/48-other-forms-look.md`, "As built".
+- To tell the user: `forward_to` is a drop-down with ticks, not a column of checkboxes; nested blocks have no groups;
+  `Form | Code` keeps its place, empty, while input is unsaved.
+- Screenshots for the user: `C:\temp\alloy48-shots` (delete after the review; `C:\temp\alloy47-shots` too).
+- Next: the user's look at the whole page, then a release (version, `CHANGELOG.md`, push) only on approval. No task
+  is left in the index for this work. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 48", "Task 47", "Task 46") and ARCHITECTURE.md ("Angular front end"). Tasks 46-48 are done and not released.
+My remarks after looking at the page: <remarks>. Propose first; no release and no push without approval.
+```
+
+## Task 47: stage forms in Angular Material (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/47-stage-forms-look.md`, "As built". No new dependency, backend unchanged.
+- To tell the user: `Delete` is under the form, not in the footer; the graph and the rules list keep the small `?`;
+  the rules page already has chips and toggles.
+- Screenshots for the user: `C:\temp\alloy47-shots` (delete after the review).
+- Task 48 is done, see "Task 48". The prompt it was started with:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 47"), ARCHITECTURE.md ("Angular front end") and docs/tasks/48-other-forms-look.md. Implement task 48, update
+docs/tasks/00-index.md and HANDOFF.md, commit, show me screenshots, stop. No release and no push without approval.
+```
+
+## Task 46: stage list as cards, no tree mode (done, 2026-12-26; not released)
+- One list in file order; a card is the type and the comment (cut, whole in the tooltip); each `match` opens by its arrow.
+  `web/src/model/sections.ts` and its test are deleted. `DOCS.md` follows. No new dependency, backend unchanged.
+- Run on Windows: `web` 111 tests and build, `tests/test_addon.py`, `docs/tasks/43-check` in headless Edge (light, dark,
+  390 px; long comment cut, no sideways scrolling, no CSP violation; 404 of `favicon.ico` and the expected 409 only).
+  Not verified: on HA, touch, a screen reader.
+- To tell the user: `drops lines` on a dropping `match` (chosen by Claude); arrows of matches without a comment have the
+  same name for a screen reader.
+## Remarks of the user on the Angular page: decided, specs written (2026-12-26, no code yet)
+- Specs: `docs/tasks/46-stage-list-cards.md`, `47-stage-forms-look.md`, `48-other-forms-look.md` (all `TODO`).
+- Decided: no tree mode (the switch and the rail go; each `match` still opens by its arrow, several at once); a card is
+  the type and under it the comment, cut, whole in the tooltip, no code and no generated phrases; section headers go;
+  forms after `twinkly_garland` task 09; lists are typed as chips; `true`/`false` settings are toggles.
+- Mockup (cards and `stage.drop` form, drawn by hand, not Material, not checked in a browser):
+  https://claude.ai/artifact/UxwKUJnQhuakDJ7eDEjSKf. It still shows the section headers, which are dropped.
+- Told to the user: two `match` cards without a comment look the same until opened.
+- Chosen by Claude, to tell the user with the screenshots of 46: `drops lines` on the right of a dropping `match`.
+- Task 46 is done, see "Task 46". No push, no release without approval.
+
+## Task 45: switch to Angular, React removed (done, 2026-12-26; 0.29.0, pushed to `origin/main`, runs on HA)
 - Built and checked: `docs/tasks/45-switch-to-angular.md`, "As built". `ui/` is gone; the model is in `web/src/model/`.
   New dependency: `@types/node` 26.6.12 (dev), the one `ui/` had.
 - Next: the user reviews the whole page. To tell them: no dry runs and no dragging of stages; Copy and Delete of a rule
   are in its panel; Settings are in the top bar.
 - Risk: HA builds the image on the host, short of memory. The build peaks at 0.8 GB on Windows (React: 0.2 GB). If the
   update fails there, this is the first thing to check; a CI-built image (`image:` in `config.yaml`) would avoid it.
-- Not verified: the Docker build, HA ingress, a real Alloy reload, touch, a screen reader.
+- On HA (read-only, 2026-12-26): the image built, 0.29.0 started, 11 components healthy, add-on memory 152 MB. Through
+  ingress in headless Edge: graph, the four `loki.process` pages (`journal`: 47 rows, 356 expanded), the three rules
+  pages, a stage panel; no CSP violation, only the `favicon.ico` 404.
+- Seen there, not a defect of the switch: a row of `stage.drop` or `stage.limit` shows setting names only; the line rate
+  jumps between 0 and 5/s (5 s windows, bursty traffic).
+- Not verified: saving and a real Alloy reload, touch, a screen reader.
 - Local review page: `sh docs/tasks/45-check/serve.sh <config folder> <empty work folder>` after `npm run build` in
-  `web/`. The one of this session: http://127.0.0.1:12430/pipeline/ (`C:/temp/alloy45/review`, made-up configs, saves go
-  to a copy). Servers of `40-check` from an earlier session also still run (`C:/temp/alloy40`).
+  `web/`. Servers of `40-check` from an earlier session also still run (`C:/temp/alloy40`).
 - Open: the legend covers much of a phone screen; no `favicon.ico`; the component id is cut on a phone.
 - Next, in a new chat:
 

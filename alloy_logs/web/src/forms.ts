@@ -1,6 +1,7 @@
 // The two ways to change a saved component: the form of its declaration, or its comment and code as text. The page makes a
 // new one for another file version, so the inputs of each start from what its inputs held when it was made.
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import type { FileData } from './model/api.ts';
@@ -10,25 +11,27 @@ import { openElement } from './model/edit.ts';
 import type { Element } from './model/edit.ts';
 import { complete, formOf } from './model/settings.ts';
 import { sameForm, writeBlock } from './model/write.ts';
+import { Help } from './help.ts';
 import { BlockFields } from './inputs.ts';
 import { EditFlow } from './save.ts';
-import { TipFor } from './tooltip.ts';
 
 /** The `//` lines above an element. */
 @Component({
   selector: 'app-comment',
-  imports: [MatFormFieldModule, MatInputModule, TipFor],
+  imports: [Help, MatCardModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field' },
   template: `
-    <div class="control">
-      <mat-form-field subscriptSizing="dynamic" floatLabel="always">
-        <mat-label>Comment</mat-label>
-        <textarea matInput class="comment-input" [rows]="rows()" [value]="value()" [disabled]="disabled()"
-          (input)="changed.emit($any($event.target).value)"></textarea>
-      </mat-form-field>
-      <button type="button" class="hint" [appTip]="hint" aria-label="Hint: Comment">?</button>
-    </div>
+    <mat-card appearance="outlined" class="group">
+      <div class="control">
+        <mat-form-field subscriptSizing="dynamic" floatLabel="always">
+          <mat-label>Comment</mat-label>
+          <textarea matInput class="comment-input" [rows]="rows()" [value]="value()" [disabled]="disabled()"
+            (input)="changed.emit($any($event.target).value)"></textarea>
+        </mat-form-field>
+        <app-help [tip]="hint" about="Comment" />
+      </div>
+    </mat-card>
   `,
 })
 export class CommentInput {
@@ -76,22 +79,22 @@ export class BlockForm {
 
 @Component({
   selector: 'app-text-form',
-  imports: [CommentInput, EditFlow, MatFormFieldModule, MatInputModule, TipFor],
+  imports: [CommentInput, EditFlow, Help, MatCardModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-edit-flow [changes]="changes()" [dirty]="dirty()" [invalid]="fields().code.trim() === ''"
       (cancelled)="cancelled.emit()" (saved)="saved.emit($event)" (reload)="reload.emit()">
       <app-comment [value]="fields().comment" [disabled]="!draft().commentEditable" (changed)="set('comment', $event)" />
-      <div class="field">
+      <mat-card appearance="outlined" class="group">
         <div class="control">
           <mat-form-field subscriptSizing="dynamic" floatLabel="always">
             <mat-label>Code</mat-label>
             <textarea matInput class="code code-input" wrap="off" spellcheck="false" [rows]="rows()" [value]="fields().code"
               (input)="set('code', $any($event.target).value)"></textarea>
           </mat-form-field>
-          <button type="button" class="hint" [appTip]="hint" aria-label="Hint: Code">?</button>
+          <app-help [tip]="hint" about="Code" />
         </div>
-      </div>
+      </mat-card>
     </app-edit-flow>
   `,
 })

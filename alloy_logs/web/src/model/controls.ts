@@ -28,6 +28,7 @@ export const BUTTONS = {
   removeBlock: control('Remove', (noun) => `Remove this ${noun} block. Nothing is written until you save.`),
   settings: control('Settings', () => 'Edit the settings in a form.'),
   edit: control('Edit', () => 'Edit the comment and the text of this part.'),
+  form: control('Form', () => 'Edit the settings in a form.'),
   source: control('Code', () => 'Show the text as it is in the file.'),
   download: control('Download', () => 'Download all configuration files as a zip archive.'),
   review: control('Review changes', () => 'Compare the files with your changes, then save. Nothing is written before.'),

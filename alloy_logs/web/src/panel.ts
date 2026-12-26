@@ -1,6 +1,7 @@
 // The side panel of a component: its form, its text, or the editor of the text.
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import type { FileData } from './model/api.ts';
 import { createComponent } from './model/component.ts';
 import { BUTTONS } from './model/controls.ts';
@@ -10,6 +11,7 @@ import { components } from './model/graph.ts';
 import { Data } from './data.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, TextForm } from './forms.ts';
+import { Side } from './side.ts';
 import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
@@ -52,53 +54,51 @@ type View = 'form' | 'source' | 'edit';
 /** The page makes a new one for another component. */
 @Component({
   selector: 'app-panel',
-  imports: [BlockForm, MatButtonModule, Source, TextForm, TipFor],
+  imports: [BlockForm, MatButtonModule, MatButtonToggleModule, Side, Source, TextForm, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'details', role: 'complementary', '[attr.aria-label]': 'componentId()' },
   template: `
-    @if (!unsaved.dirty()) { <button type="button" class="close" aria-label="Close" (click)="closed.emit()">×</button> }
-    @if (opened(); as at) {
-      <h2>{{ componentId() }}<button type="button" class="hint" [appTip]="block()!.hint" [attr.aria-label]="'Hint: ' + componentId()">?</button></h2>
-      <p class="where">{{ at.component.file }}:{{ at.component.line }}</p>
-      @if (view() !== 'edit' && !unsaved.dirty()) {
-        <div class="actions">
-          @if (view() === 'source') {
-            @if (block()!.configurable) {
-              <button mat-stroked-button type="button" class="settings" [appTip]="settings.hint('')" (click)="chosen.set('form')">
-                {{ settings.label }}</button>
-            }
-            @if (editable()) {
-              <button mat-stroked-button type="button" class="edit" [appTip]="edit.hint('')" (click)="chosen.set('edit')">{{ edit.label }}</button>
-            }
-          } @else {
-            <button mat-stroked-button type="button" class="source" [appTip]="source.hint('')" (click)="chosen.set('source')">
-              {{ source.label }}</button>
+    <app-side [heading]="componentId()" [where]="where()" [hint]="block()?.hint" (closed)="closed.emit()">
+      @if (opened(); as at) {
+        <!-- Hidden, not removed: the form must not move under an open list on the first change. -->
+        <div class="views" [class.concealed]="unsaved.dirty()">
+          @if (block()!.configurable) {
+            <mat-button-toggle-group class="view" aria-label="View" hideSingleSelectionIndicator
+              [value]="view() === 'form' ? 'form' : 'code'" (change)="chosen.set($event.value === 'form' ? 'form' : 'source')">
+              <mat-button-toggle value="form">{{ form.label }}</mat-button-toggle>
+              <mat-button-toggle value="code">{{ source.label }}</mat-button-toggle>
+            </mat-button-toggle-group>
           }
-          @if (editable()) {
-            <button mat-stroked-button type="button" class="delete" [appTip]="delete.hint('')" (click)="remove.emit()">{{ delete.label }}</button>
+          @if (view() === 'source' && editable()) {
+            <button mat-stroked-button type="button" class="edit" [appTip]="edit.hint('')" (click)="chosen.set('edit')">{{ edit.label }}</button>
           }
         </div>
-      }
-      @if (pending()) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
-      @for (version of [at.file.hash]; track version) {
-        @switch (view()) {
-          @case ('form') {
-            <app-block-form [file]="at.file" [block]="block()!" [editable]="editable()" (cancelled)="closed.emit()"
-              (saved)="saved.emit($event)" (reload)="reload.emit()" />
-          }
-          @case ('edit') {
-            <app-text-form [file]="at.file" [element]="at.component" (cancelled)="chosen.set('source')" (saved)="saved.emit($event)"
-              (reload)="reload.emit()" />
-          }
-          @default {
-            @if (at.component.comment) { <p class="comment">{{ at.component.comment }}</p> }
-            <app-source [raw]="at.component.raw" />
+        @if (pending()) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
+        @for (version of [at.file.hash]; track version) {
+          @switch (view()) {
+            @case ('form') {
+              <app-block-form [file]="at.file" [block]="block()!" [editable]="editable()" (cancelled)="closed.emit()"
+                (saved)="saved.emit($event)" (reload)="reload.emit()" />
+            }
+            @case ('edit') {
+              <app-text-form [file]="at.file" [element]="at.component" (cancelled)="chosen.set('source')" (saved)="saved.emit($event)"
+                (reload)="reload.emit()" />
+            }
+            @default {
+              @if (at.component.comment) { <p class="comment">{{ at.component.comment }}</p> }
+              <app-source [raw]="at.component.raw" />
+            }
           }
         }
+        @if (editable() && view() !== 'edit' && !unsaved.dirty()) {
+          <div class="delete-row">
+            <button matButton="outlined" type="button" class="delete" [appTip]="delete.hint('')" (click)="remove.emit()">
+              {{ delete.label }}</button>
+          </div>
+        }
+      } @else {
+        <p>{{ componentId() }} is not in the files any more.</p>
       }
-    } @else {
-      <p>{{ componentId() }} is not in the files any more.</p>
-    }
+    </app-side>
   `,
 })
 export class Panel {
@@ -111,7 +111,7 @@ export class Panel {
   readonly reload = output<void>();
   protected readonly unsaved = inject(Unsaved);
   private readonly data = inject(Data);
-  protected readonly settings = BUTTONS.settings;
+  protected readonly form = BUTTONS.form;
   protected readonly source = BUTTONS.source;
   protected readonly edit = BUTTONS.edit;
   protected readonly delete = BUTTONS.deleteComponent;
@@ -139,6 +139,10 @@ export class Panel {
   protected readonly pending = computed(() => !!this.editor.changed());
   protected readonly editable = computed(() => this.editor.editable());
   protected readonly chosen = signal<View | undefined>(undefined);
+  protected readonly where = computed(() => {
+    const at = this.opened();
+    return at ? `${at.component.file}:${at.component.line}` : '';
+  });
   protected readonly view = computed<View>(() => {
     const chosen = this.chosen() ?? (this.block()?.configurable ? 'form' : 'source');
     return chosen === 'edit' && !this.editable() ? 'source' : chosen;

@@ -5,6 +5,8 @@ import {
 } from '@angular/core';
 import type { Signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -24,6 +26,7 @@ import { sameForm } from './model/write.ts';
 import type { Changes } from './model/write.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, CommentInput, TextForm } from './forms.ts';
+import { Help } from './help.ts';
 import { BlockFields } from './inputs.ts';
 import { Operations } from './operations.ts';
 import { Source } from './panel.ts';
@@ -48,7 +51,7 @@ function holds(dirty: Signal<boolean>) {
     <app-block-fields [block]="block()" [form]="form()" [initial]="fresh() ? undefined : start()" [editable]="true"
       (formChange)="form.set($event)" />
     @if (reason()) { <p class="failure">{{ reason() }}</p> }
-    <div class="actions">
+    <div class="actions footer">
       <button mat-flat-button type="button" class="apply" [appTip]="control().hint('')" [disabled]="invalid() || (!fresh() && !dirty())"
         (click)="reason.set(apply()({ comment: comment(), values: form().values, children: form().children }))">
         {{ control().label }}</button>
@@ -80,22 +83,22 @@ export class DraftForm {
 /** The text of a stage that is not saved yet; absent: an empty one. */
 @Component({
   selector: 'app-draft-text',
-  imports: [CommentInput, MatButtonModule, MatFormFieldModule, MatInputModule, TipFor],
+  imports: [CommentInput, Help, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-comment [value]="fields().comment" [disabled]="false" (changed)="set('comment', $event)" />
-    <div class="field">
+    <mat-card appearance="outlined" class="group">
       <div class="control">
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>Code</mat-label>
           <textarea matInput class="code code-input" wrap="off" spellcheck="false" [rows]="rows()" [value]="fields().code"
             (input)="set('code', $any($event.target).value)"></textarea>
         </mat-form-field>
-        <button type="button" class="hint" [appTip]="hint" aria-label="Hint: Code">?</button>
+        <app-help [tip]="hint" about="Code" />
       </div>
-    </div>
+    </mat-card>
     @if (reason()) { <p class="failure">{{ reason() }}</p> }
-    <div class="actions">
+    <div class="actions footer">
       <button mat-flat-button type="button" class="apply" [appTip]="control().hint('')"
         [disabled]="!fields().code.trim() || (!!value() && !dirty())" (click)="reason.set(apply()(fields()))">{{ control().label }}</button>
       <button mat-button type="button" class="cancel" (click)="cancelled.emit()">{{ dirty() ? 'Discard' : 'Cancel' }}</button>
@@ -131,7 +134,7 @@ const CODE = 'empty';
 /** A new stage: its type, then the form of the type, or an empty text. */
 @Component({
   selector: 'app-new-stage',
-  imports: [DraftForm, DraftText, MatFormFieldModule, MatSelectModule, Side, TipFor],
+  imports: [DraftForm, DraftText, Help, MatFormFieldModule, MatSelectModule, Side],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-side heading="New stage" (closed)="closed.emit()">
@@ -147,7 +150,7 @@ const CODE = 'empty';
               }
             </mat-select>
           </mat-form-field>
-          <button type="button" class="hint" [appTip]="typeHint" aria-label="Hint: Type">?</button>
+          <app-help [tip]="typeHint" about="Type" />
         </div>
         @if (fresh(); as stage) { <small>{{ stage.hint }}</small> }
       </div>
@@ -200,37 +203,29 @@ export class NewStage {
 
 @Component({
   selector: 'app-stage',
-  imports: [BlockForm, DraftForm, DraftText, MatButtonModule, Operations, Side, Source, TextForm, TipFor],
+  imports: [BlockForm, DraftForm, DraftText, MatButtonModule, MatButtonToggleModule, Operations, Side, Source, TextForm, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as at) {
       <app-side [heading]="at.stage.title" [where]="at.where" [hint]="at.stage.hint" (closed)="closed.emit()">
-        @if (!unsaved.dirty()) {
-          <div class="actions">
-            @if (at.added) {
-              @if (at.added.origin && !asText()) {
-                <button mat-stroked-button type="button" class="source" [appTip]="source.hint('')" (click)="asText.set(true)">
-                  {{ source.label }}</button>
-              }
-            } @else if (view() === 'source') {
-              @if (at.stage.hasForm) {
-                <button mat-stroked-button type="button" class="settings" [appTip]="settings.hint('')" (click)="chosen.set('form')">
-                  {{ settings.label }}</button>
-              }
-              @if (editor.editable()) {
-                <button mat-stroked-button type="button" class="edit" [appTip]="edit.hint('')" (click)="chosen.set('edit')">
-                  {{ edit.label }}</button>
-              }
-            } @else if (view() === 'form') {
-              <button mat-stroked-button type="button" class="source" [appTip]="source.hint('')" (click)="chosen.set('source')">
-                {{ source.label }}</button>
-            }
-          </div>
-        }
-        @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @if (editor.operable()) {
-          <app-operations [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)" />
+          <app-operations head part="head" [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)" />
         }
+        <!-- Hidden, not removed: the form must not move under an open list on the first change. -->
+        <div class="views" [class.concealed]="unsaved.dirty()">
+          @if (at.added ? at.added.origin : at.stage.hasForm) {
+            <mat-button-toggle-group class="view" aria-label="View" hideSingleSelectionIndicator [value]="form() ? 'form' : 'code'"
+              (change)="show($event.value)">
+              <mat-button-toggle value="form">{{ buttons.form.label }}</mat-button-toggle>
+              <mat-button-toggle value="code">{{ buttons.source.label }}</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
+          @if (!at.added && view() === 'source' && editor.editable()) {
+            <button mat-stroked-button type="button" class="edit" [appTip]="buttons.edit.hint('')" (click)="chosen.set('edit')">
+              {{ buttons.edit.label }}</button>
+          }
+        </div>
+        @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @for (version of [at.version]; track version) {
           @if (at.added; as added) {
             @if (added.origin && !asText()) {
@@ -255,6 +250,9 @@ export class NewStage {
             }
           }
         }
+        @if (editor.operable()) {
+          <app-operations class="delete-row" part="delete" [key]="key()" (gone)="closed.emit()" />
+        }
       </app-side>
     }
   `,
@@ -269,9 +267,7 @@ export class StagePanel {
   readonly reload = output<void>();
   protected readonly editor = inject(Editor);
   protected readonly unsaved = inject(Unsaved);
-  protected readonly source = BUTTONS.source;
-  protected readonly settings = BUTTONS.settings;
-  protected readonly edit = BUTTONS.edit;
+  protected readonly buttons = BUTTONS;
 
   private readonly found = computed(() => locate(this.editor.tree(), this.key()));
   protected readonly shown = computed(() => {
@@ -299,6 +295,17 @@ export class StagePanel {
     const chosen = this.chosen() ?? (this.shown()?.stage.hasForm ? 'form' : 'source');
     return chosen === 'edit' && !this.editor.editable() ? 'source' : chosen;
   });
+
+  /** true: the panel shows the form, not the text. */
+  protected readonly form = computed(() => {
+    const added = this.shown()?.added;
+    return added ? !!added.origin && !this.asText() : this.view() === 'form';
+  });
+
+  protected show(view: 'form' | 'code') {
+    if (this.shown()!.added) this.asText.set(view === 'code');
+    else this.chosen.set(view === 'form' ? 'form' : 'source');
+  }
 
   protected readonly applyText = (fields: Fields) => this.editor.apply(this.editor.chain()!.edit(this.editor.tree(), this.key(), fields));
   protected readonly applyForm = (changes: Changes) => {

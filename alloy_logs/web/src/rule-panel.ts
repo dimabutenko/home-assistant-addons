@@ -52,10 +52,11 @@ export class NewRule {
   template: `
     @if (shown(); as at) {
       <app-side [heading]="at.rule.title" [where]="at.where" [hint]="at.rule.hint" (closed)="closed.emit()">
-        @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @if (editor.operable()) {
-          <app-operations [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)" (copied)="copied.emit($event)" />
+          <app-operations head part="head" [key]="key()" (gone)="closed.emit()" (addAt)="addAt.emit($event)"
+            (copied)="copied.emit($event)" />
         }
+        @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @for (version of [at.version]; track version) {
           @if (at.added) {
             <app-draft-form [block]="at.rule" [start]="at.start!" [apply]="apply" (cancelled)="closed.emit()" />
@@ -63,6 +64,9 @@ export class NewRule {
             <app-block-form [file]="at.file" [block]="at.rule" [editable]="editor.editable()" (cancelled)="closed.emit()"
               (saved)="saved.emit($event)" (reload)="reload.emit()" />
           }
+        }
+        @if (editor.operable()) {
+          <app-operations class="delete-row" part="delete" [key]="key()" (gone)="closed.emit()" />
         }
       </app-side>
     }

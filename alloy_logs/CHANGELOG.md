@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0
+- Stages of a `loki.process`: one list in the order they run, without sections and without the collapsed and expanded modes. A card shows the type and the comment of the stage; each `stage.match` opens by its arrow.
+- Forms of stages, components and label rules are cards by meaning with outlined fields. A list is typed as chips, a `true`/`false` setting is a switch, several receivers are picked from a drop-down list.
+
 ## 0.29.0
 - The **Pipeline graph** page is new (Angular instead of React), with the same files, checks and saving.
 - Component graph: top to bottom or left to right, zoom, minimap, legend; connecting also from the keyboard.

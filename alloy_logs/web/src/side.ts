@@ -1,17 +1,27 @@
-// The frame of a side panel that is not the one of a saved component: title, place, close button.
+// The frame of a side panel: title, place, the buttons of the head, close.
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { TipFor } from './tooltip.ts';
+import { MatButtonModule } from '@angular/material/button';
+import { Help } from './help.ts';
+import { Icon } from './icon.ts';
 import { Unsaved } from './unsaved.ts';
 
 @Component({
   selector: 'app-side',
-  imports: [TipFor],
+  imports: [Help, Icon, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'details', role: 'complementary', '[attr.aria-label]': 'heading()' },
   template: `
-    @if (!unsaved.dirty()) { <button type="button" class="close" aria-label="Close" (click)="closed.emit()">×</button> }
-    <h2>{{ heading() }}@if (hint()) {<button type="button" class="hint" [appTip]="hint()" [attr.aria-label]="'Hint: ' + heading()">?</button>}</h2>
-    @if (where()) { <p class="where">{{ where() }}</p> }
+    <div class="side-head">
+      <div class="titles">
+        <h2>{{ heading() }}</h2>
+        @if (where()) { <p class="where">{{ where() }}</p> }
+      </div>
+      <ng-content select="[head]" />
+      @if (hint()) { <app-help [tip]="hint()" [about]="heading()" /> }
+      @if (!unsaved.dirty()) {
+        <button matIconButton type="button" class="close" aria-label="Close" (click)="closed.emit()"><app-icon name="close" /></button>
+      }
+    </div>
     <ng-content />
   `,
 })

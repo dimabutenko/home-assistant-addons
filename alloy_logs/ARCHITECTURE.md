@@ -30,11 +30,20 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - The user reviews the page as a whole, after the removal of React (2026-12-26).
 - **Dry runs are not ported** (stages, rules, sample, captured lines): debugging is to be designed anew. The switched
   add-on has none until then; the backend endpoints stay.
-- **Stage page:** mockup A3 is the expanded mode of A2. A list instead of the graph: sections derived from what the
-  stages write (task 37), a switch Collapsed/Expanded, a collapsed `stage.match` shows its result, a branch rail in
-  the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
-  buttons of the panel; dragging in the list is a possible later task, so a stage cannot be moved into or out of a
-  `match` until then.
+- **Stage page** (decided by the user, 2026-12-26, after seeing A2/A3 built; built in task 46): one list in file order, no section headers, no tree mode. A card shows the type and
+  below it the comment (cut, whole in the tooltip), never code. Each `stage.match` opens by its own arrow. The form of
+  the selected stage is on the right. Stages move by the buttons of the panel; dragging in the list is a possible later
+  task, so a stage cannot be moved into or out of a `match` until then.
+- **Forms** (decided by the user, 2026-12-26; tasks 47, 48): the approach of `twinkly_garland` task 09: titled cards by
+  meaning, groups declared with the block types in the model, outlined fields, "?" as a standard icon button, Delete
+  apart, lists typed as chips.
+- **Built in task 47:** `Block.groups` gives the cards of a form (`groups` of a stage type in `web/src/model/stage.ts`,
+  else one card `Settings`). Shared by every block: `app-help` (the `?`), `app-list` (chips; the value stays the
+  comma-joined text), slide toggles, nested blocks as cards. Icons: `web/src/icon.ts`.
+- **Built in task 48:** every panel is `app-side` with the pinned footer. Component types declare `groups` in
+  `component.ts`, a rule in `rule.ts`. Several receivers are a `mat-select multiple` (those in the text keep their order,
+  a new one goes behind them), a map is rows of outlined fields, the types of a new block are lists in a card per kind.
+  `Form | Code` is hidden, not removed, under unsaved input: removed, the form moved away from an open list.
 - **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
 

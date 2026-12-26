@@ -1,11 +1,13 @@
 // The operations on one block of the chain: move, add, copy, delete. One that cannot be done is off and says why.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
 import { locate } from './model/chain.ts';
 import type { Place, Result } from './model/chain.ts';
 import { BUTTONS } from './model/controls.ts';
 import type { Control } from './model/controls.ts';
 import { Editor } from './editor.ts';
+import { Icon } from './icon.ts';
 import { TipFor } from './tooltip.ts';
 
 interface Operation {
@@ -17,20 +19,36 @@ interface Operation {
 
 @Component({
   selector: 'app-operations',
-  imports: [MatButtonModule, TipFor],
+  imports: [Icon, MatButtonModule, MatMenuModule, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="actions operations">
-      @for (operation of operations(); track operation.control.label) {
-        <button mat-stroked-button type="button" [appTip]="operation.control.hint(noun())"
-          [disabled]="!operation.result || !!$any(operation.result).reason" (click)="operation.run()">
-          {{ operation.control.label }}</button>
+    @switch (part()) {
+      @case ('head') {
+        @for (operation of moves(); track operation.control.label) {
+          <button matIconButton type="button" [attr.aria-label]="operation.control.label" [appTip]="operation.control.hint(noun())"
+            [disabled]="off(operation)" (click)="operation.run()">
+            <app-icon [name]="operation.control === buttons.moveUp ? 'up' : 'down'" /></button>
+        }
+        <button matIconButton type="button" class="more" aria-label="Add or copy" [matMenuTriggerFor]="menu"><app-icon name="more" /></button>
+        <mat-menu #menu="matMenu">
+          @for (operation of others(); track operation.control.label) {
+            <button mat-menu-item type="button" [disabled]="off(operation)" (click)="operation.run()">{{ operation.control.label }}</button>
+          }
+        </mat-menu>
+        @for (reason of reasons(); track reason) { <p class="failure reason">{{ reason }}</p> }
       }
-    </div>
-    @for (reason of reasons(); track reason) { <p class="failure">{{ reason }}</p> }
+      @case ('delete') {
+        @for (operation of deletion(); track operation.control.label) {
+          <button matButton="outlined" type="button" class="delete" [appTip]="operation.control.hint(noun())" [disabled]="off(operation)"
+            (click)="operation.run()">{{ operation.control.label }}</button>
+        }
+      }
+    }
   `,
 })
 export class Operations {
+  /** `head`: the icons of the panel head; `delete`: Delete alone. */
+  readonly part = input.required<'head' | 'delete'>();
   /** The key of the block in the tree of the editor. */
   readonly key = input.required<number>();
   /** The block is not there any more. */
@@ -79,6 +97,17 @@ export class Operations {
       { control: BUTTONS.remove, result: removal, run: run(removal) },
     ];
   });
+  protected readonly buttons = BUTTONS;
+  protected readonly moves = computed(() =>
+    this.operations().filter(({ control }) => control === BUTTONS.moveUp || control === BUTTONS.moveDown));
+  protected readonly deletion = computed(() => this.operations().filter(({ control }) => control === BUTTONS.remove));
+  protected readonly others = computed(() => {
+    const shown = new Set([...this.moves(), ...this.deletion()]);
+    return this.operations().filter((operation) => !shown.has(operation));
+  });
+  protected off({ result }: Operation): boolean {
+    return !result || 'reason' in result;
+  }
   protected readonly reasons = computed(() =>
     [...new Set(this.operations().flatMap(({ result }) => (result && 'reason' in result ? [result.reason] : [])))]);
 }

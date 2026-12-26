@@ -64,19 +64,18 @@ main { display: flex; flex: 1; min-height: 0; }
 main > mat-progress-bar { align-self: flex-start; }
 .missing { padding: 0 16px; }
 .graph { position: relative; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-.hint { flex: none; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle; font: 12px/16px system-ui, sans-serif;
+// The small mark of the graph and of the rules page; the panels have app-help.
+.hint:not(.mat-mdc-icon-button) { flex: none; width: 18px; height: 18px; margin-left: 6px; padding: 0; vertical-align: middle; font: 12px/16px system-ui, sans-serif;
   color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 50%; cursor: help; }
 .head .hint { align-self: flex-start; margin-left: auto; }
 .term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 
 // The panel itself is the child of the flex row, not the component around it.
-app-add, app-change { display: contents; }
+app-add, app-change, app-panel { display: contents; }
 .details { box-sizing: border-box; width: min(560px, 45vw); overflow: auto; padding: 16px; background: var(--mat-sys-surface-container-lowest);
   border-left: 1px solid var(--mat-sys-outline-variant); }
 .details h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.details .close { float: right; min-width: 32px; min-height: 32px; font: inherit; color: inherit; background: none; cursor: pointer;
-  border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; }
 .details .where { color: var(--mat-sys-on-surface-variant); }
 .details .comment { white-space: pre-wrap; }
 .details pre { font-size: 12px; overflow: auto; }
@@ -85,23 +84,57 @@ app-add, app-change { display: contents; }
 .details .failure { color: var(--mat-sys-error); white-space: pre-wrap; }
 .details .warning { color: light-dark(#8a5300, #ffc46b); }
 .field { display: block; margin: 16px 0; }
+// A thin line between settings.
+.details app-field { margin: 0; padding: 12px 0; }
+.details app-field + app-field { border-top: 1px solid var(--mat-sys-outline-variant); }
+// Material hides the touch area of an icon button at the density of the page.
+.details { @include mat.icon-button-overrides((state-layer-size: 40px, touch-target-display: block)); }
 .control { display: flex; align-items: flex-start; gap: 4px; }
-.control > :not(.hint) { flex: 1; min-width: 0; }
-.control > .hint { margin-top: 10px; }
-.field fieldset { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; margin: 0; padding: 4px 12px 8px; }
-.references mat-checkbox { display: block; }
-.map-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.control > :not(app-help) { flex: 1; min-width: 0; }
+.control > mat-slide-toggle { align-self: center; }
+.control > app-help { margin-top: 4px; }
+.map { min-width: 0; }
+.map-title { display: block; margin-bottom: 8px; color: var(--mat-sys-on-surface-variant); }
+.map app-map { display: block; }
+.map-row { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
 .map-row mat-form-field { flex: 1; min-width: 0; }
-.map-row button { min-width: 40px; }
 .empty-row { display: flex; align-items: center; }
 .code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.slot h3 { font-size: 14px; margin: 16px 0 4px; }
-.nested { border-left: 2px solid var(--mat-sys-outline-variant); padding-left: 12px; margin-bottom: 8px; }
+.details mat-card.group { display: block; margin: 12px 0; padding: 4px 8px 4px 16px; }
+.group h3 { margin: 10px 0 0; font-size: 14px; }
+.group .card-head { display: flex; align-items: center; gap: 4px; }
+.group .card-head h3 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.group app-comment { display: block; margin: 0; }
+.group > .control, .group app-comment .control { padding: 12px 0 8px; }
+.add-slot { display: flex; align-items: center; gap: 4px; margin: 8px 0; }
+
+// The head of a panel: titles, the icons, close; the reasons of the operations below.
+.side-head { display: flex; flex-wrap: wrap; align-items: center; margin-right: -8px; }
+.side-head .titles { flex: 1; min-width: 0; }
+.side-head .where { margin: 2px 0 0; }
+.side-head app-operations { display: contents; }
+.side-head .reason { order: 1; flex-basis: 100%; margin: 4px 0; }
+.details .views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.details .views.concealed { visibility: hidden; }
+.delete-row { display: block; order: 1; margin: 4px 0 12px; }
+.delete-row .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); }
+// The buttons of the form are pinned to the bottom of the panel.
+.details { display: flex; flex-direction: column; padding-bottom: 0;
+  // A field that is scrolled into view must not end up under the footer.
+  scroll-padding-bottom: 72px;
+  > * { flex: none; }
+  :is(app-create, app-block-form, app-text-form, app-draft-form, app-draft-text, app-edit-flow, app-review) { display: contents; }
+  .footer { position: sticky; bottom: 0; z-index: 1; order: 2; margin: auto -16px 0; padding: 10px 16px;
+    background: var(--mat-sys-surface-container-lowest); border-top: 1px solid var(--mat-sys-outline-variant); }
+}
+.details:not(:has(.footer)) { padding-bottom: 16px; }
+.group.about p { overflow-wrap: anywhere; }
+.group.file { padding-right: 12px; }
 .diff span { display: block; }
 .diff .add { background: light-dark(#d9f2e3, #173d29); }
 .diff .del { background: light-dark(#fbe0e0, #4a1f1f); }
 .diff .hunk { color: var(--mat-sys-on-surface-variant); }
-// The stage page: a list in sections; the colour of a row is that of its group.
+// The stage page: a list of cards; the colour of a card is that of its group.
 app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
 .group-parse { --kind: light-dark(#1666c5, #a8c7ff); }
 .group-change { --kind: light-dark(#7b3fb0, #ddb8ff); }
@@ -113,11 +146,9 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
 .navbar .component-settings { padding: 0; font: inherit; color: light-dark(#25292e, #e6e8eb); background: none; border: 0; cursor: pointer; }
 .banner.pending { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stages { display: block; flex: 1; min-width: 0; overflow: auto; padding: 12px 20px; }
-.stages .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.stages h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-.stages h3 { margin: 12px 0 2px; font-size: 12px; font-weight: 400; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
-.stages h3 b { margin-right: 6px; text-transform: uppercase; }
-.stages h3 span { font-family: ui-monospace, monospace; }
+.stages h2 { margin: 0 0 10px; font-size: 16px; overflow-wrap: anywhere; }
+.stages h3 { margin: 12px 0 2px; font-size: 12px; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.stages h3 b { text-transform: uppercase; }
 .stages ul { margin: 0; padding: 0; list-style: none; }
 .row { display: flex; align-items: stretch; }
 .row .stage { display: flex; flex: 1; min-width: 0; margin-block: 2px; background: var(--mat-sys-surface-container-lowest);
@@ -126,23 +157,13 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
   background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface-container-lowest)); }
 .stage button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .stage .arrow { flex: none; width: 28px; padding: 0; color: var(--mat-sys-on-surface-variant); }
-.stage .pick { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; min-height: 34px;
-  padding: 2px 10px 2px 0; text-align: left; }
-.pick strong { flex: none; width: 150px; }
-.pick .what { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick .what, .pick .result { font-family: ui-monospace, monospace; font-size: 12px; }
-.pick .result { color: light-dark(#0b5f56, #7bd9c9); overflow-wrap: anywhere; }
-.pick .count, .pick .drops { font-size: 12px; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
-// The branch rail: a trunk and a line per level of open matches, with a dot per stage.
-.lines { position: relative; display: flex; flex: none; margin-right: 8px; }
-.lines i { position: relative; width: 20px; }
-.lines i::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 3px; background: var(--mat-sys-outline); }
-.lines i.branch::before { background: light-dark(#d98a2b, #e0a45c); }
-.lines i.end::before { bottom: 50%; }
-.lines i.fork::before { top: 50%; }
-.lines i.fork::after { content: ''; position: absolute; left: -10px; top: calc(50% - 1px); width: 20px; height: 3px;
-  background: light-dark(#d98a2b, #e0a45c); }
-.lines .dot { position: absolute; top: calc(50% - 5px); width: 11px; height: 11px; border-radius: 50%; background: var(--kind); }
+.stage .pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 44px;
+  padding: 4px 10px 4px 0; text-align: left; }
+.pick .text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pick .comment { overflow: hidden; font-size: 12px; color: var(--mat-sys-on-surface-variant); text-overflow: ellipsis;
+  white-space: nowrap; }
+.pick .meta { display: flex; flex: none; flex-direction: column; align-items: flex-end; font-size: 12px;
+  color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
 .add-stage { margin-top: 12px; }
 
 // The rules page: numbered tiles that are dragged within the list.
@@ -169,10 +190,8 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
 .reasons dl { margin: 0; }
 .reasons dl div { display: flex; justify-content: space-between; gap: 16px; }
 .reasons dd { margin: 0; }
-.operations { flex-wrap: wrap; }
 
 @media (max-width: 700px) {
-  .pick strong { width: auto; }
   .stages, .rules { padding: 8px; }
   main { flex-direction: column; }
   .details { width: auto; max-height: 50%; border-left: 0; border-top: 1px solid var(--mat-sys-outline-variant); }
@@ -225,11 +244,8 @@ f-flow .card.f-selected { outline: 2px solid var(--mat-sys-primary); outline-off
 .port.right { top: calc(50% - 6px); right: -7px; }
 
 .wirable .port.bottom, .wirable .port.right { cursor: crosshair; }
-.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-.type-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; font: inherit; text-align: left;
-  color: inherit; background: none; cursor: pointer; border: 1px solid var(--mat-sys-outline-variant); border-left: 4px solid var(--kind);
-  border-radius: 8px; }
-.type-tile span { font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
+.types mat-action-list { --mat-list-list-item-leading-icon-color: var(--kind); margin-left: -12px; }
+.types .badge { align-self: center; }
 .line { cursor: pointer; }
 f-flow .f-connection-path { marker-end: url(#arrow); }
 .defs { position: absolute; }

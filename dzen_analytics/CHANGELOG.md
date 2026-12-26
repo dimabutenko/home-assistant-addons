@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.48.0.1
+
+- The data, including the Zenmoney token and settings, is kept by the add-on in `/data`: a cleared browser cache or a
+  new device needs no new setup, and Home Assistant backups contain the data. Open the panel first in the browser that
+  has your data: it is uploaded to the add-on once.
+- A page with outdated data cannot save or send changes: it asks to be reloaded.
+
 ## 1.48.0
 
 - DzenAnalytics 1.48.0. Changes since 1.43.2: counterparty directory with linking of operations, search across it and

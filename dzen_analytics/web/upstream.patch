@@ -1,0 +1,103 @@
+diff --git a/index.html b/index.html
+index ac33147..e1e1032 100644
+--- a/index.html
++++ b/index.html
+@@ -22,6 +22,6 @@
+   </head>
+   <body>
+     <div id="root"></div>
+-    <script type="module" src="/src/main.tsx"></script>
++    <script type="module" src="/src/boot.ts"></script>
+   </body>
+ </html>
+diff --git a/src/hooks/useDemo.ts b/src/hooks/useDemo.ts
+index 2a22ff0..98fadce 100644
+--- a/src/hooks/useDemo.ts
++++ b/src/hooks/useDemo.ts
+@@ -7,6 +7,7 @@ import {
+   setProfileAvatar,
+   DEFAULT_PROFILE_ID,
+ } from "../lib/profiles";
++import { flushStorage } from "../lib/serverStorage";
+ import { demoAvatar } from "../lib/demo/demoAvatar";
+ import { beginSwitch } from "../lib/switchOverlay";
+ import { deleteProfile, profileFace, switchProfile } from "./useProfiles";
+@@ -82,7 +83,7 @@ export function exitDemo(path = "/"): void {
+     // База ещё открыта этой страницей — браузер сотрёт её, как только
+     // страница перезагрузится и закроет соединение.
+     const done = demo ? deleteProfile(demo) : Promise.resolve(true);
+-    void done.finally(() => {
++    void done.then(flushStorage).finally(() => {
+       // Однофайловая сборка ходит по адресам после «#».
+       if (__STANDALONE__) {
+         window.location.hash = path;
+diff --git a/src/hooks/useProfiles.ts b/src/hooks/useProfiles.ts
+index 27ae96d..87f63b0 100644
+--- a/src/hooks/useProfiles.ts
++++ b/src/hooks/useProfiles.ts
+@@ -1,4 +1,5 @@
+ import { useEffect, useMemo, useSyncExternalStore } from "react";
++import { commit, flushStorage, isServerMode } from "../lib/serverStorage";
+ import {
+   tabProfileId,
+   addProfile,
+@@ -53,7 +54,8 @@ export function switchProfile(id: string): void {
+     target ? profileLabel(target) : "аккаунт",
+     () => {
+       setActiveProfileId(id);
+-      window.location.reload();
++      // The new list of profiles must reach the server before the page goes.
++      void flushStorage().then(() => window.location.reload());
+     },
+     target ? profileFace(target) : null
+   );
+@@ -76,7 +78,8 @@ export async function deleteProfile(id: string): Promise<boolean> {
+   } catch {
+     // ignore
+   }
+-  await new Promise<void>((resolve) => {
++  if (isServerMode()) await commit([{ op: "drop", db: dbNameFor(id) }]);
++  else await new Promise<void>((resolve) => {
+     const req = indexedDB.deleteDatabase(dbNameFor(id));
+     req.onsuccess = req.onerror = req.onblocked = () => resolve();
+   });
+diff --git a/src/lib/zenLock.ts b/src/lib/zenLock.ts
+index c52ae6a..1508368 100644
+--- a/src/lib/zenLock.ts
++++ b/src/lib/zenLock.ts
+@@ -10,12 +10,13 @@
+  * — между вкладками одного аккаунта: две вкладки не пишут в один кэш разом.
+  */
+ import { tabProfileId } from "./profiles";
++import { withServerLock } from "./serverStorage";
+ 
+ let tail: Promise<unknown> = Promise.resolve();
+ 
+ /** Выполнить `fn`, когда закончится всё, что встало в очередь раньше. */
+ export function zenExclusive<T>(fn: () => Promise<T>): Promise<T> {
+-  const run = () => withTabLock(fn);
++  const run = () => withTabLock(() => withServerLock(fn));
+   const next = tail.then(run, run);
+   // Сбой одного шага не должен останавливать очередь.
+   tail = next.catch(() => undefined);
+diff --git a/src/lib/zenmoney.ts b/src/lib/zenmoney.ts
+index 938248b..f0b48bc 100644
+--- a/src/lib/zenmoney.ts
++++ b/src/lib/zenmoney.ts
+@@ -10,6 +10,7 @@
+ // works directly from the browser, including file:// origins.
+ 
+ import { isDemoToken, respondDemo } from "./demo/demoServer";
++import { assertFresh } from "./serverStorage";
+ 
+ const API_BASE = "https://api.zenmoney.ru";
+ 
+@@ -475,6 +476,8 @@ export async function pushDiff(
+   payload: PushPayload,
+   signal?: AbortSignal
+ ): Promise<ZenDiffResponse> {
++  // A page with outdated data must not send its changes to Zenmoney.
++  await assertFresh();
+   const body: DiffRequest = {
+     currentClientTimestamp: Math.floor(Date.now() / 1000),
+     serverTimestamp,

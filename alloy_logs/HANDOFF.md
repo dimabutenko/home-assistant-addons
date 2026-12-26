@@ -1,10 +1,10 @@
 # alloy_logs — handoff
 
 ## Status
-Release 0.30.0 (tasks 46-48): version commit fed696d, merged into local `main` (1ffac1b), not pushed when this was
-written, not run on HA. Next: push on approval, the user updates the add-on and looks at the page.
+Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)
+on 2026-12-26, not run on HA. Next: the user updates the add-on and looks at the page.
 
-Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are done, not released:
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are released in 0.30.0:
 see "Task 48", "Task 47", "Task 46" and "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable

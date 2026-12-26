@@ -17,6 +17,16 @@ A default node is 120px wide, so the names wrap and `dagre` runs again with the 
 line ends are the theme's reassign handles (reassigning is off here). `../check.mjs` with the port changed to 12396
 passes in light and dark: no CSP violation, empty console.
 
+## Look of the examples (`look/`)
+The user likes the call center, marketing automation and AI model builder examples of flow.foblex.com. `look/` follows
+the last two on 12398 (`npx ng build`, `./serve.sh ../../config <work>`): 224x84 cards, dotted background, arrows,
+minimap, toolbar and a switch of direction (top to bottom by default). `../check.mjs` with this port and `.toolbar .fit`
+passes in light and dark: no CSP violation, empty console.
+Its pan step starts on the toolbar here (reports `[0,0]`); moved lower, the pan works.
+
+**The arrow markers of the library break the CSP** (`f-connection-marker-arrow` and `svg[fMarker]`): they are inserted
+through `innerHTML` with a `style` attribute. `look/` draws its own `<marker>` with `marker-end` in CSS.
+
 ## Result (2026-12-26, headless Edge, nginx on Windows, light and dark: no CSP violation, empty console)
 All points of the task work. Compared with `ngx-vflow`:
 

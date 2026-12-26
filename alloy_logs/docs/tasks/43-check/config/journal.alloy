@@ -1,0 +1,89 @@
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// The structure of the chosen mockup, with made-up values.
+loki.process "journal" {
+	// Passwords never leave the host.
+	stage.replace {
+		expression = "password=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.replace {
+		expression = "token=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.match {
+		selector = "{container_name=\"app_router\"}"
+
+		stage.multiline {
+			firstline = "^\\["
+		}
+
+		stage.regex {
+			expression = `^\[\d+\] (?P<detected_level>[CWNID])`
+		}
+
+		stage.template {
+			source   = "detected_level"
+			template = `{{ if eq .Value "C" }}critical{{ else }}{{ .Value }}{{ end }}`
+		}
+
+		stage.structured_metadata {
+			values = {detected_level = ""}
+		}
+	}
+
+	stage.static_labels {
+		values = {site = "home"}
+	}
+
+	stage.match {
+		selector = "{container_name=\"\"}"
+
+		stage.static_labels {
+			values = {source = "journal", device = "host"}
+		}
+	}
+
+	stage.match {
+		selector = "{container_name=~\"app_.+\"}"
+
+		stage.regex {
+			expression = `^app_(?P<slug>.+)$`
+			source     = "container_name"
+		}
+
+		stage.template {
+			source   = "device"
+			template = `{{ .slug }}`
+		}
+
+		stage.labels {
+			values = {device = ""}
+		}
+	}
+
+	stage.match {
+		selector = "{container_name=\"noisy\"}"
+		action   = "drop"
+	}
+
+	stage.label_drop {
+		values = ["container_name", "job"]
+	}
+
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://127.0.0.1:12439/loki/api/v1/push"
+	}
+}

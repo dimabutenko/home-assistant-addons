@@ -44,3 +44,4 @@
 | 40 | [Angular front end: the pipeline page, read-only](40-angular-pipeline-page.md) | DONE |
 | 41 | [Angular front end: component forms and saving](41-angular-forms-save.md) | DONE |
 | 42 | [Angular front end: add, connect, disconnect, delete](42-angular-add-connect-delete.md) | DONE |
+| 43 | [Angular front end: the stage page](43-angular-stage-page.md) | DONE |

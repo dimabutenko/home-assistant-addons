@@ -8,6 +8,7 @@ import { explain } from '../../ui/src/model/explain.ts';
 import type { Component as Found } from '../../ui/src/model/graph.ts';
 import { components } from '../../ui/src/model/graph.ts';
 import { Data } from './data.ts';
+import { Editor } from './editor.ts';
 import { BlockForm, TextForm } from './forms.ts';
 import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
@@ -78,6 +79,7 @@ type View = 'form' | 'source' | 'edit';
           }
         </div>
       }
+      @if (pending()) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
       @for (version of [at.file.hash]; track version) {
         @switch (view()) {
           @case ('form') {
@@ -133,7 +135,9 @@ export class Panel {
     const at = this.opened();
     return at && createComponent(at.component);
   });
-  protected readonly editable = computed(() => !!this.data.pipeline()?.editable);
+  private readonly editor = inject(Editor);
+  protected readonly pending = computed(() => !!this.editor.changed());
+  protected readonly editable = computed(() => this.editor.editable());
   protected readonly chosen = signal<View | undefined>(undefined);
   protected readonly view = computed<View>(() => {
     const chosen = this.chosen() ?? (this.block()?.configurable ? 'form' : 'source');

@@ -27,7 +27,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Ingress:** only relative URLs, no `target="_top"`, no inline or external scripts (CSP `default-src 'self'`).
 - **Build:** multi-stage `Dockerfile` with pinned Node and Go and lockfiles; the bundle is not committed. HA builds the image on the host.
 
-## Angular front end (decided by the user, 2026-12-26; specs 37-42; pipeline page and forms built)
+## Angular front end (decided by the user, 2026-12-26; specs 37-42; pipeline page, forms and stage page built)
 - The whole page moves from React to **Angular + Angular Material**. The backend and `ui/src/model/` stay.
 - The new application is built in `web/` beside `ui/`. The add-on keeps releasing the React page until all of it is
   ported; then one switch, and React is removed.
@@ -40,7 +40,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - **Stage page:** mockup A3 is the expanded mode of A2. A list instead of the graph: sections derived from what the
   stages write (task 37), a switch Collapsed/Expanded, a collapsed `stage.match` shows its result, a branch rail in
   the expanded mode, the form of the selected stage on the right. Comments show in the form only. Stages move by the
-  buttons of the panel; dragging in the list is a possible later task.
+  buttons of the panel; dragging in the list is a possible later task, so a stage cannot be moved into or out of a
+  `match` until then.
+- Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
 
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,

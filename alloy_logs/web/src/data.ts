@@ -2,7 +2,7 @@
 // seconds while the page is visible. URLs are relative to /pipeline/.
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { PipelineData } from '../../ui/src/model/api.ts';
-import { parseMetrics } from '../../ui/src/model/metrics.ts';
+import { parseMetrics, parseReasons } from '../../ui/src/model/metrics.ts';
 import type { Sample } from '../../ui/src/model/metrics.ts';
 import { Wiring } from '../../ui/src/model/wiring.ts';
 
@@ -47,7 +47,7 @@ export class Data {
         this.health.set(Object.fromEntries(list.map((c) => [c.localID, c.health.state]))))
       .catch(() => this.health.set({}));
     get('../metrics').then((r) => r.text())
-      .then((text) => this.samples.update((s) => ({ before: s.now, now: { time: Date.now(), counters: parseMetrics(text) } })))
+      .then((text) => this.samples.update((s) => ({ before: s.now, now: { time: Date.now(), counters: parseMetrics(text), reasons: parseReasons(text) } })))
       // Without counters the cards show no numbers.
       .catch(() => this.samples.set({}));
     return files;

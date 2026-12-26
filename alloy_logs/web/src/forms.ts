@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import type { FileData } from '../../ui/src/model/api.ts';
-import type { ComponentBlock } from '../../ui/src/model/component.ts';
+import type { Block } from '../../ui/src/model/block.ts';
 import { INPUTS } from '../../ui/src/model/controls.ts';
 import { openElement } from '../../ui/src/model/edit.ts';
 import type { Element } from '../../ui/src/model/edit.ts';
@@ -47,14 +47,15 @@ export class CommentInput {
     <app-edit-flow [changes]="changes()" [dirty]="dirty()" [invalid]="invalid()" [editable]="editable()"
       (cancelled)="cancelled.emit()" (saved)="saved.emit($event)" (reload)="reload.emit()">
       <app-comment [value]="comment()" [disabled]="!editable() || !commentEditable()" (changed)="comment.set($event)" />
-      <app-block-fields [block]="block()" [form]="form()" [initial]="initial()" [missing]="block().missing" [editable]="editable()"
+      <app-block-fields [block]="block()" [form]="form()" [initial]="initial()" [missing]="block().missing ?? {}" [editable]="editable()"
         (formChange)="form.set($event)" />
     </app-edit-flow>
   `,
 })
 export class BlockForm {
   readonly file = input.required<FileData>();
-  readonly block = input.required<ComponentBlock>();
+  /** A component says which of its absent blocks should be there. */
+  readonly block = input.required<Block & { readonly missing?: Readonly<Record<string, string>> }>();
   readonly editable = input.required<boolean>();
   readonly cancelled = output<void>();
   readonly saved = output<string>();

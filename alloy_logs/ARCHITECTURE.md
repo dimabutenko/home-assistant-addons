@@ -68,7 +68,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 - Every regex field and the `selector` of `stage.match` open a popup from a pencil inside the field: the expression is
   a chain of blocks, what the blocks cannot say stays raw text, and an untouched expression is not changed.
 - Matching on sample lines is done by the backend with Go `regexp` (RE2), not by the browser.
-- The `?` of a form field moves inside the field, beside the pencil (task 57).
+- The `?` of a form field is a `matSuffix` inside it, after the pencil (task 57). It takes pointer events, so it opens in
+  a disabled field too. `app-list` renders its own: Material does not see a suffix projected through a component.
+  Controls without a field keep the button beside them.
 - Matching (task 53): `POST api/match` (`backend/match.go`) takes the expression, whether it is the whole value, and
   lines; it answers the compile error or per line the first match and its groups **in UTF-16 code units**. It stores and
   logs nothing. `web/src/match-lines.ts` shows it in the window; live lines come from `web/src/live-lines.ts`.

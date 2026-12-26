@@ -115,23 +115,28 @@ export class MapInput {
               @for (ref of refs.all; track ref) { <mat-option [value]="ref">{{ ref }}</mat-option> }
             </mat-select>
           }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else if (table()) {
         <div class="map" role="group" [attr.aria-label]="field().name">
           <span class="map-title">{{ title() }}</span>
           <app-map [name]="field().name" [text]="text()" [disabled]="disabled()" (changed)="type($event)" />
         </div>
+        <app-help [tip]="hint()" [about]="field().name" />
       } @else if (toggle()) {
         <mat-slide-toggle [checked]="on()" [disabled]="disabled()" (change)="choose($event.checked ? 'true' : 'false')">
           {{ title() }}</mat-slide-toggle>
+        <app-help [tip]="hint()" [about]="field().name" />
       } @else if (list()) {
-        <app-list [name]="field().name" [label]="title()" [text]="text()" [disabled]="disabled()" (changed)="type($event)" />
+        <app-list [name]="field().name" [label]="title()" [hint]="hint()" [text]="text()" [disabled]="disabled()"
+          (changed)="type($event)" />
       } @else if (options(); as options) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>{{ title() }}</mat-label>
           <mat-select [value]="value()?.text ?? field().default ?? ''" [disabled]="disabled()" (selectionChange)="choose($event.value)">
             @for (option of options; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }
           </mat-select>
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else if (area()) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -142,6 +147,7 @@ export class MapInput {
             <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
               (click)="openEditor()"><app-icon name="edit" /></button>
           }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -152,9 +158,9 @@ export class MapInput {
             <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
               (click)="openEditor()"><app-icon name="edit" /></button>
           }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       }
-      <app-help [tip]="hint()" [about]="field().name" />
     </div>
     @if (chosen(); as meaning) { <small>{{ meaning }}</small> }
     @if (field().emptyAllowed && !off() && !references()) {

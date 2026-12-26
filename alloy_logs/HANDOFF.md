@@ -2,7 +2,11 @@
 
 ## Status
 Latest (2026-12-27): tasks 51-56 (model, window, matching, blocks from a selection, the other regex fields, the selector)
-are done, not released. Next: task 57.
+are done, not released. Task 57 (the `?` inside the fields) is done, not released: `npm test`, `npm run build`,
+`tests/test_addon.py` and `docs/tasks/57-check/run.sh` (headless Edge, light, dark, 390 px) pass; not run on HA.
+Next: task 58 (release 0.31.0).
+Prompt: "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md` (Block editor), `HANDOFF.md` (Status)
+and `docs/tasks/58-release-block-editor.md`; implement task 58 and ask before the push." New chat.
 Specs 51-58 of the block editor are approved. Tasks 49 and 50 are done and will not be released on their own.
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)

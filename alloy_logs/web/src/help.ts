@@ -1,4 +1,5 @@
-// The "?" of the side panels. The tooltip opens it on a click or a tap because of the class.
+// The "?" of the side panels, beside a control or, as a `matSuffix`, inside its field. The tooltip opens it on a click
+// or a tap because of the class.
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Icon } from './icon.ts';
@@ -11,7 +12,7 @@ import type { Tip } from './tooltip.ts';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<button matIconButton type="button" class="hint" [appTip]="tip()" [attr.aria-label]="'Hint: ' + about()">
     <app-icon name="help" /></button>`,
-  styles: `:host { display: inline-flex; flex: none; }`,
+  styles: `:host { display: inline-flex; flex: none; pointer-events: auto; }`,
 })
 export class Help {
   readonly tip = input.required<string | Tip | undefined>();

@@ -42,8 +42,8 @@ export interface Created {
           <mat-form-field subscriptSizing="dynamic" floatLabel="always">
             <mat-label>label *</mat-label>
             <input matInput class="label-input" spellcheck="false" [value]="label()" (input)="label.set($any($event.target).value)">
+            <app-help matSuffix [tip]="labelHint" about="label" />
           </mat-form-field>
-          <app-help [tip]="labelHint" about="label" />
         </div>
         @if (problem()) { <small class="failure">{{ problem() }}</small> }
       </mat-card>
@@ -62,8 +62,8 @@ export interface Created {
                     {{ source.blocked ? source.id + ' (' + source.blocked + ')' : source.id }}</mat-option>
                 }
               </mat-select>
+              <app-help matSuffix [tip]="usedByHint" about="Used by the source" />
             </mat-form-field>
-            <app-help [tip]="usedByHint" about="Used by the source" />
           </div>
           @if (source(); as chosen) {
             @if (chosen.from) { <small>{{ chosen.from }} will be disconnected from {{ chosen.id }}. The block itself stays.</small> }

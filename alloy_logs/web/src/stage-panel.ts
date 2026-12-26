@@ -93,8 +93,8 @@ export class DraftForm {
           <mat-label>Code</mat-label>
           <textarea matInput class="code code-input" wrap="off" spellcheck="false" [rows]="rows()" [value]="fields().code"
             (input)="set('code', $any($event.target).value)"></textarea>
+          <app-help matSuffix [tip]="hint" about="Code" />
         </mat-form-field>
-        <app-help [tip]="hint" about="Code" />
       </div>
     </mat-card>
     @if (reason()) { <p class="failure">{{ reason() }}</p> }
@@ -149,8 +149,8 @@ const CODE = 'empty';
                 </mat-optgroup>
               }
             </mat-select>
+            <app-help matSuffix [tip]="typeHint" about="Type" />
           </mat-form-field>
-          <app-help [tip]="typeHint" about="Type" />
         </div>
         @if (fresh(); as stage) { <small>{{ stage.hint }}</small> }
       </div>

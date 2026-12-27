@@ -108,7 +108,7 @@ try {
   await send('Page.enable');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
   await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `window.csp = []; addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI))`,
+    source: `try { localStorage.setItem('alloy-graph.debug.view', 'stepper'); } catch {} window.csp = []; addEventListener('securitypolicyviolation', (e) => csp.push(e.violatedDirective + ' ' + e.blockedURI))`,
   });
   await size(1500, 900);
 

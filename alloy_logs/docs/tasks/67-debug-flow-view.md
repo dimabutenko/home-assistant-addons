@@ -62,6 +62,6 @@ change" as anything but the existing **Next change**, the animated dots of the m
 - Not covered: HA, arm64, touch, a real phone.
 
 ## Definition of Done
-- [ ] Code and tests as above, green; the check passes.
-- [ ] `ARCHITECTURE.md` "Debugger" says how view A lays out and follows the current card.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code and tests as above, green; the check passes.
+- [x] `ARCHITECTURE.md` "Debugger" says how view A lays out and follows the current card.
+- [x] `00-index.md` and `HANDOFF.md` updated.

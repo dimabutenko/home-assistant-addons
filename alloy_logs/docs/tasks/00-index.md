@@ -68,4 +68,4 @@
 | 64 | [Debugger page: record and step through real lines](64-debugger-page.md) | IN_PROGRESS |
 | 65 | [Debugger: the recorder in the backend](65-debug-recorder.md) | DONE |
 | 66 | [Debugger: the model and the page with view B](66-debug-page.md) | DONE |
-| 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | TODO |
+| 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | DONE |

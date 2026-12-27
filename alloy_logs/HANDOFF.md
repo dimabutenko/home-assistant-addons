@@ -1,9 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: spec `docs/tasks/67-debug-flow-view.md` (view A) **approved by the user**, with mockups; no code yet.
-Mockups (made-up lines, not in git): `renders/67/*.png`; the "50 more stages" caption there is not part of the page.
-Seen on the phone mockup, to avoid in the page: the toolbar takes three rows and cuts the component name.
+2026-12-27: task 67 `DONE`, committed, not released: view A (**Flow**, now the default) of the debugger page
+(`web/src/debug-flow.ts`, `web/src/model/debug-flow.ts`; `ARCHITECTURE.md` "Debugger").
+
+- Verified on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, and `docs/tasks/67-check/run.sh`
+  (patched Alloy, made-up lines, behind the CSP, headless Edge, light, dark, 390 px, a chain of 50 stages): no CSP
+  violation; the only console message is the `favicon.ico` 404. Not checked: HA, arm64, touch, a real phone.
+- View B: a temporary copy of `66-check` with the stepper chosen gave the same behaviour. `66-check` now chooses it itself;
+  that one-line edit was not run as committed.
+- Beyond the spec: the phone toolbar gives the component a row of its own, and the zoom buttons move to the bottom there
+  (no minimap on a phone). Another component opens a new canvas at full size.
+- Next: task 68 (breakpoint, spec not written), then 69 (release 0.32.0). The user has not seen the page yet.
 
 2026-12-27: task 66 `DONE`, committed, not released: the debugger page `#/debug/<loki.process id>` with view B.
 
@@ -15,7 +23,6 @@ Seen on the phone mockup, to avoid in the page: the toolbar takes three rows and
 - Record answers after about 1 s (Alloy's first flush).
 - Patched Alloy for Windows: `C:\temp\task66\alloy\build\alloy.exe` (may be cleaned up; rebuild from `alloy-patches/`
   on the tag, in `collector/`, `CGO_ENABLED=1`, `-tags netgo`). Run the check with `ALLOY=<that file>`.
-- Next: write task 67 (view A) or 68 (breakpoint), then 69 (release 0.32.0). The user has not seen the page yet.
 
 Before, 0.31.1 (task 63, `DONE`, installed on HA):
 
@@ -39,8 +46,8 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
-("Debugger") and docs/tasks/67-debug-flow-view.md (approved). Implement task 67 (view A, the flow). Mockups:
-alloy_logs/renders/67/. Do not push.
+("Debugger") and docs/tasks/64-debugger-page.md ("Breakpoint"). Write the spec of task 68 (breakpoint) as
+docs/tasks/68-debug-breakpoint.md and wait for my approval. Do not push.
 ```
 
 Before that:

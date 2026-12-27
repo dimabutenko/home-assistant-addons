@@ -1,25 +1,32 @@
-// The debugger page of a loki.process: its recorded lines walked stage by stage (the stepper of mockup B): the stage tree
-// left, the current stage in the middle, the line list right.
+// The debugger page of a loki.process: its recorded lines walked stage by stage, the line list right. In view A (flow) the
+// stages are a chain on a canvas with what the current stage did below it; in view B (stepper) the stage tree is left and
+// the current stage in the middle.
 import { CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked,
-  viewChild,
+  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal,
+  untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { components } from './model/graph.ts';
+import { componentEdges, components } from './model/graph.ts';
 import { createStage, STAGES } from './model/stage.ts';
 import { difference, ending, flatRows, stageRows, table, walk } from './model/debug.ts';
 import type { Ending, Entry, Row, Status, Step } from './model/debug.ts';
 import { Data } from './data.ts';
+import { cardText, flowLayout, linePath, outputText, OUTPUT, panels } from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
+import { DebugFlow } from './debug-flow.ts';
+import type { FlowCard } from './debug-flow.ts';
 import { Source } from './panel.ts';
 import { TipFor } from './tooltip.ts';
 
 const MAX_SELECTED = 50;
+/** Where the chosen view is kept. */
+const VIEW = 'alloy-graph.debug.view';
 /** The height of a line of the list. */
 const ITEM = 52;
 
@@ -32,6 +39,16 @@ const REASONS: Record<string, string> = {
   tooLong: 'stopped: a message of the stream is too long',
 };
 
+type View = 'flow' | 'stepper';
+
+function storedView(): View {
+  try {
+    return localStorage.getItem(VIEW) === 'stepper' ? 'stepper' : 'flow';
+  } catch {
+    return 'flow';
+  }
+}
+
 function clock(time: string): string {
   const date = new Date(time);
   if (Number.isNaN(date.getTime())) return time;
@@ -42,7 +59,7 @@ function clock(time: string): string {
   selector: 'app-debug',
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport, MatButtonModule, MatCheckboxModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule, Source, TipFor,
+    MatButtonToggleModule, MatFormFieldModule, MatInputModule, MatSelectModule, DebugFlow, Source, TipFor,
   ],
   providers: [DebugData],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +78,12 @@ function clock(time: string): string {
         <button mat-flat-button type="button" class="record" appTip="Records the lines which enter this component. The lines recorded before are forgotten."
           [disabled]="debug.busy() || debug.state()?.running || !known()" (click)="debug.record(componentId())">Record</button>
       }
+      <mat-button-toggle-group class="debug-view" aria-label="View" hideSingleSelectionIndicator [value]="view()"
+        (change)="show($event.value)">
+        <!-- A click leaves no focus behind: the arrows step through the stages, not through the views. -->
+        <mat-button-toggle value="flow" (click)="release($event)">Flow</mat-button-toggle>
+        <mat-button-toggle value="stepper" (click)="release($event)">Stepper</mat-button-toggle>
+      </mat-button-toggle-group>
       <span class="debug-steps">
         <button mat-stroked-button type="button" class="first" appTip="To the input (Home)" (click)="first()">First</button>
         <button mat-stroked-button type="button" class="back" appTip="Left arrow" [disabled]="index() <= 0" (click)="move(-1)">Back</button>
@@ -82,7 +105,41 @@ function clock(time: string): string {
     @if (data.pipeline() && !known()) {
       <p class="missing">No such loki.process in the files. <a href="#/">Back to the pipeline</a></p>
     } @else {
-      <div class="debug-body">
+      <div class="debug-body" [class.flow]="view() === 'flow'">
+        @if (view() === 'flow') {
+          <div class="debug-main">
+            <!-- A canvas per component: another one opens at full size. -->
+            @for (id of [componentId()]; track id) {
+              <app-debug-flow [boxes]="flow().boxes" [links]="flow().links" [cards]="flow().cards" [current]="shownAt()"
+                [vertical]="narrow()" (picked)="at.set($event)" (toggled)="toggle($event.path, $event.open)" />
+            }
+            <section class="debug-panels" aria-label="Current stage">
+              @for (side of sides(); track side.title) {
+                <article class="io">
+                  <h3>{{ side.title }}</h3>
+                  @if (side.panel?.line; as line) {
+                    <pre>{{ line.head }}@if (line.marked) {<mark>{{ line.marked }}</mark>}{{ line.tail }}</pre>
+                  }
+                  @for (group of side.panel?.groups; track group.name) {
+                    <h4>{{ group.name }}</h4>
+                    <ul>
+                      @for (value of group.values; track value.name) {
+                        <li [class.changed]="value.mark">
+                          <code>{{ group.name === 'time' ? value.value : value.name + '="' + value.value + '"' }}</code>
+                          @if (value.mark) { <small>{{ value.mark }}</small> }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (side.note) { <p class="note">{{ side.note }}</p> }
+                </article>
+              } @empty {
+                <p class="note">{{ lines().length ? 'Pick a line in the list to see what this stage did to it.'
+                  : 'Press Record to see real lines go through the stages.' }}</p>
+              }
+            </section>
+          </div>
+        } @else {
         <nav class="debug-tree" aria-label="Stages">
           <ul>
             @for (row of treeRows(); track row.path) {
@@ -143,6 +200,7 @@ function clock(time: string): string {
             </table>
           }
         </section>
+        }
 
         <section class="debug-lines" aria-label="Recorded lines">
           <mat-form-field subscriptSizing="dynamic" class="debug-filter">
@@ -191,6 +249,10 @@ export class Debug {
   private readonly rows = computed(() =>
     stageRows(this.here() ? this.debug.stages() : this.inFiles().find((c) => c.id === this.componentId())?.stages ?? []));
   private readonly all = computed(() => flatRows(this.rows()));
+
+  protected readonly view = signal(storedView());
+  /** A phone: the chain goes from top to bottom. */
+  protected readonly narrow = signal(false);
 
   protected readonly at = linkedSignal({ source: this.componentId, computation: () => '0' });
   protected readonly filter = linkedSignal({ source: this.componentId, computation: () => '' });
@@ -315,6 +377,46 @@ export class Debug {
     return step && step.status !== 'joined' ? table(step) : [];
   });
 
+  /** The canvas of view A. */
+  protected readonly flow = computed(() => {
+    const rows = this.rows();
+    const tree = new Map(this.treeRows().map((r) => [r.path, r]));
+    const open = new Set([...tree.values()].filter((r) => r.open).map((r) => r.path));
+    const walks = this.walks();
+    const steps = walks.map((w) => w.steps);
+    const current = this.currentSteps();
+    const endings = this.endings();
+    const ended = walks.map((w) => endings.get(w.entry.id)!);
+    const { boxes, links } = flowLayout(rows, open, this.narrow());
+    const line = this.currentLine();
+    const path = current && linePath(rows, current, endings.get(line!)?.kind === 'out');
+    const receivers = componentEdges(components(this.data.pipeline() ?? { files: [] }))
+      .filter((e) => e.data && e.source === this.componentId()).map((e) => e.target);
+    const cards = new Map<string, FlowCard>(boxes.map(({ id }) => {
+      const faded = !!path?.faded.has(id);
+      if (id === OUTPUT) {
+        return [id, { number: '', title: 'Output', comment: receivers.join(', '), group: 'other', faded, ...outputText(ended) }];
+      }
+      const row = tree.get(id)!;
+      const inner = this.all().find((r) => r.path === id)?.children.length ?? 0;
+      const comment = id === '0' ? 'labels after relabel'
+        : [row.comment, inner && !row.open ? `${inner} inner ${inner === 1 ? 'stage' : 'stages'}` : ''].filter(Boolean).join(' · ');
+      return [id, {
+        number: id === '0' ? '' : id, title: row.title, comment, group: row.group, open: row.open, faded, ...cardText(id, steps),
+      }];
+    }));
+    return { boxes, cards, links: links.map((l) => ({ ...l, reached: !!path?.reached.has(l.target) })) };
+  });
+  /** "Came in" and "Went out of this step" of the current line; at the input only the first. */
+  protected readonly sides = computed(() => {
+    const block = this.blocks().find((b) => b.current);
+    if (!block) return [];
+    const path = this.shownAt();
+    const { in: came, out } = panels(this.currentSteps()!.get(path) ?? { status: 'not reached' });
+    return path === '0' ? [{ title: 'Came in', panel: came, note: block.note }]
+      : [{ title: 'Came in', panel: came, note: '' }, { title: 'Went out of this step', panel: out, note: block.note }];
+  });
+
   protected readonly list = computed(() => {
     const filter = this.filter().toLowerCase();
     const endings = this.endings();
@@ -349,6 +451,11 @@ export class Debug {
   private shownList: readonly { id: number }[] = [];
 
   constructor() {
+    const narrow = matchMedia('(max-width: 700px)');
+    const fit = () => this.narrow.set(narrow.matches);
+    narrow.addEventListener('change', fit);
+    inject(DestroyRef).onDestroy(() => narrow.removeEventListener('change', fit));
+    fit();
     effect(() => {
       const ids = [...this.chosen()];
       this.debug.entries();
@@ -381,6 +488,20 @@ export class Debug {
     location.hash = `#/debug/${id}`;
   }
 
+  protected show(view: View) {
+    this.view.set(view);
+    try {
+      localStorage.setItem(VIEW, view);
+    } catch {
+      // A browser which keeps nothing: the view lasts as long as the page.
+    }
+  }
+
+  protected release(event: MouseEvent) {
+    // Not for a key: the keyboard keeps its place.
+    if (event.detail) (document.activeElement as HTMLElement | null)?.blur();
+  }
+
   protected first() {
     this.at.set('0');
   }
@@ -410,7 +531,7 @@ export class Debug {
   }
 
   protected key(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target as Element;
     if (target.closest?.('input:not([type=checkbox]), textarea, mat-select, .cdk-overlay-container')) return;
     if (event.key === 'ArrowLeft') this.move(-1);

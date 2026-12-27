@@ -321,9 +321,18 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 - **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
   stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
   (`web/src/model/`); the breakpoint (task 68) is checked in the backend.
-- **The page** (`#/debug/<id>`, `web/src/debug.ts`) is view B: stage tree, current stage, line list. It polls every second
+- **The page** (`#/debug/<id>`, `web/src/debug.ts`) switches between two views of the same selection and current step:
+  A, **Flow** (default), a canvas of the stages over "Came in" and "Went out of this step", and B, **Stepper**, the stage
+  tree and the current stage. The choice is kept in `localStorage`; the line list is in both. It polls every second
   while recording, else every 5 s, and reads the messages of the selected lines only. A stage is named by its position
-  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor. View A and the breakpoint are not built.
+  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor. The breakpoint is not built.
+- **View A lays out without dagre** (`web/src/model/debug-flow.ts`): a chain, left to right, top to bottom under 700 px.
+  All chains, also inner ones, share one middle line, so every link is straight; a frame is therefore as high above it as
+  below. An open `match` is an `fGroup` behind its cards, with absolute places (no parent ids).
+- **View A follows the current card** (`web/src/debug-flow.ts`): a new canvas (component, view, direction) starts at full
+  size with the input at its start; after that the view moves only when the current card changes or moves and is outside
+  of it, then that card is centred. The place is computed from the model and the canvas transform, so a poll does not move
+  a dragged view. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
 - **Endings are computed at every poll** (`web/src/model/debug.ts`): a line silent for `settleMs` while recording was
   dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
   a message from inside it, or was dropped by its first inner stage.

@@ -18,4 +18,4 @@ The new test fails without the fix; `59-spike/crash.py` with a stock and a patch
 ## Definition of Done
 - [x] Patch applies with 0001 and 0002 on the pinned tag; tests pass.
 - [x] Stock crashed in 2 of 3 runs (180 and 294 closes), patched survived 6 of 6 runs of 500 closes.
-- [ ] Release `alloy-v1.23.0-patch2` (needs a push to `main`).
+- [x] Release `alloy-v1.23.0-patch2` (2026-12-27, run 52058364462).

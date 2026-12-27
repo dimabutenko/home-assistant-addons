@@ -61,6 +61,7 @@
 | 57 | [The "?" inside the fields](57-hints-inside-fields.md) | DONE |
 | 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | DONE |
 | 59 | [Spike: record debug streams, replay lines](59-debug-record-spike.md) | DONE |
-| 60 | [Alloy patch 3: no crash on closing a debug stream](60-debug-stream-crash-patch.md) | IN_PROGRESS |
+| 60 | [Alloy patch 3: no crash on closing a debug stream](60-debug-stream-crash-patch.md) | DONE |
 | 61 | [Spike: live debugging of every stage](61-stage-debug-spike.md) | DONE |
 | 62 | [Alloy patch 4: live debugging of every stage](62-step-debug-patch.md) | DONE |
+| 63 | [Release 0.31.1: Alloy at patch level 2](63-release-patch-level-2.md) | IN_PROGRESS |

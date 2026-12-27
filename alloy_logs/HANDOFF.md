@@ -1,16 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is merged into `main` (`4c0e7c9`) and pushed, **not yet installed on HA**.
-Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (release `alloy-v1.23.0-patch2`).
+2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is installed on HA; task 63 is `DONE`.
 
-- Verified: the release asset matches its digest (`ecb6abcc...`, ELF aarch64, `v1.23.0+alloylogs.2`); add-on, backend and
-  web tests and the web build pass on Windows. Patch 4 was checked on Windows with the real `journal` pipeline (task 62).
-  Not verified: the image build, the binary on arm64 or HA, the step stream through ingress, a reload while traced.
-- Next: (1) the user updates the add-on; (2) then the read-only HA
-  checks of `docs/tasks/63-release-patch-level-2.md`, then 63 `DONE`; (3) specify the debugger page: one page switching
-  between mockups A and B, history, one or several lines, recording on a button (decided by the user), built on the
-  `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
+- HA checks (read-only): `alloy_build_info` is `v1.23.0+alloylogs.2`, 11 components healthy, 0 dropped entries, no errors
+  or panic in the add-on log. `?steps=1` on `loki.process.journal` through ingress, 15 s: 2638 step messages of 246
+  entries, no gaps in `n`, no `lost`, nothing but steps; the stock stream next to it had 265 messages and no steps. No
+  restart after both streams were closed. A second run in a quiet period got no messages on either stream (journal about
+  5 lines a minute).
+- Not verified: a reload while traced.
+- The add-on was stopped once during the session at the user's request and was running again at the last check.
+- Next: specify the debugger page: one page switching between mockups A and B, history, one or several lines, recording on
+  a button (decided by the user), built on the `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
 - Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
   `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
   CLA and writes the `HUMAN ONLY` sections.
@@ -19,9 +20,9 @@ Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-docs/tasks/63-release-patch-level-2.md and ARCHITECTURE.md ("Patched Alloy"). 0.31.1 is pushed to main (4c0e7c9):
-if I have updated the add-on, run the read-only HA checks of task 63 and mark it DONE. Do not push
-without approval. Update 00-index.md and HANDOFF.md.
+ARCHITECTURE.md ("Patched Alloy") and docs/tasks/62-step-debug-patch.md. Write the spec of the debugger page (one page
+switching between mockups A and B, history, one or several lines, recording on a button, on the ?steps=1 stream) and
+wait for my approval.
 ```
 
 Before that:

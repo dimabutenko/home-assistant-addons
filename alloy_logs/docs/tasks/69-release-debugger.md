@@ -51,7 +51,12 @@ After the update, read-only on HA:
 Not covered: what is not tried above is written as not checked (touch, a real phone, the 30-minute end, long load).
 
 ## Definition of Done
-- [ ] The user has seen the page; remarks done or listed.
+- [x] The user has seen the page; remarks done or listed (2026-12-27: "ok", no remarks).
 - [ ] Checks pass, version commit made, the push asked for.
 - [ ] 0.32.0 runs on HA, the HA checks are written here.
 - [ ] `00-index.md` (64 and 69 `DONE`), the Definition of Done of spec 64 and `HANDOFF.md` updated.
+
+## Result before the push (2026-12-27, Windows)
+- Passed: `addon-check`, `test_addon.py`, `go vet`, `go test`, `go test -race` (debugger tests), `npm test` (177 passed,
+  2 skipped), `npm run build`, `66-check`, `67-check`, `68-check` (light and dark, no CSP violation).
+- Not run: the image build, arm64. `addon-check`'s `reference.md` still names `ui/` for the page; it is `web/`.

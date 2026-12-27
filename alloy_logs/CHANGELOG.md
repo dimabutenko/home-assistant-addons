@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0
+- New page **Debugger** of a `loki.process`, opened from the top bar and from the stage page. **Record** catches real lines as they arrive; pick one or several and step through the stages forward and back: what came into each stage and what went out, labels, extracted values, structured metadata and time, and where a line was dropped or joined into another.
+- Two views of the same lines: **Flow** (the stages as cards) and **Stepper** (the stage tree).
+- **Breakpoint** on a stage: the first line that reaches it, matches an expression there or is dropped there is opened. The log flow is not paused.
+- The page needs the option `live_debugging`. The recorded lines are kept in memory only.
+
 ## 0.31.1
 - Fix: closing **Live debugging** or the graph stream while logs are flowing no longer crashes Alloy. The build of Alloy is now `v1.23.0+alloylogs.2`.
 

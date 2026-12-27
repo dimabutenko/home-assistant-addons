@@ -8,6 +8,7 @@
   (`ALLOY=C:\temp\task66\alloy\build\alloy.exe`). Not run again: `66-check`, `67-check`. Not checked: HA, arm64,
   touch, a real phone. The user has not seen the page yet.
 - Next: task 69, release 0.32.0: spec `docs/tasks/69-release-debugger.md` approved, in progress.
+  The user saw the page (no remarks); 0.32.0 is committed. Next: push (needs approval), then the HA checks of the spec.
 
 2026-12-27: task 67 `DONE`, committed, not released: view A (**Flow**, now the default) of the debugger page
 (`web/src/debug-flow.ts`, `web/src/model/debug-flow.ts`; `ARCHITECTURE.md` "Debugger").

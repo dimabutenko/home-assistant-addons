@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.14
+
+- Image `0.2.14`: fills labels, start and end dates and progress of Vikunja tasks, also of tickets created or closed by somebody else. No new options.
+
 ## 0.2.13
 
 - Image `0.2.13`: reads the `## Resolution` section of a ticket; before creating a new ticket searches all tickets, closed ones too, and a match reopens a closed one; does not merge two tickets when one is only a consequence of the other. No new options.

@@ -1,6 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: reusable blocks, the variant is **not chosen**; specs 77-84 (add-on blocks) are not approved. Compared on a real
+piece of the pipeline: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM. New proposal, recommended, not tried: **assembly** -
+`/config` holds a short `stage.use "<block>" { values }`, the add-on expands it into the running copy, Alloy is not patched.
+If chosen, rewrite specs 77-84 and "Reusable blocks" of `ARCHITECTURE.md`. Correction: `declare` instances can be chained in
+series (each filters its own containers); such a config passed `alloy validate`, lines were not run through it.
+
 2026-12-27: reusable blocks: specs `docs/tasks/77`-`84` and `ARCHITECTURE.md` "Reusable blocks" written, **waiting for the
 user's approval**. No code, nothing changed on HA.
 

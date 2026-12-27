@@ -8,7 +8,8 @@
   (`ALLOY=C:\temp\task66\alloy\build\alloy.exe`). Not run again: `66-check`, `67-check`. Not checked: HA, arm64,
   touch, a real phone. The user has not seen the page yet.
 - Next: task 69, release 0.32.0: spec `docs/tasks/69-release-debugger.md` approved, in progress.
-  The user saw the page (no remarks); 0.32.0 is committed. Next: push (needs approval), then the HA checks of the spec.
+  The user saw the page (no remarks); 0.32.0 is pushed (`main` 1316ab7).
+  Next: the user updates the add-on, then the HA checks of the spec.
 
 2026-12-27: task 67 `DONE`, committed, not released: view A (**Flow**, now the default) of the debugger page
 (`web/src/debug-flow.ts`, `web/src/model/debug-flow.ts`; `ARCHITECTURE.md` "Debugger").
@@ -54,8 +55,8 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
-("Debugger"), docs/tasks/64-debugger-page.md ("Verification", "Definition of Done") and .claude/rules/addon-manifest.md.
-Write the spec of task 69 (release 0.32.0) as docs/tasks/69-release-debugger.md and wait for my approval. Do not push.
+("Debugger") and docs/tasks/69-release-debugger.md. I updated the add-on to 0.32.0: run the read-only HA checks of the
+spec and tell me when to press Record and Stop. Then close tasks 69 and 64. My remarks: ...
 ```
 
 Before that:

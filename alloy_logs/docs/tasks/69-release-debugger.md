@@ -52,7 +52,7 @@ Not covered: what is not tried above is written as not checked (touch, a real ph
 
 ## Definition of Done
 - [x] The user has seen the page; remarks done or listed (2026-12-27: "ok", no remarks).
-- [ ] Checks pass, version commit made, the push asked for.
+- [x] Checks pass, version commit made, the push asked for (pushed 2026-12-27: `main` 1316ab7).
 - [ ] 0.32.0 runs on HA, the HA checks are written here.
 - [ ] `00-index.md` (64 and 69 `DONE`), the Definition of Done of spec 64 and `HANDOFF.md` updated.
 

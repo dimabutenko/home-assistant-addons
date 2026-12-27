@@ -8,7 +8,9 @@ comment, definitions in `/config/blocks/`), not `declare` or a shared `loki.proc
 copied twice. Tried locally (patched Alloy 1.23.0, made-up lines): `declare` runs and its inner component has a step
 stream; a marker label can replace the two hand-kept exclusion lists of `journal`.
 
-- Next: the user's answer on the proposal. No blockers.
+- Remark of the user: the mockups look standalone; they must be part of the existing view and editing pages.
+- Next: redo the mockups on screenshots / markup of the running page (`docs/tasks/45-check/serve.sh`, made-up data),
+  then the user's answer on the proposal. No blockers.
 
 2026-12-27: task 76 `DONE`: 0.33.0 runs on HA, checked read-only (results in `docs/tasks/76-release-debug-path.md`; not
 checked there: rule drops, the `api` source, a busy journal, stage drops against counters on the journal). Spec 70 stays

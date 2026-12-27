@@ -89,4 +89,4 @@ publishes the client's one even when it forwards its own, and its raw route a se
 ## Definition of Done
 - [x] Spec approved by the user.
 - [x] `ARCHITECTURE.md` "Debugger" updated at approval (the path, patch 5, the ring).
-- [ ] 0.33.0 runs on HA and the HA checks are written down.
+- [x] 0.33.0 runs on HA and the HA checks are written down.

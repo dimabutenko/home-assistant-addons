@@ -65,3 +65,5 @@
 | 61 | [Spike: live debugging of every stage](61-stage-debug-spike.md) | DONE |
 | 62 | [Alloy patch 4: live debugging of every stage](62-step-debug-patch.md) | DONE |
 | 63 | [Release 0.31.1: Alloy at patch level 2](63-release-patch-level-2.md) | DONE |
+| 64 | [Debugger page: record and step through real lines](64-debugger-page.md) | IN_PROGRESS |
+| 65 | [Debugger: the recorder in the backend](65-debug-recorder.md) | DONE |

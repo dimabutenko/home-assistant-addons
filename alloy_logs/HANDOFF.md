@@ -10,8 +10,12 @@
   5 lines a minute).
 - Not verified: a reload while traced.
 - The add-on was stopped once during the session at the user's request and was running again at the last check.
-- Next: specify the debugger page: one page switching between mockups A and B, history, one or several lines, recording on
-  a button (decided by the user), built on the `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
+- Debugger page: spec `docs/tasks/64-debugger-page.md` approved by the user without changes; `ARCHITECTURE.md`
+  "Debugger". Task 65, the recorder in the backend (`backend/debug.go`), is `DONE` and committed, not released.
+  Verified on Windows against a fake stream only (`go vet`, `go test`, `-race` for its tests, `test_addon.py`).
+- Differences of the API from spec 64, in task 65: `oldest` instead of the evicted ids; the stage copy is also compared
+  at the first message; `settleMs` comes from the backend.
+- No built patched Alloy on this PC: task 66 needs one for its Windows check (build `alloy-patches/` on a clone of the tag).
 - Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
   `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
   CLA and writes the `HUMAN ONLY` sections.
@@ -19,10 +23,10 @@
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Patched Alloy") and docs/tasks/62-step-debug-patch.md. Write the spec of the debugger page (one page
-switching between mockups A and B, history, one or several lines, recording on a button, on the ?steps=1 stream) and
-wait for my approval.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Debugger",
+"Patched Alloy"), HANDOFF.md ("Status"), docs/tasks/64-debugger-page.md and 65-debug-recorder.md. Write the spec of
+task 66 (model of the step messages, the debugger page with the line list and view B), then implement it. For the Windows
+check build the patched Alloy and use made-up lines. Do not push.
 ```
 
 Before that:

@@ -70,3 +70,4 @@
 | 66 | [Debugger: the model and the page with view B](66-debug-page.md) | DONE |
 | 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | DONE |
 | 68 | [Debugger: the breakpoint](68-debug-breakpoint.md) | DONE |
+| 69 | [Release 0.32.0: the debugger page](69-release-debugger.md) | IN_PROGRESS |

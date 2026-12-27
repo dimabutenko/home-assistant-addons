@@ -3,11 +3,12 @@
 **Goal:** the add-on on HA has the blocks of tasks 77-83.
 
 ## Scope
-`config.yaml` 0.34.0, `CHANGELOG.md`, `DOCS.md`, `README.md`. Alloy and its patch level do not change.
+`config.yaml` 0.34.0, `CHANGELOG.md`, `DOCS.md`, `README.md` (also: going back to 0.33.0 needs detached places). Alloy and
+its patch level do not change.
 
 ## Constraints
-`.claude/rules/addon-manifest.md`. No push without the user's approval. Making blocks of the user's pipeline and changing
-its general rules is done by the user on the page, not by this task.
+`.claude/rules/addon-manifest.md`. No push without the user's approval. Making blocks of the user's pipeline and changing its
+general rules is done by the user on the page, not by this task.
 
 ## Verification
 `addon-check`, `test_addon.py`, `go vet`, `go test`, `npm test`, `npm run build`, the checks of 79-83. After the update,

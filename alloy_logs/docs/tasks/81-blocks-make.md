@@ -1,21 +1,21 @@
 # 81 — Reusable blocks: make a block from stages
 
-**Goal:** a definition is made from selected stages, and the equal places get its marker (mockup 2).
+**Goal:** a definition is made from selected stages, and the places like them become `stage.use` (mockup 2).
 
 ## Scope
-- Select consecutive sibling stages of one place; the page lists the others of the same process with the same stage types
-  and the values which differ. Those are offered as parameters, with a name, a label, and "optional".
-- Stages which only some places have can be left to two kinds of slot or made optional.
-- Review: the new `blocks/<id>.stages` and the diff of the pipeline, which adds comment lines only. One save.
+- Select consecutive sibling stages of one place; the page lists similar places of the same `loki.process` and the values
+  which differ. Those are offered as parameters with a name, a label and "optional"; extra stages can go to slots.
+- Review: the new `blocks/<id>.stages` and the diff of the pipeline. One save.
 
 ## Constraints
-A place is marked only if it matches the definition exactly (model of task 78); the rest is listed with its first
-difference and left alone. Stage text is not rewritten.
+- A place is replaced only if its expansion is **equal** to its stages now (type, attributes, inner blocks; comments and
+  layout aside), checked with `POST /api/expand`. The rest is listed with the first difference and left alone.
+- Comments inside a replaced place are lost, except those of slot stages: the review shows them before the save.
 
 ## Verification
-`npm test` (finding and suggesting), `docs/tasks/81-check/`: a made-up pipeline with equal, differing and nearly equal
-places; the saved diff has only comment lines; light, dark, 390 px. On a local copy of the user's files (not committed):
-how many places are found, `alloy validate` passes, the diff has only comment lines.
+`npm test` (finding and suggesting), `docs/tasks/81-check/`: equal, differing and nearly equal made-up places; the stages
+Alloy runs are the same before and after; light, dark, 390 px. On a local copy of the user's files (not committed): how
+many places are found, the same equality, `alloy validate` passes.
 
 ## Definition of Done
 - [ ] Code, tests and check green; the counts on the copy written down here.

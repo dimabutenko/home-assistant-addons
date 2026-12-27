@@ -373,29 +373,46 @@ Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through 
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 
-### Reusable blocks (proposed 2026-12-27, mockups accepted; specs 77-84 wait for approval)
-A block is a named piece of a `loki.process` with parameters, used in several places. The add-on expands it: the pipeline
-files hold plain stages, so Alloy, the debugger and the stage positions are unchanged. Not `declare` (its component
-boundary splits a process) and not a shared `loki.process` (no parameters). Mockups:
-https://claude.ai/artifact/XRZQdvKtcdhB5v49oqqLjp.
+### Reusable blocks (assembly, chosen by the user, 2026-12-27; specs 77-84 wait for approval)
+A block is a named piece of a `loki.process` with parameters, used in several places. The files in `/config` hold a short
+`stage.use`; **the add-on expands it into plain stages in the copy Alloy runs**. Alloy is not patched. Not tried yet.
+Compared with `declare`, marked copies and a patched Alloy: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM.
 
-- **Definition:** `<config>/blocks/<id>.stages`, the stages as Alloy text. `run.sh` and the save copy only `*.alloy` of the
-  folder itself, so Alloy never reads it. Header lines: `// title: App log`, `// param: <name> <label>`.
-  - `${name}` of a declared parameter stands inside a string literal; anything else is literal text. For a number field
-    the place gets the number without quotes. Inside a LogQL quoted string of a selector the value is escaped for LogQL.
-  - `// if: <name>` above a stage: it exists only when the parameter is not empty (a parameter used only here is a switch).
-  - `stage.slot { name = "..." }`: where a place may have own stages (the mockup drew a comment; a comment behind the last
-    stage belongs to no block of the parser).
-- **Place:** `// block: <id>` in the comment above its first stage; a definition of several top-level stages also closes
-  with `// end block: <id>`. Nothing else is stored: the values are read back by matching the stages with the definition.
-  A stage which does not match makes the place **changed by hand**; it is never overwritten without a choice.
-- **Change of a definition:** in every matching place only the stages which differ are rewritten, in one save with a diff.
-  Own stages, comments and formatting of a place stay.
+```
+stage.use "app_log" {                       // in a loki.process or a stage.match
+  containers = `{container_name=~"app_(a|b)"}`
+  max_lines  = 64
+  slot "before_levels" {                    // own stages of this place
+    stage.decolorize {}
+  }
+}
+```
+
+- **Definition:** `<config>/blocks/<id>.stages`, stages as Alloy text. `<id>` is `[a-z][a-z0-9_]{0,62}` (the parser takes only
+  an identifier as a label). Header lines: `// title: App log`, `// param: <name> <label>`.
+  - `"${name}"` of a declared parameter as a whole string is replaced by the value as written in the place (string, number,
+    bool). Inside a longer string the value is escaped for where it stands (Alloy string, LogQL quoted string). Other
+    `${...}` stay (`stage.replace` uses them).
+  - `// if: <name>` above a stage: it exists only when the parameter is given, not empty and not `false`. A parameter is
+    optional when every stage holding it has this line; one used only there is a switch.
+  - `stage.slot "<name>" {}` marks where a place may put stages of its own (`slot "<name>"`).
+- **Values are literals.** A missing or unknown parameter, block or slot is an expansion error. No `stage.use` in a
+  definition or a slot; no blocks of relabel rules.
+- **One expander, in Go** (`backend/expand.go`). `alloy-graph expand <config> <out>` makes the running copy in `run.sh`; the
+  save uses the same function for validation and the running copy. A file without `stage.use` is copied byte for byte.
+  It also returns, per expanded stage, the file and stage it came from: errors of `alloy validate` and the debugger's
+  positions are mapped back with it.
+- **What Alloy runs is the expanded text**: "stale", the debugger's stages and path, and the dry runs compare with or read
+  the expansion. The stock Alloy UI shows it too.
+- **The page edits the files as written.** A place is one card with a form of values. A change of a definition changes no
+  pipeline file. Detach replaces a place with its expanded text.
+- **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
+  Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
 - **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general
   `stage.match` selectors add `log_block=""` and the last `stage.label_drop` removes the label. Both are edited once by the
   user; names stay in the exclusion lists until their containers are blocks. A marker label was tried locally with the
   patched Alloy 1.23.0.
-- **Limits:** no block inside a block, no block of relabel rules; the syslog lookup table is not decided.
+- **Not decided:** the syslog lookup table.
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

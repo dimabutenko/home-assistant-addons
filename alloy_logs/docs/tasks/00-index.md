@@ -78,11 +78,11 @@
 | 74 | [Debugger: the path in the model and view B](74-debug-path-page.md) | DONE |
 | 75 | [Debugger: the path in view A](75-debug-path-flow.md) | IN_PROGRESS |
 | 76 | [Release 0.33.0: the path of a line](76-release-debug-path.md) | DONE |
-| 77 | [Reusable blocks: definitions in the backend](77-blocks-backend.md) | TODO |
-| 78 | [Reusable blocks: the model](78-blocks-model.md) | TODO |
+| 77 | [Reusable blocks: the expander](77-blocks-expander.md) | TODO |
+| 78 | [Reusable blocks: the backend API](78-blocks-backend.md) | TODO |
 | 79 | [Reusable blocks: cards in the stage list](79-blocks-stage-list.md) | TODO |
 | 80 | [Reusable blocks: add a place and edit its values](80-blocks-add.md) | TODO |
 | 81 | [Reusable blocks: make a block from stages](81-blocks-make.md) | TODO |
-| 82 | [Reusable blocks: change the definition](82-blocks-edit-definition.md) | TODO |
-| 83 | [Reusable blocks: names in the debugger](83-blocks-debugger.md) | TODO |
+| 82 | [Reusable blocks: change and delete a definition](82-blocks-edit-definition.md) | TODO |
+| 83 | [Reusable blocks: the debugger](83-blocks-debugger.md) | TODO |
 | 84 | [Release 0.34.0: reusable blocks](84-release-blocks.md) | TODO |

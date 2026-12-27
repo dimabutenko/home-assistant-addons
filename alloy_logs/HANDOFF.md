@@ -1,6 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: reusable blocks: the user **chose assembly** (`stage.use` in `/config`, expanded by the add-on). "Reusable
+blocks" of `ARCHITECTURE.md` and specs 77-84 are rewritten for it and **wait for approval**. No code, nothing changed on HA.
+Assembly itself is not tried.
+
+- Next: the user's approval, then task 77. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/77-blocks-expander.md`. Do not push without my approval."
+
 2026-12-27: reusable blocks, the variant is **not chosen**; specs 77-84 (add-on blocks) are not approved. Compared on a real
 piece of the pipeline: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM. New proposal, recommended, not tried: **assembly** -
 `/config` holds a short `stage.use "<block>" { values }`, the add-on expands it into the running copy, Alloy is not patched.

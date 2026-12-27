@@ -1,6 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
+HA checks of 0.31.0 (2026-12-27, read-only): started, 11 components healthy, config loaded, 0 dropped entries; CSP with a
+nonce; on `loki.process.journal` (47 top-level rows) 44 editor windows opened, no console errors; `/api/match` answers.
+`npm test` with the live files: 157 passed. Not checked: save, phone and touch. The user's remarks were not given.
+Debugging (request of the user, 2026-12-27): a separate page, lines seen flowing, a conditional stop, one line walked
+back and forth with in/out per step; also from history or pasted. Mockups A, B, C, waiting for the user's choice:
+https://claude.ai/artifact/3zA39PD2vj63YEFV8Yf7wj. Alloy cannot be paused: a stop means catch a line and replay a copy.
+
 Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): merged into `main` and pushed to `origin/main` (6d2bb8e),
 not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
 `go test` (without and with `ALLOY_CONFIG_DIR`; with it `TestDryRunStagesReal` also needs `DRYRUN_LABELS`),

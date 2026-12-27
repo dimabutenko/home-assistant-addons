@@ -14,7 +14,7 @@ the lullaby over LAN was seen in HA history.
 - Feasibility stage B except a second sign-in: results in `E:/src/avent-local/docs/feasibility.md`. A camera
   booted without internet gives no video in Home Assistant until the internet returns.
 
-## Next: lullaby list (proposed, needs approval; 0.4.0)
+## Next: lullaby list (approved on 2026-12-27; 0.4.0)
 
 At sign-in fetch `get_audio_catalogue(devId, "phi-no-bm")` (`result["audioInfoVOList"]`: `id`, `name`), save it,
 offer an MQTT select; choosing writes `{"202": json {"bizcode": "phi-no-bm", "id": N}, "201": "play"}`
@@ -22,6 +22,10 @@ offer an MQTT select; choosing writes `{"202": json {"bizcode": "phi-no-bm", "id
 checks P2P password stability across logins. The select starts music: give it the same popup rule.
 
 ## Open checks
+
+Offline boot: why the monitor ignores the offer is unknown (clock not set is only a guess; the parent unit's link
+was not investigated). Possible tests, each with the user's approval: does the Philips app on Wi-Fi get video after
+an offline boot; does allowing only NTP help.
 
 Real motion and sound frames; SenseIQ values with the child in bed; parent unit and Philips app at the same time
 as HA; video sound and picture-in-picture; data points after an offline boot.

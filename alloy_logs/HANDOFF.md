@@ -1,6 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 73 `DONE`, committed, not released: the recorder serves the path of a line (`backend/debug_path.go`; results,
+the API for tasks 74-75 and the known limits in `docs/tasks/73-debug-path-recorder.md`). Passed on Windows, also against
+the patched Alloy with `api` and `syslog`; journal and HA not run.
+
+- Task 71 `DONE`: `alloy-v1.23.0-patch3` is published. `Dockerfile` stays at level 2 until task 76.
+- The page of 0.32.0 does not know entries without steps (dropped or not arrived lines): do not release before task 74.
+- Next: task 74 (the path in the model and view B). No blockers.
+
 2026-12-27: task 72 `DONE`, committed, not released: the replay of relabel rules (`backend/relabel.go`), equal to the
 patched Alloy on Windows for `api` + `loki.relabel` (results in `docs/tasks/72-relabel-replay.md`). `go test ./...` takes
 about 5.5 minutes on this PC.
@@ -87,8 +95,8 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md and do docs/tasks/73-debug-path-recorder.md.
-If alloy-v1.23.0-patch3 is published, mark task 71 DONE. Do not push.
+ARCHITECTURE.md ("Debugger"), docs/tasks/70-debug-path.md, docs/tasks/73-debug-path-recorder.md ("Results") and do
+docs/tasks/74-debug-path-page.md. Do not push.
 ```
 
 Before that:

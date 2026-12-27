@@ -315,7 +315,7 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 
 - **The backend records, the page reads.** `backend/debug.go` opens `api/v0/web/debug/<id>?steps=1` of the live Alloy
   only between Record and Stop, so steps cost CPU only then, and lines survive a closed browser. The page polls.
-- **Memory only:** 8 MiB of step messages, the oldest entries leave first. Nothing goes to disk or to the log.
+- **Memory only:** 16 MiB of source and step messages, the oldest entries leave first. Nothing goes to disk or to the log.
 - **One recording at a time.** It ends on Stop, after 30 minutes, on a reload of the stages, at the end of the stream and on
   a stream which is not of steps. The lines stay until Clear, a new recording or a restart of alloy-graph.
 - **The stages are a copy** taken at Record from the files Alloy runs, so old lines are shown against what produced them.
@@ -346,7 +346,7 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
   a message from inside it, or was dropped by its first inner stage.
 - **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
 
-#### Path of a line (decided by the user, 2026-12-27; specs 70-76; so far only the replay, task 72)
+#### Path of a line (decided by the user, 2026-12-27; specs 70-76; backend done in tasks 72 and 73, the page not yet)
 Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through every relabel rule to the stages.
 
 - **Path:** each chain `source -> loki.relabel* -> loki.process`, read from `forward_to` in the files Alloy runs. Sources:
@@ -356,9 +356,13 @@ Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through 
   the labels at the input of the steps; a difference is shown, never hidden. It also repeats what each kind of component
   forwards and drops (`ruleSetKind`): the `__` labels, syslog ignoring a drop, the drop for having no labels left.
 - **Source streams:** the recorder reads the debug stream of every source of the path, opened before the step stream and
-  closed with it.
+  closed with it, all at once. A stream which is refused or ends is named in `sourceErrors`; the recording goes on. A
+  source message is cut at `|;|` only outside its quoted fields.
 - **Join** of a source message with its steps: the same instant (nanoseconds, patch 5) and the same line, then the labels,
-  then the oldest. No trace id in `loki.Entry`.
+  then the oldest. No trace id in `loki.Entry`. One entry per source message and chain, listed as soon as either side is
+  there (`backend/debug_path.go`). The replayed rules are not kept: `lines/<id>` replays the stored message.
+- **A changed path** ends the recording with `reloaded`: at every state request the path is built again from the files and
+  the texts of its components are compared.
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 

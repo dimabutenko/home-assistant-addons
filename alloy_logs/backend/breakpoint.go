@@ -182,7 +182,7 @@ func (rec *recorder) step(e *recordEntry, h stepHeader) {
 // checkDropped marks the entry if it was dropped at the stage of the breakpoint; rec.mu is held.
 func (rec *recorder) checkDropped(e *recordEntry, now int64) {
 	b := rec.breakpoint
-	if b == nil || b.When != whenDropped || e.BP || e.Incomplete || e.Into != nil ||
+	if b == nil || b.When != whenDropped || e.BP || !e.Arrived || e.Incomplete || e.Into != nil ||
 		e.Last == strconv.Itoa(len(rec.component.Stages)) {
 		return
 	}

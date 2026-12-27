@@ -320,12 +320,18 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
   Record is refused when the files are newer than the running Alloy.
 - **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
   stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
-  (`web/src/model/`); the breakpoint (task 68) is checked in the backend.
+  (`web/src/model/`); the breakpoint is checked in the backend.
 - **The page** (`#/debug/<id>`, `web/src/debug.ts`) switches between two views of the same selection and current step:
   A, **Flow** (default), a canvas of the stages over "Came in" and "Went out of this step", and B, **Stepper**, the stage
   tree and the current stage. The choice is kept in `localStorage`; the line list is in both. It polls every second
   while recording, else every 5 s, and reads the messages of the selected lines only. A stage is named by its position
-  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor. The breakpoint is not built.
+  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor.
+- **The breakpoint** (`backend/breakpoint.go`, task 68) is one condition on a stage: a line reaches it, the line reaching
+  it matches, or is dropped there. Alloy is not paused. Coming to a stage is told at each message (by the one of the stage
+  before; for the first stage of a `match` by its own). A drop is silence, so it is looked for when the state is asked for,
+  when the recording ends and when an entry leaves the ring: no timer. This repeats `nextStage` and `ending` of
+  `web/src/model/debug.ts` in Go; change both together. Every recorded line which meets it is marked; the first one begun
+  after it was armed is the hit, and it stays readable outside the ring. The expression is never logged.
 - **View A lays out without dagre** (`web/src/model/debug-flow.ts`): a chain, left to right, top to bottom under 700 px.
   All chains, also inner ones, share one middle line, so every link is straight; a frame is therefore as high above it as
   below. An open `match` is an `fGroup` behind its cards, with absolute places (no parent ids).

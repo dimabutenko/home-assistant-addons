@@ -17,6 +17,8 @@ export interface FlowCard extends Said {
   open?: boolean;
   /** The current line did not enter it. */
   faded: boolean;
+  /** The breakpoint is on it. */
+  breakpoint?: boolean;
 }
 
 /** Where the chain begins in a new view. */
@@ -52,6 +54,7 @@ const START = 16;
                 <button type="button" class="arrow" aria-expanded="true" [attr.aria-label]="'Inner stages of ' + tile.id"
                   (click)="arrow($event, tile.id, true)">▾</button>
                 <strong>{{ tile.card.number }} · {{ tile.card.title }}</strong>
+                @if (tile.card.breakpoint) { <span class="bp">breakpoint</span> }
                 <span class="comment">{{ tile.card.comment }}</span>
               </div>
               <span class="mark status-{{ tile.card.mark }}">{{ tile.card.text }}</span>
@@ -78,6 +81,7 @@ const START = 16;
                 }
                 @if (tile.card.number) { <small>{{ tile.card.number }}</small> }
                 <strong>{{ tile.card.title }}</strong>
+                @if (tile.card.breakpoint) { <span class="bp">breakpoint</span> }
               </div>
               <div class="comment">{{ tile.card.comment }}</div>
               <span class="mark status-{{ tile.card.mark }}">{{ tile.card.text }}</span>
@@ -128,7 +132,7 @@ export class DebugFlow {
       const card = cards.get(id)!;
       return {
         id, frame, card, point: PointExtensions.initialize(x, y), size: { width, height },
-        label: [card.number, card.title, card.comment, card.text].filter(Boolean).join(', '),
+        label: [card.number, card.title, card.breakpoint ? 'breakpoint' : '', card.comment, card.text].filter(Boolean).join(', '),
       };
     });
   });

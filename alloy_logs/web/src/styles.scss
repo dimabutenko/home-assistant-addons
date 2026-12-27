@@ -401,3 +401,10 @@ f-flow .step-line.reached .f-connection-path { stroke: var(--mat-sys-primary); s
   .debug-steps button { min-width: 0; padding: 0 12px; }
   .debug-state { order: 2; }
 }
+
+// The breakpoint: its panel under the toolbar and the word on its stage and on the lines which meet it.
+.debug-breakpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.breakpoint-stage, .breakpoint-when { width: min(260px, 100%); }
+.breakpoint-expression { flex: 1 1 240px; }
+.bp { flex: none; padding: 0 4px; font-size: 11px; line-height: 15px; color: var(--mat-sys-error); border: 1px solid; border-radius: 4px; }

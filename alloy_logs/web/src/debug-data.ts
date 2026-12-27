@@ -2,10 +2,14 @@
 // asked for. Real log lines: they stay in the memory of the page.
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { StageData } from './model/api.ts';
-import type { Entry, Message, RecordState } from './model/debug.ts';
+import { mergeEntries } from './model/debug.ts';
+import type { Condition, Entry, Message, RecordState } from './model/debug.ts';
 
 const RECORDING = 1000;
 const IDLE = 5000;
+
+const json = (method: string, body: unknown): RequestInit =>
+  ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 @Injectable()
 export class DebugData {
@@ -41,9 +45,13 @@ export class DebugData {
     this.poll();
   }
 
-  record(component: string) {
-    return this.command('api/debug/recording',
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ component }) });
+  record(component: string, breakpoint?: Condition) {
+    return this.command('api/debug/recording', json('POST', { component, breakpoint }));
+  }
+
+  /** Sets or arms again; null removes. */
+  setBreakpoint(breakpoint: Condition | null) {
+    return this.command('api/debug/breakpoint', json('PUT', { breakpoint }));
   }
 
   stop() {
@@ -126,10 +134,11 @@ export class DebugData {
     if (full) {
       this.entries.set(entries);
       this.stages.set(stages ?? []);
-    } else if (entries.length || this.entries()[0]?.id < state.oldest) {
-      const byId = new Map(this.entries().map((e) => [e.id, e]));
-      for (const entry of entries) byId.set(entry.id, entry);
-      this.entries.set([...byId.values()].filter((e) => e.id >= state.oldest).sort((a, b) => a.id - b.id));
+    } else {
+      const hit = state.breakpoint?.hit?.id;
+      if (entries.length || this.entries().some((e) => e.id < state.oldest && e.id !== hit)) {
+        this.entries.set(mergeEntries(this.entries(), entries, state.oldest, hit));
+      }
     }
     const ids = new Set(this.entries().map((e) => e.id));
     const kept = [...this.messages()].filter(([id]) => !other && ids.has(id));

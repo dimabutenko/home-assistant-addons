@@ -69,3 +69,4 @@
 | 65 | [Debugger: the recorder in the backend](65-debug-recorder.md) | DONE |
 | 66 | [Debugger: the model and the page with view B](66-debug-page.md) | DONE |
 | 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | DONE |
+| 68 | [Debugger: the breakpoint](68-debug-breakpoint.md) | DONE |

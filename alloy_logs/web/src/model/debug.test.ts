@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { StageData } from './api.ts';
-import { difference, ending, flatRows, nextStage, stageRows, table, walk } from './debug.ts';
+import { difference, ending, flatRows, mergeEntries, nextMarked, nextStage, stageRows, table, walk } from './debug.ts';
 import type { Entry, Message } from './debug.ts';
 
 const stage = (type: string, stages: StageData[] = []): StageData =>
@@ -105,4 +105,21 @@ test('the table of a step', () => {
   ]);
   assert.ok(table(steps.get('0')!).every((r) => !r.changed && r.before === r.after));
   assert.deepEqual(table({ status: 'not reached' }), []);
+});
+
+test('the line of the hit stays after it has left the recorder', () => {
+  const line = (id: number, more: Partial<Entry> = {}) => entry('1', { id, ...more });
+  const old = [line(1), line(2), line(3)];
+  const ids = (list: Entry[]) => list.map((e) => e.id);
+  assert.deepEqual(ids(mergeEntries(old, [line(4)], 3, 1)), [1, 3, 4]);
+  assert.deepEqual(ids(mergeEntries(old, [], 3)), [3]);
+  assert.equal(mergeEntries(old, [line(2, { bp: true })], 1)[1].bp, true);
+});
+
+test('the next marked line is a newer one', () => {
+  const list = [1, 2, 3, 4].map((id) => entry('1', { id, bp: id % 2 === 0 }));
+  assert.equal(nextMarked(list, undefined)?.id, 2);
+  assert.equal(nextMarked(list, 2)?.id, 4);
+  assert.equal(nextMarked(list, 3)?.id, 4);
+  assert.equal(nextMarked(list, 4), undefined);
 });

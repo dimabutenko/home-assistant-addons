@@ -19,6 +19,7 @@ export interface RecordState {
   ended: number;
   /** Only in an answer to `after=0`. */
   stages?: StageData[];
+  breakpoint?: Breakpoint;
   /** New and changed ones, oldest first. */
   entries: Entry[];
 }
@@ -35,6 +36,34 @@ export interface Entry {
   steps: number;
   /** When the last message came. */
   at: number;
+  /** It meets the breakpoint. */
+  bp?: boolean;
+}
+
+/** One condition on a stage, "0" the input. */
+export interface Condition {
+  stage: string;
+  when: 'reaches' | 'matches' | 'dropped';
+  /** RE2, only for `matches`. */
+  expression?: string;
+}
+
+export interface Breakpoint extends Condition {
+  armed: boolean;
+  /** The first line after it was armed, and the stage it met it at. */
+  hit?: { id: number; stage: string };
+}
+
+/** The entries after an answer: the changed ones replace theirs; those below `oldest` are gone, but the one of the hit. */
+export function mergeEntries(entries: readonly Entry[], changed: readonly Entry[], oldest: number, hit?: number): Entry[] {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  for (const entry of changed) byId.set(entry.id, entry);
+  return [...byId.values()].filter((e) => e.id >= oldest || e.id === hit).sort((a, b) => a.id - b.id);
+}
+
+/** The next newer marked entry; without a current line the oldest one. */
+export function nextMarked(entries: readonly Entry[], current: number | undefined): Entry | undefined {
+  return entries.find((e) => e.bp && e.id > (current ?? 0));
 }
 
 export interface State {

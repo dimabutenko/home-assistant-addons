@@ -61,12 +61,16 @@ type recordEntry struct {
 	Incomplete bool    `json:"incomplete"`
 	Steps      int     `json:"steps"`
 	At         int64   `json:"at"`
+	// It meets the breakpoint.
+	BP bool `json:"bp,omitempty"`
 
 	alloyID  uint64
 	next     uint64 // the n of the next message
 	seq      uint64 // of the last change
 	size     int
 	messages []json.RawMessage
+	text     string // the line as it is after the last message
+	came     bool   // to the stage of the breakpoint
 }
 
 type recordState struct {
@@ -82,6 +86,8 @@ type recordState struct {
 	Now       int64         `json:"now"`
 	Ended     int64         `json:"ended"`
 	Stages    []Stage       `json:"stages,omitempty"`
+	// The breakpoint, absent without one.
+	Breakpoint *breakpoint `json:"breakpoint,omitempty"`
 	Entries   []recordEntry `json:"entries"`
 }
 
@@ -112,6 +118,9 @@ type recorder struct {
 	size      int
 	entries   []*recordEntry // oldest first
 	byAlloy   map[uint64]*recordEntry
+
+	breakpoint *breakpoint
+	pinned     *recordEntry // the hit, once it has left the ring
 }
 
 func newRecorder(alloyURL, configDir, runningDir string) *recorder {
@@ -129,6 +138,7 @@ func (rec *recorder) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/debug/recording", rec.serveState)
 	mux.HandleFunc("GET /api/debug/lines/{id}", rec.serveLine)
 	mux.HandleFunc("DELETE /api/debug/lines", rec.serveClear)
+	mux.HandleFunc("PUT /api/debug/breakpoint", rec.serveBreakpoint)
 }
 
 // running reads the files Alloy runs.
@@ -175,7 +185,7 @@ func maxWait(stages []Stage) time.Duration {
 	return longest
 }
 
-func (rec *recorder) start(id string) error {
+func (rec *recorder) start(id string, stop *breakpointRequest) error {
 	rec.op.Lock()
 	defer rec.op.Unlock()
 
@@ -202,6 +212,10 @@ func (rec *recorder) start(id string) error {
 	if !ok {
 		return fail(http.StatusNotFound, "no such loki.process")
 	}
+	armed, err := newBreakpoint(stop, component.Stages)
+	if err != nil {
+		return err
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), rec.maxTime)
 	body, err := rec.open(ctx, id)
@@ -218,6 +232,7 @@ func (rec *recorder) start(id string) error {
 	rec.settle = maxWait(component.Stages) + recordSettle
 	rec.gen, rec.lost, rec.ended = 0, 0, 0
 	rec.cancel, rec.done = cancel, make(chan struct{})
+	rec.setBreakpoint(armed)
 	go rec.read(ctx, cancel, body, rec.done)
 	return nil
 }
@@ -289,6 +304,7 @@ func (rec *recorder) read(ctx context.Context, cancel context.CancelFunc, body i
 	rec.mu.Lock()
 	rec.running, rec.reason, rec.err = false, reason, text
 	rec.ended = time.Now().UnixMilli()
+	rec.sweep()
 	rec.mu.Unlock()
 	close(done)
 	if reason != "" {
@@ -363,12 +379,18 @@ func (rec *recorder) add(message []byte) string {
 		e.Into = &into
 	}
 	rec.touch(e, now)
+	rec.step(e, h)
 	for rec.size > rec.maxBytes && len(rec.entries) > 0 {
 		old := rec.entries[0]
 		rec.entries[0] = nil
 		rec.entries = rec.entries[1:]
 		rec.size -= old.size
 		delete(rec.byAlloy, old.alloyID)
+		// The last chance to see that it was dropped; the line of the hit stays readable.
+		rec.checkDropped(old, now)
+		if b := rec.breakpoint; b != nil && b.Hit != nil && b.Hit.ID == old.ID {
+			rec.pinned = old
+		}
 	}
 	return ""
 }
@@ -401,7 +423,10 @@ func cutRunes(s string, runes int) string {
 
 // forget drops all entries; rec.mu is held.
 func (rec *recorder) forget() {
-	rec.entries, rec.size = nil, 0
+	rec.entries, rec.size, rec.pinned = nil, 0, nil
+	if rec.breakpoint != nil {
+		rec.breakpoint.Hit = nil
+	}
 	clear(rec.byAlloy)
 }
 
@@ -422,6 +447,7 @@ func (rec *recorder) stop() {
 func (rec *recorder) state(after uint64) recordState {
 	rec.mu.Lock()
 	defer rec.mu.Unlock()
+	rec.sweep()
 	s := recordState{
 		Recording: rec.recording, Component: rec.component.ID, Running: rec.running, Reason: rec.reason, Error: rec.err,
 		Seq: rec.seq, Oldest: rec.nextID, Lost: rec.lost, SettleMs: rec.settle.Milliseconds(), Now: time.Now().UnixMilli(),
@@ -433,6 +459,14 @@ func (rec *recorder) state(after uint64) recordState {
 	}
 	if len(rec.entries) > 0 {
 		s.Oldest = rec.entries[0].ID
+	}
+	if rec.breakpoint != nil {
+		// A copy: it is sent after the lock is released.
+		b := *rec.breakpoint
+		s.Breakpoint = &b
+	}
+	if rec.pinned != nil && rec.pinned.seq > after {
+		s.Entries = append(s.Entries, *rec.pinned)
 	}
 	for _, e := range rec.entries {
 		if e.seq > after {
@@ -452,11 +486,12 @@ func (rec *recorder) replyState(w http.ResponseWriter, after uint64) {
 
 func (rec *recorder) serveStart(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Component string `json:"component"`
+		Component  string             `json:"component"`
+		Breakpoint *breakpointRequest `json:"breakpoint"`
 	}
 	err := readRequest(w, r, &req)
 	if err == nil {
-		err = rec.start(req.Component)
+		err = rec.start(req.Component, req.Breakpoint)
 	}
 	if err != nil {
 		status := http.StatusInternalServerError
@@ -501,6 +536,9 @@ func (rec *recorder) serveLine(w http.ResponseWriter, r *http.Request) {
 	found := false
 	if err == nil {
 		rec.mu.Lock()
+		if e := rec.pinned; e != nil && e.ID == id {
+			messages, found = e.messages, true
+		}
 		for _, e := range rec.entries {
 			if e.ID == id {
 				// Messages are only appended and never changed.

@@ -14,8 +14,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { componentEdges, components } from './model/graph.ts';
 import { createStage, STAGES } from './model/stage.ts';
-import { difference, ending, flatRows, stageRows, table, walk } from './model/debug.ts';
-import type { Ending, Entry, Row, Status, Step } from './model/debug.ts';
+import { difference, ending, flatRows, nextMarked, stageRows, table, walk } from './model/debug.ts';
+import type { Condition, Ending, Entry, Row, Status, Step } from './model/debug.ts';
 import { Data } from './data.ts';
 import { cardText, flowLayout, linePath, outputText, OUTPUT, panels } from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
@@ -76,7 +76,7 @@ function clock(time: string): string {
         <button mat-flat-button type="button" class="stop" [disabled]="debug.busy()" (click)="debug.stop()">Stop</button>
       } @else {
         <button mat-flat-button type="button" class="record" appTip="Records the lines which enter this component. The lines recorded before are forgotten."
-          [disabled]="debug.busy() || debug.state()?.running || !known()" (click)="debug.record(componentId())">Record</button>
+          [disabled]="debug.busy() || debug.state()?.running || !known()" (click)="record()">Record</button>
       }
       <mat-button-toggle-group class="debug-view" aria-label="View" hideSingleSelectionIndicator [value]="view()"
         (change)="show($event.value)">
@@ -91,11 +91,45 @@ function clock(time: string): string {
           (click)="move(1)">Step</button>
         <button mat-stroked-button type="button" class="next-change" appTip="The next stage which changed, joined or dropped the current line"
           [disabled]="!change()" (click)="at.set(change()!)">Next change</button>
+        <button mat-stroked-button type="button" class="next-breakpoint" appTip="The next newer line which meets the breakpoint, at its stage"
+          [disabled]="!marked()" (click)="nextBreakpoint()">Next breakpoint</button>
       </span>
+      <button mat-button type="button" class="breakpoint" [attr.aria-expanded]="panel()" (click)="openPanel()">{{ breakpointLabel() }}</button>
       <button mat-button type="button" class="clear" appTip="Forgets the recorded lines" [disabled]="debug.busy() || !lines().length"
         (click)="debug.clear()">Clear</button>
       <span class="debug-state" role="status">{{ status() }}</span>
     </div>
+    @if (panel()) {
+      <form class="debug-breakpoint" aria-label="Breakpoint" (submit)="$event.preventDefault(); setBreakpoint()">
+        <mat-form-field subscriptSizing="dynamic" class="breakpoint-stage">
+          <mat-label>Stage</mat-label>
+          <mat-select [value]="form().stage" (selectionChange)="edit({ stage: $event.value })">
+            @for (stage of stageChoices(); track stage.path) { <mat-option [value]="stage.path">{{ stage.title }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="breakpoint-when">
+          <mat-label>Condition</mat-label>
+          <mat-select [value]="form().when" (selectionChange)="edit({ when: $event.value })">
+            <mat-option value="reaches">a line reaches it</mat-option>
+            <mat-option value="matches">the line reaching it matches</mat-option>
+            @if (form().stage !== '0') { <mat-option value="dropped">the line is dropped here</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        @if (form().when === 'matches') {
+          <mat-form-field subscriptSizing="dynamic" class="breakpoint-expression">
+            <mat-label>Expression (RE2)</mat-label>
+            <input matInput autocomplete="off" spellcheck="false" maxlength="1000" [value]="form().expression"
+              (input)="edit({ expression: $any($event.target).value })">
+          </mat-form-field>
+        }
+        <button mat-flat-button type="submit" class="set" [disabled]="debug.busy() || (form().when === 'matches' && !form().expression)">Set</button>
+        @if (breakpoint(); as set) {
+          <button mat-stroked-button type="button" class="arm" [disabled]="debug.busy() || !here() || armed()"
+            appTip="Waits for the next line which meets it" (click)="arm()">Arm again</button>
+          <button mat-button type="button" class="remove" [disabled]="debug.busy()" (click)="removeBreakpoint()">Remove</button>
+        }
+      </form>
+    }
     @if (debug.refused()) { <p class="banner refused">{{ debug.refused() }}</p> }
     @if (debug.failure()) { <p class="banner">Cannot read the recording: {{ debug.failure() }}</p> }
     @if (elsewhere(); as other) {
@@ -152,6 +186,7 @@ function clock(time: string): string {
                   [class.current]="row.path === shownAt()" [attr.aria-current]="row.path === shownAt()" (click)="at.set(row.path)">
                   <span class="number">{{ row.path === '0' ? '' : row.path }}</span>
                   <span class="name">{{ row.title }}@if (row.comment) {<small>{{ row.comment }}</small>}</span>
+                  @if (row.path === breakpoint()?.stage) { <span class="bp">breakpoint</span> }
                   <span class="mark status-{{ row.mark }}">{{ row.summary }}</span>
                 </button>
               </li>
@@ -214,7 +249,9 @@ function clock(time: string): string {
               <mat-checkbox [checked]="chosen().has(line.id)" [disabled]="!chosen().has(line.id) && chosen().size >= max"
                 [aria-label]="'Select the line of ' + line.time" (change)="check(line.id, $event.checked)" />
               <button type="button" [attr.aria-current]="line.id === currentLine()" (click)="pick(line.id)">
-                <span class="meta"><span>{{ line.time }}</span><span class="mark status-{{ line.kind }}">{{ line.ending }}</span></span>
+                <span class="meta"><span>{{ line.time }}</span>
+                  @if (line.marked) { <span class="bp">breakpoint</span> }
+                  <span class="mark status-{{ line.kind }}">{{ line.ending }}</span></span>
                 <span class="text">{{ line.line }}</span>
               </button>
             </div>
@@ -237,7 +274,7 @@ export class Debug {
   protected readonly processes = computed(() => this.inFiles().map((c) => c.id));
   protected readonly known = computed(() => this.processes().includes(this.componentId()));
   /** The recording is of this component. */
-  private readonly here = computed(() => this.debug.state()?.component === this.componentId());
+  protected readonly here = computed(() => this.debug.state()?.component === this.componentId());
   protected readonly recordingHere = computed(() => this.here() && this.debug.state()!.running);
   protected readonly elsewhere = computed(() => {
     const state = this.debug.state();
@@ -259,6 +296,22 @@ export class Debug {
   private readonly opened = linkedSignal({ source: this.componentId, computation: () => new Map<string, boolean>() });
   private readonly picked = linkedSignal({ source: this.componentId, computation: () => new Set<number>() });
   private readonly pickedLine = linkedSignal<string, number | undefined>({ source: this.componentId, computation: () => undefined });
+
+  /** The choice before a recording of this component, kept only here: an expression may hold text of real lines. */
+  private readonly draft = linkedSignal<string, Condition | undefined>({ source: this.componentId, computation: () => undefined });
+  protected readonly breakpoint = computed<Condition | undefined>(() =>
+    this.here() ? this.debug.state()!.breakpoint : this.draft());
+  protected readonly armed = computed(() => this.here() && !!this.debug.state()!.breakpoint?.armed);
+  protected readonly panel = linkedSignal({ source: this.componentId, computation: () => false });
+  protected readonly form = linkedSignal({
+    source: this.componentId, computation: (): Required<Condition> => ({ stage: '0', when: 'reaches', expression: '' }),
+  });
+  /** A line to scroll to. */
+  private readonly jump = signal<number | undefined>(undefined);
+  /** The line the list was brought to: at the top it stays there while newer ones arrive. */
+  private held: number | undefined;
+  /** The hit the page has moved to. */
+  private seen = '';
 
   /** The selected lines which are still recorded. */
   protected readonly chosen = computed(() => {
@@ -377,6 +430,17 @@ export class Debug {
     return step && step.status !== 'joined' ? table(step) : [];
   });
 
+  protected readonly stageChoices = computed(() => [
+    { path: '0', title: '0 · Input' },
+    ...this.all().map((r) => ({ path: r.path, title: `${r.path} · ${createStage(r.stage).title}` })),
+  ]);
+  protected readonly marked = computed(() => (this.breakpoint() ? nextMarked(this.lines(), this.currentLine()) : undefined));
+  protected readonly breakpointLabel = computed(() => {
+    const hit = this.here() && this.debug.state()!.breakpoint?.hit;
+    // Without a running recording no line can come for it.
+    return hit ? 'Breakpoint · hit' : this.armed() && this.recordingHere() ? 'Breakpoint · armed' : 'Breakpoint';
+  });
+
   /** The canvas of view A. */
   protected readonly flow = computed(() => {
     const rows = this.rows();
@@ -401,8 +465,10 @@ export class Debug {
       const inner = this.all().find((r) => r.path === id)?.children.length ?? 0;
       const comment = id === '0' ? 'labels after relabel'
         : [row.comment, inner && !row.open ? `${inner} inner ${inner === 1 ? 'stage' : 'stages'}` : ''].filter(Boolean).join(' · ');
+      const breakpoint = id === this.breakpoint()?.stage;
       return [id, {
-        number: id === '0' ? '' : id, title: row.title, comment, group: row.group, open: row.open, faded, ...cardText(id, steps),
+        number: id === '0' ? '' : id, title: row.title, comment, group: row.group, open: row.open, faded, breakpoint,
+        ...cardText(id, steps),
       }];
     }));
     return { boxes, cards, links: links.map((l) => ({ ...l, reached: !!path?.reached.has(l.target) })) };
@@ -429,7 +495,7 @@ export class Debug {
     };
     return this.lines().filter((e) => !filter || e.line.toLowerCase().includes(filter)).reverse().map((e) => {
       const end = endings.get(e.id)!;
-      return { id: e.id, time: clock(e.time), line: e.line, kind: end.kind, ending: words(end) };
+      return { id: e.id, time: clock(e.time), line: e.line, kind: end.kind, ending: words(end), marked: !!e.bp };
     });
   });
   protected readonly count = computed(() => {
@@ -463,15 +529,32 @@ export class Debug {
       this.debug.messages();
       untracked(() => this.debug.load(ids));
     });
+    // Each hit moves the page once, also one found when the page is opened.
+    effect(() => {
+      const hit = this.here() ? this.debug.state()!.breakpoint?.hit : undefined;
+      if (!hit || !this.lines().some((e) => e.id === hit.id)) return;
+      const key = `${this.debug.state()!.recording}/${hit.id}`;
+      if (key === this.seen) return;
+      this.seen = key;
+      untracked(() => this.goTo(hit.id, hit.stage));
+    });
     // Rows added on top do not move a list which is scrolled down.
     afterRenderEffect(() => {
       const list = this.list();
+      const jump = this.jump();
       const before = this.shownList;
       this.shownList = list;
       const viewport = this.viewport();
       if (!viewport) return;
+      const at = jump === undefined ? -1 : list.findIndex((l) => l.id === jump);
+      if (at >= 0) {
+        this.held = jump;
+        untracked(() => this.jump.set(undefined));
+        requestAnimationFrame(() => viewport.scrollToOffset(at * ITEM));
+        return;
+      }
       const offset = viewport.measureScrollOffset();
-      if (offset <= 0) return;
+      if (offset <= 0 && (before[0]?.id !== this.held || untracked(this.currentLine) !== this.held)) return;
       const top = before[Math.floor(offset / ITEM)];
       const index = top ? list.findIndex((l) => l.id === top.id) : -1;
       if (index < 0 || index === Math.floor(offset / ITEM)) return;
@@ -482,6 +565,74 @@ export class Debug {
 
   protected byId(_: number, line: { id: number }) {
     return line.id;
+  }
+
+  /** Makes a line the only selected and current one, at a stage, and brings both into view. */
+  private goTo(id: number, stage: string) {
+    this.filter.set('');
+    this.picked.set(new Set([id]));
+    this.pickedLine.set(id);
+    const parts = stage.split('.');
+    this.opened.update((map) => {
+      const next = new Map(map);
+      for (let n = 1; n < parts.length; n++) next.set(parts.slice(0, n).join('.'), true);
+      return next;
+    });
+    this.at.set(stage);
+    this.jump.set(id);
+  }
+
+  protected nextBreakpoint() {
+    const entry = this.marked();
+    if (!entry) return;
+    // For a match which dropped it, the inner stage which did.
+    const end = this.endings().get(entry.id)!;
+    const set = this.breakpoint()!;
+    this.goTo(entry.id, set.when === 'dropped' && end.kind === 'dropped' ? end.stage : set.stage);
+  }
+
+  protected openPanel() {
+    if (!this.panel()) {
+      const set = this.breakpoint();
+      this.form.set({
+        stage: set?.stage ?? this.shownAt(), when: set?.when ?? 'reaches', expression: set?.expression ?? '',
+      });
+    }
+    this.panel.update((open) => !open);
+  }
+
+  protected edit(change: Partial<Condition>) {
+    this.form.update((form) => {
+      const next = { ...form, ...change };
+      // A line is not dropped at the input.
+      return next.stage === '0' && next.when === 'dropped' ? { ...next, when: 'reaches' as const } : next;
+    });
+  }
+
+  protected record() {
+    const set = this.breakpoint();
+    this.debug.record(this.componentId(), set && this.condition(set));
+  }
+
+  protected setBreakpoint() {
+    const condition = this.condition(this.form());
+    if (condition.when === 'matches' && !condition.expression) return;
+    if (this.here()) this.debug.setBreakpoint(condition);
+    else this.draft.set(condition);
+  }
+
+  protected arm() {
+    this.debug.setBreakpoint(this.condition(this.breakpoint()!));
+  }
+
+  protected removeBreakpoint() {
+    this.draft.set(undefined);
+    if (this.here()) this.debug.setBreakpoint(null);
+  }
+
+  /** Only what a request holds: the backend refuses other fields. */
+  private condition({ stage, when, expression }: Condition): Condition {
+    return { stage, when, expression: when === 'matches' ? expression : undefined };
   }
 
   protected switch(id: string) {

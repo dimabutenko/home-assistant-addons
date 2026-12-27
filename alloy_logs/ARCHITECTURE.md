@@ -305,6 +305,8 @@ The add-on does not change the config to show the source fields; only the stock 
   (number within the entry, a gap is a loss), `stage` (`0` input, `31.2` inside a match), then only the changed of `time`,
   `line`, `labels`, `meta`, `extracted`; `into` when `multiline` or `cri` joined the entry into another; `{"lost":N}` when
   the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
+- Patch 5 (task 71): the live debugging messages of `loki.source.journal`, `.syslog` and `.api` give `TS` as
+  `RFC3339Nano`, and it is the time the entry is forwarded with (of a dropped push entry: the client's).
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Debugger (decided by the user, 2026-12-27; specs 64-69)
@@ -343,6 +345,21 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
   dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
   a message from inside it, or was dropped by its first inner stage.
 - **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
+
+#### Path of a line (decided by the user, 2026-12-27; specs 70-76, not implemented yet)
+Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through every relabel rule to the stages.
+
+- **Path:** each chain `source -> loki.relabel* -> loki.process`, read from `forward_to` in the files Alloy runs. Sources:
+  `loki.source.journal`, `.syslog`, `.api`. Any other component in between or in front ends the path, and the page names it.
+- **The rules are replayed in the backend** (`backend/relabel.go`, a port of `relabel` of Prometheus 0.316.0, which the
+  sources and `loki.relabel` run). The result of the source rules is checked against `Mapped`, the end of the chain against
+  the labels at the input of the steps; a difference is shown, never hidden.
+- **Source streams:** the recorder reads the debug stream of every source of the path, opened before the step stream and
+  closed with it.
+- **Join** of a source message with its steps: the same instant (nanoseconds, patch 5) and the same line, then the labels,
+  then the oldest. No trace id in `loki.Entry`.
+- **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
+- **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest

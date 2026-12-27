@@ -41,6 +41,7 @@ jobs:
         working-directory: /tmp/alloy
         run: |
           go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/source/api/
+          go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/source/syslog/...
           go test -tags "netgo promtail_journal_enabled" ./internal/web/api/
           go test -tags "netgo promtail_journal_enabled" ./internal/service/livedebugging/
           go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/process/...

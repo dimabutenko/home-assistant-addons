@@ -1,16 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: task 66 `IN_PROGRESS` (`docs/tasks/66-debug-page.md`, spec written).
+2026-12-27: task 66 `DONE`, committed, not released: the debugger page `#/debug/<loki.process id>` with view B.
 
-- Done: the state of the recorder has `ended` (`backend/debug.go`, its test); committed, `go vet`, `go test` and `test_addon.py` passed.
-- Not started: `web/src/model/debug.ts` with tests, `web/src/debug.ts` and `debug-data.ts`, the links, `66-check/`,
-  `ARCHITECTURE.md`.
-- Patched Alloy for Windows: sources at the tag with all patches in `C:\temp\task66\alloy`; build in `collector/`
-  with `CGO_ENABLED=1` (without cgo it fails), `-tags netgo`, output `..\build\alloy.exe`. Built (`v1.23.0+alloylogs.2`).
-- Seen in the code, for the model: a `match` sends its own message after the inner ones; `stage.multiline` sends only
-  `into` for a joined entry; the check `45-check/serve.sh` takes `ALLOY_AT` and `ALLOY` for a real Alloy.
-- Mockup B: stage tree left, stage in the middle, line list right.
+- Verified on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, and `docs/tasks/66-check/run.sh`
+  (patched Alloy, made-up lines, behind the CSP, headless Edge, light, dark, 390 px): no CSP violation; the only console
+  message is a 404 of `favicon.ico` of the test server. Not checked: HA, arm64, touch, a real phone, the 30-minute end.
+- Beyond the spec: on a phone the top bar hides `Debugger` on a component page (its stage page has a link), and the
+  component name on the debugger page. `45-check/serve.sh` passes `-alloy-url` to the backend.
+- Record answers after about 1 s (Alloy's first flush).
+- Patched Alloy for Windows: `C:\temp\task66\alloy\build\alloy.exe` (may be cleaned up; rebuild from `alloy-patches/`
+  on the tag, in `collector/`, `CGO_ENABLED=1`, `-tags netgo`). Run the check with `ALLOY=<that file>`.
+- Next: write task 67 (view A) or 68 (breakpoint), then 69 (release 0.32.0). The user has not seen the page yet.
 
 Before, 0.31.1 (task 63, `DONE`, installed on HA):
 
@@ -26,7 +27,6 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
   Verified on Windows against a fake stream only (`go vet`, `go test`, `-race` for its tests, `test_addon.py`).
 - Differences of the API from spec 64, in task 65: `oldest` instead of the evicted ids; the stage copy is also compared
   at the first message; `settleMs` comes from the backend.
-- No built patched Alloy on this PC: task 66 needs one for its Windows check (build `alloy-patches/` on a clone of the tag).
 - Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
   `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
   CLA and writes the `HUMAN ONLY` sections.
@@ -34,9 +34,9 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status") and
-docs/tasks/66-debug-page.md (and 64-debugger-page.md, backend/debug.go). Implement task 66: the rest after the backend
-`ended` field. For the Windows check use the patched Alloy and made-up lines. Do not push.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
+("Debugger") and docs/tasks/64-debugger-page.md. Write the spec docs/tasks/67-debug-flow-view.md (view A, the flow) with
+new-task and wait for my approval. Do not push.
 ```
 
 Before that:

@@ -1,0 +1,139 @@
+// The recording as the backend has it, polled while the page is visible, and the step messages of the lines that are
+// asked for. Real log lines: they stay in the memory of the page.
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import type { StageData } from './model/api.ts';
+import type { Entry, Message, RecordState } from './model/debug.ts';
+
+const RECORDING = 1000;
+const IDLE = 5000;
+
+@Injectable()
+export class DebugData {
+  /** Without the entries and the stages, which are kept beside it. */
+  readonly state = signal<Omit<RecordState, 'entries' | 'stages'> | undefined>(undefined);
+  /** Oldest first. */
+  readonly entries = signal<Entry[]>([]);
+  /** The copy taken at Record. */
+  readonly stages = signal<StageData[]>([]);
+  /** By entry id. */
+  readonly messages = signal<ReadonlyMap<number, Message[]>>(new Map());
+  /** Why the last poll failed. */
+  readonly failure = signal('');
+  /** Why the last Record, Stop or Clear failed. */
+  readonly refused = signal('');
+  readonly busy = signal(false);
+
+  private queue: Promise<unknown> = Promise.resolve();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly loading = new Set<number>();
+  private closed = false;
+
+  constructor() {
+    const visible = () => {
+      if (!document.hidden) this.poll();
+    };
+    document.addEventListener('visibilitychange', visible);
+    inject(DestroyRef).onDestroy(() => {
+      this.closed = true;
+      clearTimeout(this.timer);
+      document.removeEventListener('visibilitychange', visible);
+    });
+    this.poll();
+  }
+
+  record(component: string) {
+    return this.command('api/debug/recording',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ component }) });
+  }
+
+  stop() {
+    return this.command('api/debug/recording', { method: 'DELETE' });
+  }
+
+  clear() {
+    return this.command('api/debug/lines', { method: 'DELETE' });
+  }
+
+  /** Reads the messages of the entries which have more of them than were read. */
+  load(ids: readonly number[]) {
+    for (const id of ids) {
+      const entry = this.entries().find((e) => e.id === id);
+      if (!entry || this.loading.has(id) || (this.messages().get(id)?.length ?? 0) >= entry.steps) continue;
+      this.loading.add(id);
+      const recording = this.state()?.recording;
+      fetch(`api/debug/lines/${id}`)
+        .then(async (response) => {
+          // 404: the line left the memory, the next poll says so.
+          if (!response.ok) return;
+          const { messages } = (await response.json()) as { messages: Message[] };
+          if (this.state()?.recording === recording) this.messages.update((all) => new Map(all).set(id, messages));
+        })
+        .catch(() => undefined)
+        .finally(() => this.loading.delete(id));
+    }
+  }
+
+  /** One request at a time: an older answer must not follow a newer one. */
+  private enqueue(work: () => Promise<void>): Promise<void> {
+    const next = this.queue.then(work);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  private command(url: string, init: RequestInit) {
+    this.busy.set(true);
+    this.refused.set('');
+    return this.enqueue(async () => {
+      const response = await fetch(url, init);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
+      this.apply(body as RecordState, true);
+    })
+      .catch((e: Error) => this.refused.set(e.message))
+      .finally(() => {
+        this.busy.set(false);
+        this.poll();
+      });
+  }
+
+  private poll() {
+    clearTimeout(this.timer);
+    if (this.closed) return;
+    this.enqueue(async () => {
+      // The first one also in a tab which is opened in the background.
+      if (document.hidden && this.state()) return;
+      await this.read(this.state()?.seq ?? 0);
+      this.failure.set('');
+    })
+      .catch((e: Error) => this.failure.set(e.message))
+      .finally(() => {
+        clearTimeout(this.timer);
+        if (!this.closed) this.timer = setTimeout(() => this.poll(), this.state()?.running ? RECORDING : IDLE);
+      });
+  }
+
+  private async read(after: number): Promise<void> {
+    const response = await fetch(`api/debug/recording?after=${after}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const state = (await response.json()) as RecordState;
+    // Another recording, from another tab or after a restart: only a full answer has its stages and lines.
+    if (after && state.recording !== this.state()?.recording) return this.read(0);
+    this.apply(state, !after);
+  }
+
+  private apply({ entries, stages, ...state }: RecordState, full: boolean) {
+    const other = state.recording !== this.state()?.recording;
+    if (full) {
+      this.entries.set(entries);
+      this.stages.set(stages ?? []);
+    } else if (entries.length || this.entries()[0]?.id < state.oldest) {
+      const byId = new Map(this.entries().map((e) => [e.id, e]));
+      for (const entry of entries) byId.set(entry.id, entry);
+      this.entries.set([...byId.values()].filter((e) => e.id >= state.oldest).sort((a, b) => a.id - b.id));
+    }
+    const ids = new Set(this.entries().map((e) => e.id));
+    const kept = [...this.messages()].filter(([id]) => !other && ids.has(id));
+    if (kept.length !== this.messages().size) this.messages.set(new Map(kept));
+    this.state.set(state);
+  }
+}

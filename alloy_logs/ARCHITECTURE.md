@@ -321,6 +321,12 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 - **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
   stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
   (`web/src/model/`); the breakpoint (task 68) is checked in the backend.
+- **The page** (`#/debug/<id>`, `web/src/debug.ts`) is view B: stage tree, current stage, line list. It polls every second
+  while recording, else every 5 s, and reads the messages of the selected lines only. A stage is named by its position
+  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor. View A and the breakpoint are not built.
+- **Endings are computed at every poll** (`web/src/model/debug.ts`): a line silent for `settleMs` while recording was
+  dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
+  a message from inside it, or was dropped by its first inner stage.
 - **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
 
 ### Files

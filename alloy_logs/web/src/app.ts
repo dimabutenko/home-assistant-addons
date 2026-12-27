@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import logo from './assets/alloy-logo.svg';
 import { locate } from './model/chain.ts';
-import type { Place } from './model/chain.ts';
+import type { Item, Place } from './model/chain.ts';
 import { createComponent } from './model/component.ts';
 import type { Page } from './model/component.ts';
 import { BUTTONS, PENDING } from './model/controls.ts';
@@ -13,6 +13,7 @@ import type { Created } from './add.ts';
 import { ChangePanel } from './change.ts';
 import type { Change } from './change.ts';
 import { Data } from './data.ts';
+import { Debug } from './debug.ts';
 import { Editor } from './editor.ts';
 import { Graph } from './graph.ts';
 import type { Direction } from './graph.ts';
@@ -27,14 +28,16 @@ import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
 interface Route {
-  page: Page;
+  page: Page | 'debug';
   id: string;
+  /** The stage to open, by its position: "31.2". */
+  stage?: string;
 }
 
-/** The page is `#/` (components) or `#/<page>/<component id>`. */
+/** The page is `#/` (components), `#/<page>/<component id>` or `#/process/<component id>/<stage>`. */
 function route(): Route | undefined {
-  const found = /^#\/(process|rules)\/(.*)$/.exec(location.hash);
-  return found ? { page: found[1] as Page, id: decodeURIComponent(found[2]) } : undefined;
+  const found = /^#\/(process|rules|debug)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
+  return found ? { page: found[1] as Route['page'], id: decodeURIComponent(found[2]), stage: found[3] } : undefined;
 }
 
 /** What the side panel shows. */
@@ -50,7 +53,7 @@ type Shown =
 @Component({
   selector: 'app-root',
   imports: [
-    AddBlock, ChangePanel, Graph, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
+    AddBlock, ChangePanel, Debug, Graph, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
     StagePanel, Stages, TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +64,7 @@ type Shown =
       <nav>
         <a href="../">Alloy UI</a>
         <a href="#/">Pipeline</a>
+        @if (debugLink(); as link) { <a class="debugger" [href]="link">Debugger</a> }
         @if (current(); as at) {
           <span>{{ at.id }}</span>
           @if (paged()) {
@@ -91,7 +95,9 @@ type Shown =
         <button type="button" (click)="saved.set('')">OK</button></p>
     }
     <main>
-      @if (paged()?.page === 'process') {
+      @if (current()?.page === 'debug') {
+        <app-debug [componentId]="current()!.id" />
+      } @else if (paged()?.page === 'process') {
         <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
       } @else if (paged()?.page === 'rules') {
         <app-rules [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
@@ -195,6 +201,13 @@ export class App {
     const component = at && this.all().find((c) => c.id === at.id);
     return component && createComponent(component).page === at!.page ? at : undefined;
   });
+  /** The debugger of the loki.process of the page, else of the first one. */
+  protected readonly debugLink = computed(() => {
+    const processes = this.all().filter((c) => c.name === 'loki.process').map((c) => c.id);
+    const at = this.current()?.id;
+    const id = at && processes.includes(at) ? at : processes[0];
+    return id ? `#/debug/${id}` : undefined;
+  });
   protected readonly selected = computed(() => {
     const panel = this.panel();
     return panel?.kind === 'item' ? panel.key : undefined;
@@ -202,6 +215,27 @@ export class App {
 
   constructor() {
     effect(() => this.editor.componentId.set(this.paged()?.id));
+    // "Open in editor" of the debugger: once the stages are listed, the address loses the stage.
+    effect(() => {
+      const at = this.paged();
+      const stages = this.stages();
+      if (at?.page !== 'process' || !at.stage || !stages || this.editor.componentId() !== at.id) return;
+      const tree = this.editor.tree();
+      if (tree.length) untracked(() => this.openStage(at, stages, tree));
+    });
+  }
+
+  private openStage(at: Route, stages: Stages, tree: readonly Item[]) {
+    let list = tree;
+    let item: Item | undefined;
+    for (const position of at.stage!.split('.')) {
+      if (item) stages.open(item.key);
+      item = list[Number(position) - 1];
+      list = item?.children ?? [];
+    }
+    history.replaceState(null, '', `#/process/${at.id}`);
+    this.address.set(route());
+    if (item) this.open({ kind: 'item', key: item.key });
   }
 
   /** A type with a page of its own opens it, another one its panel. */

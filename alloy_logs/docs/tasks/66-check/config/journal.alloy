@@ -1,0 +1,77 @@
+livedebugging {
+	enabled = true
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Made-up stages for the check of the debugger page.
+loki.process "journal" {
+	// Passwords never leave the host.
+	stage.replace {
+		expression = "password=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.match {
+		selector = "{container_name=\"app_router\"}"
+
+		stage.multiline {
+			firstline     = "^\\["
+			max_wait_time = "3s"
+		}
+
+		stage.regex {
+			expression = `^\[\d+\] (?P<level>[CWNID])`
+		}
+
+		stage.structured_metadata {
+			values = {level = ""}
+		}
+	}
+
+	stage.static_labels {
+		values = {site = "home"}
+	}
+
+	stage.match {
+		selector = "{container_name=\"noisy\"}"
+		action   = "drop"
+	}
+
+	stage.match {
+		selector = "{container_name=~\"app_.+\"}"
+
+		stage.drop {
+			expression = ".*healthcheck.*"
+		}
+
+		stage.regex {
+			expression = `^app_(?P<slug>.+)$`
+			source     = "container_name"
+		}
+
+		stage.labels {
+			values = {slug = ""}
+		}
+	}
+
+	stage.label_drop {
+		values = ["container_name"]
+	}
+
+	forward_to = []
+}
+
+loki.process "other" {
+	stage.static_labels {
+		values = {second = "yes"}
+	}
+
+	forward_to = []
+}

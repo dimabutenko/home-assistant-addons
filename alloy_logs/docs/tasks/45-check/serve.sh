@@ -29,6 +29,7 @@ flags=
 [ "${EDITABLE:-1}" = 0 ] || flags=-editable
 "$work/backend.exe" -listen 127.0.0.1:12431 -config "$work/config" -running "$work/running" $flags -backups "$work/backups" \
   -alloy "${ALLOY:-C:/Program Files/GrafanaLabs/Alloy/alloy-windows-amd64.exe}" -reload-url http://127.0.0.1:12433/-/reload \
+  -alloy-url "http://${ALLOY_AT:-127.0.0.1:12433}" \
   > "$work/backend.log" 2>&1 &
 echo "backend PID $!"
 nginx -p "$work" -c nginx.conf > "$work/nginx.log" 2>&1 &

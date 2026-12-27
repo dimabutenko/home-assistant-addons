@@ -52,5 +52,5 @@ the repository, a test or a log. Alloy, the patches and `nginx.conf` do not chan
 Not covered: HA, arm64, touch.
 
 ## Definition of Done
-- [ ] Code and tests as above, green; the check passes.
-- [ ] `00-index.md`, `ARCHITECTURE.md`, `HANDOFF.md` updated.
+- [x] Code and tests as above, green; the check passes.
+- [x] `00-index.md`, `ARCHITECTURE.md`, `HANDOFF.md` updated.

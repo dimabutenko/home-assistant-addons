@@ -14,12 +14,16 @@ the lullaby over LAN was seen in HA history.
 - Feasibility stage B except a second sign-in: results in `E:/src/avent-local/docs/feasibility.md`. A camera
   booted without internet gives no video in Home Assistant until the internet returns.
 
-## Next: lullaby list (approved on 2026-12-27; 0.4.0)
+## 0.4.0: lullaby list (2026-12-27, offline tests only, not pushed)
 
-At sign-in fetch `get_audio_catalogue(devId, "phi-no-bm")` (`result["audioInfoVOList"]`: `id`, `name`), save it,
-offer an MQTT select; choosing writes `{"202": json {"bizcode": "phi-no-bm", "id": N}, "201": "play"}`
-(aventproxy `select.py`). Built-in id blocks do not fit this camera. The user has to sign in again, which also
-checks P2P password stability across logins. The select starts music: give it the same popup rule.
+[docs/tasks/03-lullaby-list.md](docs/tasks/03-lullaby-list.md). Remaining, in order:
+
+1. Push to `origin/main` (ask), update the add-on on Home.
+2. The user signs in again; the log must show "Lullaby list: N entries" and "video password unchanged/changed".
+3. Dashboard popup: a select has no confirmation in its dialog (from memory, not checked in the docs). Plan: on
+   view `baby` one button per lullaby calling `select.select_option`, with confirmation while nothing plays (two
+   grids with `visibility`). Back up the dashboard first.
+4. The user chooses a lullaby (approval needed: makes sound).
 
 ## Open checks
 

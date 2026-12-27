@@ -307,6 +307,22 @@ The add-on does not change the config to show the source fields; only the stock 
   the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
+### Debugger (decided by the user, 2026-12-27; specs 64-69)
+A page (`#/debug/<loki.process id>`) records real lines of one `loki.process` on a button and walks them stage by stage
+through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
+
+- **The backend records, the page reads.** `backend/debug.go` opens `api/v0/web/debug/<id>?steps=1` of the live Alloy
+  only between Record and Stop, so steps cost CPU only then, and lines survive a closed browser. The page polls.
+- **Memory only:** 8 MiB of step messages, the oldest entries leave first. Nothing goes to disk or to the log.
+- **One recording at a time.** It ends on Stop, after 30 minutes, on a reload of the stages, at the end of the stream and on
+  a stream which is not of steps. The lines stay until Clear, a new recording or a restart of alloy-graph.
+- **The stages are a copy** taken at Record from the files Alloy runs, so old lines are shown against what produced them.
+  Record is refused when the files are newer than the running Alloy.
+- **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
+  stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
+  (`web/src/model/`); the breakpoint (task 68) is checked in the backend.
+- **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

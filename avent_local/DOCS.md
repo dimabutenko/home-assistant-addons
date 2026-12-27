@@ -55,8 +55,8 @@ parent unit still works.
 ## State of verification
 
 - Verified on an SCD973/26: signing in, finding the camera, data points, video and audio over the LAN, night light,
-  lullaby play/stop/next/previous and volume, a camera reboot, its internet blocked, the P2P password across reboots.
-- **Not verified:** the lullaby list and choosing from it, motion and sound alert frames on real events, stability of the P2P password across sign-ins.
+  lullaby list, play/stop/next/previous and volume, a camera reboot, its internet blocked, the P2P password across reboots and a second sign-in.
+- **Not verified:** choosing a lullaby from the list, motion and sound alert frames on real events.
   The meaning of the SenseIQ state codes comes from aventproxy.
 - No talkback yet.
 

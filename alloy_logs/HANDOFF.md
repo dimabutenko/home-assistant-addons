@@ -1,23 +1,32 @@
 # alloy_logs — handoff
 
 ## Status
-Task 62 (2026-12-27, branch `alloy_logs/task31`, **not pushed**): patch 4 done (`alloy-patches/0004`, per-stage steps,
-`?steps=1`), checked on Windows with the real pipeline; results in the task file. `PATCH_LEVEL` stays 2: one release for
-patches 3 and 4. Next: push the branch (CI builds), merge to `main` (CI releases `alloy-v1.23.0-patch2`), then a task for
-the `Dockerfile` (level, sha256, add-on version, CHANGELOG), then the debugger page (mockup A/B to be specified).
-Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
-`docs/tasks/62-step-debug-patch.md` and `ARCHITECTURE.md` (Patched Alloy). Release patches 3 and 4: ask me before the push."
+2026-12-27: patches 3 and 4 of Alloy are merged into `main` (`bd3ce04`) and pushed; **the release build was still running**
+when this was written (run 52058364462 of `build-alloy.yml`). Tasks 61 and 62 are done; 60 stays `IN_PROGRESS` until the
+release `alloy-v1.23.0-patch2` exists.
 
-Tasks 60 and 61 (2026-12-27, branch `alloy_logs/task31`, **not pushed**):
-- 60: `alloy-patches/0003`, patch level 2: the debug and graph handlers no longer close their data channel. Run on
-  Windows only; not built by CI, not released. The `Dockerfile` stays at patch 1 until the release (then its
-  `ALLOY_PATCH_LEVEL`, `ALLOY_SHA256`, add-on version and CHANGELOG).
-- Upstream: branch `fix/live-debugging-send-on-closed-channel` in `E:\src\alloy-upstream` (one commit on `main`
-  7d738bc), PR text in `E:\src\alloy-upstream-pr.md`. No PR, no issue (a bug fix may go straight to a PR). The user
-  signs the commit (upstream rejects unsigned ones), signs the CLA, writes the `HUMAN ONLY` sections and the checklist.
-  Their `AGENTS.md` forbids AI-written issue text and review replies.
-- 61: per-stage live debugging works in a prototype (`docs/tasks/61-spike/per-stage.patch`, results in the task file).
-  Proposed, not approved: patch 4 (steps on request only, "joined into" from multiline, JSON), then the debugger page.
+- Verified: patch 4 on Windows with the real `journal` pipeline (results in `docs/tasks/62-step-debug-patch.md`); the CI
+  build of the branch passed (patches 1-4 apply, tests, linux arm64). Not verified: the binary on arm64 or HA, the step
+  stream through ingress, a reload while traced.
+- Release: `gh release view alloy-v1.23.0-patch2 --json assets` gives the sha256 of `alloy-linux-arm64`. `PATCH_LEVEL` 2
+  holds both patches; the `Dockerfile` is still at level 1, so HA sees no change yet.
+- Next: (1) check the release, set 60 to `DONE`; (2) write `docs/tasks/63-*.md` (not written yet): `Dockerfile` to patch
+  level 2 (`ALLOY_PATCH_LEVEL`, `ALLOY_SHA256`), add-on version, CHANGELOG, then read-only checks on HA after the user
+  updates; (3) specify the debugger page: one page switching between mockups A and B, history, one or several lines,
+  recording on a button (decided by the user), built on the `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
+- Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
+  `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
+  CLA and writes the `HUMAN ONLY` sections.
+- Pending approvals: none given beyond the two pushes done; ask before any further push.
+
+## Prompt for next session
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
+docs/tasks/62-step-debug-patch.md and ARCHITECTURE.md ("Patched Alloy"). Patches 3 and 4 are in main (bd3ce04): check that
+release alloy-v1.23.0-patch2 exists, mark task 60 DONE, then write the spec docs/tasks/63-*.md (Dockerfile to patch level 2,
+sha256 from the release, add-on version, CHANGELOG) and wait for my approval. Do not push without approval. Update
+00-index.md and HANDOFF.md.
+```
 
 Before that:
 Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):
@@ -782,11 +791,3 @@ Not run: nginx itself (body size), Docker image build, anything on HA.
 - Windows Alloy 1.23.0: `C:\Program Files\GrafanaLabs\Alloy\alloy-windows-amd64.exe`. No Docker on this PC.
 - The browser check used Python Playwright with `channel='msedge'` and a small proxy with the nginx paths and the CSP. The task 07
   script and its server were removed; use ports other than those of the old server above.
-
-## Next
-After the dry run was tried on HA, in a new chat:
-
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md and HANDOFF.md ("Status", "Task 28"). Here are
-the results and remarks of my dry run on HA: ... Do not push without approval.
-```

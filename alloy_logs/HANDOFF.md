@@ -1,6 +1,9 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: spec `docs/tasks/70-debug-path.md` (relabel replay, path of a line) and tasks 71-76 written and **approved** by the
+user without changes; `ARCHITECTURE.md` "Debugger", "Path of a line".
+
 2026-12-27: tasks 69 and 64 `DONE`: 0.32.0 runs on HA, checked read-only (results in
 `docs/tasks/69-release-debugger.md`). No blockers. Next: the user's decision on the relabel research below.
 
@@ -68,9 +71,9 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status" with the research of
-relabel debugging) and ARCHITECTURE.md ("Debugger", "Patched Alloy"). Propose the tasks for debugging relabel rules (and
-patch 5 for the path of a line) from that research and wait for my approval. Do not push.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
+ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md. I approve the spec, my changes: ...
+Record it in ARCHITECTURE.md, commit, then do docs/tasks/71-source-time-patch.md.
 ```
 
 Before that:

@@ -14,11 +14,11 @@ the lullaby over LAN was seen in HA history.
 - Feasibility stage B except a second sign-in: results in `E:/src/avent-local/docs/feasibility.md`. A camera
   booted without internet gives no video in Home Assistant until the internet returns.
 
-## 0.4.0: lullaby list (2026-12-27, offline tests only, not pushed)
+## 0.4.0: lullaby list (2026-12-27, pushed, installed on Home, sign-in pending)
 
 [docs/tasks/03-lullaby-list.md](docs/tasks/03-lullaby-list.md). Remaining, in order:
 
-1. Push to `origin/main` (ask), update the add-on on Home.
+1. DONE: pushed and updated on Home, the log shows the camera connected.
 2. The user signs in again; the log must show "Lullaby list: N entries" and "video password unchanged/changed".
 3. Dashboard popup: a select has no confirmation in its dialog (from memory, not checked in the docs). Plan: on
    view `baby` one button per lullaby calling `select.select_option`, with confirmation while nothing plays (two

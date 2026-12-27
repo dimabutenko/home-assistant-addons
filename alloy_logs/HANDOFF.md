@@ -1,11 +1,11 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: task 76, `IN_PROGRESS`: 0.33.0 committed, **not pushed**. Passed on Windows (results in
+2026-12-27: task 76, `IN_PROGRESS`: 0.33.0 committed and pushed (`main` at `56845bf`). Passed on Windows (results in
 `docs/tasks/76-release-debug-path.md`). Not run: image build, arm64, HA.
 
-- Next: the user approves the push, updates the add-on, then the read-only HA checks of task 76 (the user presses Record
-  and Stop). Blocker: the approval of the push.
+- Next: the user updates the add-on, then the read-only HA checks of task 76 (the user presses Record
+  and Stop). No blockers.
 
 2026-12-27: task 75 committed, not released, `IN_PROGRESS` only because the user has not seen the page: view A of the
 debugger begins with the path of a line. Passed on Windows (`75-check`, `67-check`, `68-check`; results in

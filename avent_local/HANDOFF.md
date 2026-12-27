@@ -1,10 +1,31 @@
 # Avent Local: handoff
 
-## State (2026-12-26, 0.2.1)
+## State (2026-12-27, 0.3.1)
 
-0.2.1 is pushed to `origin/main`, installed on Home and in daily use. Watchdog is off. Options use the broker
-through `!secret`. Worktree branch: `avent_local/initial` (pushed with `HEAD:main`; other sessions push there too,
-so fetch and rebase first).
+0.3.1 is pushed to `origin/main` and runs on Home from the saved sign-in alone (key options cleared). The user
+confirmed night light, brightness, lullaby play/stop and volume from the dashboard; state reporting of the light and
+the lullaby over LAN was seen in HA history.
+
+## Requested on 2026-12-27, not started
+
+1. **Dashboard popups** (Overview, view `baby`; change asked for by the user). Confirm only what turns something on:
+   light on, lullaby play. No popup for off/stop/pause; next/prev need none while `sensor.baby_monitor_lullaby_state`
+   is `playing`, and keep one otherwise. Lovelace has no conditional confirmation: two cards per control with
+   `visibility`. Brightness, volume, timers and mode open more-info and cannot confirm; whether changing them (or
+   next/prev) while off starts the light or music is unknown: the user tests it, then decide (hide while off?).
+   Back up the dashboard config first.
+2. **Lullaby list** (proposal, needs approval; 0.4.0): at sign-in fetch `get_audio_catalogue(devId, "phi-no-bm")`
+   (`result["audioInfoVOList"]`: `id`, `name`, `isPreset`), save it, offer an MQTT select; choosing writes
+   `{"202": json {"bizcode": "phi-no-bm", "id": N}, "201": "play"}` (aventproxy `select.py`). Built-in id blocks do
+   not fit this camera (current id 19907789). The user has to sign in again, which also checks P2P password
+   stability.
+
+## Open checks
+
+- Stage B (daytime, no child, user acts): reboot with internet; block the camera's internet on the Keenetic and
+  check video and data; reboot while blocked (aventproxy: no media after an offline boot); unblock.
+- Real motion and sound frames; SenseIQ values with the child in bed (history not looked at); parent unit and
+  Philips app at the same time as HA; video sound and picture-in-picture; lullaby keeps playing when video opens.
 
 ## 0.3.0 (2026-12-26): sign-in page, pushed, runs on Home
 
@@ -44,9 +65,3 @@ over UDP); the page accepts only the ingress proxy.
   told; re-pairing to change it was not discussed further.
 - `/config/www/baby-frame-*.svg` on Home are unused leftovers.
 
-## Next
-
-1. Feasibility stage B (reboot, internet blocked, P2P password stability) from
-   `E:\src\avent-local\docs\feasibility.md`: daytime, ask the user before each step.
-2. Stage C (writes, alerts, parallel sessions), each with the user's permission.
-3. Talkback; lullaby track selection.

@@ -1,6 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
+Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):
+recording is cheap (no losses, no measurable CPU at live rates); selected lines are joined by `stage.multiline`; replay
+of one line takes 10-27 s on the PC, too slow for stepping. **Alloy crashes when a debug stream is closed under load**
+(upstream bug, also in the stock page). Proposed, not approved: patch 0003 for the crash, then a spike of per-stage live
+debugging in the patched Alloy. Decided by the user: one debugger page switching between mockups A and B, history, one or
+several lines selectable, recording on a button.
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+`docs/tasks/59-debug-record-spike.md` and `ARCHITECTURE.md` (Patched Alloy). Fix the crash on closing a debug stream as
+`alloy-patches/0003`, offer it upstream, then spike per-stage live debugging."
+
 HA checks of 0.31.0 (2026-12-27, read-only): started, 11 components healthy, config loaded, 0 dropped entries; CSP with a
 nonce; on `loki.process.journal` (47 top-level rows) 44 editor windows opened, no console errors; `/api/match` answers.
 `npm test` with the live files: 157 passed. Not checked: save, phone and touch. The user's remarks were not given.

@@ -60,3 +60,4 @@
 | 56 | [Block editor: the selector](56-editor-selector.md) | DONE |
 | 57 | [The "?" inside the fields](57-hints-inside-fields.md) | DONE |
 | 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | DONE |
+| 59 | [Spike: record debug streams, replay lines](59-debug-record-spike.md) | DONE |

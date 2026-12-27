@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11
+
+- Image `0.2.11`: reads the current Loki labels (`site`, `device`, `service_name`; `source` is gone); every log line starts with `[INFO]`, `[WARN]` or `[ERROR]`; every written ticket is triaged and gets a `## Triage` section with its severity; a request that got no HTTP response is retried; old tickets that name a component by its container still match it.
+- The default `loki_query` changed. An option you saved is not touched: a query with `source=` matches nothing now. A changed query needs a new `log_checkpoint_path`.
+
 ## 0.2.10
 
 - Image `0.2.10`: the cause of each incident is now investigated by the model itself: it reads VictoriaMetrics metrics and searches the logs, and the result is checked. A ticket shows a confirmed cause, an unverified hypothesis or "Not established". `probes.json` is no longer used (your copy stays and is ignored). The run metrics `halog.cause_support` and `halog.second_judge.lines` are gone. A run takes longer. No new options; an existing checkpoint is kept.

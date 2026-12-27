@@ -17,7 +17,7 @@ The add-on uses the Home Assistant API (`homeassistant_api`) to read the device 
 | `ollama_url` | empty | Ollama on your PC. Empty: the agent only waits. |
 | `ollama_model` | `qwen3.5:27b` | Model used for grouping. |
 | `loki_url` | `http://71dadad1-grafana-loki:3100` | Loki base address. |
-| `loki_query` | journal, container, syslog and SMHUB lines that look like problems | LogQL query that selects the lines to analyse (`LOKI_QUERY`). Use the labels `site`, `device`, `source`, `service_name`; the old `job`, `app`, `syslog_identifier` no longer exist. Must not be empty. |
+| `loki_query` | lines from every stream that look like problems; audit, the polled camera and the agent's own log are left out | LogQL query that selects the lines to analyse (`LOKI_QUERY`). Use the labels `site`, `device`, `service_name`; the level is `detected_level`. Keep the agent's own log excluded. |
 | `vm_url` | `http://1bd4a9fb-victoria-metrics:8428` | VictoriaMetrics address. |
 | `agent_schedule_daily_at` | `03:00` | Daily run, `HH:mm`, UTC. |
 | `agent_retry_minutes` | `60` | Retry interval while Ollama is unreachable (1-1440). |

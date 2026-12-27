@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0
+- **Debugger**: a line is followed from its source. Before the stages come what `loki.source.journal`, `.syslog` or `.api` read and every rule of `relabel_rules` and `loki.relabel` on the way to the `loki.process`, with the labels before and after; a rule opens in the editor.
+- The list also has the lines a rule drops before the stages, and marks lines that did not arrive or whose source was not seen.
+- One recording now holds up to 16 MiB of lines.
+- The build of Alloy is now `v1.23.0+alloylogs.3`: the live debugging messages of the three sources carry the time with nanoseconds.
+
 ## 0.32.0
 - New page **Debugger** of a `loki.process`, opened from the top bar and from the stage page. **Record** catches real lines as they arrive; pick one or several and step through the stages forward and back: what came into each stage and what went out, labels, extracted values, structured metadata and time, and where a line was dropped or joined into another.
 - Two views of the same lines: **Flow** (the stages as cards) and **Stepper** (the stage tree).

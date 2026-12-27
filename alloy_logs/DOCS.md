@@ -1,6 +1,6 @@
 # Alloy Logs
 
-Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host, in an own build (`v1.23.0+alloylogs.2`, see Live debugging). The add-on is for aarch64 only. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
+Runs [Grafana Alloy](https://grafana.com/docs/alloy/latest/) v1.23.0 as the log shipper of the Home Assistant host, in an own build (`v1.23.0+alloylogs.3`, see Live debugging). The add-on is for aarch64 only. It replaces the Promtail add-on (Promtail is end of life, the last release is 3.5.8).
 
 The add-on contains no pipeline. It runs every `*.alloy` file of the config folder, by default the add-on's own one (`/config` inside the add-on; on the host it is the folder `*_alloy_logs` among the add-on config folders, reachable with the Samba or an editor add-on). The files on Home Assistant are the master copy: before copying files over them from elsewhere, download them from the graph page. The files of this installation:
 
@@ -29,11 +29,12 @@ The stock Alloy shows the entries of the syslog source but not of the journal an
 
 **Debugger** in the top bar, or the link on the stage page of a `loki.process`, shows real lines going through the stages of one `loki.process`. It needs `live_debugging`.
 
+- A line is followed from its source when `forward_to` leads from a `loki.source.journal`, `.syslog` or `.api` to the `loki.process`, directly or through `loki.relabel`. Before the stages come the labels the source read and then every relabel rule with the labels before and after; a rule opens in the editor. The add-on replays the rules itself and marks a line where its result differs from Alloy's. Any other component in between ends the path, and the page names it.
 - **Record** starts collecting the lines as they arrive, **Stop** ends it; **Clear** forgets the lines. The list has the newest first, with how each line ended. Check several lines to see them side by side; the field above the list filters by text.
 - **First**, **Back**, **Step** and **Next change** (keys: arrows, Home) move through the stages. **Flow** shows the stages as cards with what came into the current one and what went out, **Stepper** shows the stage tree and, for the current stage, the line and a table of labels, extracted values, structured metadata and time before and after.
-- A line ends as `out`, `dropped at <stage>`, `joined into <line>` (`stage.multiline`), `running` or `incomplete` (part of its steps is missing). Alloy does not report a drop: the page concludes it from a line that stays silent short of the last stage.
+- A line ends as `out`, `dropped at <stage>`, `joined into <line>` (`stage.multiline`), `running` or `incomplete` (part of its steps is missing). With a path it can also be `dropped by <component> rule <n>`, or `not arrived` (seen at the source, no rule dropped it, no stage saw it). A line whose source message was lost begins at `Input`, marked `source not seen`. The syslog source forwards a line even when its own rules drop it; such a rule is marked. Alloy does not report a drop: the page concludes it from a line that stays silent short of the last stage.
 - **Breakpoint** is one condition on a stage: a line reaches it, the line reaching it matches an expression (RE2), or the line is dropped there. The first line that meets it is opened and the list stops following; **Next breakpoint** goes through the marked lines, **Arm again** waits for another. The log flow is not paused.
-- One recording at a time, of at most 8 MiB (the oldest lines leave first) and 30 minutes. It also ends when the stages are reloaded. **Record** is refused while the files are newer than the running Alloy.
+- One recording at a time, of at most 16 MiB (the oldest lines leave first) and 30 minutes. It also ends when the stages are reloaded. **Record** is refused while the files are newer than the running Alloy.
 - Lines are shown as they enter the stages, so also before masking. They are kept in memory only, never written to disk or to the log, and are gone after a restart of the add-on.
 - Only new lines are recorded: a pasted line or an older one from the journal cannot be walked.
 

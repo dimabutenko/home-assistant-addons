@@ -77,4 +77,4 @@
 | 73 | [Debugger: path, source streams and join in the recorder](73-debug-path-recorder.md) | DONE |
 | 74 | [Debugger: the path in the model and view B](74-debug-path-page.md) | DONE |
 | 75 | [Debugger: the path in view A](75-debug-path-flow.md) | IN_PROGRESS |
-| 76 | [Release 0.33.0: the path of a line](76-release-debug-path.md) | TODO |
+| 76 | [Release 0.33.0: the path of a line](76-release-debug-path.md) | IN_PROGRESS |

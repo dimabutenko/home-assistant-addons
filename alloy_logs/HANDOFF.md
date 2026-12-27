@@ -1,8 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): version commit made,
-**not pushed** (waits for the user's approval), not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
+Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): merged into `main` and pushed to `origin/main` (6d2bb8e),
+not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
 `go test` (without and with `ALLOY_CONFIG_DIR`; with it `TestDryRunStagesReal` also needs `DRYRUN_LABELS`),
 `npm test` (157), `npm run build`, `45-check/headers.sh` (CSP), `52-check` to `57-check` (no CSP violation). The check
 `run.sh` scripts exit 0 even when `check.mjs` fails: read their output. Docker image not built (no Docker on this PC).

@@ -300,6 +300,11 @@ The add-on does not change the config to show the source fields; only the stock 
   image of the upstream `Dockerfile`.
 - Patch 3 (task 60): the live debugging and graph streams of the stock API crashed Alloy on closing under load. To be
   offered upstream; drop it once the pinned tag has the fix.
+- Patch 4 (task 62): `GET /api/v0/web/debug/<loki.process>?steps=1` streams one JSON object per stage and entry, and
+  nothing else; without the parameter the stream is the stock one. Fields: `gen` (pipeline build), `id` (entry), `n`
+  (number within the entry, a gap is a loss), `stage` (`0` input, `31.2` inside a match), then only the changed of `time`,
+  `line`, `labels`, `meta`, `extracted`; `into` when `multiline` or `cri` joined the entry into another; `{"lost":N}` when
+  the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Files

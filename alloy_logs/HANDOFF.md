@@ -1,6 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
+Task 62 (2026-12-27, branch `alloy_logs/task31`, **not pushed**): patch 4 done (`alloy-patches/0004`, per-stage steps,
+`?steps=1`), checked on Windows with the real pipeline; results in the task file. `PATCH_LEVEL` stays 2: one release for
+patches 3 and 4. Next: push the branch (CI builds), merge to `main` (CI releases `alloy-v1.23.0-patch2`), then a task for
+the `Dockerfile` (level, sha256, add-on version, CHANGELOG), then the debugger page (mockup A/B to be specified).
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+`docs/tasks/62-step-debug-patch.md` and `ARCHITECTURE.md` (Patched Alloy). Release patches 3 and 4: ask me before the push."
+
 Tasks 60 and 61 (2026-12-27, branch `alloy_logs/task31`, **not pushed**):
 - 60: `alloy-patches/0003`, patch level 2: the debug and graph handlers no longer close their data channel. Run on
   Windows only; not built by CI, not released. The `Dockerfile` stays at patch 1 until the release (then its

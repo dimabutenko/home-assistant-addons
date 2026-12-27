@@ -16,7 +16,7 @@ options:
   ollama_url: ""
   ollama_model: "qwen3.5:27b"
   loki_url: "http://71dadad1-grafana-loki:3100"
-  loki_query: '{source=~"journal|container|syslog|file", site!="alloy-test", service_name!~"audit|app_[0-9a-f]+_halog_agent"} |~ "(?i)(error|warn|critical|fatal|exception|traceback|fail|timeout|unavailable|refused|disconnect|reboot|panic|out of memory|oom)"'
+  loki_query: '{site=~".+", site!="alloy-test", device!="camera-hutor", service_name!~"audit|halog-agent"} |~ "(?i)(error|warn|critical|fatal|exception|traceback|fail|timeout|unavailable|refused|disconnect|reboot|panic|out of memory|oom)"'
   vm_url: "http://1bd4a9fb-victoria-metrics:8428"
   agent_schedule_daily_at: "03:00"
   agent_retry_minutes: 60

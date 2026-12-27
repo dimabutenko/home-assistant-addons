@@ -1,6 +1,40 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 76, `IN_PROGRESS`: 0.33.0 committed, **not pushed**. Passed on Windows (results in
+`docs/tasks/76-release-debug-path.md`). Not run: image build, arm64, HA.
+
+- Next: the user approves the push, updates the add-on, then the read-only HA checks of task 76 (the user presses Record
+  and Stop). Blocker: the approval of the push.
+
+2026-12-27: task 75 committed, not released, `IN_PROGRESS` only because the user has not seen the page: view A of the
+debugger begins with the path of a line. Passed on Windows (`75-check`, `67-check`, `68-check`; results in
+`docs/tasks/75-debug-path-flow.md`); journal and HA not checked.
+
+- Next: the user looks at views A and B, then task 76 (release 0.33.0). No blockers.
+
+2026-12-27: task 74 `DONE`, committed, not released: view B of the debugger begins with the path of a line (source and
+relabel rules), and the list knows lines dropped by a rule or not arrived. Passed on Windows (results in
+`docs/tasks/74-debug-path-page.md`); journal and HA not checked; the user has not seen the page yet.
+
+- Next: task 75 (the path in view A). No blockers.
+
+2026-12-27: task 73 `DONE`, committed, not released: the recorder serves the path of a line (`backend/debug_path.go`; results,
+the API for tasks 74-75 and the known limits in `docs/tasks/73-debug-path-recorder.md`). Passed on Windows, also against
+the patched Alloy with `api` and `syslog`; journal and HA not run.
+
+- Task 71 `DONE`: `alloy-v1.23.0-patch3` is published. `Dockerfile` stays at level 2 until task 76.
+- The page of 0.32.0 does not know entries without steps (dropped or not arrived lines): do not release before task 74.
+- Next: task 74 (the path in the model and view B). No blockers.
+
+2026-12-27: task 72 `DONE`, committed, not released: the replay of relabel rules (`backend/relabel.go`), equal to the
+patched Alloy on Windows for `api` + `loki.relabel` (results in `docs/tasks/72-relabel-replay.md`). `go test ./...` takes
+about 5.5 minutes on this PC.
+
+- Task 71 stays `IN_PROGRESS`: checked in this session, the releases and tags end at `alloy-v1.23.0-patch2`. Blocker: the
+  user's approval of the push. Tasks 73-75 do not need the release, task 76 does.
+- Next: task 73 (recorder: path, source streams, join).
+
 2026-12-27: task 71 (patch 5, nanoseconds in the source messages) committed, **not pushed, release
 `alloy-v1.23.0-patch3` not published**: it stays `IN_PROGRESS` until then. Results and what CI still has to check are in
 `docs/tasks/71-source-time-patch.md`. Blocker: the user's approval of the push.
@@ -79,8 +113,8 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md and do docs/tasks/72-relabel-replay.md.
-If alloy-v1.23.0-patch3 is published, mark task 71 DONE. Do not push.
+ARCHITECTURE.md ("Debugger"), docs/tasks/70-debug-path.md, docs/tasks/75-debug-path-flow.md ("Results") and do
+docs/tasks/76-release-debug-path.md. Do not push without my approval.
 ```
 
 Before that:

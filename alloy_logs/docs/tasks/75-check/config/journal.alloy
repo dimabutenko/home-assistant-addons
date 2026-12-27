@@ -1,0 +1,357 @@
+livedebugging {
+	enabled = true
+}
+
+// Made-up sources, rules and stages for the check of the path of a line.
+loki.relabel "api" {
+	forward_to = []
+
+	rule {
+		source_labels = ["container_name"]
+		regex         = "noisy"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["container_name"]
+		regex         = "app_(.+)"
+		target_label  = "app"
+	}
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	relabel_rules = loki.relabel.api.rules
+	forward_to    = [loki.relabel.site.receiver]
+}
+
+loki.relabel "site" {
+	forward_to = [loki.process.journal.receiver]
+
+	rule {
+		target_label = "site"
+		replacement  = "home"
+	}
+
+	rule {
+		target_label = "l02"
+		replacement  = "v2"
+	}
+
+	rule {
+		target_label = "l03"
+		replacement  = "v3"
+	}
+
+	rule {
+		target_label = "l04"
+		replacement  = "v4"
+	}
+
+	rule {
+		target_label = "l05"
+		replacement  = "v5"
+	}
+
+	rule {
+		target_label = "l06"
+		replacement  = "v6"
+	}
+
+	rule {
+		target_label = "l07"
+		replacement  = "v7"
+	}
+
+	rule {
+		target_label = "l08"
+		replacement  = "v8"
+	}
+
+	rule {
+		target_label = "l09"
+		replacement  = "v9"
+	}
+
+	rule {
+		target_label = "l10"
+		replacement  = "v10"
+	}
+
+	rule {
+		target_label = "l11"
+		replacement  = "v11"
+	}
+
+	rule {
+		target_label = "l12"
+		replacement  = "v12"
+	}
+
+	rule {
+		target_label = "l13"
+		replacement  = "v13"
+	}
+
+	rule {
+		target_label = "l14"
+		replacement  = "v14"
+	}
+
+	rule {
+		target_label = "l15"
+		replacement  = "v15"
+	}
+
+	rule {
+		target_label = "l16"
+		replacement  = "v16"
+	}
+
+	rule {
+		target_label = "l17"
+		replacement  = "v17"
+	}
+
+	rule {
+		target_label = "l18"
+		replacement  = "v18"
+	}
+}
+
+loki.relabel "syslog" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__syslog_message_app_name"]
+		target_label  = "app"
+	}
+
+	rule {
+		source_labels = ["app"]
+		regex         = "chatty"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["__syslog_message_hostname"]
+		target_label  = "host"
+	}
+}
+
+loki.source.syslog "net" {
+	listener {
+		address = "127.0.0.1:12440"
+		labels  = {job = "syslog"}
+	}
+	relabel_rules = loki.relabel.syslog.rules
+	forward_to    = [loki.process.journal.receiver]
+}
+
+loki.process "journal" {
+	stage.replace {
+		expression = "password=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.static_labels {
+		values = {env = "test"}
+	}
+
+	stage.static_labels {
+		values = {s03 = "3"}
+	}
+
+	stage.static_labels {
+		values = {s04 = "4"}
+	}
+
+	stage.static_labels {
+		values = {s05 = "5"}
+	}
+
+	stage.static_labels {
+		values = {s06 = "6"}
+	}
+
+	stage.static_labels {
+		values = {s07 = "7"}
+	}
+
+	stage.static_labels {
+		values = {s08 = "8"}
+	}
+
+	stage.static_labels {
+		values = {s09 = "9"}
+	}
+
+	stage.static_labels {
+		values = {s10 = "10"}
+	}
+
+	stage.static_labels {
+		values = {s11 = "11"}
+	}
+
+	stage.static_labels {
+		values = {s12 = "12"}
+	}
+
+	stage.static_labels {
+		values = {s13 = "13"}
+	}
+
+	stage.static_labels {
+		values = {s14 = "14"}
+	}
+
+	stage.static_labels {
+		values = {s15 = "15"}
+	}
+
+	stage.static_labels {
+		values = {s16 = "16"}
+	}
+
+	stage.static_labels {
+		values = {s17 = "17"}
+	}
+
+	stage.static_labels {
+		values = {s18 = "18"}
+	}
+
+	stage.static_labels {
+		values = {s19 = "19"}
+	}
+
+	stage.static_labels {
+		values = {s20 = "20"}
+	}
+
+	stage.static_labels {
+		values = {s21 = "21"}
+	}
+
+	stage.static_labels {
+		values = {s22 = "22"}
+	}
+
+	stage.static_labels {
+		values = {s23 = "23"}
+	}
+
+	stage.static_labels {
+		values = {s24 = "24"}
+	}
+
+	stage.static_labels {
+		values = {s25 = "25"}
+	}
+
+	stage.static_labels {
+		values = {s26 = "26"}
+	}
+
+	stage.static_labels {
+		values = {s27 = "27"}
+	}
+
+	stage.static_labels {
+		values = {s28 = "28"}
+	}
+
+	stage.static_labels {
+		values = {s29 = "29"}
+	}
+
+	stage.static_labels {
+		values = {s30 = "30"}
+	}
+
+	stage.static_labels {
+		values = {s31 = "31"}
+	}
+
+	stage.static_labels {
+		values = {s32 = "32"}
+	}
+
+	stage.static_labels {
+		values = {s33 = "33"}
+	}
+
+	stage.static_labels {
+		values = {s34 = "34"}
+	}
+
+	stage.static_labels {
+		values = {s35 = "35"}
+	}
+
+	stage.static_labels {
+		values = {s36 = "36"}
+	}
+
+	stage.static_labels {
+		values = {s37 = "37"}
+	}
+
+	stage.static_labels {
+		values = {s38 = "38"}
+	}
+
+	stage.static_labels {
+		values = {s39 = "39"}
+	}
+
+	stage.static_labels {
+		values = {s40 = "40"}
+	}
+
+	stage.static_labels {
+		values = {s41 = "41"}
+	}
+
+	stage.static_labels {
+		values = {s42 = "42"}
+	}
+
+	stage.static_labels {
+		values = {s43 = "43"}
+	}
+
+	stage.static_labels {
+		values = {s44 = "44"}
+	}
+
+	stage.static_labels {
+		values = {s45 = "45"}
+	}
+
+	stage.static_labels {
+		values = {s46 = "46"}
+	}
+
+	stage.static_labels {
+		values = {s47 = "47"}
+	}
+
+	stage.static_labels {
+		values = {s48 = "48"}
+	}
+
+	stage.static_labels {
+		values = {s49 = "49"}
+	}
+
+	stage.static_labels {
+		values = {s50 = "50"}
+	}
+
+	forward_to = []
+}

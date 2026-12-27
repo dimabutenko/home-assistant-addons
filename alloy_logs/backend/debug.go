@@ -1,8 +1,8 @@
 package main
 
-// The recorder of the debugger page: it reads the step stream of one loki.process of the live Alloy (patch 4) between
-// Record and Stop and keeps the messages in memory. Real log lines: nothing is written to disk or to the log, and no
-// error text holds content of the stream.
+// The recorder of the debugger page: between Record and Stop it reads the step stream of one loki.process of the live
+// Alloy (patch 4) and the debug streams of the sources on its path, and keeps the messages in memory. Real log lines:
+// nothing is written to disk or to the log, and no error text holds content of a stream.
 
 import (
 	"bufio"
@@ -12,8 +12,10 @@ import (
 	"errors"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,7 +23,7 @@ import (
 )
 
 const (
-	recordBytes = 8 << 20
+	recordBytes = 16 << 20 // source and step messages together
 	recordTime  = 30 * time.Minute
 	// Of the input line in the list.
 	recordLineCut = 300
@@ -49,6 +51,8 @@ type stepHeader struct {
 	Line  *string `json:"line"`
 	Into  *uint64 `json:"into"`
 	Lost  uint64  `json:"lost"`
+	// Of the first message: the labels at the input.
+	Labels map[string]string `json:"labels"`
 }
 
 // recordEntry is a line of the list. ID counts in the order of arrival, over all recordings: Alloy has its own numbers.
@@ -63,6 +67,16 @@ type recordEntry struct {
 	At         int64   `json:"at"`
 	// It meets the breakpoint.
 	BP bool `json:"bp,omitempty"`
+	// It has steps.
+	Arrived bool `json:"arrived"`
+	// The source which read it, absent when no message of a source was joined.
+	Source string `json:"source,omitempty"`
+	// Where a rule drops it on the way; rule 0: the component had no labels left.
+	Dropped *ruleRef `json:"dropped,omitempty"`
+	// The replay of the rules does not give what Alloy did.
+	Differs bool `json:"differs,omitempty"`
+	// The source forwarded it without applying its rules.
+	NoRules bool `json:"noRules,omitempty"`
 
 	alloyID  uint64
 	next     uint64 // the n of the next message
@@ -71,6 +85,12 @@ type recordEntry struct {
 	messages []json.RawMessage
 	text     string // the line as it is after the last message
 	came     bool   // to the stage of the breakpoint
+
+	key    joinKey
+	source []byte // the message of the source
+	chain  int    // of the path
+	// What is compared when the steps and the source message are both there: the replayed and the real input.
+	end, input map[string]string
 }
 
 type recordState struct {
@@ -88,7 +108,16 @@ type recordState struct {
 	Stages    []Stage       `json:"stages,omitempty"`
 	// The breakpoint, absent without one.
 	Breakpoint *breakpoint `json:"breakpoint,omitempty"`
-	Entries   []recordEntry `json:"entries"`
+	// The path of the lines, with the first request of a page.
+	Path *debugPath `json:"path,omitempty"`
+	// The sources of the path whose stream does not give messages.
+	SourceErrors []sourceError `json:"sourceErrors,omitempty"`
+	Entries      []recordEntry `json:"entries"`
+}
+
+type sourceError struct {
+	Component string `json:"component"`
+	Error     string `json:"error"`
 }
 
 type recorder struct {
@@ -121,6 +150,13 @@ type recorder struct {
 
 	breakpoint *breakpoint
 	pinned     *recordEntry // the hit, once it has left the ring
+
+	path         *debugPath
+	sourceErrors []sourceError
+	// Why the recording is to end, when that was not seen in the stream.
+	forced string
+	// The entries with only one of source message and steps.
+	waitSteps, waitSource map[joinKey][]*recordEntry
 }
 
 func newRecorder(alloyURL, configDir, runningDir string) *recorder {
@@ -129,6 +165,7 @@ func newRecorder(alloyURL, configDir, runningDir string) *recorder {
 		// No proxy from the environment: the stream stays on this host.
 		client:   &http.Client{Transport: &http.Transport{ResponseHeaderTimeout: 10 * time.Second}},
 		maxBytes: recordBytes, maxTime: recordTime, nextID: 1, byAlloy: map[uint64]*recordEntry{},
+		waitSteps: map[joinKey][]*recordEntry{}, waitSource: map[joinKey][]*recordEntry{},
 	}
 }
 
@@ -217,10 +254,17 @@ func (rec *recorder) start(id string, stop *breakpointRequest) error {
 		return err
 	}
 
+	path := buildPath(files, id)
+
 	ctx, cancel := context.WithTimeout(context.Background(), rec.maxTime)
-	body, err := rec.open(ctx, id)
+	// The sources first: a line must not reach the stages before its source is followed.
+	sources, refused := rec.openSources(ctx, path.Sources)
+	body, err := rec.open(ctx, id, "?steps=1")
 	if err != nil {
 		cancel()
+		for _, b := range sources {
+			b.Close()
+		}
 		return err
 	}
 
@@ -231,16 +275,26 @@ func (rec *recorder) start(id string, stop *breakpointRequest) error {
 	rec.component, rec.running, rec.reason, rec.err = component, true, "", ""
 	rec.settle = maxWait(component.Stages) + recordSettle
 	rec.gen, rec.lost, rec.ended = 0, 0, 0
+	rec.path, rec.sourceErrors, rec.forced = path, refused, ""
 	rec.cancel, rec.done = cancel, make(chan struct{})
 	rec.setBreakpoint(armed)
-	go rec.read(ctx, cancel, body, rec.done)
+	var reading sync.WaitGroup
+	for source, b := range sources {
+		reading.Add(1)
+		go func() {
+			defer reading.Done()
+			rec.readSource(ctx, source, b)
+		}()
+	}
+	go rec.read(ctx, cancel, body, &reading, rec.done)
 	return nil
 }
 
-// open subscribes to the steps of the component. Alloy answers with its first flush, after it has subscribed.
-func (rec *recorder) open(ctx context.Context, id string) (io.ReadCloser, error) {
+// open subscribes to the debug stream of a component, to its steps with ?steps=1. Alloy answers with its first flush,
+// after it has subscribed.
+func (rec *recorder) open(ctx context.Context, id, query string) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		rec.alloyURL+"/api/v0/web/debug/"+url.PathEscape(id)+"?steps=1", nil)
+		rec.alloyURL+"/api/v0/web/debug/"+url.PathEscape(id)+query, nil)
 	if err != nil {
 		return nil, fail(http.StatusInternalServerError, "bad address of Alloy")
 	}
@@ -261,6 +315,30 @@ func (rec *recorder) open(ctx context.Context, id string) (io.ReadCloser, error)
 	return res.Body, nil
 }
 
+// openSources subscribes to all sources at once: each one answers only with the first flush.
+func (rec *recorder) openSources(ctx context.Context, ids []string) (map[string]io.ReadCloser, []sourceError) {
+	bodies, errs := make([]io.ReadCloser, len(ids)), make([]error, len(ids))
+	var opening sync.WaitGroup
+	for i, id := range ids {
+		opening.Add(1)
+		go func() {
+			defer opening.Done()
+			bodies[i], errs[i] = rec.open(ctx, id, "")
+		}()
+	}
+	opening.Wait()
+	open := map[string]io.ReadCloser{}
+	var refused []sourceError
+	for i, id := range ids {
+		if errs[i] != nil {
+			refused = append(refused, sourceError{id, errs[i].Error()})
+		} else {
+			open[id] = bodies[i]
+		}
+	}
+	return open, refused
+}
+
 // splitMessages cuts the stream at its delimiter |;|.
 func splitMessages(data []byte, atEOF bool) (int, []byte, error) {
 	if i := bytes.Index(data, []byte("|;|")); i >= 0 {
@@ -272,7 +350,36 @@ func splitMessages(data []byte, atEOF bool) (int, []byte, error) {
 	return 0, nil, nil
 }
 
-func (rec *recorder) read(ctx context.Context, cancel context.CancelFunc, body io.ReadCloser, done chan struct{}) {
+// readSource reads the stream of one source. Its end does not end the recording.
+func (rec *recorder) readSource(ctx context.Context, component string, body io.ReadCloser) {
+	defer body.Close()
+	scanner := bufio.NewScanner(body)
+	scanner.Buffer(make([]byte, 64<<10), rec.maxBytes)
+	scanner.Split(splitSourceMessages)
+	problem := ""
+	for scanner.Scan() {
+		if len(scanner.Bytes()) == 0 {
+			continue
+		}
+		if err := rec.addSource(component, bytes.Clone(scanner.Bytes())); err != nil {
+			problem = err.Error()
+		}
+	}
+	if ctx.Err() == nil {
+		problem = "the stream ended"
+		if errors.Is(scanner.Err(), bufio.ErrTooLong) {
+			problem = "a message is too long"
+		}
+	}
+	if problem != "" {
+		rec.mu.Lock()
+		rec.sourceErrors = append(rec.sourceErrors, sourceError{component, problem})
+		rec.mu.Unlock()
+		log.Print("WARNING: debug recording: the stream of a source failed")
+	}
+}
+
+func (rec *recorder) read(ctx context.Context, cancel context.CancelFunc, body io.ReadCloser, sources *sync.WaitGroup, done chan struct{}) {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 64<<10), rec.maxBytes)
 	scanner.Split(splitMessages)
@@ -300,8 +407,12 @@ func (rec *recorder) read(ctx context.Context, cancel context.CancelFunc, body i
 	}
 	cancel()
 	body.Close()
+	sources.Wait()
 
 	rec.mu.Lock()
+	if rec.forced != "" {
+		reason, text = rec.forced, ""
+	}
 	rec.running, rec.reason, rec.err = false, reason, text
 	rec.ended = time.Now().UnixMilli()
 	rec.sweep()
@@ -334,7 +445,7 @@ func (rec *recorder) add(message []byte) string {
 		rec.lost += h.Lost
 		out := strconv.Itoa(len(rec.component.Stages))
 		for _, e := range rec.entries {
-			if !e.Incomplete && e.Into == nil && e.Last != out {
+			if e.Arrived && !e.Incomplete && e.Into == nil && e.Last != out {
 				e.Incomplete = true
 				rec.touch(e, now)
 			}
@@ -353,12 +464,8 @@ func (rec *recorder) add(message []byte) string {
 		if h.N != 0 {
 			return "" // evicted, cleared or begun before the recording
 		}
-		e = &recordEntry{ID: rec.nextID, Time: h.Time, alloyID: h.ID}
-		if h.Line != nil {
-			e.Line = cutRunes(*h.Line, recordLineCut)
-		}
-		rec.nextID++
-		rec.entries = append(rec.entries, e)
+		e = rec.begin(h)
+		e.alloyID = h.ID
 		rec.byAlloy[h.ID] = e
 	}
 	if h.N != e.next {
@@ -367,6 +474,7 @@ func (rec *recorder) add(message []byte) string {
 	e.next = h.N + 1
 	e.Last = h.Stage
 	e.Steps++
+	e.Arrived = true
 	e.messages = append(e.messages, message)
 	e.size += len(message)
 	rec.size += len(message)
@@ -380,19 +488,64 @@ func (rec *recorder) add(message []byte) string {
 	}
 	rec.touch(e, now)
 	rec.step(e, h)
+	rec.evict(now)
+	return ""
+}
+
+// begin is the entry for the first step message of a line: the one its source message began, or a new one; rec.mu is
+// held.
+func (rec *recorder) begin(h stepHeader) *recordEntry {
+	var key joinKey
+	at, err := time.Parse(time.RFC3339Nano, h.Time)
+	joinable := err == nil && h.Line != nil && len(rec.path.Chains) > 0
+	if joinable {
+		key = joinKey{at.UnixNano(), *h.Line}
+		e := take(rec.waitSteps, key, func(e *recordEntry) int {
+			switch {
+			case e.Dropped != nil:
+				return 1
+			case e.end != nil && maps.Equal(e.end, h.Labels):
+				return 3
+			}
+			return 2
+		})
+		if e != nil {
+			e.input = h.Labels
+			e.joined()
+			return e
+		}
+	}
+	e := &recordEntry{ID: rec.nextID, Time: h.Time, key: key}
+	if h.Line != nil {
+		e.Line = cutRunes(*h.Line, recordLineCut)
+	}
+	rec.nextID++
+	rec.entries = append(rec.entries, e)
+	if joinable {
+		e.input = h.Labels
+		rec.waitSource[key] = append(rec.waitSource[key], e)
+	}
+	return e
+}
+
+// evict removes the oldest entries while the ring is too large; rec.mu is held.
+func (rec *recorder) evict(now int64) {
 	for rec.size > rec.maxBytes && len(rec.entries) > 0 {
 		old := rec.entries[0]
 		rec.entries[0] = nil
 		rec.entries = rec.entries[1:]
 		rec.size -= old.size
-		delete(rec.byAlloy, old.alloyID)
+		if rec.byAlloy[old.alloyID] == old {
+			delete(rec.byAlloy, old.alloyID)
+		}
+		drop(rec.waitSteps, old.key, old)
+		drop(rec.waitSource, old.key, old)
 		// The last chance to see that it was dropped; the line of the hit stays readable.
 		rec.checkDropped(old, now)
 		if b := rec.breakpoint; b != nil && b.Hit != nil && b.Hit.ID == old.ID {
 			rec.pinned = old
 		}
 	}
-	return ""
 }
 
 func (rec *recorder) touch(e *recordEntry, now int64) {
@@ -428,6 +581,30 @@ func (rec *recorder) forget() {
 		rec.breakpoint.Hit = nil
 	}
 	clear(rec.byAlloy)
+	clear(rec.waitSteps)
+	clear(rec.waitSource)
+}
+
+// checkPath ends the recording when a component of its path is not what it was. A component without a path is left to
+// the step stream.
+func (rec *recorder) checkPath() {
+	rec.mu.Lock()
+	running, path, process, cancel, done := rec.running, rec.path, rec.component.ID, rec.cancel, rec.done
+	rec.mu.Unlock()
+	if !running || len(path.Chains) == 0 {
+		return
+	}
+	files, err := rec.runningFiles()
+	if err != nil || maps.Equal(buildPath(files, process).watched, path.watched) {
+		return
+	}
+	rec.mu.Lock()
+	if rec.done == done && rec.running {
+		rec.forced = endReloaded
+	}
+	rec.mu.Unlock()
+	cancel()
+	<-done
 }
 
 // stop closes the stream and waits for it.
@@ -455,8 +632,9 @@ func (rec *recorder) state(after uint64) recordState {
 		Entries: []recordEntry{},
 	}
 	if after == 0 {
-		s.Stages = rec.component.Stages
+		s.Stages, s.Path = rec.component.Stages, rec.path
 	}
+	s.SourceErrors = slices.Clone(rec.sourceErrors)
 	if len(rec.entries) > 0 {
 		s.Oldest = rec.entries[0].ID
 	}
@@ -520,6 +698,7 @@ func (rec *recorder) serveState(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	rec.checkPath()
 	rec.replyState(w, after)
 }
 
@@ -532,17 +711,19 @@ func (rec *recorder) serveClear(w http.ResponseWriter, _ *http.Request) {
 
 func (rec *recorder) serveLine(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
-	var messages []json.RawMessage
+	var line recordEntry
+	var path *debugPath
 	found := false
 	if err == nil {
 		rec.mu.Lock()
+		path = rec.path
 		if e := rec.pinned; e != nil && e.ID == id {
-			messages, found = e.messages, true
+			line, found = *e, true
 		}
 		for _, e := range rec.entries {
 			if e.ID == id {
 				// Messages are only appended and never changed.
-				messages, found = e.messages, true
+				line, found = *e, true
 				break
 			}
 		}
@@ -554,7 +735,14 @@ func (rec *recorder) serveLine(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	if err := json.NewEncoder(w).Encode(map[string]any{"id": id, "messages": messages}); err != nil {
+	answer := map[string]any{"id": id, "messages": line.messages}
+	if line.messages == nil {
+		answer["messages"] = []json.RawMessage{}
+	}
+	if line.source != nil {
+		answer["rules"] = path.lineRules(line.chain, line.source)
+	}
+	if err := json.NewEncoder(w).Encode(answer); err != nil {
 		log.Print("ERROR: cannot send a recorded line")
 	}
 }

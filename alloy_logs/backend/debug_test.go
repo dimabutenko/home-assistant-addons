@@ -30,7 +30,8 @@ const debugConfig = `loki.process "journal" {
 }
 `
 
-// fakeAlloy serves one step stream at a time; send writes to it, gone is closed when the reader leaves.
+// fakeAlloy serves one step stream at a time; send writes to it, gone is closed when the reader leaves. The stream of a
+// source is there when sources has its component.
 type fakeAlloy struct {
 	status  int
 	refusal string
@@ -39,6 +40,13 @@ type fakeAlloy struct {
 	chunks chan string // closing it ends the stream
 	gone   chan struct{}
 	query  string
+
+	sources map[string]*fakeStream
+}
+
+type fakeStream struct {
+	chunks chan string
+	gone   chan struct{}
 }
 
 func (f *fakeAlloy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +56,17 @@ func (f *fakeAlloy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	chunks, gone := f.chunks, f.gone
-	f.query = r.URL.Path + "?" + r.URL.RawQuery
+	if r.URL.RawQuery == "" {
+		s := f.sources[strings.TrimPrefix(r.URL.Path, "/api/v0/web/debug/")]
+		if s == nil {
+			f.mu.Unlock()
+			http.Error(w, "component not found", http.StatusNotFound)
+			return
+		}
+		chunks, gone = s.chunks, s.gone
+	} else {
+		f.query = r.URL.Path + "?" + r.URL.RawQuery
+	}
 	f.mu.Unlock()
 	defer close(gone)
 	w.(http.Flusher).Flush()

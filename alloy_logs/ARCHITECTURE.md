@@ -315,7 +315,7 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 
 - **The backend records, the page reads.** `backend/debug.go` opens `api/v0/web/debug/<id>?steps=1` of the live Alloy
   only between Record and Stop, so steps cost CPU only then, and lines survive a closed browser. The page polls.
-- **Memory only:** 8 MiB of step messages, the oldest entries leave first. Nothing goes to disk or to the log.
+- **Memory only:** 16 MiB of source and step messages, the oldest entries leave first. Nothing goes to disk or to the log.
 - **One recording at a time.** It ends on Stop, after 30 minutes, on a reload of the stages, at the end of the stream and on
   a stream which is not of steps. The lines stay until Clear, a new recording or a restart of alloy-graph.
 - **The stages are a copy** taken at Record from the files Alloy runs, so old lines are shown against what produced them.
@@ -340,24 +340,36 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 - **View A follows the current card** (`web/src/debug-flow.ts`): a new canvas (component, view, direction) starts at full
   size with the input at its start; after that the view moves only when the current card changes or moves and is outside
   of it, then that card is centred. The place is computed from the model and the canvas transform, so a poll does not move
-  a dragged view. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
+  a dragged view, and the canvas is `overflow: clip`: a focused card must not scroll it. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
+- **The path on the page:** `Source` and one group per rules component before `Input`, built from the `path` of the
+  recording. View B takes the chains of all selected lines; view A is a single chain, so it takes that of the current line
+  (without a known source: the rules every chain has). There a group is a frame like an open `match`, which cannot be
+  chosen or closed. The labels before a rule are the ones after the
+  previous step, without `__` behind a source. Steps of the path are named `source` and `<component>#<n>`, which no stage
+  position is; `#/rules/<id>/<n>` opens rule `n` in the editor. A line without steps ends as dropped by a rule or, after
+  `settleMs`, not arrived.
 - **Endings are computed at every poll** (`web/src/model/debug.ts`): a line silent for `settleMs` while recording was
   dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
   a message from inside it, or was dropped by its first inner stage.
 - **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
 
-#### Path of a line (decided by the user, 2026-12-27; specs 70-76, not implemented yet)
+#### Path of a line (decided by the user, 2026-12-27; specs 70-76; backend in tasks 72 and 73, view B in 74, view A in 75)
 Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through every relabel rule to the stages.
 
 - **Path:** each chain `source -> loki.relabel* -> loki.process`, read from `forward_to` in the files Alloy runs. Sources:
   `loki.source.journal`, `.syslog`, `.api`. Any other component in between or in front ends the path, and the page names it.
 - **The rules are replayed in the backend** (`backend/relabel.go`, a port of `relabel` of Prometheus 0.316.0, which the
   sources and `loki.relabel` run). The result of the source rules is checked against `Mapped`, the end of the chain against
-  the labels at the input of the steps; a difference is shown, never hidden.
+  the labels at the input of the steps; a difference is shown, never hidden. It also repeats what each kind of component
+  forwards and drops (`ruleSetKind`): the `__` labels, syslog ignoring a drop, the drop for having no labels left.
 - **Source streams:** the recorder reads the debug stream of every source of the path, opened before the step stream and
-  closed with it.
+  closed with it, all at once. A stream which is refused or ends is named in `sourceErrors`; the recording goes on. A
+  source message is cut at `|;|` only outside its quoted fields.
 - **Join** of a source message with its steps: the same instant (nanoseconds, patch 5) and the same line, then the labels,
-  then the oldest. No trace id in `loki.Entry`.
+  then the oldest. No trace id in `loki.Entry`. One entry per source message and chain, listed as soon as either side is
+  there (`backend/debug_path.go`). The replayed rules are not kept: `lines/<id>` replays the stored message.
+- **A changed path** ends the recording with `reloaded`: at every state request the path is built again from the files and
+  the texts of its components are compared.
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 

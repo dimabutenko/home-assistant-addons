@@ -1,7 +1,7 @@
 // View A of the debugger: the places of the cards and frames, what a card says, how far the path of a line went and
 // what the two panels below the canvas show.
-import { difference, table } from './debug.ts';
-import type { Ending, Row, Status, Step, TableRow } from './debug.ts';
+import { difference, SOURCE, table } from './debug.ts';
+import type { Ending, Row, RuleGroup, RuleWalk, State, Status, Step, TableRow } from './debug.ts';
 
 export const CARD_WIDTH = 196;
 export const CARD_HEIGHT = 88;
@@ -35,15 +35,34 @@ interface Size {
   cross: number;
 }
 
+/** What the chain is laid out from: a stage, or a step of the path before the input. */
+export interface Node {
+  path: string;
+  children: readonly Node[];
+}
+
+/** The frame of a rules component. */
+export const frameId = (component: string) => `rules:${component}`;
+
+/** The source and, per rules component, a frame around its rules: the cards before the input. */
+export function pathNodes(groups: readonly RuleGroup[]): Node[] {
+  return [
+    { path: SOURCE, children: [] },
+    ...groups.map((g) => ({ path: frameId(g.component), children: g.rows.map((r) => ({ path: r.id, children: [] })) })),
+  ];
+}
+
 /**
  * Left to right, or top to bottom when `vertical`. All chains, also the inner ones, have the same middle line, at 0
  * across the chain, so every link is straight. Frames come before what they hold.
  */
-export function flowLayout(rows: readonly Row[], open: ReadonlySet<string>, vertical: boolean): { boxes: Box[]; links: Link[] } {
+export function flowLayout(
+  rows: readonly Row[], open: ReadonlySet<string>, vertical: boolean, before: readonly Node[] = [],
+): { boxes: Box[]; links: Link[] } {
   const boxes: Box[] = [];
   const links: Link[] = [];
-  const framed = (row: Row) => row.children.length > 0 && open.has(row.path);
-  const size = (row: Row): Size => {
+  const framed = (row: Node) => row.children.length > 0 && open.has(row.path);
+  const size = (row: Node): Size => {
     if (!framed(row)) {
       return vertical ? { main: CARD_HEIGHT, cross: CARD_WIDTH } : { main: CARD_WIDTH, cross: CARD_HEIGHT };
     }
@@ -59,7 +78,7 @@ export function flowLayout(rows: readonly Row[], open: ReadonlySet<string>, vert
     : { id, x: at, y: -cross / 2, width: main, height: cross, frame });
 
   /** Places a chain from `at` on; `ids` are the cards around the rows. */
-  const place = (list: readonly Row[], at: number, first?: string, last?: string) => {
+  const place = (list: readonly Node[], at: number, first?: string, last?: string) => {
     let previous = first;
     const join = (id: string) => {
       if (previous !== undefined) links.push({ source: previous, target: id });
@@ -77,15 +96,14 @@ export function flowLayout(rows: readonly Row[], open: ReadonlySet<string>, vert
   };
 
   const card: Size = vertical ? { main: CARD_HEIGHT, cross: CARD_WIDTH } : { main: CARD_WIDTH, cross: CARD_HEIGHT };
-  add('0', 0, card, false);
-  const end = place(rows, card.main + GAP, '0', OUTPUT);
+  const end = place([...before, { path: '0', children: [] }, ...rows], 0, undefined, OUTPUT);
   add(OUTPUT, end, card, false);
   return { boxes, links };
 }
 
 /** "3 passed, 1 changed", in the order of the statuses. */
-export function counts(statuses: readonly Status[]): string {
-  const found = new Map<Status, number>();
+export function counts(statuses: readonly string[]): string {
+  const found = new Map<string, number>();
   for (const status of statuses) found.set(status, (found.get(status) ?? 0) + 1);
   return [...found].map(([status, n]) => `${n} ${status}`).join(', ');
 }
@@ -162,6 +180,42 @@ export function linePath(rows: readonly Row[], steps: ReadonlyMap<string, Step>,
   visit(rows, false);
   card(OUTPUT, out ? 'passed' : 'not reached', false);
   return { reached, faded };
+}
+
+/**
+ * The same before the input. A rule the line did not come to is faded, as is a frame of which all rules are; a source
+ * which applied no rules is passed by like a skipped match.
+ */
+export function rulePath(groups: readonly RuleGroup[], steps: ReadonlyMap<string, RuleWalk>): Path {
+  const reached = new Set<string>();
+  const faded = new Set<string>();
+  const card = (id: string, statuses: readonly RuleWalk['status'][]) => {
+    if (statuses.some((s) => s !== 'not reached')) reached.add(id);
+    if (statuses.every((s) => s === 'not reached' || s === 'skipped')) faded.add(id);
+  };
+  const status = (id: string) => steps.get(id)?.status ?? 'not reached';
+  card(SOURCE, [status(SOURCE)]);
+  for (const group of groups) {
+    const own = group.rows.map((r) => status(r.id));
+    card(frameId(group.component), own);
+    group.rows.forEach((row, i) => {
+      // Skipped rules are inside the frame: no link between them is taken.
+      card(row.id, [own[i]]);
+      if (own[i] === 'skipped') reached.delete(row.id);
+    });
+  }
+  return { reached, faded };
+}
+
+/** A step of the path as the panels take it: the line stays, the labels change. A dropped line does not come out. */
+export function ruleStep({ status, before, after, ignored }: RuleWalk, line: string): Step {
+  const state = (labels: Record<string, string>): State => ({ time: '', line, labels, meta: {}, extracted: {} });
+  if (status === 'read') return { status: 'input', after: after && state(after) };
+  return {
+    status: status === 'changed' ? 'changed' : status === 'dropped' ? 'dropped' : 'passed',
+    before: before && state(before),
+    after: after && (status !== 'dropped' || ignored) ? state(after) : undefined,
+  };
 }
 
 /** The margin of a card which is brought into the view. */

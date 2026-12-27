@@ -30,11 +30,11 @@ import { Unsaved } from './unsaved.ts';
 interface Route {
   page: Page | 'debug';
   id: string;
-  /** The stage to open, by its position: "31.2". */
+  /** The stage or rule to open, by its position: "31.2". */
   stage?: string;
 }
 
-/** The page is `#/` (components), `#/<page>/<component id>` or `#/process/<component id>/<stage>`. */
+/** The page is `#/` (components), `#/<page>/<component id>` or `#/<process or rules>/<component id>/<position>`. */
 function route(): Route | undefined {
   const found = /^#\/(process|rules|debug)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
   return found ? { page: found[1] as Route['page'], id: decodeURIComponent(found[2]), stage: found[3] } : undefined;
@@ -168,6 +168,7 @@ export class App {
   protected readonly buttons = BUTTONS;
   protected readonly pendingHint = PENDING;
   private readonly stages = viewChild(Stages);
+  private readonly rules = viewChild(Rules);
   protected readonly direction = signal<Direction>('TB');
   protected readonly panel = signal<Shown | undefined>(undefined);
   protected readonly unsaved = inject(Unsaved);
@@ -215,13 +216,15 @@ export class App {
 
   constructor() {
     effect(() => this.editor.componentId.set(this.paged()?.id));
-    // "Open in editor" of the debugger: once the stages are listed, the address loses the stage.
+    // "Open in editor" of the debugger: once the stages or rules are listed, the address loses the position.
     effect(() => {
       const at = this.paged();
+      if (!at?.stage || this.editor.componentId() !== at.id) return;
       const stages = this.stages();
-      if (at?.page !== 'process' || !at.stage || !stages || this.editor.componentId() !== at.id) return;
       const tree = this.editor.tree();
-      if (tree.length) untracked(() => this.openStage(at, stages, tree));
+      if (!tree.length) return;
+      if (at.page === 'process' && stages) untracked(() => this.openStage(at, stages, tree));
+      else if (at.page === 'rules' && this.rules()) untracked(() => this.openRule(at, tree));
     });
   }
 
@@ -233,9 +236,17 @@ export class App {
       item = list[Number(position) - 1];
       list = item?.children ?? [];
     }
-    history.replaceState(null, '', `#/process/${at.id}`);
+    this.openPosition(at, item?.key);
+  }
+
+  private openRule(at: Route, tree: readonly Item[]) {
+    this.openPosition(at, this.editor.chain()?.blocks([...tree])[Number(at.stage) - 1]?.start);
+  }
+
+  private openPosition(at: Route, key: number | undefined) {
+    history.replaceState(null, '', `#/${at.page}/${at.id}`);
     this.address.set(route());
-    if (item) this.open({ kind: 'item', key: item.key });
+    if (key !== undefined) this.open({ kind: 'item', key });
   }
 
   /** A type with a page of its own opens it, another one its panel. */

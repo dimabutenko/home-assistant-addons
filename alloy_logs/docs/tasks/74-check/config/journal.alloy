@@ -1,0 +1,80 @@
+livedebugging {
+	enabled = true
+}
+
+// Made-up sources, rules and stages for the check of the path of a line.
+loki.relabel "api" {
+	forward_to = []
+
+	rule {
+		source_labels = ["container_name"]
+		regex         = "noisy"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["container_name"]
+		regex         = "app_(.+)"
+		target_label  = "app"
+	}
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	relabel_rules = loki.relabel.api.rules
+	forward_to    = [loki.relabel.site.receiver]
+}
+
+loki.relabel "site" {
+	forward_to = [loki.process.journal.receiver]
+
+	rule {
+		target_label = "site"
+		replacement  = "home"
+	}
+}
+
+loki.relabel "syslog" {
+	forward_to = []
+
+	rule {
+		source_labels = ["__syslog_message_app_name"]
+		target_label  = "app"
+	}
+
+	rule {
+		source_labels = ["app"]
+		regex         = "chatty"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["__syslog_message_hostname"]
+		target_label  = "host"
+	}
+}
+
+loki.source.syslog "net" {
+	listener {
+		address = "127.0.0.1:12440"
+		labels  = {job = "syslog"}
+	}
+	relabel_rules = loki.relabel.syslog.rules
+	forward_to    = [loki.process.journal.receiver]
+}
+
+loki.process "journal" {
+	stage.replace {
+		expression = "password=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.static_labels {
+		values = {env = "test"}
+	}
+
+	forward_to = []
+}

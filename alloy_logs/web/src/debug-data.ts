@@ -1,9 +1,10 @@
 // The recording as the backend has it, polled while the page is visible, and the step messages of the lines that are
 // asked for. Real log lines: they stay in the memory of the page.
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import type { WritableSignal } from '@angular/core';
 import type { StageData } from './model/api.ts';
 import { mergeEntries } from './model/debug.ts';
-import type { Condition, Entry, Message, RecordState } from './model/debug.ts';
+import type { Condition, DebugPath, Entry, Message, RecordState, RuleStep } from './model/debug.ts';
 
 const RECORDING = 1000;
 const IDLE = 5000;
@@ -13,14 +14,18 @@ const json = (method: string, body: unknown): RequestInit =>
 
 @Injectable()
 export class DebugData {
-  /** Without the entries and the stages, which are kept beside it. */
-  readonly state = signal<Omit<RecordState, 'entries' | 'stages'> | undefined>(undefined);
+  /** Without the entries, the stages and the path, which are kept beside it. */
+  readonly state = signal<Omit<RecordState, 'entries' | 'stages' | 'path'> | undefined>(undefined);
+  /** As the files had it at Record. */
+  readonly path = signal<DebugPath | undefined>(undefined);
   /** Oldest first. */
   readonly entries = signal<Entry[]>([]);
   /** The copy taken at Record. */
   readonly stages = signal<StageData[]>([]);
   /** By entry id. */
   readonly messages = signal<ReadonlyMap<number, Message[]>>(new Map());
+  /** By entry id, of the lines with a message of a source. */
+  readonly rules = signal<ReadonlyMap<number, RuleStep[]>>(new Map());
   /** Why the last poll failed. */
   readonly failure = signal('');
   /** Why the last Record, Stop or Clear failed. */
@@ -62,19 +67,24 @@ export class DebugData {
     return this.command('api/debug/lines', { method: 'DELETE' });
   }
 
-  /** Reads the messages of the entries which have more of them than were read. */
+  /** Reads the messages of the entries which have more of them than were read, or got one of a source. */
   load(ids: readonly number[]) {
     for (const id of ids) {
       const entry = this.entries().find((e) => e.id === id);
-      if (!entry || this.loading.has(id) || (this.messages().get(id)?.length ?? 0) >= entry.steps) continue;
+      if (!entry || this.loading.has(id)) continue;
+      const read = this.messages().get(id);
+      if (read && read.length >= entry.steps && (!entry.source || this.rules().has(id))) continue;
       this.loading.add(id);
       const recording = this.state()?.recording;
       fetch(`api/debug/lines/${id}`)
         .then(async (response) => {
           // 404: the line left the memory, the next poll says so.
           if (!response.ok) return;
-          const { messages } = (await response.json()) as { messages: Message[] };
-          if (this.state()?.recording === recording) this.messages.update((all) => new Map(all).set(id, messages));
+          const { messages, rules } = (await response.json()) as { messages: Message[]; rules?: RuleStep[] };
+          if (this.state()?.recording !== recording) return;
+          // Also without rules, so that a line of a source is not asked for again.
+          if (entry.source) this.rules.update((all) => new Map(all).set(id, rules ?? []));
+          this.messages.update((all) => new Map(all).set(id, messages));
         })
         .catch(() => undefined)
         .finally(() => this.loading.delete(id));
@@ -129,11 +139,12 @@ export class DebugData {
     this.apply(state, !after);
   }
 
-  private apply({ entries, stages, ...state }: RecordState, full: boolean) {
+  private apply({ entries, stages, path, ...state }: RecordState, full: boolean) {
     const other = state.recording !== this.state()?.recording;
     if (full) {
       this.entries.set(entries);
       this.stages.set(stages ?? []);
+      this.path.set(path);
     } else {
       const hit = state.breakpoint?.hit?.id;
       if (entries.length || this.entries().some((e) => e.id < state.oldest && e.id !== hit)) {
@@ -141,8 +152,10 @@ export class DebugData {
       }
     }
     const ids = new Set(this.entries().map((e) => e.id));
-    const kept = [...this.messages()].filter(([id]) => !other && ids.has(id));
-    if (kept.length !== this.messages().size) this.messages.set(new Map(kept));
+    for (const read of [this.messages, this.rules] as WritableSignal<ReadonlyMap<number, unknown>>[]) {
+      const kept = [...read()].filter(([id]) => !other && ids.has(id));
+      if (kept.length !== read().size) read.set(new Map(kept));
+    }
     this.state.set(state);
   }
 }

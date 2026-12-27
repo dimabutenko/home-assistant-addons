@@ -19,6 +19,8 @@ export interface FlowCard extends Said {
   faded: boolean;
   /** The breakpoint is on it. */
   breakpoint?: boolean;
+  /** Only shows: the output, and the frame of a rules component. It cannot be the current card. */
+  fixed?: boolean;
 }
 
 /** Where the chain begins in a new view. */
@@ -45,15 +47,21 @@ const START = 16;
         <ng-container ngProjectAs="[fGroups]">
           @for (tile of frames(); track tile.id) {
             <div fGroup class="flow-frame" [class.current]="tile.id === current()" [class.faded]="tile.card.faded"
+              [class.rules]="tile.card.fixed"
               [fGroupId]="tile.id" [fGroupPosition]="tile.point" [fGroupSize]="tile.size" [fGroupDraggingDisabled]="true"
-              [fGroupSelectionDisabled]="true" [attr.data-node]="tile.id" tabindex="0" role="button" [attr.aria-label]="tile.label"
-              [attr.aria-current]="tile.id === current()" (click)="click($event, tile.id)" (keydown.enter)="enter($event, tile.id)">
+              [fGroupSelectionDisabled]="true" [attr.data-node]="tile.id" [attr.tabindex]="tile.card.fixed ? null : 0"
+              [attr.role]="tile.card.fixed ? 'group' : 'button'" [attr.aria-label]="tile.label"
+              [attr.aria-current]="tile.id === current()" (click)="click($event, tile)" (keydown.enter)="enter($event, tile)">
               <span fConnector fConnectorType="target" [fConnectorId]="'in:' + tile.id" [fConnectorDisabled]="true"
                 [fConnectorConnectableSide]="vertical() ? 'top' : 'left'" class="port {{ vertical() ? 'top' : 'left' }}"></span>
               <div class="head">
-                <button type="button" class="arrow" aria-expanded="true" [attr.aria-label]="'Inner stages of ' + tile.id"
-                  (click)="arrow($event, tile.id, true)">▾</button>
-                <strong>{{ tile.card.number }} · {{ tile.card.title }}</strong>
+                @if (tile.card.fixed) {
+                  <strong>{{ tile.card.title }}</strong>
+                } @else {
+                  <button type="button" class="arrow" aria-expanded="true" [attr.aria-label]="'Inner stages of ' + tile.id"
+                    (click)="arrow($event, tile.id, true)">▾</button>
+                  <strong>{{ tile.card.number }} · {{ tile.card.title }}</strong>
+                }
                 @if (tile.card.breakpoint) { <span class="bp">breakpoint</span> }
                 <span class="comment">{{ tile.card.comment }}</span>
               </div>
@@ -67,11 +75,11 @@ const START = 16;
         <ng-container ngProjectAs="[fNodes]">
           @for (tile of tiles(); track tile.id) {
             <div fNode class="flow-card group-{{ tile.card.group }}" [class.current]="tile.id === current()"
-              [class.faded]="tile.card.faded" [class.end]="tile.id === 'out'" [fNodeId]="tile.id" [fNodePosition]="tile.point"
+              [class.faded]="tile.card.faded" [class.end]="tile.card.fixed" [fNodeId]="tile.id" [fNodePosition]="tile.point"
               [fNodeSize]="tile.size" [fNodeDraggingDisabled]="true" [fNodeSelectionDisabled]="true" [attr.data-node]="tile.id"
-              [attr.tabindex]="tile.id === 'out' ? null : 0" [attr.role]="tile.id === 'out' ? 'group' : 'button'"
-              [attr.aria-label]="tile.label" [attr.aria-current]="tile.id === current()" (click)="click($event, tile.id)"
-              (keydown.enter)="enter($event, tile.id)">
+              [attr.tabindex]="tile.card.fixed ? null : 0" [attr.role]="tile.card.fixed ? 'group' : 'button'"
+              [attr.aria-label]="tile.label" [attr.aria-current]="tile.id === current()" (click)="click($event, tile)"
+              (keydown.enter)="enter($event, tile)">
               <span fConnector fConnectorType="target" [fConnectorId]="'in:' + tile.id" [fConnectorDisabled]="true"
                 [fConnectorConnectableSide]="vertical() ? 'top' : 'left'" class="port {{ vertical() ? 'top' : 'left' }}"></span>
               <div class="head">
@@ -184,13 +192,13 @@ export class DebugFlow {
   }
 
   /** A drag that starts on a card moves the view and ends with a click: that one does not pick the card. */
-  protected click({ clientX, clientY }: MouseEvent, id: string) {
-    if (id !== 'out' && Math.hypot(clientX - this.pressed.x, clientY - this.pressed.y) <= 5) this.picked.emit(id);
+  protected click({ clientX, clientY }: MouseEvent, { id, card }: { id: string; card: FlowCard }) {
+    if (!card.fixed && Math.hypot(clientX - this.pressed.x, clientY - this.pressed.y) <= 5) this.picked.emit(id);
   }
 
-  protected enter(event: Event, id: string) {
+  protected enter(event: Event, { id, card }: { id: string; card: FlowCard }) {
     // Not for Enter on the arrow inside, which is a button of its own.
-    if (event.target !== event.currentTarget || id === 'out') return;
+    if (event.target !== event.currentTarget || card.fixed) return;
     event.preventDefault();
     this.picked.emit(id);
   }

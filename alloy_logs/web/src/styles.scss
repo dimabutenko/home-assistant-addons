@@ -308,6 +308,13 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .status-running, .status-incomplete { color: light-dark(#8a5300, #ffc46b); }
 .status-out { color: light-dark(#006d3b, #7bdb9b); }
 .debug-tree .status-skipped, .debug-tree .status-not { opacity: .6; }
+// The source and the relabel rules, before the stages.
+.debug-tree ul.debug-path { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.debug-path .group { margin-top: 6px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.debug-path .group small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.debug-path .note { margin-top: 6px; font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
+.status-unknown, .status-unarrived { color: light-dark(#8a5300, #ffc46b); }
+.status-ruled { color: var(--mat-sys-error); }
 .debug-step h2 { margin: 0 0 8px; font-size: 16px; }
 .debug-step h3 { display: flex; gap: 8px; margin: 0; font-size: 13px; }
 .debug-step h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); }
@@ -335,6 +342,8 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .line-row.current { background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent); }
 .line-row button { display: flex; flex: 1; flex-direction: column; min-width: 0; height: 100%; justify-content: center; padding: 0 8px 0 0; }
 .line-row .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; white-space: nowrap; }
+.line-row .meta :is(.ending, .flags) { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
+.line-row .meta .flags { flex: 1; }
 .line-row .text { overflow: hidden; font: 12px ui-monospace, Consolas, monospace; white-space: nowrap; text-overflow: ellipsis; }
 
 @media (max-width: 700px) {
@@ -352,13 +361,18 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .debug-body.flow { grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); }
 .debug-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 app-debug-flow { display: flex; position: relative; flex: 3; flex-direction: column; min-height: 0; }
+// Not scrollable: the focus of a card outside of the view would scroll it past the canvas transform.
+app-debug-flow .f-flow { overflow: clip; }
+// The ports stick out of a frame: without this it gets scrollbars.
+app-debug-flow .flow-frame { overflow: visible; }
 app-debug-flow .zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
 app-debug-flow .zoom button { min-width: 40px; background: var(--mat-sys-surface-container-lowest); }
 .flow-card, .flow-frame { box-sizing: border-box; color: var(--mat-sys-on-surface); border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 12px; cursor: pointer; }
 .flow-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-left: 4px solid var(--kind);
   background: var(--mat-sys-surface-container-lowest); }
-.flow-card.end { cursor: default; }
+.flow-card.end, .flow-frame.rules { cursor: default; }
+.flow-frame.rules .head strong { overflow: hidden; text-overflow: ellipsis; }
 .flow-frame { padding: 3px 8px; line-height: 17px; background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
 .flow-card.current, .flow-frame.current { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
 :is(.flow-card, .flow-frame):focus-visible { outline: 3px dashed var(--mat-sys-primary); outline-offset: 4px; }
@@ -375,6 +389,12 @@ app-debug-flow .zoom button { min-width: 40px; background: var(--mat-sys-surface
 f-flow .step-line .f-connection-path { marker-end: url(#step-arrow); }
 f-flow .step-line.reached .f-connection-path { stroke: var(--mat-sys-primary); stroke-width: 3px; marker-end: url(#step-arrow-reached); }
 .defs #step-arrow-reached path { fill: var(--mat-sys-primary); }
+.debug-rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; flex: none; max-height: 30%; overflow: auto;
+  padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.debug-rule h2 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.debug-rule :is(app-source, .note) { flex-basis: 100%; }
+.debug-rule pre { margin: 6px 0 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.debug-rule .note { margin: 6px 0 0; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
 .debug-panels { display: grid; flex: 2; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; min-height: 0;
   padding: 12px; overflow: auto; border-top: 1px solid var(--mat-sys-outline-variant); }
 .debug-panels .io { margin: 0; overflow: auto; }
@@ -391,6 +411,7 @@ f-flow .step-line.reached .f-connection-path { stroke: var(--mat-sys-primary); s
   .debug-body.flow .debug-main { flex: none; }
   app-debug-flow { flex: none; height: 55vh; }
   app-debug-flow f-minimap { display: none; }
+  .debug-rule { max-height: none; }
   .debug-panels { display: block; flex: none; overflow: visible; }
   .debug-panels .io + .io { margin-top: 12px; }
   // The bottom corner: at the top the buttons would cover the input.

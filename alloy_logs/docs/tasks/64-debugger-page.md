@@ -107,5 +107,5 @@ one or several lines, recording on a button. Mockups: https://claude.ai/artifact
 
 ## Definition of Done
 - [x] Spec approved by the user.
-- [ ] Task files 65-69 written, `ARCHITECTURE.md` has a "Debugger" section.
-- [ ] 0.32.0 runs on HA and the HA checks are written down.
+- [x] Task files 65-69 written, `ARCHITECTURE.md` has a "Debugger" section.
+- [x] 0.32.0 runs on HA and the HA checks are written down.

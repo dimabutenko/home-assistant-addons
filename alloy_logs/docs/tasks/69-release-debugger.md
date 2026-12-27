@@ -53,10 +53,28 @@ Not covered: what is not tried above is written as not checked (touch, a real ph
 ## Definition of Done
 - [x] The user has seen the page; remarks done or listed (2026-12-27: "ok", no remarks).
 - [x] Checks pass, version commit made, the push asked for (pushed 2026-12-27: `main` 1316ab7).
-- [ ] 0.32.0 runs on HA, the HA checks are written here.
-- [ ] `00-index.md` (64 and 69 `DONE`), the Definition of Done of spec 64 and `HANDOFF.md` updated.
+- [x] 0.32.0 runs on HA, the HA checks are written here.
+- [x] `00-index.md` (64 and 69 `DONE`), the Definition of Done of spec 64 and `HANDOFF.md` updated.
 
 ## Result before the push (2026-12-27, Windows)
 - Passed: `addon-check`, `test_addon.py`, `go vet`, `go test`, `go test -race` (debugger tests), `npm test` (177 passed,
   2 skipped), `npm run build`, `66-check`, `67-check`, `68-check` (light and dark, no CSP violation).
 - Not run: the image build, arm64. `addon-check`'s `reference.md` still names `ui/` for the page; it is `web/`.
+
+## HA checks (2026-12-27, read-only; the user pressed Record and Stop)
+- 0.32.0 started, 11 of 11 components healthy, `v1.23.0+alloylogs.2`, Alloy not restarted during the checks, 0 dropped
+  entries of `loki.write`. The log has 21 nginx upstream errors, all older than this start.
+- The page answers through ingress with the CSP and the style nonce.
+- Recording of `loki.process.journal`, about 12 minutes, ended by the user: 292606 step messages, 0 lost, no gaps. The 8 MiB
+  held about 6400 lines, about 8.5 minutes at that time (bursts of dropped lines, about 1400 messages a minute when
+  measured).
+- CPU of the add-on: at most 1.05 % while recording, 0.13-0.16 % after Stop. Memory: 140-152 MiB while recording, 139 MiB
+  after. Not measured before Record (the recording was already running).
+- `dropped` against Alloy's counters, lines begun after a baseline until Stop (137 lines): stage 5.1: 5 on the page, 2
+  more `incomplete` at it, counter +7. Stage 5.3: 19 and 16 `incomplete`, counter +41 (read some 10 s or more after
+  Stop). No drop at 7.1 in that window.
+- So a burst just before Stop is listed as `incomplete`, not `dropped`: a line silent for under 5 s at Stop is not
+  called dropped. As specified; 23 of the 137 lines here.
+- Of 449 recorded lines of 30 characters or more (Alloy's and nginx's own left out), none is in the add-on log.
+- Not checked: touch, a real phone, a reload while recording on HA, the 30-minute end. The user gave no remarks on the
+  page with real lines.

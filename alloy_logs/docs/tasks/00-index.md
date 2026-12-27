@@ -65,9 +65,9 @@
 | 61 | [Spike: live debugging of every stage](61-stage-debug-spike.md) | DONE |
 | 62 | [Alloy patch 4: live debugging of every stage](62-step-debug-patch.md) | DONE |
 | 63 | [Release 0.31.1: Alloy at patch level 2](63-release-patch-level-2.md) | DONE |
-| 64 | [Debugger page: record and step through real lines](64-debugger-page.md) | IN_PROGRESS |
+| 64 | [Debugger page: record and step through real lines](64-debugger-page.md) | DONE |
 | 65 | [Debugger: the recorder in the backend](65-debug-recorder.md) | DONE |
 | 66 | [Debugger: the model and the page with view B](66-debug-page.md) | DONE |
 | 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | DONE |
 | 68 | [Debugger: the breakpoint](68-debug-breakpoint.md) | DONE |
-| 69 | [Release 0.32.0: the debugger page](69-release-debugger.md) | IN_PROGRESS |
+| 69 | [Release 0.32.0: the debugger page](69-release-debugger.md) | DONE |

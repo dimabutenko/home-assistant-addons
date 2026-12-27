@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: reusable blocks: specs `docs/tasks/77`-`84` and `ARCHITECTURE.md` "Reusable blocks" written, **waiting for the
+user's approval**. No code, nothing changed on HA.
+
+- Beyond the mockups: a slot is `stage.slot` in the definition; a block of several stages has an end marker; the switch
+  "leave out of the general rules" needs two selectors and `label_drop` edited once by the user.
+- Next: the user's approval, then task 77. Not decided: the lookup table of syslog rules (no task). No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/77-blocks-backend.md`. Do not push without my approval."
+
 2026-12-27: reusable blocks, **proposed, not approved, no code** (mockups:
 https://claude.ai/artifact/XRZQdvKtcdhB5v49oqqLjp). Recommended: blocks of the add-on over plain stages (a `// block:`
 comment, definitions in `/config/blocks/`), not `declare` or a shared `loki.process`. Measured on the HA files: 102 of 151

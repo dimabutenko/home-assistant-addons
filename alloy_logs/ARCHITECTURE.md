@@ -373,6 +373,30 @@ Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through 
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 
+### Reusable blocks (proposed 2026-12-27, mockups accepted; specs 77-84 wait for approval)
+A block is a named piece of a `loki.process` with parameters, used in several places. The add-on expands it: the pipeline
+files hold plain stages, so Alloy, the debugger and the stage positions are unchanged. Not `declare` (its component
+boundary splits a process) and not a shared `loki.process` (no parameters). Mockups:
+https://claude.ai/artifact/XRZQdvKtcdhB5v49oqqLjp.
+
+- **Definition:** `<config>/blocks/<id>.stages`, the stages as Alloy text. `run.sh` and the save copy only `*.alloy` of the
+  folder itself, so Alloy never reads it. Header lines: `// title: App log`, `// param: <name> <label>`.
+  - `${name}` of a declared parameter stands inside a string literal; anything else is literal text. For a number field
+    the place gets the number without quotes. Inside a LogQL quoted string of a selector the value is escaped for LogQL.
+  - `// if: <name>` above a stage: it exists only when the parameter is not empty (a parameter used only here is a switch).
+  - `stage.slot { name = "..." }`: where a place may have own stages (the mockup drew a comment; a comment behind the last
+    stage belongs to no block of the parser).
+- **Place:** `// block: <id>` in the comment above its first stage; a definition of several top-level stages also closes
+  with `// end block: <id>`. Nothing else is stored: the values are read back by matching the stages with the definition.
+  A stage which does not match makes the place **changed by hand**; it is never overwritten without a choice.
+- **Change of a definition:** in every matching place only the stages which differ are rewritten, in one save with a diff.
+  Own stages, comments and formatting of a place stay.
+- **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general
+  `stage.match` selectors add `log_block=""` and the last `stage.label_drop` removes the label. Both are edited once by the
+  user; names stay in the exclusion lists until their containers are blocks. A marker label was tried locally with the
+  patched Alloy 1.23.0.
+- **Limits:** no block inside a block, no block of relabel rules; the syslog lookup table is not decided.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

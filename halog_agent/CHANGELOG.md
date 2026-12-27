@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12
+
+- Image `0.2.12`: reads container metrics by the `service_name` label of VictoriaMetrics; finds duplicate tickets by asking the model which older tickets could be the same problem (one request per open ticket in every run, plus the checks); the ticket that stays after a merge is triaged again. No new options; an existing checkpoint is kept.
+
 ## 0.2.11
 
 - Image `0.2.11`: reads the current Loki labels (`site`, `device`, `service_name`; `source` is gone); every log line starts with `[INFO]`, `[WARN]` or `[ERROR]`; every written ticket is triaged and gets a `## Triage` section with its severity; a request that got no HTTP response is retried; old tickets that name a component by its container still match it.

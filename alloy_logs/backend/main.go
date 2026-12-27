@@ -89,6 +89,16 @@ func handler(s *saver, d *dryRunner, rec *recorder) http.Handler {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "expand" {
+		if len(os.Args) != 4 {
+			log.Fatal("ERROR: usage: alloy-graph expand <config folder> <output folder>")
+		}
+		log.SetFlags(0)
+		if err := expandCommand(os.Args[2], os.Args[3]); err != nil {
+			log.Fatal("ERROR: ", err)
+		}
+		return
+	}
 	listen := flag.String("listen", "127.0.0.1:12347", "address to listen on")
 	configDir := flag.String("config", "/config", "folder with the *.alloy files")
 	runningDir := flag.String("running", "", "folder with the copy Alloy runs (empty = do not compare)")

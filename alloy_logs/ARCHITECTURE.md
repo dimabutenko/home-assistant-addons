@@ -397,7 +397,8 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
     optional when every stage holding it has this line; one used only there is a switch.
   - `stage.slot "<name>" {}` marks where a place may put stages of its own (`slot "<name>"`).
 - **Values are literals.** A missing or unknown parameter, block or slot is an expansion error. No `stage.use` in a
-  definition or a slot; no blocks of relabel rules.
+  definition or a slot; no blocks of relabel rules. A definition that no place uses is not checked. A declared parameter
+  must be used.
 - **One expander, in Go** (`backend/expand.go`). `alloy-graph expand <config> <out>` makes the running copy in `run.sh`; the
   save uses the same function for validation and the running copy. A file without `stage.use` is copied byte for byte.
   It also returns, per expanded stage, the file and stage it came from: errors of `alloy validate` and the debugger's

@@ -18,5 +18,11 @@ LogQL strings), `// if:`, slots, `stage.use` in a `stage.match`, a definition of
 `alloy validate` on an expanded made-up folder (`ALLOY=<file>`, else skipped). `python tests/test_addon.py`.
 
 ## Definition of Done
-- [ ] Code and tests green.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code and tests green.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Results (2026-12-28, Windows)
+- `go vet ./... && go test ./...` and `tests/test_addon.py` pass; `alloy validate` of the stock Alloy 1.23.0 passes on the
+  expanded made-up folder; linux/arm64 builds.
+- The 5 files of a local copy of the user's config (`before` of an earlier check, not read from HA now) come out equal.
+- Not run: `run.sh` in a container, the image build, HA.

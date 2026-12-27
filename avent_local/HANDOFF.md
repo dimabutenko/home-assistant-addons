@@ -6,26 +6,25 @@
 confirmed night light, brightness, lullaby play/stop and volume from the dashboard; state reporting of the light and
 the lullaby over LAN was seen in HA history.
 
-## Requested on 2026-12-27, not started
+## Done on 2026-12-27
 
-1. **Dashboard popups** (Overview, view `baby`; change asked for by the user). Confirm only what turns something on:
-   light on, lullaby play. No popup for off/stop/pause; next/prev need none while `sensor.baby_monitor_lullaby_state`
-   is `playing`, and keep one otherwise. Lovelace has no conditional confirmation: two cards per control with
-   `visibility`. Brightness, volume, timers and mode open more-info and cannot confirm; whether changing them (or
-   next/prev) while off starts the light or music is unknown: the user tests it, then decide (hide while off?).
-   Back up the dashboard config first.
-2. **Lullaby list** (proposal, needs approval; 0.4.0): at sign-in fetch `get_audio_catalogue(devId, "phi-no-bm")`
-   (`result["audioInfoVOList"]`: `id`, `name`, `isPreset`), save it, offer an MQTT select; choosing writes
-   `{"202": json {"bizcode": "phi-no-bm", "id": N}, "201": "play"}` (aventproxy `select.py`). Built-in id blocks do
-   not fit this camera (current id 19907789). The user has to sign in again, which also checks P2P password
-   stability.
+- Dashboard popups (Overview, view `baby`): confirmation only for light on and for play/next/prev while nothing
+  plays (two cards per control with `visibility`). Saved and read back; the look was not checked in a browser.
+  Backup of the previous config: `%USERPROFILE%/backups/ha/lovelace/`.
+- Feasibility stage B except a second sign-in: results in `E:/src/avent-local/docs/feasibility.md`. A camera
+  booted without internet gives no video in Home Assistant until the internet returns.
+
+## Next: lullaby list (proposed, needs approval; 0.4.0)
+
+At sign-in fetch `get_audio_catalogue(devId, "phi-no-bm")` (`result["audioInfoVOList"]`: `id`, `name`), save it,
+offer an MQTT select; choosing writes `{"202": json {"bizcode": "phi-no-bm", "id": N}, "201": "play"}`
+(aventproxy `select.py`). Built-in id blocks do not fit this camera. The user has to sign in again, which also
+checks P2P password stability across logins. The select starts music: give it the same popup rule.
 
 ## Open checks
 
-- Stage B (daytime, no child, user acts): reboot with internet; block the camera's internet on the Keenetic and
-  check video and data; reboot while blocked (aventproxy: no media after an offline boot); unblock.
-- Real motion and sound frames; SenseIQ values with the child in bed (history not looked at); parent unit and
-  Philips app at the same time as HA; video sound and picture-in-picture; lullaby keeps playing when video opens.
+Real motion and sound frames; SenseIQ values with the child in bed; parent unit and Philips app at the same time
+as HA; video sound and picture-in-picture; data points after an offline boot.
 
 ## 0.3.0 (2026-12-26): sign-in page, pushed, runs on Home
 

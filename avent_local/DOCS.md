@@ -40,6 +40,12 @@ Motion and sound are the monitor's own alerts, so the matching alert must be swi
 | writes | only when you use a control: night light, lullabies, alerts, SenseIQ, privacy |
 | video | H.264 1280x720 and 8 kHz audio, opened while somebody watches, closed 20 s after |
 
+## Without internet
+
+A running camera keeps streaming to Home Assistant with its internet blocked. A camera that booted without internet
+(for example after a power cut while the connection is down) gives no video until the internet returns; the
+parent unit still works.
+
 ## State of verification
 
 - Verified on an SCD973/26: reading data points, opening the video and audio stream over the LAN.

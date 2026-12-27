@@ -1,6 +1,6 @@
 // The debugger page of a loki.process: its recorded lines walked stage by stage, the line list right. In view A (flow) the
 // stages are a chain on a canvas with what the current stage did below it; in view B (stepper) the stage tree is left and
-// the current stage in the middle. View B begins with the path of the line: the source and the relabel rules.
+// the current stage in the middle. Both begin with the path of the line: the source and the relabel rules.
 import { CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal,
@@ -16,12 +16,14 @@ import { componentEdges, components } from './model/graph.ts';
 import { readableName } from './model/block.ts';
 import { createStage, STAGES } from './model/stage.ts';
 import {
-  chainOf, difference, ending, flatRows, labelRows, labelText, nextMarked, ruleGroups, ruleText, SOURCE, stageRows, table,
-  walk, walkRules,
+  chainOf, difference, ending, flatRows, labelRows, labelText, lineGroups, nextMarked, ruleGroups, ruleText, SOURCE,
+  stageRows, table, walk, walkRules,
 } from './model/debug.ts';
-import type { Condition, Ending, Entry, Row, RuleWalk, Step } from './model/debug.ts';
+import type { Condition, Ending, Entry, Row, RuleGroup, RuleWalk, Step } from './model/debug.ts';
 import { Data } from './data.ts';
-import { cardText, counts, flowLayout, linePath, outputText, OUTPUT, panels } from './model/debug-flow.ts';
+import {
+  cardText, counts, flowLayout, frameId, linePath, outputText, OUTPUT, panels, pathNodes, rulePath, ruleStep,
+} from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
 import { DebugFlow } from './debug-flow.ts';
 import type { FlowCard } from './debug-flow.ts';
@@ -151,6 +153,17 @@ function clock(time: string): string {
               <app-debug-flow [boxes]="flow().boxes" [links]="flow().links" [cards]="flow().cards" [current]="shownAt()"
                 [vertical]="narrow()" (picked)="at.set($event)" (toggled)="toggle($event.path, $event.open)" />
             }
+            @if (rule(); as row) {
+              <div class="debug-rule">
+                <h2>{{ row.heading }}</h2>
+                @if (row.holder) { <a class="open-editor" [href]="row.href">Open in editor</a> }
+                @if (row.raw) { <app-source [raw]="row.raw" /> }
+                @if (row.error) { <p class="note">{{ row.error }}</p> }
+                @if (row.id === 'source') {
+                  @for (note of pathNotes(); track note) { <p class="note">{{ note }}</p> }
+                }
+              </div>
+            }
             <section class="debug-panels" aria-label="Current stage">
               @for (side of sides(); track side.title) {
                 <article class="io">
@@ -203,12 +216,7 @@ function clock(time: string): string {
                   </li>
                 }
               }
-              @for (error of debug.state()!.sourceErrors; track error.component) {
-                <li class="note">Cannot read {{ error.component }}: {{ error.error }}</li>
-              }
-              @if (path.ends.length) {
-                <li class="note">The path ends at {{ path.ends.join(', ') }}: lines from there begin at Input.</li>
-              }
+              @for (note of pathNotes(); track note) { <li class="note">{{ note }}</li> }
             </ul>
           }
           <ul>
@@ -405,6 +413,23 @@ export class Debug {
   });
   private readonly currentRules = computed(() => this.ruleWalks().find((w) => w.entry.id === this.currentLine())?.steps);
 
+  /** The groups the view shows: the canvas is a single chain, that of the current line. */
+  private readonly shownGroups = computed((): RuleGroup[] => {
+    if (this.view() === 'stepper') return this.groups();
+    const path = this.tracing();
+    const id = this.currentLine();
+    return path
+      ? lineGroups(path, this.lines().find((e) => e.id === id), id === undefined ? [] : this.debug.rules().get(id)) : [];
+  });
+  /** What the path could not follow. */
+  protected readonly pathNotes = computed(() => {
+    const path = this.tracing();
+    if (!path) return [];
+    const notes = (this.debug.state()!.sourceErrors ?? []).map((e) => `Cannot read ${e.component}: ${e.error}`);
+    if (path.ends.length) notes.push(`The path ends at ${path.ends.join(', ')}: lines from there begin at Input.`);
+    return notes;
+  });
+
   /** What the selected lines did at a step of the path. */
   private ruleSummary(id: string): { mark: string; summary: string; ignored: boolean } {
     const steps = this.ruleWalks().map((w) => w.steps.get(id) ?? { status: 'not reached' as const });
@@ -418,7 +443,7 @@ export class Debug {
     return [...(names.size ? names : this.tracing()?.sources ?? [])].join(', ');
   });
   protected readonly sourceMark = computed(() => this.ruleSummary(SOURCE));
-  protected readonly ruleTree = computed(() => this.groups().map((group) => ({
+  protected readonly ruleTree = computed(() => this.shownGroups().map((group) => ({
     component: group.component,
     holder: group.holder === group.component ? '' : group.holder,
     rows: group.rows.map((row) => {
@@ -434,12 +459,13 @@ export class Debug {
   protected readonly rule = computed(() => {
     const id = this.shownAt();
     if (id === SOURCE) {
-      return { heading: 'Source', raw: '', holder: '', href: '', error: '' };
+      return { id, heading: 'Source', raw: '', holder: '', href: '', error: '' };
     }
-    for (const group of this.groups()) {
+    for (const group of this.shownGroups()) {
       const row = group.rows.find((r) => r.id === id);
       if (!row) continue;
       return {
+        id,
         heading: `${row.component} · rule ${row.rule}`,
         raw: row.raw,
         holder: group.holder,
@@ -450,9 +476,9 @@ export class Debug {
     }
     return undefined;
   });
-  /** The source and the rules of view B, in the order of the chain. */
-  private readonly pathIds = computed(() => (this.view() === 'stepper' && this.tracing()
-    ? [SOURCE, ...this.groups().flatMap((g) => g.rows.map((r) => r.id))] : []));
+  /** The source and the rules, in the order of the chain. */
+  private readonly pathIds = computed(() => (this.tracing()
+    ? [SOURCE, ...this.shownGroups().flatMap((g) => g.rows.map((r) => r.id))] : []));
 
   protected readonly treeRows = computed(() => {
     const walks = this.walks();
@@ -589,20 +615,49 @@ export class Debug {
     const rows = this.rows();
     const tree = new Map(this.treeRows().map((r) => [r.path, r]));
     const open = new Set([...tree.values()].filter((r) => r.open).map((r) => r.path));
+    const traced = !!this.tracing();
+    const groups = this.shownGroups();
+    for (const group of groups) open.add(frameId(group.component));
     const walks = this.walks();
     const steps = walks.map((w) => w.steps);
     const current = this.currentSteps();
     const endings = this.endings();
     const ended = walks.map((w) => endings.get(w.entry.id)!);
-    const { boxes, links } = flowLayout(rows, open, this.narrow());
+    const { boxes, links } = flowLayout(rows, open, this.narrow(), traced ? pathNodes(groups) : []);
     const line = this.currentLine();
-    const path = current && linePath(rows, current, endings.get(line!)?.kind === 'out');
+    const stagePath = current && linePath(rows, current, endings.get(line!)?.kind === 'out');
+    const walked = this.currentRules();
+    const before = walked && rulePath(groups, walked);
+    const path = stagePath && {
+      reached: new Set([...stagePath.reached, ...before?.reached ?? []]),
+      faded: new Set([...stagePath.faded, ...before?.faded ?? []]),
+    };
+    const lines = this.ruleWalks().length;
+    const ruleRows = new Map(this.ruleTree().flatMap((g) => g.rows.map((r) => [r.id, r] as const)));
+    const source = this.sourceMark();
     const receivers = componentEdges(components(this.data.pipeline() ?? { files: [] }))
       .filter((e) => e.data && e.source === this.componentId()).map((e) => e.target);
     const cards = new Map<string, FlowCard>(boxes.map(({ id }) => {
       const faded = !!path?.faded.has(id);
       if (id === OUTPUT) {
-        return [id, { number: '', title: 'Output', comment: receivers.join(', '), group: 'other', faded, ...outputText(ended) }];
+        const card = { number: '', title: 'Output', comment: receivers.join(', '), group: 'other', faded, fixed: true };
+        return [id, { ...card, ...outputText(ended) }];
+      }
+      // Without a selected line a card of the path says nothing, like that of a stage.
+      const said = (mark: string, text: string) => (lines ? { mark, text } : { mark: '', text: '' });
+      if (id === SOURCE) {
+        const card = { number: '', title: 'Source', comment: this.sourceName(), group: 'other', faded };
+        return [id, { ...card, ...said(source.mark, source.summary) }];
+      }
+      const rule = ruleRows.get(id);
+      if (rule) {
+        const card = { number: `${rule.rule}`, title: rule.title, comment: rule.small, group: 'other', faded };
+        return [id, { ...card, ...said(rule.mark, rule.summary) }];
+      }
+      const group = groups.find((g) => frameId(g.component) === id);
+      if (group) {
+        const text = group.holder === group.component ? '' : `rules of ${group.holder}`;
+        return [id, { number: '', title: group.component, comment: '', group: 'other', faded, fixed: true, mark: '', text }];
       }
       const row = tree.get(id)!;
       const inner = this.all().find((r) => r.path === id)?.children.length ?? 0;
@@ -621,8 +676,11 @@ export class Debug {
     const block = this.blocks().find((b) => b.current);
     if (!block) return [];
     const path = this.shownAt();
-    const { in: came, out } = panels(this.currentSteps()!.get(path) ?? { status: 'not reached' });
-    return path === '0' ? [{ title: 'Came in', panel: came, note: block.note }]
+    const line = this.lines().find((e) => e.id === block.id)!.line;
+    const step: Step = this.rule() ? ruleStep(this.currentRules()?.get(path) ?? { status: 'not reached' }, line)
+      : this.currentSteps()!.get(path) ?? { status: 'not reached' };
+    const { in: came, out } = panels(step);
+    return path === '0' || path === SOURCE ? [{ title: 'Came in', panel: came, note: block.note }]
       : [{ title: 'Came in', panel: came, note: '' }, { title: 'Went out of this step', panel: out, note: block.note }];
   });
 

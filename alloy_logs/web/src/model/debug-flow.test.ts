@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { StageData } from './api.ts';
 import { ending, stageRows, walk } from './debug.ts';
-import type { Entry, Message } from './debug.ts';
+import type { Entry, Message, RuleGroup, RuleWalk } from './debug.ts';
 import {
-  CARD_HEIGHT, CARD_WIDTH, GAP, HEAD, PADDING, cardText, changes, counts, flowLayout, linePath, outputText, panels, reveal,
+  CARD_HEIGHT, CARD_WIDTH, GAP, HEAD, PADDING, cardText, changes, counts, flowLayout, frameId, linePath, outputText, panels,
+  pathNodes, reveal, rulePath, ruleStep,
 } from './debug-flow.ts';
 import type { Box } from './debug-flow.ts';
 
@@ -148,4 +149,53 @@ test('the view moves only for a card outside of it', () => {
   // A frame larger than the view.
   assert.equal(reveal(40, 900, 600), 0);
   assert.equal(reveal(700, 900, 600), 16 - 700);
+});
+
+const groups: RuleGroup[] = [['loki.source.api.in', 2], ['loki.relabel.site', 1]].map(([component, n]) => ({
+  component: component as string,
+  holder: component as string,
+  rows: Array.from({ length: n as number }, (_, i) =>
+    ({ id: `${component}#${i + 1}`, component: component as string, rule: i + 1, raw: 'rule {}' })),
+}));
+const walkedRules = (...statuses: RuleWalk['status'][]) => new Map<string, RuleWalk>(
+  ['source', 'loki.source.api.in#1', 'loki.source.api.in#2', 'loki.relabel.site#1']
+    .map((id, i) => [id, { status: statuses[i] }]));
+
+test('the source and a frame of rules per component come before the input', () => {
+  const open = new Set(groups.map((g) => frameId(g.component)));
+  const { boxes, links } = flowLayout([], open, false, pathNodes(groups));
+  const frames = [frameId('loki.source.api.in'), frameId('loki.relabel.site')];
+  assert.deepEqual(boxes.map((b) => b.id), [
+    'source', frames[0], 'loki.source.api.in#1', 'loki.source.api.in#2', frames[1], 'loki.relabel.site#1', '0', 'out',
+  ]);
+  assert.deepEqual(pairs(links).sort(), [
+    `source>${frames[0]}`, 'loki.source.api.in#1>loki.source.api.in#2', `${frames[0]}>${frames[1]}`, `${frames[1]}>0`, '0>out',
+  ].sort());
+  assert.equal(boxes[0].x, 0);
+  // All on one middle line.
+  for (const box of boxes) assert.equal(box.y + box.height / 2, 0);
+});
+
+test('the path through the rules of one line', () => {
+  const site = frameId('loki.relabel.site');
+  const dropped = rulePath(groups, walkedRules('read', 'dropped', 'not reached', 'not reached'));
+  assert.deepEqual([...dropped.reached], ['source', frameId('loki.source.api.in'), 'loki.source.api.in#1']);
+  assert.deepEqual([...dropped.faded], ['loki.source.api.in#2', site, 'loki.relabel.site#1']);
+  // The source applied no rules: the line goes past them.
+  const skipped = rulePath(groups, walkedRules('read', 'skipped', 'skipped', 'passed'));
+  assert.ok(skipped.reached.has(frameId('loki.source.api.in')) && !skipped.reached.has('loki.source.api.in#2'));
+  assert.ok(skipped.faded.has(frameId('loki.source.api.in')) && skipped.faded.has('loki.source.api.in#2'));
+  assert.ok(skipped.reached.has(site) && !skipped.faded.has(site));
+});
+
+test('a step of the path in the panels', () => {
+  const [before, after] = [{ a: '1' }, { a: '2' }];
+  const read = panels(ruleStep({ status: 'read', after: before }, 'text'));
+  assert.equal(read.out, undefined);
+  assert.equal(read.in.line?.head, 'text');
+  const changed = panels(ruleStep({ status: 'changed', before, after }, 'text'));
+  assert.deepEqual(changed.out?.groups, [{ name: 'labels', values: [{ name: 'a', value: '2', mark: 'was 1' }] }]);
+  assert.equal(panels(ruleStep({ status: 'dropped', before, after: before }, 'text')).out, undefined);
+  assert.ok(panels(ruleStep({ status: 'dropped', before, after: before, ignored: true }, 'text')).out);
+  assert.deepEqual(panels(ruleStep({ status: 'not reached' }, 'text')), { in: { groups: [] }, out: undefined });
 });

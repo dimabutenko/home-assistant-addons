@@ -368,6 +368,15 @@ export function ruleGroups(path: DebugPath, chains: readonly (readonly string[])
   }));
 }
 
+/**
+ * The components with rules on the way of one line, for a view which shows a single chain. Without a line of a known
+ * source: those which every chain has.
+ */
+export function lineGroups(path: DebugPath, line: Traced | undefined, steps: readonly RuleStep[] = []): RuleGroup[] {
+  if (line?.source) return ruleGroups(path, [chainOf(path, line, steps)]);
+  return ruleGroups(path, path.chains).filter((g) => path.chains.every((c) => c.includes(g.component)));
+}
+
 export type RuleStatus = 'read' | 'changed' | 'passed' | 'dropped' | 'skipped' | 'unknown' | 'not reached';
 
 export interface RuleWalk {

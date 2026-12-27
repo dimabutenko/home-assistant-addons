@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { StageData } from './api.ts';
 import {
   chainOf, difference, ending, flatRows, labelRows, labelText, mergeEntries, nextMarked, nextStage, ruleGroups, ruleText,
-  stageRows, table, walk, walkRules,
+  lineGroups, stageRows, table, walk, walkRules,
 } from './debug.ts';
 import type { DebugPath, Entry, Message, RuleStep } from './debug.ts';
 
@@ -212,4 +212,15 @@ test('the text of a rule and of a label set', () => {
     { action: 'drop', body: 'source_labels = ["a"], action = "drop"' });
   assert.equal(ruleText('rule {\n\ttarget_label = "x"\n}').action, 'replace');
   assert.equal(labelText({ b: '2', a: 'say "x"' }), '{a="say \\"x\\"", b="2"}');
+});
+
+test('the single chain of view A: that of the line, without one what all chains have', () => {
+  const names = (line: Parameters<typeof lineGroups>[1], steps: RuleStep[] = []) =>
+    lineGroups(path, line, steps).map((g) => g.component);
+  assert.deepEqual(names({ source: api }, [step('loki.relabel.b', 1, {})]), [api, 'loki.relabel.b']);
+  assert.deepEqual(names({ source: 'loki.source.syslog.net' }), ['loki.source.syslog.net']);
+  assert.deepEqual(names(undefined), []);
+  assert.deepEqual(names({}), []);
+  assert.deepEqual(lineGroups({ ...path, chains: [path.chains[0]] }, undefined).map((g) => g.component),
+    [api, 'loki.relabel.a']);
 });

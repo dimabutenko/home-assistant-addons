@@ -23,10 +23,12 @@ that the message time equals the time of the forwarded entry; a Windows build fo
 - `0005-loki-source-debug-timestamp.patch`, `PATCH_LEVEL=3`; the five patches apply to a clean `v1.23.0`.
 - Passed on Windows: `go test` of `loki/source/api` and `loki/source/syslog/...`, the Windows build
   (`v1.23.0+alloylogs.3`), `test_addon.py`, `npm test`.
+- Pushed to `main`; the workflow succeeded, with the journal tests and the arm64 build, and published
+  `alloy-v1.23.0-patch3` on 2026-12-27.
 - `TestTailer*` passed on a throwaway copy of the journal package with the build tags removed and a stub for
   `sdjournal`. The real build of the package, with cgo, and arm64 are not checked: CI does both.
 - Beyond the spec: the workflow now also runs the tests of `loki/source/syslog`.
 
 ## Definition of Done
-- [ ] Patch and tests; release `alloy-v1.23.0-patch3` published.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Patch and tests; release `alloy-v1.23.0-patch3` published.
+- [x] `00-index.md` and `HANDOFF.md` updated.

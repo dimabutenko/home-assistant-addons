@@ -74,6 +74,18 @@ One or two sentences.
 - Recent occurrences: 2026-01-01T00:00:00.0000000+00:00
 ```
 
+## Task fields
+Fill these on every ticket you create or change, not only the description:
+- `title`, `priority`, `hex_color` (see New ticket).
+- `start_date` = `First seen`, `end_date` = `Last seen` (RFC 3339).
+- `percent_done`: 1 when the task is closed, 0 when it is reopened.
+- Labels: the fingerprint area (the part before `:`), the `Category` (not `unknown`), and `agent_fixable` if
+  `Agent fixable: yes`. Use an existing label, create it only if missing:
+  - `GET $v/api/v2/labels?per_page=50` (paged); `POST $v/api/v2/labels` with `{"title":"network"}`
+  - add: `POST $v/api/v2/tasks/<id>/labels` with `{"label_id":<n>}`; remove: `DELETE $v/api/v2/tasks/<id>/labels/<n>`
+
+Leave assignees, due date, reminders and repeat empty.
+
 ## Result
 One section `## Resolution`, directly before `## Tracking`; update it, never add a second one. Do not edit other
 sections or the title: the agent rewrites its own sections and keeps unknown ones. Facts only, no secrets, about

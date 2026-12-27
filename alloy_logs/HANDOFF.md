@@ -1,6 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 72 `DONE`, committed, not released: the replay of relabel rules (`backend/relabel.go`), equal to the
+patched Alloy on Windows for `api` + `loki.relabel` (results in `docs/tasks/72-relabel-replay.md`). `go test ./...` takes
+about 5.5 minutes on this PC.
+
+- Task 71 stays `IN_PROGRESS`: checked in this session, the releases and tags end at `alloy-v1.23.0-patch2`. Blocker: the
+  user's approval of the push. Tasks 73-75 do not need the release, task 76 does.
+- Next: task 73 (recorder: path, source streams, join).
+
 2026-12-27: task 71 (patch 5, nanoseconds in the source messages) committed, **not pushed, release
 `alloy-v1.23.0-patch3` not published**: it stays `IN_PROGRESS` until then. Results and what CI still has to check are in
 `docs/tasks/71-source-time-patch.md`. Blocker: the user's approval of the push.
@@ -79,7 +87,7 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md and do docs/tasks/72-relabel-replay.md.
+ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md and do docs/tasks/73-debug-path-recorder.md.
 If alloy-v1.23.0-patch3 is published, mark task 71 DONE. Do not push.
 ```
 

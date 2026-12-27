@@ -12,6 +12,9 @@
   read.
 - A source message is parsed by its quoted fields, not cut at `|;|` (a line may hold it).
 
+- From task 72: `replay` gives `dropped` with rule `0` when a component had no labels left. The debug message of
+  `loki.source.api` may carry `__tenant_id__` in `Mapped`; the next component's rules see it.
+
 ## Constraints
 The breakpoint and `lost` leave entries without steps alone. A recording of a component without a path behaves as now.
 Memory only, nothing of a message in a log or an error.

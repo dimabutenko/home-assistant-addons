@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from . import device, formula
+from . import device, formula, timing
 
 log = logging.getLogger("twinkly.live")
 
@@ -176,8 +176,8 @@ class LiveStream:
         self.hold = hold           # try-on: takes real-time mode back and does not give up, only stop() ends it
         self.set_fps(fps)
         self.stop_evt = threading.Event()
-        self.thread = threading.Thread(target=self._run, daemon=True)
-        self.ping_thread = threading.Thread(target=self._ping_loop, daemon=True)
+        self.thread = threading.Thread(target=self._run, name=f"frames {dev['name']}", daemon=True)
+        self.ping_thread = threading.Thread(target=self._ping_loop, name=f"ping {dev['name']}", daemon=True)
         self.restore = True
         self.ended = None          # why the stream ended, if it did
         self.frames = 0
@@ -202,25 +202,28 @@ class LiveStream:
         """Replaces the stream that is running on the device, if any: the device is already streaming then, so the scene
         changes without leaving real-time mode in between, and the mode from before the first stream is what is restored.
         The old picture flows into the new one (the setting "crossfade")."""
-        host = self.dev["host"]
-        with device.control_lock(host):
-            with device.lock_for(host):
+        host, name = self.dev["host"], self.dev["name"]
+        with timing.locked(device.control_lock(host), f"{name}: control lock"):
+            with timing.locked(device.lock_for(host), f"{name}: device lock"):
                 if host in device.scanning_hosts:
                     raise RuntimeError("a position scan is running")
-                self.ci = device.connect(host)  # before the old stream stops: an unreachable garland changes nothing
+                with timing.step(f"{name}: connect"):
+                    self.ci = device.connect(host)  # before the old stream stops: an unreachable garland changes nothing
             old, inherit = device.live_hosts.get(host), None
             if old is not None:
                 running = old.thread.is_alive()
                 inherit = old.prev_mode if running else None
-                old.stop(restore=False)
+                with timing.step(f"{name}: stop the old stream"):
+                    old.stop(restore=False)
                 if running:
                     self.fade = self._fade_from(old)
-            with device.lock_for(host):
+            with timing.locked(device.lock_for(host), f"{name}: device lock after the stop"):
                 if inherit is not None:
                     self.prev_mode = inherit
                 else:
-                    self.prev_mode = device.retry(self.ci.get_mode).get("mode")
-                    device.retry(self.ci.set_mode, "rt")
+                    with timing.step(f"{name}: switch to real-time mode"):
+                        self.prev_mode = device.retry(self.ci.get_mode).get("mode")
+                        device.retry(self.ci.set_mode, "rt")
                 device.live_hosts[host] = self
             self.relogins0 = _relogins.count
             self.started = time.time()
@@ -300,9 +303,10 @@ class LiveStream:
     def _ping_loop(self):
         host, errors = self.dev["host"], 0
         while not self.stop_evt.is_set():
-            t0 = time.time()
+            t0, waited = time.time(), None
             try:
                 with device.lock_for(host):
+                    waited = time.time() - t0
                     mode = self.ci.get_mode().get("mode")
                     if mode != "rt" and self.hold and not self.stop_evt.is_set():
                         log.info("%s: the mode was changed to %r by someone else: real-time mode again", self.dev["name"], mode)
@@ -324,7 +328,15 @@ class LiveStream:
                     self.restore = False
                     self.stop_evt.set()
                     break
+            finally:
+                self._log_slow_ping(time.time() - t0, waited)
             self.stop_evt.wait(max(0.0, self.PING_S - (time.time() - t0)))
+
+    def _log_slow_ping(self, took: float, waited: float | None):
+        """The status shows the pings of the running stream only: a slow one of a stream being replaced is seen here."""
+        if took >= timing.SLOW_S:
+            log.warning("%s: slow ping of %s: %.1f s, %.1f s of it waiting for the device lock%s", self.dev["name"], self.name, took,
+                        took if waited is None else waited, ", the stream is being replaced" if self.stop_evt.is_set() else "")
 
     def _restore(self):
         try:

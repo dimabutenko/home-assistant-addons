@@ -34,7 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import compose, device, formula, hadata, jumps, palettes, particles, ready, sensors, sims, sparks
+from . import compose, device, formula, hadata, jumps, palettes, particles, ready, sensors, sims, sparks, timing
 from .live import MAX_SLEW, InputTracker
 from .sims import _extra
 
@@ -847,11 +847,13 @@ class LayeredScene:
         item = clean(item)
         masks = {ly["id"]: np.array(compose.mask_values(self._on(ly["mapping"])[0], ly["mask"]))[:, None] for ly in item["layers"]}
         if self.live:
-            hadata.WATCHER.prime({b["sensor"]["entity"] for b in item["bind"].values()})
+            with timing.step("sensor values"):
+                hadata.WATCHER.prime({b["sensor"]["entity"] for b in item["bind"].values()})
         if self.prefetch:  # one request for all the sensors instead of one each
             try:
-                hadata.prefetch_history({b["sensor"]["entity"] for b in item["bind"].values()
-                                         if b["sensor"]["auto"] and not b["sensor"]["attribute"]}, InputTracker.WINDOW_S / 60)
+                with timing.step("history"):
+                    hadata.prefetch_history({b["sensor"]["entity"] for b in item["bind"].values()
+                                             if b["sensor"]["auto"] and not b["sensor"]["attribute"]}, InputTracker.WINDOW_S / 60)
             except Exception as exc:
                 log.info("no history: %s", exc)
         trk = {}
@@ -864,7 +866,8 @@ class LayeredScene:
             t = InputTracker(s, time.time())
             if s["auto"] and not s["attribute"]:
                 try:
-                    t.seed(self.history(s), time.time())
+                    with timing.step(f"history of {s['entity']}"):
+                        t.seed(self.history(s), time.time())
                 except Exception as exc:
                     log.info("no history for %s: %s", s["entity"], exc)
             trk[slot] = t

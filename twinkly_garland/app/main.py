@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ahead, cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, tryon, variations
+from . import ahead, cleanup, compose, device, formula, hadata, layered, live, mqtt_bridge, palettes, picked, rounds, scan, sensors, timing, tryon, variations
 
 OPTIONS_PATH = Path(os.environ.get("OPTIONS_PATH", "/data/options.json"))
 STATIC = Path(__file__).parent / "static"
@@ -199,13 +199,15 @@ def api_health():
 RANDOM_FOLLOW_S = 120  # a device that asks for `random` within this time after another one switched gets its effect, if it may play it
 
 
+@timing.watch("random round")
 def start_random(names: list, fps: float | None, restart: bool, skip: set = frozenset()) -> list:
     """One `random` round: every garland gets an effect meant for its shape (wall: "wall" or "any", tree: "tree" or "any"),
     the same effect where the pools allow it (app/rounds.py)."""
     effects = layered.load()
     if not effects:
         raise HTTPException(404, "no effect is saved yet: save one in the Library")
-    held = [n for n in names if tryon.command(find_device(n)["host"], "effect", "random", fps)]
+    with timing.step("try-on check"):
+        held = [n for n in names if tryon.command(find_device(n)["host"], "effect", "random", fps)]
     kept = [{"device": n, "live": "random", "held": True} for n in held]
     names = [n for n in names if n not in held]
     if not names:
@@ -229,6 +231,7 @@ def start_random(names: list, fps: float | None, restart: bool, skip: set = froz
     return out + kept
 
 
+@timing.watch("effect start")
 def start_live(effect: str, names: list, fps: float | None = None, restart: bool = False, in_round: bool = False) -> list:
     """Start the saved effect `effect` as a live stream on the devices. A running one on the same device is replaced,
     unless it already plays the same effect (then it just keeps running, so a periodic call does not restart it).
@@ -244,7 +247,7 @@ def start_live(effect: str, names: list, fps: float | None = None, restart: bool
         dev_fps = fps if fps is not None else device.device_live_fps(n)
         # held from "what is playing" to "the new one plays": a second request (a double click, `random` of the automation,
         # Stop) waits and then sees the result of this one
-        with device.control_lock(dev["host"]):
+        with timing.locked(device.control_lock(dev["host"]), f"{n}: control lock"):
             if tryon.command(dev["host"], "effect", effect, fps):  # in try-on: kept for the end, a success for the caller
                 out.append({"device": n, "live": effect, "held": True})
                 continue
@@ -257,7 +260,10 @@ def start_live(effect: str, names: list, fps: float | None = None, restart: bool
                     out.append({"device": n, "live": effect, "fps": running.fps, "kept": True})
                     continue
                 # built first (it fetches history), while the old effect keeps playing
-                scene = layered.LayeredScene(item, device.render_layout(dev))
+                with timing.step(f"{n}: layout"):
+                    layout = device.render_layout(dev)
+                with timing.step(f"{n}: scene {effect!r}"):
+                    scene = layered.LayeredScene(item, layout)
                 stream = live.LiveStream(dev, scene, effect, dev_fps, in_round)
                 stream.start()
                 out.append({"device": n, "live": effect, "fps": stream.fps})

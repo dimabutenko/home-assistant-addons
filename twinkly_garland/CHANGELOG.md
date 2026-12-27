@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.8
+
+- **A slow change of the effect is explained in the log.** Sometimes starting a live effect takes a minute or more, and
+  Home Assistant reports a timeout of `api/play`. The effects behave as before; the add-on now writes down what it
+  waited for: `slow start: ...` with the time of every step (longer than 5 s), `start still running after 20 s` with
+  where every part of the program stands, and `slow ping` for a garland that answered late.
+
 ## 1.6.7
 
 - **Base images updated.** Python 3.12 -> 3.13 (the runtime of the add-on) and Node 24.22.3 -> 24.24.0 (only builds the web files).

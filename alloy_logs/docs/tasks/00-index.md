@@ -72,7 +72,7 @@
 | 68 | [Debugger: the breakpoint](68-debug-breakpoint.md) | DONE |
 | 69 | [Release 0.32.0: the debugger page](69-release-debugger.md) | DONE |
 | 70 | [Debugger: the relabel rules and the path of a line](70-debug-path.md) | IN_PROGRESS |
-| 71 | [Alloy patch 5: nanoseconds in the source messages](71-source-time-patch.md) | TODO |
+| 71 | [Alloy patch 5: nanoseconds in the source messages](71-source-time-patch.md) | IN_PROGRESS |
 | 72 | [Replay of relabel rules](72-relabel-replay.md) | TODO |
 | 73 | [Debugger: path, source streams and join in the recorder](73-debug-path-recorder.md) | TODO |
 | 74 | [Debugger: the path in the model and view B](74-debug-path-page.md) | TODO |

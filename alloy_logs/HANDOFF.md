@@ -1,6 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 71 (patch 5, nanoseconds in the source messages) committed, **not pushed, release
+`alloy-v1.23.0-patch3` not published**: it stays `IN_PROGRESS` until then. Results and what CI still has to check are in
+`docs/tasks/71-source-time-patch.md`. Blocker: the user's approval of the push.
+
+- Patched Alloy for Windows with patches 1-5, for tasks 72-75: `C:\temp\task71\alloy\build\alloy.exe` (may be cleaned up).
+- Next: push, check that the workflow published the release, mark 71 `DONE`; then task 72. Task 72 needs no release.
+
 2026-12-27: spec `docs/tasks/70-debug-path.md` (relabel replay, path of a line) and tasks 71-76 written and **approved** by the
 user without changes; `ARCHITECTURE.md` "Debugger", "Path of a line".
 
@@ -72,8 +79,8 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md. I approve the spec, my changes: ...
-Record it in ARCHITECTURE.md, commit, then do docs/tasks/71-source-time-patch.md.
+ARCHITECTURE.md ("Debugger", "Patched Alloy"), docs/tasks/70-debug-path.md and do docs/tasks/72-relabel-replay.md.
+If alloy-v1.23.0-patch3 is published, mark task 71 DONE. Do not push.
 ```
 
 Before that:

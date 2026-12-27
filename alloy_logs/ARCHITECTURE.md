@@ -305,6 +305,8 @@ The add-on does not change the config to show the source fields; only the stock 
   (number within the entry, a gap is a loss), `stage` (`0` input, `31.2` inside a match), then only the changed of `time`,
   `line`, `labels`, `meta`, `extracted`; `into` when `multiline` or `cri` joined the entry into another; `{"lost":N}` when
   the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
+- Patch 5 (task 71): the live debugging messages of `loki.source.journal`, `.syslog` and `.api` give `TS` as
+  `RFC3339Nano`, and it is the time the entry is forwarded with (of a dropped push entry: the client's).
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Debugger (decided by the user, 2026-12-27; specs 64-69)

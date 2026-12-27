@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
 from aventproxy.api import PhilipsAventAPI, TuyaAPIError, new_device_id
 from aventproxy.region import api_url, api_url_for_host, hosts_from_domain, is_wrong_data_center, login_candidates
+from entities import LULLABY_BIZ_CODE
 
 log = logging.getLogger("avent_local")
 # Its debug lines carry cloud answers; they are redacted, but stay out of the log anyway.
@@ -175,9 +176,12 @@ class SignIn:
         previous = load(self.path)
         if not host and previous.get("device_id") == device_id:
             host = previous.get("camera_host", "")
+        same_camera = previous.get("device_id") == device_id
+        # A failed fetch must not take away the list the camera already has.
+        lullabies = await self._lullabies(device_id) or (previous.get("lullabies", []) if same_camera else [])
         save(self.path, {
             "device_id": device_id, "local_key": local_key, "p2p_password": password, "uid": self.uid,
-            "camera_host": host, "phone_device_id": self.api.device_id,
+            "camera_host": host, "phone_device_id": self.api.device_id, "lullabies": lullabies,
         })
         same = previous.get("p2p_password") == password if previous.get("p2p_password") else None
         log.info(
@@ -186,6 +190,21 @@ class SignIn:
         )
         self.forget()
         return {"step": "done", "found": bool(host), "video": bool(password)}
+
+    async def _lullabies(self, device_id: str) -> list[dict]:
+        """The camera's lullaby catalogue; empty when the cloud does not give it, which does not fail the sign-in."""
+        try:
+            result = await self.api.get_audio_catalogue(device_id, LULLABY_BIZ_CODE)
+        except (TuyaAPIError, aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+            log.warning("No lullaby list: %s", getattr(error, "code", type(error).__name__))
+            return []
+        entries = result.get("audioInfoVOList") if isinstance(result, dict) else None
+        tracks = [
+            {"id": entry["id"], "name": str(entry.get("name") or entry["id"])}
+            for entry in entries or [] if isinstance(entry, dict) and isinstance(entry.get("id"), int)
+        ]
+        log.info("Lullaby list: %d entries", len(tracks))
+        return tracks
 
 
 def application(options: dict, signin: SignIn, on_saved) -> web.Application:

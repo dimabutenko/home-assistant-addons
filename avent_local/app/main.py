@@ -19,7 +19,7 @@ import paho.mqtt.client as mqtt
 import tinytuya
 
 import signin
-from entities import ENTITIES, SENSEIQ_KEYS, SENSEIQ_STALE_S, alerts, discovery
+from entities import ENTITIES, SENSEIQ_KEYS, SENSEIQ_STALE_S, alerts, discovery, lullaby_select
 
 log = logging.getLogger("avent_local")
 
@@ -103,12 +103,13 @@ class Rtsp:
 
 
 class Bridge:
-    def __init__(self, client: mqtt.Client):
+    def __init__(self, client: mqtt.Client, lullabies: list[dict] | None = None):
         self.client = client
+        self.entities = (*ENTITIES, lullaby_select(lullabies)) if lullabies else ENTITIES
         self.dps: dict = {}
         self.published: dict[str, str] = {}
         self.commands: queue.Queue = queue.Queue()
-        self.writers = {e.key: e.write for e in ENTITIES if e.write}
+        self.writers = {e.key: e.write for e in self.entities if e.write}
         self.event_off: dict[str, float] = {}
         self.senseiq_seen = 0.0
         self.online = False
@@ -119,7 +120,7 @@ class Bridge:
         if reason != 0:
             log.error("MQTT refused the connection: %s", reason)
             return
-        for entity in ENTITIES:
+        for entity in self.entities:
             topic, payload = discovery(entity, BASE)
             client.publish(topic, json.dumps(payload), retain=True)
         client.subscribe(f"{BASE}/+/set")
@@ -153,7 +154,7 @@ class Bridge:
         self.dps.update(dps)
         if "3" in dps:
             self.senseiq_seen = time.monotonic()
-        for entity in ENTITIES:
+        for entity in self.entities:
             if entity.dp in dps or (entity.component == "select" and entity.dp is not None):
                 value = entity.read(self.dps)
                 if value is not None:
@@ -179,7 +180,7 @@ class Bridge:
     def tick(self) -> None:
         now = time.monotonic()
         # A sleep session ends by going silent, so it is judged again as time passes.
-        for entity in ENTITIES:
+        for entity in self.entities:
             if entity.dp == "4" and (value := entity.read(self.dps)) is not None:
                 self.publish(entity.key, value)
         for key, deadline in list(self.event_off.items()):
@@ -293,7 +294,7 @@ def main() -> None:
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=BASE)
     if broker.get("username"):
         client.username_pw_set(broker["username"], broker.get("password"))
-    bridge = Bridge(client)
+    bridge = Bridge(client, signin.load(account).get("lullabies"))
     client.on_connect = bridge.on_connect
     client.on_message = bridge.on_message
     client.will_set(f"{BASE}/availability", "offline", retain=True)

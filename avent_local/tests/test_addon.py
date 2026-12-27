@@ -68,6 +68,25 @@ def test_writes():
     assert BY_KEY["sound_sensitivity"].write("loud") is None
 
 
+def test_lullaby_select():
+    tracks = [{"id": 7, "name": "Rain"}, {"id": 8, "name": "Rain"}]
+    client = Client()
+    bridge = main.Bridge(client, tracks)
+    bridge.commands.put(("lullaby", "Rain (8)"))
+    points = bridge.next_write()
+    assert points["201"] == "play" and json.loads(points["202"]) == {"bizcode": "phi-no-bm", "id": 8}
+    bridge.commands.put(("lullaby", "Snow"))
+    assert bridge.next_write() is None
+    bridge.take({"248": '{"bizcode":"phi-no-bm","id":7}'}, pushed=True)
+    assert bridge.published["avent_local/lullaby/state"] == "Rain"
+    bridge.take({"248": '{"id":99}'}, pushed=True)
+    assert bridge.published["avent_local/lullaby/state"] == "None"
+    bridge.on_connect(client, None, None, 0)
+    config = next(json.loads(p) for t, p, _ in client.sent if t == "homeassistant/select/avent_local/lullaby/config")
+    assert config["options"] == ["Rain", "Rain (8)"]
+    assert all(e.key != "lullaby" for e in main.Bridge(Client()).entities)
+
+
 def test_alerts():
     record = base64.b64encode(json.dumps({"cmd": "ipc_bang", "alarm": True, "time": 1000}).encode()).decode()
     assert entities.alerts({"212": record}, False, 1010.0) == [("sound", "ipc_bang")]
@@ -163,6 +182,15 @@ class Cloud:
     async def get_rtc_config(self, dev_id):
         return {"password": "p2p"}
 
+    async def get_audio_catalogue(self, dev_id, code):
+        assert code == "phi-no-bm"
+        return {"audioInfoVOList": [{"id": 7, "name": "Rain"}, {"name": "no id"}]}
+
+
+class NoCatalogue(Cloud):
+    async def get_audio_catalogue(self, dev_id, code):
+        raise signin.TuyaAPIError("PERMISSION_DENY", "")
+
 
 def public_key():
     from cryptography.hazmat.primitives import serialization
@@ -203,6 +231,18 @@ def test_sign_in():
         asyncio.run(run(path))
         saved = signin.load(path)
         text = path.read_text(encoding="utf-8")
+
+        async def again(device_id):
+            flow = signin.SignIn(path, api_class=NoCatalogue)
+            await flow.start("a@b.c", "secret", "pl")
+            await flow.code("123456")
+            await flow.choose(device_id)
+            return signin.load(path)["lullabies"]
+
+        # a failed fetch keeps the list of the same camera and drops that of another one
+        assert asyncio.run(again("cam2")) == [{"id": 7, "name": "Rain"}]
+        assert asyncio.run(again("cam1")) == []
+    assert saved["lullabies"] == [{"id": 7, "name": "Rain"}]
     assert saved["local_key"] == "key2" and saved["uid"] == "u1" and saved["camera_host"] == "10.0.0.5"
     assert "secret" not in text and "a@b.c" not in text
 

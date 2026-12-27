@@ -13,7 +13,7 @@ One add-on, two processes, no cloud calls at runtime (only the sign-in).
   somebody reads it; audio is copied.
 - Credentials come from the sign-in page (`app/signin.py`, ingress) or, as before, from the add-on options.
   The sign-in is the only cloud access: the client in `app/aventproxy` is copied unmodified from aventproxy.
-  It saves the camera's keys to `/data/account.json`, not the password or the session, and the bridge restarts
+  It saves the camera's keys and lullaby catalogue to `/data/account.json`, not the password or the session, and the bridge restarts
   itself (`execv`). The saved sign-in wins over the option keys; a typed `camera_host` wins over discovery.
 - The ingress server listens on the host network, so it answers only the ingress proxy (172.30.32.2).
 

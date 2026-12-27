@@ -14,7 +14,7 @@ Not a medical device. Do not rely on it for the child's safety: keep the parent 
 ## Sign-in
 
 The cloud is used only while you sign in. The add-on keeps the camera's local key, video password and your
-account user id in `/data/account.json` (not encrypted, included in Home Assistant backups). Your account
+account user id and the lullaby list in `/data/account.json` (not encrypted, included in Home Assistant backups). Your account
 password and the cloud session are not stored.
 
 The saved sign-in replaces the keys in the configuration. Sign in again if the keys change, for example after
@@ -22,6 +22,12 @@ pairing the camera again. An empty `camera_host` searches the network at every s
 
 Manual setup still works: under "Show unused optional configuration options" fill in `camera_host`, `device_id`,
 `local_key`, `p2p_password` and `uid`.
+
+## Lullabies
+
+The select "Lullaby" lists the camera's lullabies and recordings; choosing one starts playing it at once. The list
+is fetched when you sign in: sign in again after adding or removing a recording in the Philips app. Without a
+sign-in (keys typed into the configuration) there is no select.
 
 ## Alert frames
 
@@ -50,7 +56,7 @@ parent unit still works.
 
 - Verified on an SCD973/26: signing in, finding the camera, data points, video and audio over the LAN, night light,
   lullaby play/stop/next/previous and volume, a camera reboot, its internet blocked, the P2P password across reboots.
-- **Not verified:** motion and sound alert frames on real events, stability of the P2P password across sign-ins.
+- **Not verified:** the lullaby list and choosing from it, motion and sound alert frames on real events, stability of the P2P password across sign-ins.
   The meaning of the SenseIQ state codes comes from aventproxy.
 - No talkback yet.
 

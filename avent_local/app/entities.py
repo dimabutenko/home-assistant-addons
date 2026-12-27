@@ -15,6 +15,8 @@ SENSITIVITY = {"low": "0", "medium": "1", "high": "2"}
 PLAY_MODES = {"Loop all": "loop", "Repeat one": "loop1", "Shuffle": "shuffle"}
 TIMERS = {"Off": 0, "5 min": 300, "10 min": 600, "20 min": 1200, "30 min": 1800, "60 min": 3600, "90 min": 5400}
 LULLABY_COMMANDS = ("play", "pause", "stop", "next", "prev")
+# The namespace of the camera's lullaby catalogue in the cloud.
+LULLABY_BIZ_CODE = "phi-no-bm"
 BREATHING_STATES = {"b": "breathing", "m": "moving", "o": "not detected"}
 SENSEIQ_STALE_S = 60
 ALARM_MAX_AGE_S = 180
@@ -167,6 +169,26 @@ def _sleep_minutes(dps: dict) -> str | None:
 def _lullaby_track(dps: dict) -> str | None:
     data = decode_json(dps.get("248"))
     return str(data["id"]) if data and "id" in data else None
+
+
+def lullaby_select(tracks: list[dict]) -> Entity:
+    """The picker over the camera's own catalogue ({"id", "name"}); choosing a lullaby starts it."""
+    ids: dict[str, int] = {}
+    for track in tracks:
+        name = track["name"]
+        ids[f"{name} ({track['id']})" if name in ids else name] = track["id"]
+    names = {str(number_): name for name, number_ in ids.items()}
+
+    def read(dps: dict) -> str | None:
+        current = _lullaby_track(dps)
+        return None if current is None else names.get(current, "None")
+
+    def write(payload: str) -> dict | None:
+        if payload not in ids:
+            return None
+        return {"202": json.dumps({"bizcode": LULLABY_BIZ_CODE, "id": ids[payload]}), "201": "play"}
+
+    return Entity("select", "lullaby", "Lullaby", "248", {"options": list(ids), "icon": "mdi:music-note"}, read, write)
 
 
 def _text(dp: str) -> Callable[[dict], str | None]:

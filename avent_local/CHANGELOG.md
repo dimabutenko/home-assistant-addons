@@ -1,3 +1,8 @@
+## 0.4.0
+
+- Select "Lullaby": the camera's own list of lullabies; choosing one starts it. Sign in again on the add-on's
+  web page to get the list.
+
 ## 0.3.1
 
 - The configuration form no longer shows the empty camera and key fields. For manual setup they are under

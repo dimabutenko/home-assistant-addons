@@ -80,6 +80,7 @@ type recordState struct {
 	Lost      uint64        `json:"lost"`
 	SettleMs  int64         `json:"settleMs"`
 	Now       int64         `json:"now"`
+	Ended     int64         `json:"ended"`
 	Stages    []Stage       `json:"stages,omitempty"`
 	Entries   []recordEntry `json:"entries"`
 }
@@ -101,6 +102,7 @@ type recorder struct {
 	reason    string
 	err       string
 	settle    time.Duration
+	ended     int64 // ms, 0 while running
 	cancel    context.CancelFunc
 	done      chan struct{} // closed when the stream is closed
 	gen       uint64        // 0 until the first message
@@ -214,7 +216,7 @@ func (rec *recorder) start(id string) error {
 	rec.recording = strconv.FormatInt(time.Now().UnixNano(), 36)
 	rec.component, rec.running, rec.reason, rec.err = component, true, "", ""
 	rec.settle = maxWait(component.Stages) + recordSettle
-	rec.gen, rec.lost = 0, 0
+	rec.gen, rec.lost, rec.ended = 0, 0, 0
 	rec.cancel, rec.done = cancel, make(chan struct{})
 	go rec.read(ctx, cancel, body, rec.done)
 	return nil
@@ -286,6 +288,7 @@ func (rec *recorder) read(ctx context.Context, cancel context.CancelFunc, body i
 
 	rec.mu.Lock()
 	rec.running, rec.reason, rec.err = false, reason, text
+	rec.ended = time.Now().UnixMilli()
 	rec.mu.Unlock()
 	close(done)
 	if reason != "" {
@@ -422,6 +425,7 @@ func (rec *recorder) state(after uint64) recordState {
 	s := recordState{
 		Recording: rec.recording, Component: rec.component.ID, Running: rec.running, Reason: rec.reason, Error: rec.err,
 		Seq: rec.seq, Oldest: rec.nextID, Lost: rec.lost, SettleMs: rec.settle.Milliseconds(), Now: time.Now().UnixMilli(),
+		Ended:   rec.ended,
 		Entries: []recordEntry{},
 	}
 	if after == 0 {

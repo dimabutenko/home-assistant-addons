@@ -231,7 +231,7 @@ func TestRecordLines(t *testing.T) {
 		t.Fatal(code)
 	}
 	e.closed()
-	if s = e.state(0); s.Running || s.Reason != "" || len(s.Entries) != 1 {
+	if s = e.state(0); s.Running || s.Reason != "" || len(s.Entries) != 1 || s.Ended == 0 || s.Ended > s.Now {
 		t.Fatalf("after stop %+v", s)
 	}
 	if text := logged.String(); strings.Contains(text, "secret") || strings.Contains(text, "five") {

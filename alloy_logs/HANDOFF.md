@@ -1,31 +1,27 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: patches 3 and 4 of Alloy are merged into `main` (`bd3ce04`) and pushed; **the release build was still running**
-when this was written (run 52058364462 of `build-alloy.yml`). Tasks 61 and 62 are done; 60 stays `IN_PROGRESS` until the
-release `alloy-v1.23.0-patch2` exists.
+2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is committed on `alloy_logs/task31`, **not pushed, not on HA**.
+Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (release `alloy-v1.23.0-patch2`).
 
-- Verified: patch 4 on Windows with the real `journal` pipeline (results in `docs/tasks/62-step-debug-patch.md`); the CI
-  build of the branch passed (patches 1-4 apply, tests, linux arm64). Not verified: the binary on arm64 or HA, the step
-  stream through ingress, a reload while traced.
-- Release: `gh release view alloy-v1.23.0-patch2 --json assets` gives the sha256 of `alloy-linux-arm64`. `PATCH_LEVEL` 2
-  holds both patches; the `Dockerfile` is still at level 1, so HA sees no change yet.
-- Next: (1) check the release, set 60 to `DONE`; (2) write `docs/tasks/63-*.md` (not written yet): `Dockerfile` to patch
-  level 2 (`ALLOY_PATCH_LEVEL`, `ALLOY_SHA256`), add-on version, CHANGELOG, then read-only checks on HA after the user
-  updates; (3) specify the debugger page: one page switching between mockups A and B, history, one or several lines,
-  recording on a button (decided by the user), built on the `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
+- Verified: the release asset matches its digest (`ecb6abcc...`, ELF aarch64, `v1.23.0+alloylogs.2`); add-on, backend and
+  web tests and the web build pass on Windows. Patch 4 was checked on Windows with the real `journal` pipeline (task 62).
+  Not verified: the image build, the binary on arm64 or HA, the step stream through ingress, a reload while traced.
+- Next: (1) push with the user's approval (HA takes the add-on from `main`); (2) after the user updates, the read-only HA
+  checks of `docs/tasks/63-release-patch-level-2.md`, then 63 `DONE`; (3) specify the debugger page: one page switching
+  between mockups A and B, history, one or several lines, recording on a button (decided by the user), built on the
+  `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
 - Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
   `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
   CLA and writes the `HUMAN ONLY` sections.
-- Pending approvals: none given beyond the two pushes done; ask before any further push.
+- Pending approvals: none; ask before any push.
 
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-docs/tasks/62-step-debug-patch.md and ARCHITECTURE.md ("Patched Alloy"). Patches 3 and 4 are in main (bd3ce04): check that
-release alloy-v1.23.0-patch2 exists, mark task 60 DONE, then write the spec docs/tasks/63-*.md (Dockerfile to patch level 2,
-sha256 from the release, add-on version, CHANGELOG) and wait for my approval. Do not push without approval. Update
-00-index.md and HANDOFF.md.
+docs/tasks/63-release-patch-level-2.md and ARCHITECTURE.md ("Patched Alloy"). 0.31.1 is committed on alloy_logs/task31:
+if it is pushed and I have updated the add-on, run the read-only HA checks of task 63 and mark it DONE. Do not push
+without approval. Update 00-index.md and HANDOFF.md.
 ```
 
 Before that:

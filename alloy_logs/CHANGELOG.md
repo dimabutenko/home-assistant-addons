@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.31.1
+- Fix: closing **Live debugging** or the graph stream while logs are flowing no longer crashes Alloy. The build of Alloy is now `v1.23.0+alloylogs.2`.
+
 ## 0.31.0
 - **Block editor** of regexes: the pencil in a regex field of a stage or a label rule opens the expression as a chain of readable blocks, added from a searchable list (with presets such as date and time) or changed one by one. What the blocks cannot say stays text, and an expression you did not change is written back as it was.
 - The window shows what the expression matches and captures, and for `stage.replace` the line after the replacement, on lines you paste or, in a `loki.process` stage that reads the line, take **From the log**. A piece selected in such a line becomes a block.

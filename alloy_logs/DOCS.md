@@ -23,7 +23,7 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 
 ## Live debugging
 
-The stock Alloy shows the entries of the syslog source but not of the journal and HTTP push sources, so the add-on runs Alloy 1.23.0 with two patches (`alloy-patches/`). The pages of `loki.source.journal`, `loki.source.syslog` and `loki.source.api` then show each entry with its labels before (`Original`) and after (`Mapped`) `relabel_rules`; the journal and push pages also show the entries that the rules drop.
+The stock Alloy shows the entries of the syslog source but not of the journal and HTTP push sources, so the add-on runs Alloy 1.23.0 with its own patches (`alloy-patches/`), which also stop Alloy from crashing when a live debugging stream is closed under load. The pages of `loki.source.journal`, `loki.source.syslog` and `loki.source.api` then show each entry with its labels before (`Original`) and after (`Mapped`) `relabel_rules`; the journal and push pages also show the entries that the rules drop.
 
 ## What it reads / writes
 

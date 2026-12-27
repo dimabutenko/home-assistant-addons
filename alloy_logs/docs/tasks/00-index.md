@@ -67,3 +67,4 @@
 | 63 | [Release 0.31.1: Alloy at patch level 2](63-release-patch-level-2.md) | DONE |
 | 64 | [Debugger page: record and step through real lines](64-debugger-page.md) | IN_PROGRESS |
 | 65 | [Debugger: the recorder in the backend](65-debug-recorder.md) | DONE |
+| 66 | [Debugger: the model and the page with view B](66-debug-page.md) | IN_PROGRESS |

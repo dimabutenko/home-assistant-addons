@@ -1,7 +1,18 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is installed on HA; task 63 is `DONE`.
+2026-12-27: task 66 `IN_PROGRESS` (`docs/tasks/66-debug-page.md`, spec written).
+
+- Done: the state of the recorder has `ended` (`backend/debug.go`, its test); committed, `go vet`, `go test` and `test_addon.py` passed.
+- Not started: `web/src/model/debug.ts` with tests, `web/src/debug.ts` and `debug-data.ts`, the links, `66-check/`,
+  `ARCHITECTURE.md`.
+- Patched Alloy for Windows: sources at the tag with all patches in `C:\temp\task66\alloy`; build in `collector/`
+  with `CGO_ENABLED=1` (without cgo it fails), `-tags netgo`, output `..\build\alloy.exe`. Built (`v1.23.0+alloylogs.2`).
+- Seen in the code, for the model: a `match` sends its own message after the inner ones; `stage.multiline` sends only
+  `into` for a joined entry; the check `45-check/serve.sh` takes `ALLOY_AT` and `ALLOY` for a real Alloy.
+- Mockup B: stage tree left, stage in the middle, line list right.
+
+Before, 0.31.1 (task 63, `DONE`, installed on HA):
 
 - HA checks (read-only): `alloy_build_info` is `v1.23.0+alloylogs.2`, 11 components healthy, 0 dropped entries, no errors
   or panic in the add-on log. `?steps=1` on `loki.process.journal` through ingress, 15 s: 2638 step messages of 246
@@ -23,10 +34,9 @@
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, ARCHITECTURE.md ("Debugger",
-"Patched Alloy"), HANDOFF.md ("Status"), docs/tasks/64-debugger-page.md and 65-debug-recorder.md. Write the spec of
-task 66 (model of the step messages, the debugger page with the line list and view B), then implement it. For the Windows
-check build the patched Alloy and use made-up lines. Do not push.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status") and
+docs/tasks/66-debug-page.md (and 64-debugger-page.md, backend/debug.go). Implement task 66: the rest after the backend
+`ended` field. For the Windows check use the patched Alloy and made-up lines. Do not push.
 ```
 
 Before that:

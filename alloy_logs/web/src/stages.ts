@@ -31,6 +31,7 @@ interface Row {
   host: { class: 'stages' },
   template: `
     <h2>{{ heading() }}</h2>
+    <p class="debug-link"><a [href]="'#/debug/' + editor.componentId()">Debugger: walk real lines through the stages</a></p>
     <ul>
       @for (row of rows(); track row.key) {
         <li class="row" [class.selected]="row.key === selected()">

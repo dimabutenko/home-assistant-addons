@@ -1,16 +1,51 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is committed on `alloy_logs/task31`, **not pushed, not on HA**.
-Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (release `alloy-v1.23.0-patch2`).
+2026-12-27: task 68 `DONE`, committed, not released: the breakpoint of the debugger (`backend/breakpoint.go`,
+`ARCHITECTURE.md` "Debugger"; results in `docs/tasks/68-debug-breakpoint.md`).
 
-- Verified: the release asset matches its digest (`ecb6abcc...`, ELF aarch64, `v1.23.0+alloylogs.2`); add-on, backend and
-  web tests and the web build pass on Windows. Patch 4 was checked on Windows with the real `journal` pipeline (task 62).
-  Not verified: the image build, the binary on arm64 or HA, the step stream through ingress, a reload while traced.
-- Next: (1) push with the user's approval (HA takes the add-on from `main`); (2) after the user updates, the read-only HA
-  checks of `docs/tasks/63-release-patch-level-2.md`, then 63 `DONE`; (3) specify the debugger page: one page switching
-  between mockups A and B, history, one or several lines, recording on a button (decided by the user), built on the
-  `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
+- Passed on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, `docs/tasks/68-check/run.sh`
+  (`ALLOY=C:\temp\task66\alloy\build\alloy.exe`). Not run again: `66-check`, `67-check`. Not checked: HA, arm64,
+  touch, a real phone. The user has not seen the page yet.
+- Next: task 69, release 0.32.0: spec `docs/tasks/69-release-debugger.md` approved, in progress.
+  The user saw the page (no remarks); 0.32.0 is committed. Next: push (needs approval), then the HA checks of the spec.
+
+2026-12-27: task 67 `DONE`, committed, not released: view A (**Flow**, now the default) of the debugger page
+(`web/src/debug-flow.ts`, `web/src/model/debug-flow.ts`; `ARCHITECTURE.md` "Debugger").
+
+- Verified on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, and `docs/tasks/67-check/run.sh`
+  (patched Alloy, made-up lines, behind the CSP, headless Edge, light, dark, 390 px, a chain of 50 stages): no CSP
+  violation; the only console message is the `favicon.ico` 404. Not checked: HA, arm64, touch, a real phone.
+- View B: a temporary copy of `66-check` with the stepper chosen gave the same behaviour. `66-check` now chooses it itself;
+  that one-line edit was not run as committed.
+- Beyond the spec: the phone toolbar gives the component a row of its own, and the zoom buttons move to the bottom there
+  (no minimap on a phone). Another component opens a new canvas at full size.
+
+2026-12-27: task 66 `DONE`, committed, not released: the debugger page `#/debug/<loki.process id>` with view B.
+
+- Verified on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, and `docs/tasks/66-check/run.sh`
+  (patched Alloy, made-up lines, behind the CSP, headless Edge, light, dark, 390 px): no CSP violation; the only console
+  message is a 404 of `favicon.ico` of the test server. Not checked: HA, arm64, touch, a real phone, the 30-minute end.
+- Beyond the spec: on a phone the top bar hides `Debugger` on a component page (its stage page has a link), and the
+  component name on the debugger page. `45-check/serve.sh` passes `-alloy-url` to the backend.
+- Record answers after about 1 s (Alloy's first flush).
+- Patched Alloy for Windows: `C:\temp\task66\alloy\build\alloy.exe` (may be cleaned up; rebuild from `alloy-patches/`
+  on the tag, in `collector/`, `CGO_ENABLED=1`, `-tags netgo`). Run the check with `ALLOY=<that file>`.
+
+Before, 0.31.1 (task 63, `DONE`, installed on HA):
+
+- HA checks (read-only): `alloy_build_info` is `v1.23.0+alloylogs.2`, 11 components healthy, 0 dropped entries, no errors
+  or panic in the add-on log. `?steps=1` on `loki.process.journal` through ingress, 15 s: 2638 step messages of 246
+  entries, no gaps in `n`, no `lost`, nothing but steps; the stock stream next to it had 265 messages and no steps. No
+  restart after both streams were closed. A second run in a quiet period got no messages on either stream (journal about
+  5 lines a minute).
+- Not verified: a reload while traced.
+- The add-on was stopped once during the session at the user's request and was running again at the last check.
+- Debugger page: spec `docs/tasks/64-debugger-page.md` approved by the user without changes; `ARCHITECTURE.md`
+  "Debugger". Task 65, the recorder in the backend (`backend/debug.go`), is `DONE` and committed, not released.
+  Verified on Windows against a fake stream only (`go vet`, `go test`, `-race` for its tests, `test_addon.py`).
+- Differences of the API from spec 64, in task 65: `oldest` instead of the evicted ids; the stage copy is also compared
+  at the first message; `settleMs` comes from the backend.
 - Upstream (crash fix of patch 3, the user's part): branch `fix/live-debugging-send-on-closed-channel` in
   `E:\src\alloy-upstream`, PR text in `E:\src\alloy-upstream-pr.md`; no PR, no issue yet. The user signs the commit and the
   CLA and writes the `HUMAN ONLY` sections.
@@ -18,10 +53,9 @@ Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-docs/tasks/63-release-patch-level-2.md and ARCHITECTURE.md ("Patched Alloy"). 0.31.1 is committed on alloy_logs/task31:
-if it is pushed and I have updated the add-on, run the read-only HA checks of task 63 and mark it DONE. Do not push
-without approval. Update 00-index.md and HANDOFF.md.
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
+("Debugger"), docs/tasks/64-debugger-page.md ("Verification", "Definition of Done") and .claude/rules/addon-manifest.md.
+Write the spec of task 69 (release 0.32.0) as docs/tasks/69-release-debugger.md and wait for my approval. Do not push.
 ```
 
 Before that:

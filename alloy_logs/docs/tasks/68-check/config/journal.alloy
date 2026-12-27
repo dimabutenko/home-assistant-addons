@@ -1,0 +1,339 @@
+livedebugging {
+	enabled = true
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver, loki.process.long.receiver]
+}
+
+// Made-up stages for the check of the debugger page.
+loki.process "journal" {
+	// Passwords never leave the host.
+	stage.replace {
+		expression = "password=(\\S+)"
+		replace    = "***"
+	}
+
+	stage.match {
+		selector = "{container_name=\"app_router\"}"
+
+		stage.multiline {
+			firstline     = "^\\["
+			max_wait_time = "3s"
+		}
+
+		stage.regex {
+			expression = `^\[\d+\] (?P<level>[CWNID])`
+		}
+
+		stage.structured_metadata {
+			values = {level = ""}
+		}
+	}
+
+	stage.static_labels {
+		values = {site = "home"}
+	}
+
+	stage.match {
+		selector = "{container_name=\"noisy\"}"
+		action   = "drop"
+	}
+
+	stage.match {
+		selector = "{container_name=~\"app_.+\"}"
+
+		stage.drop {
+			expression = ".*healthcheck.*"
+		}
+
+		stage.regex {
+			expression = `^app_(?P<slug>.+)$`
+			source     = "container_name"
+		}
+
+		stage.labels {
+			values = {slug = ""}
+		}
+	}
+
+	stage.label_drop {
+		values = ["container_name"]
+	}
+
+	forward_to = [loki.process.other.receiver]
+}
+
+loki.process "other" {
+	stage.static_labels {
+		values = {second = "yes"}
+	}
+
+	forward_to = []
+}
+
+// A chain of 50 top-level stages with a match inside a match.
+loki.process "long" {
+	// Stage number 1.
+	stage.static_labels {
+		values = {s1 = "x"}
+	}
+
+	// Stage number 2.
+	stage.static_labels {
+		values = {s2 = "x"}
+	}
+
+	stage.match {
+		selector = "{container_name=\"web\"}"
+
+		stage.match {
+			selector = "{container_name=~\".+\"}"
+
+			stage.static_labels {
+				values = {nested = "yes"}
+			}
+		}
+	}
+
+	// Stage number 4.
+	stage.static_labels {
+		values = {s4 = "x"}
+	}
+
+	// Stage number 5.
+	stage.static_labels {
+		values = {s5 = "x"}
+	}
+
+	// Stage number 6.
+	stage.static_labels {
+		values = {s6 = "x"}
+	}
+
+	// Stage number 7.
+	stage.static_labels {
+		values = {s7 = "x"}
+	}
+
+	// Stage number 8.
+	stage.static_labels {
+		values = {s8 = "x"}
+	}
+
+	// Stage number 9.
+	stage.static_labels {
+		values = {s9 = "x"}
+	}
+
+	// Stage number 10.
+	stage.static_labels {
+		values = {s10 = "x"}
+	}
+
+	// Stage number 11.
+	stage.static_labels {
+		values = {s11 = "x"}
+	}
+
+	// Stage number 12.
+	stage.static_labels {
+		values = {s12 = "x"}
+	}
+
+	// Stage number 13.
+	stage.static_labels {
+		values = {s13 = "x"}
+	}
+
+	// Stage number 14.
+	stage.static_labels {
+		values = {s14 = "x"}
+	}
+
+	// Stage number 15.
+	stage.static_labels {
+		values = {s15 = "x"}
+	}
+
+	// Stage number 16.
+	stage.static_labels {
+		values = {s16 = "x"}
+	}
+
+	// Stage number 17.
+	stage.static_labels {
+		values = {s17 = "x"}
+	}
+
+	// Stage number 18.
+	stage.static_labels {
+		values = {s18 = "x"}
+	}
+
+	// Stage number 19.
+	stage.static_labels {
+		values = {s19 = "x"}
+	}
+
+	// Stage number 20.
+	stage.static_labels {
+		values = {s20 = "x"}
+	}
+
+	// Stage number 21.
+	stage.static_labels {
+		values = {s21 = "x"}
+	}
+
+	// Stage number 22.
+	stage.static_labels {
+		values = {s22 = "x"}
+	}
+
+	// Stage number 23.
+	stage.static_labels {
+		values = {s23 = "x"}
+	}
+
+	// Stage number 24.
+	stage.static_labels {
+		values = {s24 = "x"}
+	}
+
+	// Stage number 25.
+	stage.static_labels {
+		values = {s25 = "x"}
+	}
+
+	// Stage number 26.
+	stage.static_labels {
+		values = {s26 = "x"}
+	}
+
+	// Stage number 27.
+	stage.static_labels {
+		values = {s27 = "x"}
+	}
+
+	// Stage number 28.
+	stage.static_labels {
+		values = {s28 = "x"}
+	}
+
+	// Stage number 29.
+	stage.static_labels {
+		values = {s29 = "x"}
+	}
+
+	// Stage number 30.
+	stage.static_labels {
+		values = {s30 = "x"}
+	}
+
+	// Stage number 31.
+	stage.static_labels {
+		values = {s31 = "x"}
+	}
+
+	// Stage number 32.
+	stage.static_labels {
+		values = {s32 = "x"}
+	}
+
+	// Stage number 33.
+	stage.static_labels {
+		values = {s33 = "x"}
+	}
+
+	// Stage number 34.
+	stage.static_labels {
+		values = {s34 = "x"}
+	}
+
+	// Stage number 35.
+	stage.static_labels {
+		values = {s35 = "x"}
+	}
+
+	// Stage number 36.
+	stage.static_labels {
+		values = {s36 = "x"}
+	}
+
+	// Stage number 37.
+	stage.static_labels {
+		values = {s37 = "x"}
+	}
+
+	// Stage number 38.
+	stage.static_labels {
+		values = {s38 = "x"}
+	}
+
+	// Stage number 39.
+	stage.static_labels {
+		values = {s39 = "x"}
+	}
+
+	stage.replace {
+		expression = "(secret)"
+		replace    = "***"
+	}
+
+	// Stage number 41.
+	stage.static_labels {
+		values = {s41 = "x"}
+	}
+
+	// Stage number 42.
+	stage.static_labels {
+		values = {s42 = "x"}
+	}
+
+	// Stage number 43.
+	stage.static_labels {
+		values = {s43 = "x"}
+	}
+
+	// Stage number 44.
+	stage.static_labels {
+		values = {s44 = "x"}
+	}
+
+	// Stage number 45.
+	stage.static_labels {
+		values = {s45 = "x"}
+	}
+
+	// Stage number 46.
+	stage.static_labels {
+		values = {s46 = "x"}
+	}
+
+	// Stage number 47.
+	stage.static_labels {
+		values = {s47 = "x"}
+	}
+
+	// Stage number 48.
+	stage.static_labels {
+		values = {s48 = "x"}
+	}
+
+	// Stage number 49.
+	stage.static_labels {
+		values = {s49 = "x"}
+	}
+
+	// Stage number 50.
+	stage.static_labels {
+		values = {s50 = "x"}
+	}
+
+	forward_to = []
+}

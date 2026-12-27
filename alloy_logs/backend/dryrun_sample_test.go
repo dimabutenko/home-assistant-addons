@@ -224,7 +224,7 @@ func TestDryRunSampleCancel(t *testing.T) {
 	t.Setenv("TMP", temp)
 	t.Setenv("TMPDIR", temp)
 	d := newDryRunner(alloy, 0)
-	server := httptest.NewServer(handler(&saver{}, d))
+	server := httptest.NewServer(handler(&saver{}, d, nil))
 	defer server.Close()
 	call := func(method, path, body string) (int, map[string]any) {
 		req, _ := http.NewRequest(method, server.URL+"/api/dryrun/"+path, strings.NewReader(body))

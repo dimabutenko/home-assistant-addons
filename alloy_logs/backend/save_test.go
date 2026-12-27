@@ -90,7 +90,7 @@ func (e *env) send(contentType, body string) (int, map[string]string) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest(http.MethodPut, "/api/file", strings.NewReader(body))
 	r.Header.Set("Content-Type", contentType)
-	handler(e.s, &dryRunner{}).ServeHTTP(w, r)
+	handler(e.s, &dryRunner{}, nil).ServeHTTP(w, r)
 	out := map[string]string{}
 	json.Unmarshal(w.Body.Bytes(), &out)
 	return w.Code, out
@@ -327,7 +327,7 @@ func TestBackupPruning(t *testing.T) {
 func TestPipelineSource(t *testing.T) {
 	e := newEnv(t)
 	w := httptest.NewRecorder()
-	handler(e.s, &dryRunner{}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/pipeline", nil))
+	handler(e.s, &dryRunner{}, nil).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/pipeline", nil))
 	var p Pipeline
 	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
 		t.Fatal(err)

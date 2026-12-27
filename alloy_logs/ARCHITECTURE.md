@@ -307,6 +307,43 @@ The add-on does not change the config to show the source fields; only the stock 
   the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
+### Debugger (decided by the user, 2026-12-27; specs 64-69)
+A page (`#/debug/<loki.process id>`) records real lines of one `loki.process` on a button and walks them stage by stage
+through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
+
+- **The backend records, the page reads.** `backend/debug.go` opens `api/v0/web/debug/<id>?steps=1` of the live Alloy
+  only between Record and Stop, so steps cost CPU only then, and lines survive a closed browser. The page polls.
+- **Memory only:** 8 MiB of step messages, the oldest entries leave first. Nothing goes to disk or to the log.
+- **One recording at a time.** It ends on Stop, after 30 minutes, on a reload of the stages, at the end of the stream and on
+  a stream which is not of steps. The lines stay until Clear, a new recording or a restart of alloy-graph.
+- **The stages are a copy** taken at Record from the files Alloy runs, so old lines are shown against what produced them.
+  Record is refused when the files are newer than the running Alloy.
+- **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
+  stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
+  (`web/src/model/`); the breakpoint is checked in the backend.
+- **The page** (`#/debug/<id>`, `web/src/debug.ts`) switches between two views of the same selection and current step:
+  A, **Flow** (default), a canvas of the stages over "Came in" and "Went out of this step", and B, **Stepper**, the stage
+  tree and the current stage. The choice is kept in `localStorage`; the line list is in both. It polls every second
+  while recording, else every 5 s, and reads the messages of the selected lines only. A stage is named by its position
+  (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor.
+- **The breakpoint** (`backend/breakpoint.go`, task 68) is one condition on a stage: a line reaches it, the line reaching
+  it matches, or is dropped there. Alloy is not paused. Coming to a stage is told at each message (by the one of the stage
+  before; for the first stage of a `match` by its own). A drop is silence, so it is looked for when the state is asked for,
+  when the recording ends and when an entry leaves the ring: no timer. This repeats `nextStage` and `ending` of
+  `web/src/model/debug.ts` in Go; change both together. Every recorded line which meets it is marked; the first one begun
+  after it was armed is the hit, and it stays readable outside the ring. The expression is never logged.
+- **View A lays out without dagre** (`web/src/model/debug-flow.ts`): a chain, left to right, top to bottom under 700 px.
+  All chains, also inner ones, share one middle line, so every link is straight; a frame is therefore as high above it as
+  below. An open `match` is an `fGroup` behind its cards, with absolute places (no parent ids).
+- **View A follows the current card** (`web/src/debug-flow.ts`): a new canvas (component, view, direction) starts at full
+  size with the input at its start; after that the view moves only when the current card changes or moves and is outside
+  of it, then that card is centred. The place is computed from the model and the canvas transform, so a poll does not move
+  a dragged view. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
+- **Endings are computed at every poll** (`web/src/model/debug.ts`): a line silent for `settleMs` while recording was
+  dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
+  a message from inside it, or was dropped by its first inner stage.
+- **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

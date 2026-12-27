@@ -52,6 +52,20 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
   CLA and writes the `HUMAN ONLY` sections.
 - Pending approvals: none; ask before any push.
 
+Asked by the user, 2026-12-27: investigate debugging relabel rules and the end-to-end path of a line (source, relabel,
+`loki.process`). Research only, not started. To check first: the patched sources already stream the `Original` labels, so
+the backend may replay `relabel_rules` rule by rule itself and compare with `Mapped`, without a new patch. Then: whether
+an entry can be followed from a source into `loki.process` (a new patch marking it at the input?).
+
+Prompt of this research (new chat):
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
+("Debugger", "Patched Alloy") and docs/tasks/64-debugger-page.md ("Not in the first version"). Investigate, without code
+changes: debugging relabel rules step by step in the debugger (replay from the Original labels of the sources) and an
+end-to-end path of one line from a source through relabel and loki.process. Alloy sources: E:\src\alloy-upstream,
+patches: alloy_logs/alloy-patches. Give options with effort and risks and a recommendation.
+```
+
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md

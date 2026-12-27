@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13
+
+- Image `0.2.13`: reads the `## Resolution` section of a ticket; before creating a new ticket searches all tickets, closed ones too, and a match reopens a closed one; does not merge two tickets when one is only a consequence of the other. No new options.
+
 ## 0.2.12
 
 - Image `0.2.12`: reads container metrics by the `service_name` label of VictoriaMetrics; finds duplicate tickets by asking the model which older tickets could be the same problem (one request per open ticket in every run, plus the checks); the ticket that stays after a merge is triaged again. No new options; an existing checkpoint is kept.

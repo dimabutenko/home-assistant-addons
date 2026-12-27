@@ -1,13 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is committed on `alloy_logs/task31`, **not pushed, not on HA**.
+2026-12-27: 0.31.1 (Alloy at patch level 2, task 63) is merged into `main` (`4c0e7c9`) and pushed, **not yet installed on HA**.
 Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (release `alloy-v1.23.0-patch2`).
 
 - Verified: the release asset matches its digest (`ecb6abcc...`, ELF aarch64, `v1.23.0+alloylogs.2`); add-on, backend and
   web tests and the web build pass on Windows. Patch 4 was checked on Windows with the real `journal` pipeline (task 62).
   Not verified: the image build, the binary on arm64 or HA, the step stream through ingress, a reload while traced.
-- Next: (1) push with the user's approval (HA takes the add-on from `main`); (2) after the user updates, the read-only HA
+- Next: (1) the user updates the add-on; (2) then the read-only HA
   checks of `docs/tasks/63-release-patch-level-2.md`, then 63 `DONE`; (3) specify the debugger page: one page switching
   between mockups A and B, history, one or several lines, recording on a button (decided by the user), built on the
   `?steps=1` stream (`ARCHITECTURE.md`, Patched Alloy).
@@ -19,8 +19,8 @@ Task 63 stays `IN_PROGRESS` until the HA checks of its spec; task 60 is `DONE` (
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-docs/tasks/63-release-patch-level-2.md and ARCHITECTURE.md ("Patched Alloy"). 0.31.1 is committed on alloy_logs/task31:
-if it is pushed and I have updated the add-on, run the read-only HA checks of task 63 and mark it DONE. Do not push
+docs/tasks/63-release-patch-level-2.md and ARCHITECTURE.md ("Patched Alloy"). 0.31.1 is pushed to main (4c0e7c9):
+if I have updated the add-on, run the read-only HA checks of task 63 and mark it DONE. Do not push
 without approval. Update 00-index.md and HANDOFF.md.
 ```
 

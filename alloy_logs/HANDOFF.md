@@ -52,19 +52,16 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
   CLA and writes the `HUMAN ONLY` sections.
 - Pending approvals: none; ask before any push.
 
-Asked by the user, 2026-12-27: investigate debugging relabel rules and the end-to-end path of a line (source, relabel,
-`loki.process`). Research only, not started. To check first: the patched sources already stream the `Original` labels, so
-the backend may replay `relabel_rules` rule by rule itself and compare with `Mapped`, without a new patch. Then: whether
-an entry can be followed from a source into `loki.process` (a new patch marking it at the input?).
-
-Prompt of this research (new chat):
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
-("Debugger", "Patched Alloy") and docs/tasks/64-debugger-page.md ("Not in the first version"). Investigate, without code
-changes: debugging relabel rules step by step in the debugger (replay from the Original labels of the sources) and an
-end-to-end path of one line from a source through relabel and loki.process. Alloy sources: E:\src\alloy-upstream,
-patches: alloy_logs/alloy-patches. Give options with effort and risks and a recommendation.
-```
+Research of relabel debugging and the end-to-end path (2026-12-27, code read only, nothing run; proposed, not approved):
+- Sources `journal`, `api` (push), `syslog` publish the exact input of their `relabel_rules` (`Original`) and the result
+  (`Mapped`). Recommended: replay the rules in the backend (port of `doRelabel` of `common/relabel`, checked against
+  `Mapped` and, in tests, against Alloy); no patch needed. `loki.relabel` in the chain is replayed the same way.
+- `loki.source.syslog` ignores the result of the rules: an entry which they `drop` is still forwarded.
+- Join of a source entry with its steps: by line and labels only without a patch (the source message has whole seconds).
+  Recommended: patch 5, the forwarded timestamp with nanoseconds in the three source messages (`api` now sends the
+  client's one, its raw route another `time.Now()`). Not recommended: a trace id in `loki.Entry`.
+- A component which changes the line between source and `loki.process` (`secretfilter`, another `loki.process`) ends the
+  path. Not measured: cost of the extra source streams on HA.
 
 ## Prompt for next session
 ```

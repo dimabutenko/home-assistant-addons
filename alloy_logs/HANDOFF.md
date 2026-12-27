@@ -1,6 +1,18 @@
 # alloy_logs — handoff
 
 ## Status
+Tasks 60 and 61 (2026-12-27, branch `alloy_logs/task31`, **not pushed**):
+- 60: `alloy-patches/0003`, patch level 2: the debug and graph handlers no longer close their data channel. Run on
+  Windows only; not built by CI, not released. The `Dockerfile` stays at patch 1 until the release (then its
+  `ALLOY_PATCH_LEVEL`, `ALLOY_SHA256`, add-on version and CHANGELOG).
+- Upstream: branch `fix/live-debugging-send-on-closed-channel` in `E:\src\alloy-upstream` (one commit on `main`
+  7d738bc), PR text in `E:\src\alloy-upstream-pr.md`. No PR, no issue (a bug fix may go straight to a PR). The user
+  signs the commit (upstream rejects unsigned ones), signs the CLA, writes the `HUMAN ONLY` sections and the checklist.
+  Their `AGENTS.md` forbids AI-written issue text and review replies.
+- 61: per-stage live debugging works in a prototype (`docs/tasks/61-spike/per-stage.patch`, results in the task file).
+  Proposed, not approved: patch 4 (steps on request only, "joined into" from multiline, JSON), then the debugger page.
+
+Before that:
 Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):
 recording is cheap (no losses, no measurable CPU at live rates); selected lines are joined by `stage.multiline`; replay
 of one line takes 10-27 s on the PC, too slow for stepping. **Alloy crashes when a debug stream is closed under load**
@@ -8,8 +20,8 @@ of one line takes 10-27 s on the PC, too slow for stepping. **Alloy crashes when
 debugging in the patched Alloy. Decided by the user: one debugger page switching between mockups A and B, history, one or
 several lines selectable, recording on a button.
 Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
-`docs/tasks/59-debug-record-spike.md` and `ARCHITECTURE.md` (Patched Alloy). Fix the crash on closing a debug stream as
-`alloy-patches/0003`, offer it upstream, then spike per-stage live debugging."
+`docs/tasks/61-stage-debug-spike.md` and `ARCHITECTURE.md` (Patched Alloy). Write the spec of patch 4 (per-stage live
+debugging) and wait for my approval."
 
 HA checks of 0.31.0 (2026-12-27, read-only): started, 11 components healthy, config loaded, 0 dropped entries; CSP with a
 nonce; on `loki.process.journal` (47 top-level rows) 44 editor windows opened, no console errors; `/api/match` answers.

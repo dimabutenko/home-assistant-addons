@@ -50,3 +50,13 @@
 | 46 | [Stage list: cards without code, no tree mode](46-stage-list-cards.md) | DONE |
 | 47 | [Forms: the shared frame and the stage forms](47-stage-forms-look.md) | DONE |
 | 48 | [Forms: components, rules, add block, text and review](48-other-forms-look.md) | DONE |
+| 49 | [Selector builder of stage.match](49-selector-builder.md) | DONE |
+| 50 | [A beginning of a line from a sample line](50-variant-from-sample-line.md) | DONE |
+| 51 | [Regex blocks: the model](51-regex-block-model.md) | DONE |
+| 52 | [Block editor: the window](52-regex-editor-window.md) | DONE |
+| 53 | [Block editor: matching on lines](53-editor-matching.md) | DONE |
+| 54 | [Block editor: a block from a selection](54-editor-block-from-selection.md) | DONE |
+| 55 | [Block editor: the other regex fields](55-editor-other-regex-fields.md) | DONE |
+| 56 | [Block editor: the selector](56-editor-selector.md) | DONE |
+| 57 | [The "?" inside the fields](57-hints-inside-fields.md) | DONE |
+| 58 | [Release 0.31.0: the block editor](58-release-block-editor.md) | DONE |

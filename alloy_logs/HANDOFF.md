@@ -1,7 +1,101 @@
 # alloy_logs — handoff
 
 ## Status
-Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are done, not released:
+Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): version commit made,
+**not pushed** (waits for the user's approval), not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
+`go test` (without and with `ALLOY_CONFIG_DIR`; with it `TestDryRunStagesReal` also needs `DRYRUN_LABELS`),
+`npm test` (157), `npm run build`, `45-check/headers.sh` (CSP), `52-check` to `57-check` (no CSP violation). The check
+`run.sh` scripts exit 0 even when `check.mjs` fails: read their output. Docker image not built (no Docker on this PC).
+The user has given no remarks on the screenshots, so none are listed. Open: a block for `(?i:...)` on a part of an
+expression. After the push and the update by the user: read-only checks on HA; selecting by touch on the phone.
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and `ARCHITECTURE.md`
+(Block editor). I updated to 0.31.0: run the read-only checks on HA. My remarks: ..."
+
+## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)
+- The user's remarks on the page with 49/50: too many inputs; selected parts of a sample cannot be deleted.
+- Direction (user): a popup editor for every selector and regex field, the editor kind taken from the field, so that a
+  regex is not typed whole by hand (typing in the editor is fine). "Do what the editor can do."
+- Proposed, not yet approved as a design: the expression is a chain of readable blocks, added by selecting in a sample
+  line or from a searchable list; what is not recognized stays a "regex" block with its text; matches are checked live
+  on log lines, with RE2 in the backend; templates for passwords, tokens, JWT, start of a traceback.
+- Fields: `selector` of `stage.match` (LogQL: labels and line filters), `expression` of `stage.drop`, `stage.replace`,
+  `stage.regex`, `firstline` of `stage.multiline`, `regex` of relabel rules (matches the whole value). `stage.pattern`
+  is not a regex.
+- Mockup: https://claude.ai/artifact/8bFPXoxuKg6sawy1xcwSpv (source `C:\temp\alloy-editor-mock\selector-editor.html`).
+  Rebuilt 2026-12-26 on the block set (version "Block editor"): six field tabs, parses existing values, three presets,
+  OTBR stays raw. Its parser read and rewrote all 122 expressions unchanged. Matching is the browser engine, not RE2.
+  Accepted by the user (2026-12-26, "such an editor will do").
+- No ready editor to embed was found (web search: plain-regex, chenz24/regex-studio (AGPL), VisualRegex, regulex, grex
+  (WASM, our CSP would block it), elastic/go-grok as a source of named patterns).
+- Count over `E:\src\smart-home\instances\home\logs\alloy` (not compared with HA), by the constructs used, not tried in
+  an editor. "now" = only literals, `\d+`, `\S+`, `.*?`; "additions" = also one of words, optional piece, end of line,
+  ignore case, `[^x]+`, `\s`, `\w`, `\b`; "text" = the rest.
+
+  | Where | Total | now | additions | text |
+  |---|---|---|---|---|
+  | `stage.replace` | 63 | 13 | 3 | 47 |
+  | `firstline` | 24 | 0 | 0 | 24 |
+  | relabel `regex` | 22 | 20 | 2 | 0 |
+  | `stage.drop` | 8 | 5 | 2 | 1 |
+  | `stage.regex` | 5 | 0 | 1 | 4 |
+
+  `firstline`: the script gave 15 "additions" (`^[^...]`, a negation), moved by hand to "text". Relabel: 9 are IP
+  addresses with an unescaped dot, counted as "now". Selectors: 148, all fit the model of task 49, 17 keep a raw line
+  regex.
+- **Decomposition into blocks** (done 2026-12-26 with a throwaway parser; 122 expressions, 61 distinct; structure only,
+  matches not tested): all split into blocks. Flat chain 91, one level of "one of" 17, two levels 11, three levels 3.
+  Recommended as raw: 2 (`firstline` of OTBR, a negation spelled out in three levels).
+- Blocks: text (with chips for newline, tab, CR, ESC), character run (digits, non-space, space, word, set, all except)
+  with a count, any character, start/end/word boundary, one of words, one of variants (nested), optional piece,
+  captured piece (plain or named), ignore case; a repeated group occurs once. Presets worth having: "line does not
+  start with" (15 `firstline` are only that), exception line (10 `stage.replace`), date and time.
+- 9 relabel values are IP addresses with an unescaped dot: the editor must not silently change them.
+- **Specs** 51-58 (2026-12-26, approved). No release of 49/50. Kept: the parser of `model/selector.ts` (without its
+  words/starts/contains forms) and the reading of live lines; `selector-builder.ts`, the sample-line UI and
+  `model/sample.ts` are replaced. Added by the user: the pencil as a suffix inside the field, the `?` there too.
+- Read in Alloy v1.23.0 while writing: `stage.replace` replaces only the groups (the mockup replaced a match without
+  groups); relabel `regex` is `^(?s:...)$`; there are also `regex` fields in `json`, `logfmt`,
+  `structured_metadata` and `skip_regex` in `luhn`.
+- **Task 51** (done, 2026-12-26; not released): see `docs/tasks/51-regex-block-model.md`, "As built". `npm test` (147,
+  with `ALLOY_CONFIG_DIR`) and `npm run build` passed; no user interface, so nothing to try on HA.
+- **Open for the user:** 10 real line filters are `raw` because of `(?i:...)`, a flag for a part of the expression. A
+  block for it is not in the spec.
+- **Task 52** (done, 2026-12-26; not released): the pencil in `stage.drop` `expression` and relabel `regex` opens the
+  window; see `docs/tasks/52-regex-editor-window.md`, "As built". `npm test` (151 passed, 2 skipped without
+  `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py` and `52-check` (light, dark, 390 px, keyboard, a save
+  through `alloy validate`, no CSP violation; the only console error is a 404 of `favicon.ico` in the test server)
+  passed. Not run on HA. The user has not yet given remarks on the screenshots.
+- **Task 53** (done, 2026-12-26; not released): the window shows what the expression matches, see
+  `docs/tasks/53-editor-matching.md`, "As built". New dependency: none. Passed: `go vet`, `go test`, `npm test` (155,
+  2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `53-check` (real Alloy, made-up lines,
+  no CSP violation), `50-check`, `52-check`. Not run on HA. The user has not yet given remarks on the screenshots.
+- Seen on the screenshots: at 900 px height the checked lines are below the fold of the window; scroll to see them.
+- **Task 54** (done, 2026-12-26; not released): a piece selected in a checked line becomes a block, see
+  `docs/tasks/54-editor-block-from-selection.md`, "As built". New dependency: none. Passed: `npm test` (152, 2 skipped
+  without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `54-check`, `52-check`, `53-check`; backend not
+  changed. Not run on HA. Not verified: selecting by touch (the user tries it on the phone).
+- **Task 55** (done, 2026-12-26; not released): every regex field has the editor, see
+  `docs/tasks/55-editor-other-regex-fields.md`, "As built". New dependency: none. Passed: `go vet`, `go test`,
+  `npm test` (155, 2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `55-check`,
+  `52-check`, `53-check`, `54-check`. Not run on HA. The user has not yet given remarks on the screenshots.
+- **Task 56** (done, 2026-12-27; not released): the selector of `stage.match` is edited in the same kind of window, see
+  `docs/tasks/56-editor-selector.md`, "As built". The builder of task 49 is removed. New dependency: none. Passed:
+  `npm test` (155, 2 skipped without `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py`, `52-check` to
+  `56-check`. Not run on HA. The user has not yet given remarks on the screenshots.
+- Screenshots for the user: `C:\temp\alloy56-shots` (and `alloy55-shots`; delete after the review).
+- **Next** (new chat):
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md,
+ARCHITECTURE.md ("Block editor"), HANDOFF.md ("Status", "Block editor") and
+docs/tasks/57-hints-inside-fields.md. Implement task 57, update docs/tasks/00-index.md and HANDOFF.md,
+commit, show me screenshots, stop. No release and no push.
+```
+
+Release 0.30.0 (tasks 46-48): version commit fed696d, merged and pushed to `origin/main` (1ffac1b)
+on 2026-12-26, not run on HA. Next: the user updates the add-on and looks at the page.
+
+Latest: task 45 (the switch to Angular, 0.29.0) is done and in `origin/main` (merge 8696408), see "Task 45". Tasks 46-48 are released in 0.30.0:
 see "Task 48", "Task 47", "Task 46" and "Remarks of the user on the Angular page". The rest of this section is older.
 
 2026-12-25. Task 28 (dry run of stages in the page, 0.23.0) is `IN_PROGRESS`: pushed, not run on HA. Readable
@@ -24,6 +118,38 @@ The user keeps only what the stock live debugging shows. Tasks 30-32 are not don
 - Next: task 31 (decided by the user): an own Alloy build with live debugging for journal and push; syslog has it
   (seen on HA 2026-12-25, `Original` with all `__syslog_*`). Spec `docs/tasks/31-patched-alloy.md`, no code yet.
 
+## Task 50: a beginning from a sample line (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/50-variant-from-sample-line.md`, "As built". No new dependency, backend
+  unchanged. `45-check/serve.sh` takes `ALLOY_AT` for a real Alloy.
+- To tell the user: selecting by touch is not tried; on a phone the `Sample line` field opens the keyboard; any
+  change of the stage selection now gives new inputs.
+- Screenshots for the user: `C:\temp\alloy50-shots` (delete after the review).
+- Next: the user's look, then a release of 49 and 50 (version, `CHANGELOG.md`, push) only on approval. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 50", "Task 49") and ARCHITECTURE.md ("Angular front end"). Tasks 49 and 50 are done and not released.
+My remarks after looking at the page: <remarks>. Propose first; no release and no push without approval.
+```
+
+## Task 49: selector builder of stage.match (done, 2026-12-26; not released)
+- What was built and checked: `docs/tasks/49-selector-builder.md`, "As built". No new dependency, backend unchanged.
+- To tell the user: no pattern filters (Alloy refuses them); a selector with `or` is text only; **is one of** with one
+  value reopens as `=~`; 71 real selectors read as "starts with", 17 stay a regex (`^a|^b` and unanchored ones).
+- Screenshots for the user: `C:\temp\alloy49-shots` (delete after the review).
+- Next: the user's look, then task 50. No release and no push without approval. In a new chat:
+
+```
+Add-on alloy_logs in E:\src\home-assistant-addons, branch alloy_logs/task31. Read alloy_logs/CLAUDE.md, HANDOFF.md
+("Task 49"), ARCHITECTURE.md ("Angular front end") and docs/tasks/50-variant-from-sample-line.md. Implement task 50,
+update docs/tasks/00-index.md and HANDOFF.md, commit, show me screenshots, stop. No release and no push without approval.
+```
+
+## Tasks 49, 50: selector builder (specs written, 2026-12-26, no code)
+- The user asked for an editor of `stage.match` selectors and picked "a variant from a sample line". Mockup:
+  https://claude.ai/artifact/8xwhXXFeKCansGMdgv8NUi (hand-drawn; controls not tried by hand).
+- A count over the user's local configs (148 selectors, not compared with HA: SSH refused): all fit the model
+  (label conditions + line filters); 51 are labels only, 9 words, 81 start-of-line regexes, 7 other regexes.
 ## Task 48: the other forms in Angular Material (done, 2026-12-26; not released)
 - What was built and checked: `docs/tasks/48-other-forms-look.md`, "As built".
 - To tell the user: `forward_to` is a drop-down with ticks, not a column of checkboxes; nested blocks have no groups;

@@ -1,0 +1,38 @@
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.relabel.journal.receiver]
+}
+
+// Made-up rules.
+loki.relabel "journal" {
+	rule {
+		source_labels = ["address"]
+		regex         = "10.0.0.7"
+		action        = "drop"
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Expressions of several shapes, with made-up values.
+loki.process "journal" {
+	// Noise of two kinds.
+	stage.drop {
+		expression = `^BPF prog-id=\d+ op=(?:LOAD|UNLOAD)$`
+	}
+
+	// Records that are too deeply nested for blocks.
+	stage.drop {
+		expression = "^(a|(b|(c|d)x)y)z"
+	}
+
+	forward_to = [loki.write.out.receiver]
+}
+
+loki.write "out" {
+	endpoint {
+		url = "http://127.0.0.1:12438/loki/api/v1/push"
+	}
+}

@@ -1,6 +1,8 @@
 // The attributes a block can have. A field reads the text of an attribute into what a form shows and writes it back. A value that is
 // not a literal (`sys.env(...)`, a reference) stays an expression: it is shown and written as it is.
 
+import { parseSelector } from './selector.ts';
+
 export interface Value {
   text: string;
   expression: boolean;
@@ -96,6 +98,41 @@ export class StringField extends Field {
   protected code(text: string, previous?: string) {
     // A raw string stays raw: a regular expression keeps its single backslashes.
     return previous?.startsWith('`') && !text.includes('`') ? `\`${text}\`` : JSON.stringify(text);
+  }
+}
+
+/** What a regex of a field does, which decides what the block editor shows for it. */
+export type RegexUse =
+  /** Picks lines, or a value named by `source`. */
+  | 'line'
+  /** `regex` of a relabel rule: the whole value of a label. */
+  | 'rule'
+  /** The groups are replaced (stage.replace). */
+  | 'replace'
+  /** The named groups become extracted values (stage.regex). */
+  | 'extract'
+  /** Picks the lines that start an entry (stage.multiline). */
+  | 'firstline'
+  /** Picks names of keys or values. */
+  | 'keys'
+  /** Picks pieces of text that are left alone (stage.luhn). */
+  | 'skip';
+
+/** A regex that the block editor opens. */
+export class RegexField extends StringField {
+  readonly use: RegexUse;
+
+  constructor(name: string, options: FieldOptions & { use?: RegexUse }) {
+    super(name, options);
+    this.use = options.use ?? 'line';
+  }
+}
+
+/** The LogQL selector of stage.match; the block editor shows it as conditions. */
+export class SelectorField extends StringField {
+  override check(value: Value): string | undefined {
+    const selector = value.expression ? undefined : parseSelector(value.text);
+    return selector && !selector.labels.length ? 'Alloy needs at least one label condition.' : super.check(value);
   }
 }
 

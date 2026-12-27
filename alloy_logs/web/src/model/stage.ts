@@ -6,7 +6,7 @@ import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
 import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
-import { StringField, stringLiteral } from './fields.ts';
+import { RegexField, SelectorField, StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
 import type { FormDoc } from './settings.ts';
@@ -161,7 +161,7 @@ export const STAGES: Record<string, Declaration> = {
     },
     fields: [
       text('source', 'The extracted value to test. Default: the log line.'),
-      text('expression', 'A regular expression that must match.'),
+      new RegexField('expression', { hint: 'A regular expression that must match.' }),
       text('value', 'The source must be exactly this.'),
       text('separator', 'Put between several sources. Default: ";".', ';'),
       text('older_than', 'Drop lines older than this, such as "24h".'),
@@ -198,7 +198,7 @@ export const STAGES: Record<string, Declaration> = {
     },
     fields: [
       map('expressions', 'Name of an extracted value = JMESPath expression that finds it.'),
-      text('regex', 'Also take the keys that match this.'),
+      new RegexField('regex', { use: 'keys', hint: 'Also take the keys that match this.' }),
       text('source', source),
       flag('drop_malformed', 'Whether lines that are not valid JSON are dropped. Default: false.'),
     ],
@@ -247,7 +247,7 @@ export const STAGES: Record<string, Declaration> = {
     },
     fields: [
       map('mapping', 'Name of an extracted value = key in the line; an empty value means the same name.'),
-      text('regex', 'Also take the keys that match this.'),
+      new RegexField('regex', { use: 'keys', hint: 'Also take the keys that match this.' }),
       text('source', source),
     ],
     check: (values) => oneOf(values, 'mapping', 'mapping', 'regex'),
@@ -263,7 +263,7 @@ export const STAGES: Record<string, Declaration> = {
       text('replacement', 'What is written instead. Default: "**REDACTED**".', '**REDACTED**'),
       number('min_length', 'The fewest digits of such a number. Default: 13.', '13'),
       text('delimiters', 'Characters that may stand between the digits.'),
-      text('skip_regex', 'Text that matches this is not checked.'),
+      new RegexField('skip_regex', { use: 'skip', hint: 'Text that matches this is not checked.' }),
       text('source', source),
     ],
   },
@@ -275,7 +275,7 @@ export const STAGES: Record<string, Declaration> = {
       'What happens': ['action', 'drop_counter_reason', 'pipeline_name'],
     },
     fields: [
-      new StringField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
+      new SelectorField('selector', { required: true, hint: 'A LogQL selector such as {job="name"}, with optional line filters.' }),
       new EnumField('action', { keep: 'Run the inner stages on these lines.', drop: 'Drop these lines.' },
         { default: 'keep', hint: 'What happens to the lines that are picked. Default: keep.' }),
       text('drop_counter_reason', 'The reason under which dropped lines are counted. Default: "match_stage".', 'match_stage'),
@@ -319,7 +319,7 @@ export const STAGES: Record<string, Declaration> = {
       Limits: ['max_lines', 'max_wait_time', 'trim_newlines'],
     },
     fields: [
-      new StringField('firstline', { required: true, hint: 'A regular expression that finds the first line of an entry.' }),
+      new RegexField('firstline', { use: 'firstline', required: true, hint: 'A regular expression that finds the first line of an entry.' }),
       number('max_lines', 'The most lines in one entry. Default: 128.', '128'),
       text('max_wait_time', 'The longest wait for more lines. Default: "3s".', '3s'),
       flag('trim_newlines', 'Whether line breaks at the end of each line are removed. Default: true.', 'true'),
@@ -347,8 +347,8 @@ export const STAGES: Record<string, Declaration> = {
   regex: {
     key: 'expression', group: 'Parse', hint: 'Takes values out of the line with a regular expression.',
     fields: [
-      new StringField('expression', {
-        required: true,
+      new RegexField('expression', {
+        use: 'extract', required: true,
         hint: 'A regular expression (RE2) with named groups (?P<name>...); each group becomes an extracted value.',
       }),
       text('source', 'The extracted value that is read. Default: the log line.'),
@@ -358,8 +358,8 @@ export const STAGES: Record<string, Declaration> = {
   replace: {
     key: 'expression', group: 'Change', hint: 'Changes parts of the line, for example to hide a secret.',
     fields: [
-      new StringField('expression', {
-        required: true, hint: 'A regular expression (RE2); what its groups in parentheses match is replaced.',
+      new RegexField('expression', {
+        use: 'replace', required: true, hint: 'A regular expression (RE2); what its groups in parentheses match is replaced.',
       }),
       new StringField('replace', { emptyAllowed: true, hint: 'The new text. Without it the matched part is removed.' }),
       text('source', 'The extracted value that is read and written back. Default: the log line.'),
@@ -385,7 +385,7 @@ export const STAGES: Record<string, Declaration> = {
     hint: 'Attaches extracted values to the entry without indexing them, for values that differ a lot.',
     fields: [
       map('values', 'Name = name of the extracted value; an empty value means the same name.'),
-      text('regex', 'Also attach the extracted values that match this.'),
+      new RegexField('regex', { use: 'keys', hint: 'Also attach the extracted values that match this.' }),
     ],
   },
   structured_metadata_drop: {

@@ -1,0 +1,41 @@
+livedebugging {
+	enabled = true
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Made-up rules.
+loki.relabel "journal" {
+	rule {
+		source_labels = ["address"]
+		regex         = "10\\.0\\.0\\.[0-9]+"
+		action        = "drop"
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Made-up stages.
+loki.process "journal" {
+	stage.drop {
+		expression = `ошибка (?P<code>\d+)|ERROR (?P<name>\w+)`
+	}
+
+	stage.drop {
+		source     = "level"
+		expression = "debug|trace"
+	}
+
+	forward_to = [loki.write.out.receiver]
+}
+
+loki.write "out" {
+	endpoint {
+		url = "http://127.0.0.1:12438/loki/api/v1/push"
+	}
+}

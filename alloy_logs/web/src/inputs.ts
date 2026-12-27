@@ -1,9 +1,10 @@
 // The inputs of any block, built from its declaration: one per field, and the same again for its nested blocks.
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,7 +12,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { Block } from './model/block.ts';
 import { BUTTONS, INPUTS } from './model/controls.ts';
 import {
-  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField,
+  BoolField, DecimalField, ForwardField, ListField, MapField, mapRows, NumberField, NumberListField, ReferenceField, RegexField, SelectorField,
 } from './model/fields.ts';
 import type { Field, Value } from './model/fields.ts';
 import { newChild } from './model/settings.ts';
@@ -20,6 +21,10 @@ import { Data } from './data.ts';
 import { Help } from './help.ts';
 import { Icon } from './icon.ts';
 import { ListInput } from './list-input.ts';
+import { RegexEditor } from './regex-editor.ts';
+import type { RegexEdit } from './regex-editor.ts';
+import { SelectorEditor } from './selector-editor.ts';
+import type { SelectorEdit } from './selector-editor.ts';
 import { TipFor } from './tooltip.ts';
 
 /** A row that is still empty is not part of the text. */
@@ -88,7 +93,10 @@ export class MapInput {
 /** One field: the input follows the class of the field, an expression is edited as code. */
 @Component({
   selector: 'app-field',
-  imports: [Help, ListInput, MapInput, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [
+    Help, Icon, ListInput, MapInput, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule,
+    TipFor,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'field', '[class.off]': '!!off()', '[attr.data-field]': 'field().name' },
   template: `
@@ -107,38 +115,52 @@ export class MapInput {
               @for (ref of refs.all; track ref) { <mat-option [value]="ref">{{ ref }}</mat-option> }
             </mat-select>
           }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else if (table()) {
         <div class="map" role="group" [attr.aria-label]="field().name">
           <span class="map-title">{{ title() }}</span>
           <app-map [name]="field().name" [text]="text()" [disabled]="disabled()" (changed)="type($event)" />
         </div>
+        <app-help [tip]="hint()" [about]="field().name" />
       } @else if (toggle()) {
         <mat-slide-toggle [checked]="on()" [disabled]="disabled()" (change)="choose($event.checked ? 'true' : 'false')">
           {{ title() }}</mat-slide-toggle>
+        <app-help [tip]="hint()" [about]="field().name" />
       } @else if (list()) {
-        <app-list [name]="field().name" [label]="title()" [text]="text()" [disabled]="disabled()" (changed)="type($event)" />
+        <app-list [name]="field().name" [label]="title()" [hint]="hint()" [text]="text()" [disabled]="disabled()"
+          (changed)="type($event)" />
       } @else if (options(); as options) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>{{ title() }}</mat-label>
           <mat-select [value]="value()?.text ?? field().default ?? ''" [disabled]="disabled()" (selectionChange)="choose($event.value)">
             @for (option of options; track option.value) { <mat-option [value]="option.value">{{ option.label }}</mat-option> }
           </mat-select>
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else if (area()) {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>{{ title() }}</mat-label>
           <textarea matInput class="code" spellcheck="false" [rows]="rows()" [value]="text()" [disabled]="disabled()"
             [placeholder]="field().multiline ? placeholder() : ''" (input)="type($any($event.target).value)"></textarea>
+          @if (pencil(); as hint) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
+              (click)="openEditor()"><app-icon name="edit" /></button>
+          }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       } @else {
         <mat-form-field subscriptSizing="dynamic" floatLabel="always">
           <mat-label>{{ title() }}</mat-label>
           <input matInput spellcheck="false" [attr.inputmode]="inputmode()" [value]="text()" [placeholder]="placeholder()"
             [disabled]="disabled()" (input)="type($any($event.target).value)">
+          @if (pencil(); as hint) {
+            <button matIconButton matSuffix type="button" class="edit-regex" aria-label="Edit as blocks" [appTip]="hint"
+              (click)="openEditor()"><app-icon name="edit" /></button>
+          }
+          <app-help matSuffix [tip]="hint()" [about]="field().name" />
         </mat-form-field>
       }
-      <app-help [tip]="hint()" [about]="field().name" />
     </div>
     @if (chosen(); as meaning) { <small>{{ meaning }}</small> }
     @if (field().emptyAllowed && !off() && !references()) {
@@ -160,6 +182,10 @@ export class FieldInput {
   readonly field = input.required<Field>();
   /** The id of the component whose form it is. */
   readonly holder = input.required<string>();
+  /** The `source` of the block, which a regex of it then reads. */
+  readonly reads = input<string | undefined>(undefined);
+  /** The `replace` of the block, which the editor of its `expression` puts in. */
+  readonly replacement = input<string | undefined>(undefined);
   readonly value = input.required<Value | undefined>();
   /** The value as the form was opened. */
   readonly initial = input<Value | undefined>(undefined);
@@ -172,6 +198,40 @@ export class FieldInput {
   readonly changed = output<Value | undefined>();
   private readonly data = inject(Data);
   protected readonly emptyHint = INPUTS.emptyString;
+  private readonly dialog = inject(MatDialog);
+  private editor?: MatDialogRef<unknown, string>;
+
+  constructor() {
+    // The window belongs to this input: it goes with it.
+    inject(DestroyRef).onDestroy(() => this.editor?.close());
+  }
+
+  /** The hint of the pencil, which opens the block editor; undefined: the field has none, or cannot be edited. */
+  protected readonly pencil = computed(() => {
+    const field = this.field();
+    if (this.value()?.expression || this.disabled()) return undefined;
+    if (field instanceof SelectorField) return INPUTS.editSelector;
+    return field instanceof RegexField ? INPUTS.editRegex : undefined;
+  });
+
+  protected openEditor() {
+    const field = this.field();
+    const size = { width: '760px', maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100dvh - 16px)' };
+    if (field instanceof RegexField) {
+      const { use } = field;
+      const data: RegexEdit = {
+        name: field.name, text: this.text(), use, reads: this.reads() || undefined,
+        replacement: use === 'replace' ? this.replacement() ?? '' : undefined,
+      };
+      this.editor = this.dialog.open<RegexEditor, RegexEdit, string>(RegexEditor, { data, ...size });
+    } else {
+      this.editor = this.dialog.open<SelectorEditor, SelectorEdit, string>(SelectorEditor, { data: { text: this.text() }, ...size });
+    }
+    this.editor.afterClosed().subscribe((text) => {
+      this.editor = undefined;
+      if (text !== undefined) this.type(text);
+    });
+  }
 
   protected readonly title = computed(() =>
     this.field().name + (this.field().required ? ' *' : '') + (this.value()?.expression && !this.references() ? ' (expression)' : ''));
@@ -254,7 +314,8 @@ export class FieldInput {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #input let-field>
-      <app-field [field]="field" [holder]="holder()" [value]="form().values[field.name]" [initial]="initial()?.values?.[field.name]"
+      <app-field [field]="field" [holder]="holder()" [reads]="form().values['source']?.text" [replacement]="form().values['replace']?.text"
+        [value]="form().values[field.name]" [initial]="initial()?.values?.[field.name]"
         [off]="off()[field.name]" [problem]="problems()[field.name]" [warning]="warnings()[field.name]" [editable]="editable()"
         (changed)="set(field.name, $event)" />
     </ng-template>

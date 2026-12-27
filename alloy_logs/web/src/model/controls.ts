@@ -40,6 +40,30 @@ export const BUTTONS = {
 };
 
 export const INPUTS = {
+  /** The window of the selector of stage.match. */
+  selectorLabels: 'Conditions on the labels of the stream; all must hold, and Alloy needs at least one. The values of =~ and !~ '
+    + 'are regexes that match the whole value.',
+  selectorLines: 'Conditions on the line; all must hold. Each one is a regex that matches anywhere in the line.',
+  selectorNoLabel: 'Alloy needs at least one label condition.',
+  /** With several line conditions, the one that a selection in a line goes to. */
+  selectorPick: 'Select a piece of a line to add it as a block to the line condition with the highlighted border.',
+  /** Lines of the live debugging in the block editor. */
+  sampleEnters: 'A line from the log is the one that enters this component: the stages above the match may have changed it.',
+  sampleWaiting: 'No line has arrived yet. The page waits: a line appears as it enters the component.',
+  sampleStopped: 'No line arrived. Read the log again or paste a line.',
+  sampleOff: 'Live debugging is off: turn on the add-on option live_debugging and restart, or paste a line.',
+  /** Matching in the block editor. */
+  matchArriving: 'Lines appear as they enter the component.',
+  matchPick: 'Select a piece of a line to add it as a block: it goes after the selected block, else at the end.',
+  matchRule: 'A rule reads values of labels, not lines: paste values.',
+  matchKeys: 'The expression is tried on names of keys, not on the line: paste names.',
+  matchSkip: 'A number in a piece of text that matches is not hidden: paste texts.',
+  matchReplace: 'What the groups in parentheses match is replaced, in every match.',
+  matchNoGroup: 'Without a group in parentheses nothing is replaced: turn on capture on a block, or write ( ) in the text.',
+  matchTemplate: 'The new text is a template: it is shown as written, not evaluated.',
+  matchExtract: 'Each named captured piece becomes an extracted value.',
+  matchNoName: 'Nothing is extracted: turn on capture on a block and give the value a name.',
+  matchFirstline: 'A line that matches starts an entry; the lines after it that do not are joined to it.',
   wiring: 'Drag from the right dot of a block to the left dot of another one to connect them. Click a line to disconnect.',
   /** For a graph that can also be drawn top to bottom and used from the keyboard. */
   ports: 'Drag from the dot where lines leave a block to the dot where they enter another one. From the keyboard: on a '
@@ -49,6 +73,8 @@ export const INPUTS = {
   label: 'The name of the new component. Other blocks refer to it by type and label.',
   usedBy: 'The source that is to apply these rules to its lines.',
   stageType: 'What the new stage does.',
+  editRegex: 'Build and edit the expression as blocks.',
+  editSelector: 'Build and edit the selector as conditions.',
   emptyString: 'Write "" into the file. This differs from leaving the field out, which means the default.',
   expression: 'This value is not a plain text but code, such as a reference or sys.env(...). It is written as it is.',
 };

@@ -3,14 +3,16 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatChipsModule } from '@angular/material/chips';
 import type { MatChipInputEvent } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { Help } from './help.ts';
 import { Icon } from './icon.ts';
+import type { Tip } from './tooltip.ts';
 
 const split = (text: string) => text.split(',').map((item) => item.trim()).filter(Boolean);
 const ENTER = 13;
 
 @Component({
   selector: 'app-list',
-  imports: [Icon, MatChipsModule, MatFormFieldModule],
+  imports: [Help, Icon, MatChipsModule, MatFormFieldModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-form-field subscriptSizing="dynamic" floatLabel="always">
@@ -25,6 +27,7 @@ const ENTER = 13;
       <input [matChipInputFor]="grid" matChipInputAddOnBlur [matChipInputSeparatorKeyCodes]="keys" spellcheck="false"
         [attr.aria-label]="name() + ': add'" [placeholder]="disabled() ? '' : 'Enter or a comma adds'"
         (matChipInputTokenEnd)="end($event)" (input)="typed($any($event.target))">
+      <app-help matSuffix [tip]="hint()" [about]="name()" />
     </mat-form-field>
   `,
   styles: `
@@ -36,6 +39,7 @@ const ENTER = 13;
 export class ListInput {
   readonly name = input.required<string>();
   readonly label = input.required<string>();
+  readonly hint = input.required<Tip>();
   readonly text = input.required<string>();
   readonly disabled = input(false);
   readonly changed = output<string>();

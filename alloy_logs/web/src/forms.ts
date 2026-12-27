@@ -28,8 +28,8 @@ import { EditFlow } from './save.ts';
           <mat-label>Comment</mat-label>
           <textarea matInput class="comment-input" [rows]="rows()" [value]="value()" [disabled]="disabled()"
             (input)="changed.emit($any($event.target).value)"></textarea>
+          <app-help matSuffix [tip]="hint" about="Comment" />
         </mat-form-field>
-        <app-help [tip]="hint" about="Comment" />
       </div>
     </mat-card>
   `,
@@ -91,8 +91,8 @@ export class BlockForm {
             <mat-label>Code</mat-label>
             <textarea matInput class="code code-input" wrap="off" spellcheck="false" [rows]="rows()" [value]="fields().code"
               (input)="set('code', $any($event.target).value)"></textarea>
+            <app-help matSuffix [tip]="hint" about="Code" />
           </mat-form-field>
-          <app-help [tip]="hint" about="Code" />
         </div>
       </mat-card>
     </app-edit-flow>

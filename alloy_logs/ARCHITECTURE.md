@@ -46,6 +46,46 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   `Form | Code` is hidden, not removed, under unsaved input: removed, the form moved away from an open list.
 - **Rules page:** numbered tiles, dragged within the list; the operations of a rule are in its panel, as for stages.
 - Pending changes of a chain live in one root service (`web/src/editor.ts`), for the stage page and the rules page.
+- **Selector builder** (decided by the user, 2026-12-26; specs 49, 50): the `selector` of `stage.match` is edited as label
+  and line conditions, with the text field kept as the source; an own parser in `web/src/model/`, nothing ready fits.
+  A beginning of a line can be made from a line of the live debugging or a pasted one.
+
+### Selector builder
+- **Line filters of `stage.match`** (read in the source of Alloy v1.23.0, `internal/component/common/logql`, and seen with
+  its `validate` for `| json`): only `|=`, `!=`, `|~`, `!~`, also chained with `or`; no pattern filter (`|>`, `!>`), no
+  `ip()`, no other stage; at least one label matcher.
+- `web/src/model/selector.ts`: own parser of that subset without `or`. Each condition keeps its source text until it is
+  edited. A line condition is a regex: `|=` and `!=` are read as the regex of their text, and a condition that is one
+  piece of text is written as `|=` / `!=`, anything else as `|~` / `!~`. A text it does not read comes with the reason.
+- Window (task 56): `web/src/selector-editor.ts`, label conditions and one chain of blocks per line condition
+  (`web/src/regex-blocks.ts`, shared with the regex window). A line passes when all line conditions hold: the page asks
+  `api/match` once per condition and combines the answers (`filtered` in `model/match.ts`). The builder of task 49 above
+  the field is gone.
+
+### Block editor (decided by the user, 2026-12-26; specs 51-58; released in 0.31.0)
+- Replaces the selector builder of tasks 49 and 50, which were never released: too many inputs in the panel, selected parts
+  of a sample could not be deleted.
+- Every regex field and the `selector` of `stage.match` open a popup from a pencil inside the field: the expression is
+  a chain of blocks, what the blocks cannot say stays raw text, and an untouched expression is not changed.
+- Matching on sample lines is done by the backend with Go `regexp` (RE2), not by the browser.
+- The `?` of a form field is a `matSuffix` inside it, after the pencil (task 57). It takes pointer events, so it opens in
+  a disabled field too. `app-list` renders its own: Material does not see a suffix projected through a component.
+  Controls without a field keep the button beside them.
+- Matching (task 53): `POST api/match` (`backend/match.go`) takes the expression, whether it is the whole value, and
+  lines; it answers the compile error or per line the first match and its groups **in UTF-16 code units**. It stores and
+  logs nothing. `web/src/match-lines.ts` shows it in the window; live lines come from `web/src/live-lines.ts`.
+- Every regex field (task 55): `RegexField.use` says what the result means. The preview of `stage.replace` is
+  computed by the backend (all matches, groups only, a template as written), as `replace.go` does.
+- Blocks from a selection (task 54): a piece selected in a checked line is added after the selected block
+  (`pickedOffers`, `addPicked` in `model/regex-edit.ts`); only blocks that match it are offered. It replaced the sample
+  line of task 50. The offers keep a fixed place under the lines: a layout that moves while the mouse selects spoils the
+  selection.
+- `web/src/model/regex.ts`: `parseRegex` / `writeRegex` / `editBlock`. A block keeps its `source`; a group has none, its
+  blocks have theirs. `raw` is always the whole expression, with the reason. The limit of two levels counts "one of"
+  (also the top-level `|`), not optional or captured pieces, as the accepted mockup does.
+- Window (task 52): `web/src/regex-editor.ts` (a Material dialog) on the pure operations of `model/regex-edit.ts`; a
+  field opens it when its class is `RegexField` (`wholeValue`: relabel). The blocks are the state and the result text
+  is written from them; typing the result reads it again. **Apply** changes the field only when the text differs.
 
 ### Skeleton, build and CSP (task 38)
 - `web/`: Angular 22.3.4 (zoneless), Angular Material and CDK 22.3.5, `@angular/build` and CLI 22.3.2, TypeScript 6.0.3,

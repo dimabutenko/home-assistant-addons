@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.0
+- **Block editor** of regexes: the pencil in a regex field of a stage or a label rule opens the expression as a chain of readable blocks, added from a searchable list (with presets such as date and time) or changed one by one. What the blocks cannot say stays text, and an expression you did not change is written back as it was.
+- The window shows what the expression matches and captures, and for `stage.replace` the line after the replacement, on lines you paste or, in a `loki.process` stage that reads the line, take **From the log**. A piece selected in such a line becomes a block.
+- The `selector` of `stage.match` has a window of the same kind: conditions on labels and on the line, the line conditions as blocks, and for each line whether it passes and why not.
+- The `?` of a form field is inside the field.
+
 ## 0.30.0
 - Stages of a `loki.process`: one list in the order they run, without sections and without the collapsed and expanded modes. A card shows the type and the comment of the stage; each `stage.match` opens by its arrow.
 - Forms of stages, components and label rules are cards by meaning with outlined fields. A list is typed as chips, a `true`/`false` setting is a switch, several receivers are picked from a drop-down list.

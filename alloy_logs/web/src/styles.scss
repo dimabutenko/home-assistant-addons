@@ -308,6 +308,13 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .status-running, .status-incomplete { color: light-dark(#8a5300, #ffc46b); }
 .status-out { color: light-dark(#006d3b, #7bdb9b); }
 .debug-tree .status-skipped, .debug-tree .status-not { opacity: .6; }
+// The source and the relabel rules, before the stages.
+.debug-tree ul.debug-path { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.debug-path .group { margin-top: 6px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.debug-path .group small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.debug-path .note { margin-top: 6px; font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
+.status-unknown, .status-unarrived { color: light-dark(#8a5300, #ffc46b); }
+.status-ruled { color: var(--mat-sys-error); }
 .debug-step h2 { margin: 0 0 8px; font-size: 16px; }
 .debug-step h3 { display: flex; gap: 8px; margin: 0; font-size: 13px; }
 .debug-step h4 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); }
@@ -335,6 +342,8 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .line-row.current { background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent); }
 .line-row button { display: flex; flex: 1; flex-direction: column; min-width: 0; height: 100%; justify-content: center; padding: 0 8px 0 0; }
 .line-row .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; white-space: nowrap; }
+.line-row .meta :is(.ending, .flags) { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
+.line-row .meta .flags { flex: 1; }
 .line-row .text { overflow: hidden; font: 12px ui-monospace, Consolas, monospace; white-space: nowrap; text-overflow: ellipsis; }
 
 @media (max-width: 700px) {

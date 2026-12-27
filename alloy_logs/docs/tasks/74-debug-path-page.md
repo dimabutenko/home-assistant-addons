@@ -16,5 +16,15 @@ from `Input` as now until task 75.
 record, a dropped line, stepping through rules into stages, several lines; no CSP violation, 390 px.
 
 ## Definition of Done
-- [ ] Code, tests and the check green; the user has been offered the running page.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code, tests and the check green; the user has been offered the running page.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Results (2026-12-27)
+- `web/src/model/debug.ts` (endings of lines without steps, `ruleGroups`, `walkRules`), `debug.ts`, `debug-data.ts`,
+  `app.ts` (`#/rules/<id>/<n>` opens a rule); tests in `model/debug.test.ts`.
+- Passed on Windows: `npm test`, `npm run build`, `test_addon.py`, `74-check` (patched Alloy, `api` and `syslog`,
+  made-up lines, behind the CSP, headless Edge, light, dark, 390 px) and again `66-check` and `68-check`.
+- Not run: `67-check`, `loki.source.journal`, HA, arm64, touch, a real phone. In the check no line differed, lacked a
+  source message or a replayable rule: those marks are tested in the model only.
+- Beyond the spec: a group whose rules are in another component says which; the path also lists failed source streams.
+- With a path, First and Home go to `Source`. View A is unchanged; a line dropped by a rule is "not reached" there.

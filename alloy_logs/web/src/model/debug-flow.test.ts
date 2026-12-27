@@ -27,7 +27,7 @@ const messages = (...steps: (string | [string, Partial<Message>])[]): Message[] 
 })];
 const running = { running: true, ended: 0, now: 10_000, settleMs: 5000 };
 const walked = (list: Message[], last: string) => {
-  const entry: Entry = { id: 1, time: '', line: '', last, incomplete: false, steps: 1, at: 1000 };
+  const entry: Entry = { id: 1, time: '', line: '', last, incomplete: false, steps: 1, at: 1000, arrived: true };
   return walk(rows, list, ending(entry, rows, running));
 };
 

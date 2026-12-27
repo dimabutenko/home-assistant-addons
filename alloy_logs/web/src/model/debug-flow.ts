@@ -84,8 +84,8 @@ export function flowLayout(rows: readonly Row[], open: ReadonlySet<string>, vert
 }
 
 /** "3 passed, 1 changed", in the order of the statuses. */
-export function counts(statuses: readonly Status[]): string {
-  const found = new Map<Status, number>();
+export function counts(statuses: readonly string[]): string {
+  const found = new Map<string, number>();
   for (const status of statuses) found.set(status, (found.get(status) ?? 0) + 1);
   return [...found].map(([status, n]) => `${n} ${status}`).join(', ');
 }

@@ -1,6 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 74 `DONE`, committed, not released: view B of the debugger begins with the path of a line (source and
+relabel rules), and the list knows lines dropped by a rule or not arrived. Passed on Windows (results in
+`docs/tasks/74-debug-path-page.md`); journal and HA not checked; the user has not seen the page yet.
+
+- Next: task 75 (the path in view A). No blockers.
+
 2026-12-27: task 73 `DONE`, committed, not released: the recorder serves the path of a line (`backend/debug_path.go`; results,
 the API for tasks 74-75 and the known limits in `docs/tasks/73-debug-path-recorder.md`). Passed on Windows, also against
 the patched Alloy with `api` and `syslog`; journal and HA not run.
@@ -95,8 +101,8 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger"), docs/tasks/70-debug-path.md, docs/tasks/73-debug-path-recorder.md ("Results") and do
-docs/tasks/74-debug-path-page.md. Do not push.
+ARCHITECTURE.md ("Debugger"), docs/tasks/70-debug-path.md, docs/tasks/74-debug-path-page.md ("Results") and do
+docs/tasks/75-debug-path-flow.md. Do not push.
 ```
 
 Before that:

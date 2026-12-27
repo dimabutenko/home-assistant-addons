@@ -341,12 +341,17 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
   size with the input at its start; after that the view moves only when the current card changes or moves and is outside
   of it, then that card is centred. The place is computed from the model and the canvas transform, so a poll does not move
   a dragged view. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
+- **The path on the page** (view B only until task 75): `Source` and one group per rules component before `Input`, built
+  from the `path` of the recording and the chains of the selected lines. The labels before a rule are the ones after the
+  previous step, without `__` behind a source. Steps of the path are named `source` and `<component>#<n>`, which no stage
+  position is; `#/rules/<id>/<n>` opens rule `n` in the editor. A line without steps ends as dropped by a rule or, after
+  `settleMs`, not arrived.
 - **Endings are computed at every poll** (`web/src/model/debug.ts`): a line silent for `settleMs` while recording was
   dropped; one which was silent for less when the recording ended is `incomplete`. A `match` is entered when the line has
   a message from inside it, or was dropped by its first inner stage.
 - **Limits:** the pasted lines and older journal lines of the mockups need a replay in a temporary Alloy, not tried.
 
-#### Path of a line (decided by the user, 2026-12-27; specs 70-76; backend done in tasks 72 and 73, the page not yet)
+#### Path of a line (decided by the user, 2026-12-27; specs 70-76; backend in tasks 72 and 73, view B in 74, view A not yet)
 Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through every relabel rule to the stages.
 
 - **Path:** each chain `source -> loki.relabel* -> loki.process`, read from `forward_to` in the files Alloy runs. Sources:

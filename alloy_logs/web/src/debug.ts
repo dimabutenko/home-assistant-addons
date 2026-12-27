@@ -1,6 +1,6 @@
 // The debugger page of a loki.process: its recorded lines walked stage by stage, the line list right. In view A (flow) the
 // stages are a chain on a canvas with what the current stage did below it; in view B (stepper) the stage tree is left and
-// the current stage in the middle.
+// the current stage in the middle. View B begins with the path of the line: the source and the relabel rules.
 import { CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal,
@@ -13,11 +13,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { componentEdges, components } from './model/graph.ts';
+import { readableName } from './model/block.ts';
 import { createStage, STAGES } from './model/stage.ts';
-import { difference, ending, flatRows, nextMarked, stageRows, table, walk } from './model/debug.ts';
-import type { Condition, Ending, Entry, Row, Status, Step } from './model/debug.ts';
+import {
+  chainOf, difference, ending, flatRows, labelRows, labelText, nextMarked, ruleGroups, ruleText, SOURCE, stageRows, table,
+  walk, walkRules,
+} from './model/debug.ts';
+import type { Condition, Ending, Entry, Row, RuleWalk, Step } from './model/debug.ts';
 import { Data } from './data.ts';
-import { cardText, flowLayout, linePath, outputText, OUTPUT, panels } from './model/debug-flow.ts';
+import { cardText, counts, flowLayout, linePath, outputText, OUTPUT, panels } from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
 import { DebugFlow } from './debug-flow.ts';
 import type { FlowCard } from './debug-flow.ts';
@@ -175,6 +179,38 @@ function clock(time: string): string {
           </div>
         } @else {
         <nav class="debug-tree" aria-label="Stages">
+          @if (tracing(); as path) {
+            <ul class="debug-path" aria-label="Path of the line">
+              <li>
+                <span class="arrow"></span>
+                <button type="button" class="pick group-other" data-path="source" [class.current]="shownAt() === 'source'"
+                  [attr.aria-current]="shownAt() === 'source'" (click)="at.set('source')">
+                  <span class="name">Source<small>{{ sourceName() }}</small></span>
+                  <span class="mark status-{{ sourceMark().mark }}">{{ sourceMark().summary }}</span>
+                </button>
+              </li>
+              @for (group of ruleTree(); track group.component) {
+                <li class="group"><span>{{ group.component }}@if (group.holder) {<small>rules of {{ group.holder }}</small>}</span></li>
+                @for (row of group.rows; track row.id) {
+                  <li>
+                    <span class="arrow"></span>
+                    <button type="button" class="pick group-other" [attr.data-path]="row.id"
+                      [class.current]="row.id === shownAt()" [attr.aria-current]="row.id === shownAt()" (click)="at.set(row.id)">
+                      <span class="number">{{ row.rule }}</span>
+                      <span class="name">{{ row.title }}<small>{{ row.small }}</small></span>
+                      <span class="mark status-{{ row.mark }}">{{ row.summary }}</span>
+                    </button>
+                  </li>
+                }
+              }
+              @for (error of debug.state()!.sourceErrors; track error.component) {
+                <li class="note">Cannot read {{ error.component }}: {{ error.error }}</li>
+              }
+              @if (path.ends.length) {
+                <li class="note">The path ends at {{ path.ends.join(', ') }}: lines from there begin at Input.</li>
+              }
+            </ul>
+          }
           <ul>
             @for (row of treeRows(); track row.path) {
               <li [style.padding-left.px]="row.depth * 16">
@@ -195,7 +231,12 @@ function clock(time: string): string {
         </nav>
 
         <section class="debug-step" aria-label="Current stage">
-          @if (current(); as row) {
+          @if (rule(); as row) {
+            <h2>{{ row.heading }}</h2>
+            @if (row.raw) { <app-source [raw]="row.raw" /> }
+            @if (row.holder) { <p><a class="open-editor" [href]="row.href">Open in editor</a></p> }
+            @if (row.error) { <p class="note">{{ row.error }}</p> }
+          } @else if (current(); as row) {
             <h2>{{ row.path === '0' ? 'Input' : row.path + ' · ' + row.title }}</h2>
             @if (row.stage; as stage) {
               @if (stage.comment) { <p class="comment">{{ stage.comment }}</p> }
@@ -207,7 +248,7 @@ function clock(time: string): string {
             <article class="io" [class.current]="block.current">
               <h3>{{ block.time }} <span class="mark status-{{ block.status }}">{{ block.status }}</span></h3>
               @if (block.input !== undefined) {
-                <h4>{{ block.single ? 'Line' : 'In' }}</h4>
+                <h4>{{ block.single ?? 'In' }}</h4>
                 <pre class="in">{{ block.input.head }}@if (block.input.marked) {<mark>{{ block.input.marked }}</mark>}{{ block.input.tail }}</pre>
               }
               @if (block.output !== undefined) {
@@ -251,7 +292,8 @@ function clock(time: string): string {
               <button type="button" [attr.aria-current]="line.id === currentLine()" (click)="pick(line.id)">
                 <span class="meta"><span>{{ line.time }}</span>
                   @if (line.marked) { <span class="bp">breakpoint</span> }
-                  <span class="mark status-{{ line.kind }}">{{ line.ending }}</span></span>
+                  @if (line.flags) { <span class="mark flags">{{ line.flags }}</span> }
+                  <span class="mark ending status-{{ line.kind }}" [title]="line.ending">{{ line.ending }}</span></span>
                 <span class="text">{{ line.line }}</span>
               </button>
             </div>
@@ -340,6 +382,78 @@ export class Debug {
   });
   private readonly currentSteps = computed(() => this.walks().find((w) => w.entry.id === this.currentLine())?.steps);
 
+  /** The path of the recording; absent without one, or when no source was found. */
+  protected readonly tracing = computed(() => {
+    const path = this.here() ? this.debug.path() : undefined;
+    return path?.chains.length || path?.ends.length ? path : undefined;
+  });
+  /** Those of the chains of the selected lines, of all chains without one. */
+  private readonly groups = computed(() => {
+    const path = this.tracing();
+    if (!path) return [];
+    const rules = this.debug.rules();
+    const chains = this.walks().filter((w) => w.entry.source)
+      .map((w) => chainOf(path, w.entry, rules.get(w.entry.id)));
+    return ruleGroups(path, chains.length ? chains : path.chains);
+  });
+  private readonly ruleWalks = computed(() => {
+    const path = this.tracing();
+    const groups = this.groups();
+    const rules = this.debug.rules();
+    return path ? this.walks().map(({ entry }) =>
+      ({ entry, steps: walkRules(path, groups, entry, rules.get(entry.id) ?? []) })) : [];
+  });
+  private readonly currentRules = computed(() => this.ruleWalks().find((w) => w.entry.id === this.currentLine())?.steps);
+
+  /** What the selected lines did at a step of the path. */
+  private ruleSummary(id: string): { mark: string; summary: string; ignored: boolean } {
+    const steps = this.ruleWalks().map((w) => w.steps.get(id) ?? { status: 'not reached' as const });
+    const ignored = steps.some((s) => 'ignored' in s && s.ignored);
+    if (steps.length !== 1) return { mark: 'count', summary: counts(steps.map((s) => s.status)), ignored };
+    return { mark: steps[0].status, summary: steps[0].status, ignored };
+  }
+
+  protected readonly sourceName = computed(() => {
+    const names = new Set(this.walks().flatMap((w) => w.entry.source ?? []));
+    return [...(names.size ? names : this.tracing()?.sources ?? [])].join(', ');
+  });
+  protected readonly sourceMark = computed(() => this.ruleSummary(SOURCE));
+  protected readonly ruleTree = computed(() => this.groups().map((group) => ({
+    component: group.component,
+    holder: group.holder === group.component ? '' : group.holder,
+    rows: group.rows.map((row) => {
+      const { action, body } = ruleText(row.raw);
+      const summary = this.ruleSummary(row.id);
+      return {
+        ...row, ...summary, title: readableName(action),
+        small: summary.ignored ? 'the syslog source ignores this' : body,
+      };
+    }),
+  })));
+  /** The current step of the path, when it is one. */
+  protected readonly rule = computed(() => {
+    const id = this.shownAt();
+    if (id === SOURCE) {
+      return { heading: 'Source', raw: '', holder: '', href: '', error: '' };
+    }
+    for (const group of this.groups()) {
+      const row = group.rows.find((r) => r.id === id);
+      if (!row) continue;
+      return {
+        heading: `${row.component} · rule ${row.rule}`,
+        raw: row.raw,
+        holder: group.holder,
+        href: `#/rules/${group.holder}/${row.rule}`,
+        error: group.unknown !== undefined && row.rule >= group.unknown
+          ? `Cannot be replayed from rule ${group.unknown} on: ${group.error}` : '',
+      };
+    }
+    return undefined;
+  });
+  /** The source and the rules of view B, in the order of the chain. */
+  private readonly pathIds = computed(() => (this.view() === 'stepper' && this.tracing()
+    ? [SOURCE, ...this.groups().flatMap((g) => g.rows.map((r) => r.id))] : []));
+
   protected readonly treeRows = computed(() => {
     const walks = this.walks();
     const opened = this.opened();
@@ -349,12 +463,7 @@ export class Debug {
         const status = one.get(path)?.status ?? 'not reached';
         return { mark: status, summary: status };
       }
-      const counts = new Map<Status, number>();
-      for (const { steps } of walks) {
-        const status = steps.get(path)?.status ?? 'not reached';
-        counts.set(status, (counts.get(status) ?? 0) + 1);
-      }
-      return { mark: 'count', summary: [...counts].map(([status, n]) => `${n} ${status}`).join(', ') };
+      return { mark: 'count', summary: counts(walks.map(({ steps }) => steps.get(path)?.status ?? 'not reached')) };
     };
     const rows = (list: readonly Row[]): {
       path: string; depth: number; title: string; comment: string; group: string; open?: boolean; mark: string; summary: string;
@@ -372,10 +481,11 @@ export class Debug {
     });
     return [{ path: '0', depth: 0, title: 'Input', comment: '', group: 'other', ...summary('0') }, ...rows(this.rows())];
   });
-  protected readonly visible = computed(() => this.treeRows().map((r) => r.path));
+  protected readonly visible = computed(() => [...this.pathIds(), ...this.treeRows().map((r) => r.path)]);
   /** The current stage; the match around it while it is closed. */
   protected readonly shownAt = computed(() => {
     const visible = new Set(this.visible());
+    if (visible.has(this.at())) return this.at();
     const parts = this.at().split('.');
     while (parts.length && !visible.has(parts.join('.'))) parts.pop();
     return parts.join('.') || '0';
@@ -383,8 +493,9 @@ export class Debug {
   protected readonly index = computed(() => this.visible().indexOf(this.shownAt()));
   protected readonly change = computed(() => {
     const steps = this.currentSteps();
+    const rules = this.currentRules();
     return this.visible().slice(this.index() + 1)
-      .find((path) => ['changed', 'dropped', 'joined'].includes(steps?.get(path)?.status ?? ''));
+      .find((path) => ['changed', 'dropped', 'joined'].includes(steps?.get(path)?.status ?? rules?.get(path)?.status ?? ''));
   });
   protected readonly current = computed(() => {
     const path = this.shownAt();
@@ -392,17 +503,49 @@ export class Debug {
     return { path, stage, title: stage ? createStage(stage).title : 'Input' };
   });
 
+  /** IN and OUT of a step of the path: the labels, at the source the line. */
+  private ruleBlock(entry: Entry, path: string, walked: RuleWalk) {
+    const { status, before, after } = walked;
+    const source = path === SOURCE;
+    const diff = before && after ? difference(labelText(before), labelText(after)) : undefined;
+    const notes: string[] = [];
+    if (walked.ignored) {
+      notes.push('The syslog source ignores this: the line goes on with the labels as they are here.');
+    } else if (status === 'dropped') notes.push('The line was dropped here.');
+    else if (status === 'skipped') notes.push('The source applied no rules.');
+    else if (status === 'unknown') notes.push('This rule cannot be replayed.');
+    else if (status === 'not reached') {
+      notes.push(entry.source ? 'The line did not come here.' : 'No message of a source was seen for this line.');
+    }
+    if (entry.differs) notes.push('The replay of the rules differs from what Alloy did with this line.');
+    return {
+      status: status as string,
+      single: source ? 'Line' : undefined,
+      input: source && after ? { head: entry.line, marked: '', tail: '' }
+        : diff && { head: diff.head, marked: diff.before, tail: diff.tail },
+      output: diff && { head: diff.head, marked: diff.after, tail: diff.tail },
+      note: notes.join(' '),
+    };
+  }
+
   protected readonly blocks = computed(() => {
     const path = this.shownAt();
     const lines = this.lines();
+    const rule = this.rule();
+    const rules = new Map(this.ruleWalks().map((w) => [w.entry.id, w.steps]));
     return this.walks().map(({ entry, steps }) => {
+      const head = { id: entry.id, current: entry.id === this.currentLine(), time: clock(entry.time) };
+      if (rule) return { ...head, ...this.ruleBlock(entry, path, rules.get(entry.id)?.get(path) ?? { status: 'not reached' }) };
       const step: Step = steps.get(path) ?? { status: 'not reached' };
       const { before, after } = step;
       const diff = before && after ? difference(before.line, after.line) : undefined;
       const plain = (line: string) => ({ head: line, marked: '', tail: '' });
       let note = '';
       if (step.status === 'dropped') note = 'The line was dropped here.';
-      else if (step.status === 'not reached') note = 'The line did not come here.';
+      else if (step.status === 'not reached') {
+        note = entry.dropped && !entry.arrived
+          ? `Dropped before the input, by ${entry.dropped.component}.` : 'The line did not come here.';
+      }
       else if (step.status === 'skipped') note = 'The selector did not match: the line went past.';
       else if (step.status === 'entered' && !after) {
         const end = this.endings().get(entry.id)!;
@@ -412,11 +555,9 @@ export class Debug {
         note = into ? `Joined into the line of ${clock(into.time)}.` : 'Joined into a line which is not recorded.';
       }
       return {
-        id: entry.id,
-        current: entry.id === this.currentLine(),
-        time: clock(entry.time),
-        status: step.status,
-        single: path === '0',
+        ...head,
+        status: step.status as string,
+        single: path === '0' ? 'Line' : undefined,
         input: path === '0' ? after && plain(after.line)
           : diff ? { head: diff.head, marked: diff.before, tail: diff.tail } : before && plain(before.line),
         output: path === '0' || step.status === 'joined' || !diff
@@ -426,6 +567,8 @@ export class Debug {
     });
   });
   protected readonly values = computed(() => {
+    const walked = this.currentRules()?.get(this.shownAt());
+    if (walked) return labelRows(walked);
     const step = this.currentSteps()?.get(this.shownAt());
     return step && step.status !== 'joined' ? table(step) : [];
   });
@@ -489,13 +632,23 @@ export class Debug {
     const times = new Map(this.lines().map((e) => [e.id, e.time]));
     const words = (end: Ending) => {
       if (end.kind === 'dropped') return `dropped at ${end.stage}`;
+      if (end.kind === 'ruled') {
+        return `dropped by ${end.component}${end.rule ? ` rule ${end.rule}` : ': no labels left'}`;
+      }
+      if (end.kind === 'unarrived') return 'not arrived';
       if (end.kind !== 'joined') return end.kind;
       const time = times.get(end.into);
       return time === undefined ? 'joined' : `joined into ${clock(time)}`;
     };
+    const traced = !!this.tracing();
+    const flags = (e: Entry) => [
+      traced && !e.source && 'source not seen', e.differs && 'differs', e.noRules && 'the source applied no rules',
+    ].filter(Boolean).join(', ');
     return this.lines().filter((e) => !filter || e.line.toLowerCase().includes(filter)).reverse().map((e) => {
       const end = endings.get(e.id)!;
-      return { id: e.id, time: clock(e.time), line: e.line, kind: end.kind, ending: words(end), marked: !!e.bp };
+      return {
+        id: e.id, time: clock(e.time), line: e.line, kind: end.kind, ending: words(end), marked: !!e.bp, flags: flags(e),
+      };
     });
   });
   protected readonly count = computed(() => {
@@ -595,7 +748,8 @@ export class Debug {
     if (!this.panel()) {
       const set = this.breakpoint();
       this.form.set({
-        stage: set?.stage ?? this.shownAt(), when: set?.when ?? 'reaches', expression: set?.expression ?? '',
+        // A step of the path has no breakpoint.
+        stage: set?.stage ?? (this.rule() ? '0' : this.shownAt()), when: set?.when ?? 'reaches', expression: set?.expression ?? '',
       });
     }
     this.panel.update((open) => !open);
@@ -654,7 +808,7 @@ export class Debug {
   }
 
   protected first() {
-    this.at.set('0');
+    this.at.set(this.visible()[0]);
   }
 
   protected move(by: number) {

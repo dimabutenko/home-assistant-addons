@@ -1,6 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: task 76 `DONE`: 0.33.0 runs on HA, checked read-only (results in `docs/tasks/76-release-debug-path.md`; not
+checked there: rule drops, the `api` source, a busy journal, stage drops against counters on the journal). Spec 70 stays
+`IN_PROGRESS` only for task 75: the user's view of views A and B on real lines.
+
+- Next: ask the user for remarks on views A and B; with none, mark 75 and 70 `DONE`. No blockers.
+
 2026-12-27: task 76, `IN_PROGRESS`: 0.33.0 committed and pushed (`main` at `56845bf`). Passed on Windows (results in
 `docs/tasks/76-release-debug-path.md`). Not run: image build, arm64, HA.
 

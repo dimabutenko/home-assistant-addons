@@ -1,6 +1,10 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: spec `docs/tasks/67-debug-flow-view.md` (view A) **approved by the user**, with mockups; no code yet.
+Mockups (made-up lines, not in git): `renders/67/*.png`; the "50 more stages" caption there is not part of the page.
+Seen on the phone mockup, to avoid in the page: the toolbar takes three rows and cuts the component name.
+
 2026-12-27: task 66 `DONE`, committed, not released: the debugger page `#/debug/<loki.process id>` with view B.
 
 - Verified on Windows: `go vet`, `go test`, `npm test`, `npm run build`, `test_addon.py`, and `docs/tasks/66-check/run.sh`
@@ -35,8 +39,8 @@ Before, 0.31.1 (task 63, `DONE`, installed on HA):
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"), ARCHITECTURE.md
-("Debugger") and docs/tasks/64-debugger-page.md. Write the spec docs/tasks/67-debug-flow-view.md (view A, the flow) with
-new-task and wait for my approval. Do not push.
+("Debugger") and docs/tasks/67-debug-flow-view.md (approved). Implement task 67 (view A, the flow). Mockups:
+alloy_logs/renders/67/. Do not push.
 ```
 
 Before that:

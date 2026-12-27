@@ -41,6 +41,9 @@ jobs:
         working-directory: /tmp/alloy
         run: |
           go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/source/api/
+          go test -tags "netgo promtail_journal_enabled" ./internal/web/api/
+          go test -tags "netgo promtail_journal_enabled" ./internal/service/livedebugging/
+          go test -tags "netgo promtail_journal_enabled" ./internal/component/loki/process/...
           go test -tags "netgo promtail_journal_enabled" -run '^TestTailer' -v ./internal/component/loki/source/journal/
       - name: Build the UI
         working-directory: /tmp/alloy/internal/web/ui
@@ -90,4 +93,4 @@ jobs:
           fi
           gh release create "$TAG" dist/alloy-linux-arm64 dist/SHA256SUMS --target "$GITHUB_SHA" --latest=false \
             --title "Alloy $ALLOY_TAG, patch $PATCH_LEVEL (alloy_logs)" \
-            --notes "Grafana Alloy $ALLOY_TAG (Apache-2.0, commit $ALLOY_COMMIT) with the patches of alloy_logs/alloy-patches: live debugging for loki.source.journal and loki.source.api. Linux arm64."
+            --notes "Grafana Alloy $ALLOY_TAG (Apache-2.0, commit $ALLOY_COMMIT) with the patches of alloy_logs/alloy-patches: live debugging for loki.source.journal and loki.source.api, no crash when a debug stream is closed, per-stage steps of loki.process. Linux arm64."

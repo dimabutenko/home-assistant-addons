@@ -1,0 +1,275 @@
+diff --git a/internal/component/loki/process/process.go b/internal/component/loki/process/process.go
+index e440636..7b0b5d2 100644
+--- a/internal/component/loki/process/process.go
++++ b/internal/component/loki/process/process.go
+@@ -4,6 +4,7 @@ import (
+ 	"context"
+ 	"errors"
+ 	"fmt"
++	"os"
+ 	"reflect"
+ 	"sync"
+ 	"time"
+@@ -189,7 +190,7 @@ func (c *Component) updateV1(newArgs Arguments) error {
+ 	// We want to create a new pipeline if the config changed or if this is the
+ 	// first load. This will allow a component with no stages to function properly.
+ 	if stagesChanged(c.stages, newArgs.Stages) || c.stages == nil {
+-		pipeline, err := stages.NewPipeline(c.opts.Logger, newArgs.Stages, c.opts.Registerer, c.opts.MinStability)
++		pipeline, err := stages.NewPipeline(c.opts.Logger, newArgs.Stages, c.opts.Registerer, c.opts.MinStability, c.tracer())
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -286,6 +287,22 @@ func (c *Component) handleIn(ctx context.Context) {
+ 	}
+ }
+ 
++// tracer is for the spike only: ALLOY_TRACE is "delta" or "full".
++func (c *Component) tracer() *stages.Tracer {
++	mode := os.Getenv("ALLOY_TRACE")
++	if mode == "" {
++		return nil
++	}
++	id := livedebugging.ComponentID(c.opts.ID)
++	return &stages.Tracer{
++		Full:   mode == "full",
++		Active: func() bool { return c.debugDataPublisher.IsActive(id) },
++		Publish: func(msg string) {
++			c.debugDataPublisher.PublishIfActive(livedebugging.NewData(id, livedebugging.LokiLog, 0, func() string { return msg }))
++		},
++	}
++}
++
+ func stagesChanged(prev, next []stages.StageConfig) bool {
+ 	if len(prev) != len(next) {
+ 		return true
+diff --git a/internal/component/loki/process/stages/match.go b/internal/component/loki/process/stages/match.go
+index 03ba63f..9f03035 100644
+--- a/internal/component/loki/process/stages/match.go
++++ b/internal/component/loki/process/stages/match.go
+@@ -59,7 +59,7 @@ func newMatchStage(config MatchConfig, opts stageOpts) (entryProcessor, error) {
+ 		}
+ 		return newMatchDropStage(config.Selector, opts.metrics.linesDropped.WithLabelValues(dropReason), opts.next), nil
+ 	default:
+-		return newMatchKeepStage(opts.slogger, opts.registerer, opts.minStability, config.Stages, config.Selector, opts.next)
++		return newMatchKeepStage(opts.slogger, opts.registerer, opts.minStability, config.Stages, config.Selector, opts.next, opts.trace)
+ 	}
+ }
+ 
+@@ -113,6 +113,7 @@ func newMatchKeepStage(
+ 	stages []StageConfig,
+ 	selector logql.Selector,
+ 	next nextFn,
++	trace ...traceAt,
+ ) (*matchKeepStage, error) {
+ 
+ 	s := &matchKeepStage{
+@@ -120,7 +121,7 @@ func newMatchKeepStage(
+ 		selector: selector,
+ 	}
+ 
+-	p, err := newPipeline(logger, reg, minStability, stages, s.collect)
++	p, err := newPipeline(logger, reg, minStability, stages, s.collect, trace...)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("match stage failed to create pipeline from config %+v: %w", stages, err)
+ 	}
+diff --git a/internal/component/loki/process/stages/multiline.go b/internal/component/loki/process/stages/multiline.go
+index 13ea8aa..31cf2e6 100644
+--- a/internal/component/loki/process/stages/multiline.go
++++ b/internal/component/loki/process/stages/multiline.go
+@@ -267,6 +267,7 @@ type multilineState struct {
+ // that subsequent lines (before the next start line) inherit its metadata.
+ func (s *multilineState) flush() Entry {
+ 	collapsed := Entry{
++		trace:     s.startLineEntry.trace,
+ 		Extracted: maps.Clone(s.startLineEntry.Extracted),
+ 		Entry: loki.NewEntryWithCreatedUnixMicro(
+ 			s.startLineEntry.Entry.Labels.Clone(),
+diff --git a/internal/component/loki/process/stages/pipeline.go b/internal/component/loki/process/stages/pipeline.go
+index d02e56c..a5e1344 100644
+--- a/internal/component/loki/process/stages/pipeline.go
++++ b/internal/component/loki/process/stages/pipeline.go
+@@ -6,6 +6,7 @@ import (
+ 	"fmt"
+ 	"log/slog"
+ 	"slices"
++	"strconv"
+ 	"sync"
+ 	"time"
+ 
+@@ -91,14 +92,18 @@ type Pipeline struct {
+ }
+ 
+ // NewPipeline creates a new log entry pipeline from a configuration
+-func NewPipeline(slogger *slog.Logger, stages []StageConfig, registerer prometheus.Registerer, minStability featuregate.Stability) (*Pipeline, error) {
++func NewPipeline(slogger *slog.Logger, stages []StageConfig, registerer prometheus.Registerer, minStability featuregate.Stability, tracer ...*Tracer) (*Pipeline, error) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	p := &Pipeline{
+ 		ctx:    ctx,
+ 		cancel: cancel,
+ 	}
+ 
+-	inner, err := newPipeline(slogger, registerer, minStability, stages, p.collect)
++	var at traceAt
++	if len(tracer) > 0 {
++		at.t = tracer[0]
++	}
++	inner, err := newPipeline(slogger, registerer, minStability, stages, p.collect, at)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+@@ -287,6 +292,7 @@ var _ entryProcessor = (*pipeline)(nil)
+ type pipeline struct {
+ 	next   nextFn
+ 	stages []entryProcessor
++	trace  traceAt
+ }
+ 
+ func newPipeline(
+@@ -295,22 +301,28 @@ func newPipeline(
+ 	minStability featuregate.Stability,
+ 	cfgs []StageConfig,
+ 	next nextFn,
++	trace ...traceAt,
+ ) (*pipeline, error) {
+ 
+ 	var (
+ 		p       = &pipeline{}
+ 		metrics = newStageMetrics(registerer)
+ 	)
++	if len(trace) > 0 {
++		p.trace = trace[0]
++	}
+ 
+ 	// We build stages from the back so we can pass the correct next function
+ 	// to the constructor.
+-	for _, cfg := range slices.Backward(cfgs) {
++	for i, cfg := range slices.Backward(cfgs) {
++		inside := traceAt{t: p.trace.t, prefix: p.trace.prefix + strconv.Itoa(i+1) + "."}
+ 		s, err := newStageWithOpts(cfg, stageOpts{
+ 			slogger:      slogger,
+ 			registerer:   registerer,
+ 			minStability: minStability,
+ 			metrics:      metrics,
+-			next:         next,
++			next:         p.trace.wrap(i, next),
++			trace:        inside,
+ 		})
+ 		if err != nil {
+ 			p.stop(context.Background())
+@@ -341,6 +353,7 @@ func (p *pipeline) process(ctx context.Context, entries []Entry) error {
+ 			entries[i].Extracted[string(k)] = string(v)
+ 		}
+ 	}
++	p.trace.enter(entries)
+ 	return p.next(ctx, entries)
+ }
+ 
+diff --git a/internal/component/loki/process/stages/stage.go b/internal/component/loki/process/stages/stage.go
+index 668706a..46cb328 100644
+--- a/internal/component/loki/process/stages/stage.go
++++ b/internal/component/loki/process/stages/stage.go
+@@ -13,6 +13,7 @@ import (
+ type Entry struct {
+ 	Extracted map[string]any
+ 	loki.Entry
++	trace traced
+ }
+ 
+ type stageOpts struct {
+@@ -21,6 +22,7 @@ type stageOpts struct {
+ 	minStability featuregate.Stability
+ 	metrics      *stageMetrics
+ 	next         nextFn
++	trace        traceAt
+ }
+ 
+ // stageMetrics holds metrics shared by multiple stages.
+diff --git a/internal/component/loki/process/stages/trace.go b/internal/component/loki/process/stages/trace.go
+new file mode 100644
+index 0000000..36b4a28
+--- /dev/null
++++ b/internal/component/loki/process/stages/trace.go
+@@ -0,0 +1,83 @@
++package stages
++
++import (
++	"context"
++	"encoding/json"
++	"slices"
++	"strconv"
++	"strings"
++	"sync/atomic"
++)
++
++// Tracer publishes what every stage did to an entry. A nil Tracer does nothing.
++type Tracer struct {
++	// Active is asked once per entry, when it enters the pipeline.
++	Active  func() bool
++	Publish func(msg string)
++	// Full repeats every field after every stage instead of the changed ones.
++	Full bool
++
++	ids atomic.Uint64
++}
++
++// traced is the state of an entry as published last. It is zero for an entry which nobody watches.
++type traced struct {
++	id                      uint64
++	line, labels, extracted string
++}
++
++// traceAt is where a pipeline sits: stage numbers below prefix.
++type traceAt struct {
++	t      *Tracer
++	prefix string
++}
++
++func (a traceAt) wrap(index int, next nextFn) nextFn {
++	if a.t == nil {
++		return next
++	}
++	path := a.prefix + strconv.Itoa(index+1)
++	return func(ctx context.Context, entries []Entry) error {
++		for i := range entries {
++			if entries[i].trace.id != 0 {
++				a.t.step(path, &entries[i])
++			}
++		}
++		return next(ctx, entries)
++	}
++}
++
++// enter starts to trace the entries which come into the pipeline of a component.
++func (a traceAt) enter(entries []Entry) {
++	if a.t == nil || a.prefix != "" || !a.t.Active() {
++		return
++	}
++	for i := range entries {
++		entries[i].trace = traced{id: a.t.ids.Add(1)}
++		a.t.step("0", &entries[i])
++	}
++}
++
++func (t *Tracer) step(path string, e *Entry) {
++	var b strings.Builder
++	b.WriteString("[STEP " + path + "] id=" + strconv.FormatUint(e.trace.id, 10))
++	field := func(name, value string, last *string) {
++		if t.Full || value != *last {
++			b.WriteString(" " + name + "=" + value)
++			*last = value
++		}
++	}
++	field("line", strconv.Quote(e.Line), &e.trace.line)
++	field("labels", e.Labels.String(), &e.trace.labels)
++	extracted, err := json.Marshal(e.Extracted)
++	if err != nil {
++		keys := make([]string, 0, len(e.Extracted))
++		for k := range e.Extracted {
++			keys = append(keys, k)
++		}
++		slices.Sort(keys)
++		extracted = []byte(strings.Join(keys, ","))
++	}
++	field("extracted", string(extracted), &e.trace.extracted)
++	t.Publish(b.String())
++}

@@ -1,8 +1,44 @@
 # alloy_logs — handoff
 
 ## Status
-Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): version commit made,
-**not pushed** (waits for the user's approval), not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
+Task 62 (2026-12-27, branch `alloy_logs/task31`, **not pushed**): patch 4 done (`alloy-patches/0004`, per-stage steps,
+`?steps=1`), checked on Windows with the real pipeline; results in the task file. `PATCH_LEVEL` stays 2: one release for
+patches 3 and 4. Next: push the branch (CI builds), merge to `main` (CI releases `alloy-v1.23.0-patch2`), then a task for
+the `Dockerfile` (level, sha256, add-on version, CHANGELOG), then the debugger page (mockup A/B to be specified).
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+`docs/tasks/62-step-debug-patch.md` and `ARCHITECTURE.md` (Patched Alloy). Release patches 3 and 4: ask me before the push."
+
+Tasks 60 and 61 (2026-12-27, branch `alloy_logs/task31`, **not pushed**):
+- 60: `alloy-patches/0003`, patch level 2: the debug and graph handlers no longer close their data channel. Run on
+  Windows only; not built by CI, not released. The `Dockerfile` stays at patch 1 until the release (then its
+  `ALLOY_PATCH_LEVEL`, `ALLOY_SHA256`, add-on version and CHANGELOG).
+- Upstream: branch `fix/live-debugging-send-on-closed-channel` in `E:\src\alloy-upstream` (one commit on `main`
+  7d738bc), PR text in `E:\src\alloy-upstream-pr.md`. No PR, no issue (a bug fix may go straight to a PR). The user
+  signs the commit (upstream rejects unsigned ones), signs the CLA, writes the `HUMAN ONLY` sections and the checklist.
+  Their `AGENTS.md` forbids AI-written issue text and review replies.
+- 61: per-stage live debugging works in a prototype (`docs/tasks/61-spike/per-stage.patch`, results in the task file).
+  Proposed, not approved: patch 4 (steps on request only, "joined into" from multiline, JSON), then the debugger page.
+
+Before that:
+Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):
+recording is cheap (no losses, no measurable CPU at live rates); selected lines are joined by `stage.multiline`; replay
+of one line takes 10-27 s on the PC, too slow for stepping. **Alloy crashes when a debug stream is closed under load**
+(upstream bug, also in the stock page). Proposed, not approved: patch 0003 for the crash, then a spike of per-stage live
+debugging in the patched Alloy. Decided by the user: one debugger page switching between mockups A and B, history, one or
+several lines selectable, recording on a button.
+Next prompt (new chat): "Add-on `alloy_logs`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+`docs/tasks/61-stage-debug-spike.md` and `ARCHITECTURE.md` (Patched Alloy). Write the spec of patch 4 (per-stage live
+debugging) and wait for my approval."
+
+HA checks of 0.31.0 (2026-12-27, read-only): started, 11 components healthy, config loaded, 0 dropped entries; CSP with a
+nonce; on `loki.process.journal` (47 top-level rows) 44 editor windows opened, no console errors; `/api/match` answers.
+`npm test` with the live files: 157 passed. Not checked: save, phone and touch. The user's remarks were not given.
+Debugging (request of the user, 2026-12-27): a separate page, lines seen flowing, a conditional stop, one line walked
+back and forth with in/out per step; also from history or pasted. Mockups A, B, C, waiting for the user's choice:
+https://claude.ai/artifact/3zA39PD2vj63YEFV8Yf7wj. Alloy cannot be paused: a stop means catch a line and replay a copy.
+
+Latest (2026-12-27): task 58, **0.31.0** (block editor, tasks 51-57, which replaced 49 and 50): merged into `main` and pushed to `origin/main` (6d2bb8e),
+not run on HA. Passed on Windows: `tests/test_addon.py`, `go vet`,
 `go test` (without and with `ALLOY_CONFIG_DIR`; with it `TestDryRunStagesReal` also needs `DRYRUN_LABELS`),
 `npm test` (157), `npm run build`, `45-check/headers.sh` (CSP), `52-check` to `57-check` (no CSP violation). The check
 `run.sh` scripts exit 0 even when `check.mjs` fails: read their output. Docker image not built (no Docker on this PC).

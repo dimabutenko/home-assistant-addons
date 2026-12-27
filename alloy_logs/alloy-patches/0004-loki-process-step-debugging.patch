@@ -1,0 +1,1066 @@
+diff --git a/internal/component/loki/process/process.go b/internal/component/loki/process/process.go
+index e440636..3b49fec 100644
+--- a/internal/component/loki/process/process.go
++++ b/internal/component/loki/process/process.go
+@@ -65,6 +65,7 @@ type Component struct {
+ 	processIn  loki.LogsReceiver
+ 	fanout     *loki.Fanout
+ 	pipeline   *stages.Pipeline
++	tracer     *stages.Tracer
+ 
+ 	// Pipeline v2.
+ 	fanoutV2   *loki.FanoutV2
+@@ -101,6 +102,7 @@ func New(o component.Options, args Arguments) (*Component, error) {
+ 		c.processOut = loki.NewLogsReceiver()
+ 		c.processIn = loki.NewLogsReceiver()
+ 		c.fanout = loki.NewFanout(args.ForwardTo)
++		c.tracer = c.newTracer()
+ 	}
+ 
+ 	// Export when New returns, also on failure. A failed New exports a stopped
+@@ -189,7 +191,7 @@ func (c *Component) updateV1(newArgs Arguments) error {
+ 	// We want to create a new pipeline if the config changed or if this is the
+ 	// first load. This will allow a component with no stages to function properly.
+ 	if stagesChanged(c.stages, newArgs.Stages) || c.stages == nil {
+-		pipeline, err := stages.NewPipeline(c.opts.Logger, newArgs.Stages, c.opts.Registerer, c.opts.MinStability)
++		pipeline, err := stages.NewPipeline(c.opts.Logger, newArgs.Stages, c.opts.Registerer, c.opts.MinStability, c.tracer)
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -286,6 +288,21 @@ func (c *Component) handleIn(ctx context.Context) {
+ 	}
+ }
+ 
++// newTracer publishes the result of every stage to the live debugging consumers which ask for it.
++func (c *Component) newTracer() *stages.Tracer {
++	publisher, ok := c.debugDataPublisher.(livedebugging.StepPublisher)
++	if !ok {
++		return nil
++	}
++	id := livedebugging.ComponentID(c.opts.ID)
++	return &stages.Tracer{
++		Active: func() bool { return publisher.StepsActive(id) },
++		Publish: func(msg string) {
++			publisher.PublishIfActive(livedebugging.NewData(id, livedebugging.LokiLogStep, 0, func() string { return msg }))
++		},
++	}
++}
++
+ func stagesChanged(prev, next []stages.StageConfig) bool {
+ 	if len(prev) != len(next) {
+ 		return true
+diff --git a/internal/component/loki/process/stages/cri.go b/internal/component/loki/process/stages/cri.go
+index c89c08d..12f1f26 100644
+--- a/internal/component/loki/process/stages/cri.go
++++ b/internal/component/loki/process/stages/cri.go
+@@ -60,6 +60,7 @@ func newCRIStage(cfg CRIConfig, opts stageOpts) *criStage {
+ 		linesFlushed:   linesFlushed,
+ 		linesTruncated: linesTruncated,
+ 		linesDropped:   opts.metrics.linesDropped.WithLabelValues(criFlushDropReason),
++		trace:          opts.trace,
+ 	}
+ }
+ 
+@@ -94,6 +95,7 @@ type criStage struct {
+ 	linesFlushed   prometheus.Counter
+ 	linesTruncated prometheus.Counter
+ 	linesDropped   prometheus.Counter
++	trace          traceAt
+ }
+ 
+ const (
+@@ -117,6 +119,11 @@ func (c *criStage) process(ctx context.Context, entries []Entry) error {
+ 
+ 		setCRIProperties(&e, parsed)
+ 		c.partialLines.Compute(e.Labels.Fingerprint(), func(held Entry, ok bool) (Entry, striped.ComputeOp) {
++			// The held entry goes on as a part of this one.
++			if ok {
++				c.trace.join(&held, e.trace)
++			}
++
+ 			if parsed.Flag == crip.FlagPartial {
+ 				// it's a partial-line buffer it and move on.
+ 				e.Line = ensureTruncateIfRequired(held.Line, e.Line, c.cfg, c.linesTruncated)
+diff --git a/internal/component/loki/process/stages/match.go b/internal/component/loki/process/stages/match.go
+index 03ba63f..9f03035 100644
+--- a/internal/component/loki/process/stages/match.go
++++ b/internal/component/loki/process/stages/match.go
+@@ -59,7 +59,7 @@ func newMatchStage(config MatchConfig, opts stageOpts) (entryProcessor, error) {
+ 		}
+ 		return newMatchDropStage(config.Selector, opts.metrics.linesDropped.WithLabelValues(dropReason), opts.next), nil
+ 	default:
+-		return newMatchKeepStage(opts.slogger, opts.registerer, opts.minStability, config.Stages, config.Selector, opts.next)
++		return newMatchKeepStage(opts.slogger, opts.registerer, opts.minStability, config.Stages, config.Selector, opts.next, opts.trace)
+ 	}
+ }
+ 
+@@ -113,6 +113,7 @@ func newMatchKeepStage(
+ 	stages []StageConfig,
+ 	selector logql.Selector,
+ 	next nextFn,
++	trace ...traceAt,
+ ) (*matchKeepStage, error) {
+ 
+ 	s := &matchKeepStage{
+@@ -120,7 +121,7 @@ func newMatchKeepStage(
+ 		selector: selector,
+ 	}
+ 
+-	p, err := newPipeline(logger, reg, minStability, stages, s.collect)
++	p, err := newPipeline(logger, reg, minStability, stages, s.collect, trace...)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("match stage failed to create pipeline from config %+v: %w", stages, err)
+ 	}
+diff --git a/internal/component/loki/process/stages/multiline.go b/internal/component/loki/process/stages/multiline.go
+index 13ea8aa..60f5623 100644
+--- a/internal/component/loki/process/stages/multiline.go
++++ b/internal/component/loki/process/stages/multiline.go
+@@ -74,6 +74,7 @@ func newMultilineStage(config MultilineConfig, opts stageOpts) *multilineStage {
+ 		cfg:     config,
+ 		streams: striped.New[multilineState](0),
+ 		done:    make(chan struct{}),
++		trace:   opts.trace,
+ 
+ 		linesDropped: opts.metrics.linesDropped.WithLabelValues(multilineFlushDropReason),
+ 	}
+@@ -92,6 +93,7 @@ type multilineStage struct {
+ 	wg   sync.WaitGroup
+ 
+ 	linesDropped prometheus.Counter
++	trace        traceAt
+ }
+ 
+ func (m *multilineStage) process(ctx context.Context, entries []Entry) error {
+@@ -118,6 +120,7 @@ func (m *multilineStage) process(ctx context.Context, entries []Entry) error {
+ 				}
+ 
+ 				state.startLineEntry = e
++				m.hold(&state, &e)
+ 				line := e.Line
+ 				if m.cfg.TrimNewlines {
+ 					line = strings.TrimRight(line, "\r\n")
+@@ -131,6 +134,7 @@ func (m *multilineStage) process(ctx context.Context, entries []Entry) error {
+ 				entries[dst] = state.flush()
+ 				dst++
+ 
++				m.hold(&state, &e)
+ 				line := e.Line
+ 				if m.cfg.TrimNewlines {
+ 					line = strings.TrimRight(line, "\r\n")
+@@ -141,6 +145,7 @@ func (m *multilineStage) process(ctx context.Context, entries []Entry) error {
+ 				state.lastSeen = time.Now()
+ 			// Append to existing multiline block.
+ 			default:
++				m.hold(&state, &e)
+ 				if len(state.buf) > 0 {
+ 					state.buf = append(state.buf, '\n')
+ 				}
+@@ -179,6 +184,16 @@ func (m *multilineStage) process(ctx context.Context, entries []Entry) error {
+ 	return m.next(ctx, entries[:dst])
+ }
+ 
++// hold is called before the line of e is added to the block. The first line of a block gives the block its trace, so a
++// block which continues after max_lines or max_wait_time is not taken for the entry of the earlier one.
++func (m *multilineStage) hold(state *multilineState, e *Entry) {
++	if state.currentLines == 0 {
++		state.trace = e.trace
++		return
++	}
++	m.trace.join(e, state.trace)
++}
++
+ // start implements starter.
+ func (m *multilineStage) start() {
+ 	m.wg.Go(func() {
+@@ -260,6 +275,7 @@ type multilineState struct {
+ 	startLineEntry Entry  // The entry of the start line of a multiline block.
+ 	currentLines   uint64 // The number of lines of the current multiline block.
+ 	lastSeen       time.Time
++	trace          *traced // Of the first line of the block.
+ }
+ 
+ // flush collapses the accumulated block into a single entry and resets
+@@ -267,6 +283,7 @@ type multilineState struct {
+ // that subsequent lines (before the next start line) inherit its metadata.
+ func (s *multilineState) flush() Entry {
+ 	collapsed := Entry{
++		trace:     s.trace,
+ 		Extracted: maps.Clone(s.startLineEntry.Extracted),
+ 		Entry: loki.NewEntryWithCreatedUnixMicro(
+ 			s.startLineEntry.Entry.Labels.Clone(),
+@@ -280,6 +297,7 @@ func (s *multilineState) flush() Entry {
+ 
+ 	s.buf = s.buf[:0]
+ 	s.currentLines = 0
++	s.trace = nil
+ 
+ 	return collapsed
+ }
+diff --git a/internal/component/loki/process/stages/pipeline.go b/internal/component/loki/process/stages/pipeline.go
+index d02e56c..3884ecd 100644
+--- a/internal/component/loki/process/stages/pipeline.go
++++ b/internal/component/loki/process/stages/pipeline.go
+@@ -91,14 +91,14 @@ type Pipeline struct {
+ }
+ 
+ // NewPipeline creates a new log entry pipeline from a configuration
+-func NewPipeline(slogger *slog.Logger, stages []StageConfig, registerer prometheus.Registerer, minStability featuregate.Stability) (*Pipeline, error) {
++func NewPipeline(slogger *slog.Logger, stages []StageConfig, registerer prometheus.Registerer, minStability featuregate.Stability, tracer ...*Tracer) (*Pipeline, error) {
+ 	ctx, cancel := context.WithCancel(context.Background())
+ 	p := &Pipeline{
+ 		ctx:    ctx,
+ 		cancel: cancel,
+ 	}
+ 
+-	inner, err := newPipeline(slogger, registerer, minStability, stages, p.collect)
++	inner, err := newPipeline(slogger, registerer, minStability, stages, p.collect, newTraceAt(tracer))
+ 	if err != nil {
+ 		return nil, err
+ 	}
+@@ -287,6 +287,7 @@ var _ entryProcessor = (*pipeline)(nil)
+ type pipeline struct {
+ 	next   nextFn
+ 	stages []entryProcessor
++	trace  traceAt
+ }
+ 
+ func newPipeline(
+@@ -295,22 +296,28 @@ func newPipeline(
+ 	minStability featuregate.Stability,
+ 	cfgs []StageConfig,
+ 	next nextFn,
++	trace ...traceAt,
+ ) (*pipeline, error) {
+ 
+ 	var (
+ 		p       = &pipeline{}
+ 		metrics = newStageMetrics(registerer)
+ 	)
++	if len(trace) > 0 {
++		p.trace = trace[0]
++	}
+ 
+ 	// We build stages from the back so we can pass the correct next function
+ 	// to the constructor.
+-	for _, cfg := range slices.Backward(cfgs) {
++	for i, cfg := range slices.Backward(cfgs) {
++		at := p.trace.stage(i)
+ 		s, err := newStageWithOpts(cfg, stageOpts{
+ 			slogger:      slogger,
+ 			registerer:   registerer,
+ 			minStability: minStability,
+ 			metrics:      metrics,
+-			next:         next,
++			next:         at.after(next),
++			trace:        at,
+ 		})
+ 		if err != nil {
+ 			p.stop(context.Background())
+@@ -341,6 +348,7 @@ func (p *pipeline) process(ctx context.Context, entries []Entry) error {
+ 			entries[i].Extracted[string(k)] = string(v)
+ 		}
+ 	}
++	p.trace.enter(entries)
+ 	return p.next(ctx, entries)
+ }
+ 
+diff --git a/internal/component/loki/process/stages/stage.go b/internal/component/loki/process/stages/stage.go
+index 668706a..72280b4 100644
+--- a/internal/component/loki/process/stages/stage.go
++++ b/internal/component/loki/process/stages/stage.go
+@@ -13,6 +13,8 @@ import (
+ type Entry struct {
+ 	Extracted map[string]any
+ 	loki.Entry
++	// trace is nil for an entry which nobody watches.
++	trace *traced
+ }
+ 
+ type stageOpts struct {
+@@ -21,6 +23,8 @@ type stageOpts struct {
+ 	minStability featuregate.Stability
+ 	metrics      *stageMetrics
+ 	next         nextFn
++	// trace is the place of this stage.
++	trace traceAt
+ }
+ 
+ // stageMetrics holds metrics shared by multiple stages.
+diff --git a/internal/component/loki/process/stages/trace.go b/internal/component/loki/process/stages/trace.go
+new file mode 100644
+index 0000000..405506c
+--- /dev/null
++++ b/internal/component/loki/process/stages/trace.go
+@@ -0,0 +1,160 @@
++package stages
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"fmt"
++	"strconv"
++	"sync/atomic"
++	"time"
++)
++
++// Tracer publishes what every stage of the pipelines of one component did to an entry, one JSON object per message.
++type Tracer struct {
++	// Active is asked once per entry, when it enters the pipeline.
++	Active  func() bool
++	Publish func(msg string)
++
++	ids  atomic.Uint64
++	gens atomic.Uint64
++}
++
++// traced is what was published last about an entry. An entry is never processed by two goroutines at once.
++type traced struct {
++	id, n                               uint64
++	time, line, labels, meta, extracted string
++}
++
++// stepMessage holds a field only if the stage changed it.
++type stepMessage struct {
++	Gen       uint64          `json:"gen"`
++	ID        uint64          `json:"id"`
++	N         uint64          `json:"n"`
++	Stage     string          `json:"stage"`
++	Time      json.RawMessage `json:"time,omitempty"`
++	Line      json.RawMessage `json:"line,omitempty"`
++	Labels    json.RawMessage `json:"labels,omitempty"`
++	Meta      json.RawMessage `json:"meta,omitempty"`
++	Extracted json.RawMessage `json:"extracted,omitempty"`
++	// Into is the entry which this one was joined into, 0 if that one is not traced.
++	Into *uint64 `json:"into,omitempty"`
++}
++
++// traceAt is the place of a pipeline or of a stage in it. The zero value traces nothing.
++type traceAt struct {
++	t    *Tracer
++	gen  uint64
++	path string // Empty for the pipeline of the component, else like "31" or "31.2".
++}
++
++func newTraceAt(tracer []*Tracer) traceAt {
++	if len(tracer) == 0 || tracer[0] == nil {
++		return traceAt{}
++	}
++	return traceAt{t: tracer[0], gen: tracer[0].gens.Add(1)}
++}
++
++// stage is the place of the stage with this index in the pipeline at a.
++func (a traceAt) stage(index int) traceAt {
++	if a.t == nil {
++		return a
++	}
++	number := strconv.Itoa(index + 1)
++	if a.path != "" {
++		number = a.path + "." + number
++	}
++	return traceAt{t: a.t, gen: a.gen, path: number}
++}
++
++// after publishes the step of the stage at a for every traced entry which it passes to next.
++func (a traceAt) after(next nextFn) nextFn {
++	if a.t == nil {
++		return next
++	}
++	return func(ctx context.Context, entries []Entry) error {
++		for i := range entries {
++			if entries[i].trace != nil {
++				a.step(a.path, &entries[i])
++			}
++		}
++		return next(ctx, entries)
++	}
++}
++
++// enter starts to trace the entries which come into the pipeline of the component.
++func (a traceAt) enter(entries []Entry) {
++	if a.t == nil || a.path != "" || !a.t.Active() {
++		return
++	}
++	for i := range entries {
++		entries[i].trace = &traced{id: a.t.ids.Add(1)}
++		a.step("0", &entries[i])
++	}
++}
++
++// join tells that the stage at a joined e into another entry.
++func (a traceAt) join(e *Entry, into *traced) {
++	if a.t == nil || e.trace == nil {
++		return
++	}
++	var id uint64
++	if into != nil {
++		id = into.id
++	}
++	a.publish(e.trace, stepMessage{Stage: a.path, Into: &id})
++}
++
++func (a traceAt) step(path string, e *Entry) {
++	m := stepMessage{Stage: path}
++	changed := func(value []byte, last *string) json.RawMessage {
++		if string(value) == *last {
++			return nil
++		}
++		*last = string(value)
++		return value
++	}
++	m.Time = changed(marshalValue(e.Timestamp.Format(time.RFC3339Nano)), &e.trace.time)
++	m.Line = changed(marshalValue(e.Line), &e.trace.line)
++	m.Labels = changed(marshalValue(e.Labels), &e.trace.labels)
++	meta := make(map[string]string, len(e.StructuredMetadata))
++	for _, l := range e.StructuredMetadata {
++		meta[l.Name] = l.Value
++	}
++	m.Meta = changed(marshalValue(meta), &e.trace.meta)
++	m.Extracted = changed(marshalExtracted(e.Extracted), &e.trace.extracted)
++	a.publish(e.trace, m)
++}
++
++func (a traceAt) publish(state *traced, m stepMessage) {
++	m.Gen, m.ID, m.N = a.gen, state.id, state.n
++	state.n++
++	msg := marshalValue(m)
++	// The stream separates messages with |;|, which can only be a part of a string here.
++	a.t.Publish(string(bytes.ReplaceAll(msg, []byte("|;|"), []byte(`|\u003b|`))))
++}
++
++// marshalExtracted writes a value which JSON cannot hold as text.
++func marshalExtracted(extracted map[string]any) []byte {
++	if b, err := json.Marshal(extracted); err == nil {
++		return b
++	}
++	values := make(map[string]json.RawMessage, len(extracted))
++	for k, v := range extracted {
++		b, err := json.Marshal(v)
++		if err != nil {
++			b = marshalValue(fmt.Sprint(v))
++		}
++		values[k] = b
++	}
++	return marshalValue(values)
++}
++
++// marshalValue is for the types which always have a JSON form.
++func marshalValue(v any) []byte {
++	b, err := json.Marshal(v)
++	if err != nil {
++		return []byte("null")
++	}
++	return b
++}
+diff --git a/internal/component/loki/process/stages/trace_test.go b/internal/component/loki/process/stages/trace_test.go
+new file mode 100644
+index 0000000..0bf3350
+--- /dev/null
++++ b/internal/component/loki/process/stages/trace_test.go
+@@ -0,0 +1,249 @@
++package stages
++
++import (
++	"encoding/json"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/grafana/loki/pkg/push"
++	"github.com/prometheus/client_golang/prometheus"
++	"github.com/prometheus/common/model"
++	"github.com/stretchr/testify/require"
++
++	"github.com/grafana/alloy/internal/component/common/loki"
++	"github.com/grafana/alloy/internal/featuregate"
++	"github.com/grafana/alloy/internal/runtime/logging"
++)
++
++type recorder struct {
++	mut      sync.Mutex
++	active   bool
++	messages []string
++}
++
++func (r *recorder) tracer() *Tracer {
++	return &Tracer{
++		Active: func() bool { return r.active },
++		Publish: func(msg string) {
++			r.mut.Lock()
++			defer r.mut.Unlock()
++			r.messages = append(r.messages, msg)
++		},
++	}
++}
++
++func (r *recorder) count() int {
++	r.mut.Lock()
++	defer r.mut.Unlock()
++	return len(r.messages)
++}
++
++// decode returns the messages as maps, by entry ID and in the order of their numbers, which have no gaps.
++func (r *recorder) decode(t *testing.T) map[float64][]map[string]any {
++	t.Helper()
++	res := map[float64][]map[string]any{}
++	for _, msg := range r.messages {
++		require.NotContains(t, msg, "|;|")
++		var m map[string]any
++		require.NoError(t, json.Unmarshal([]byte(msg), &m))
++		id := m["id"].(float64)
++		require.EqualValues(t, len(res[id]), m["n"], msg)
++		res[id] = append(res[id], m)
++	}
++	return res
++}
++
++func stagePaths(messages []map[string]any) []string {
++	var res []string
++	for _, m := range messages {
++		res = append(res, m["stage"].(string))
++	}
++	return res
++}
++
++// runTraced passes the lines through the pipeline and returns the lines which left it. before runs before the stop.
++func runTraced(t *testing.T, tracer *Tracer, config string, before func(), lines ...string) []string {
++	t.Helper()
++	p, err := NewPipeline(logging.NewSlogNop(), loadConfig(config), prometheus.NewRegistry(), featuregate.StabilityGenerallyAvailable, tracer)
++	require.NoError(t, err)
++
++	in, out := make(chan loki.Entry), make(chan loki.Entry, 100)
++	p.Start(in, out)
++	for _, line := range lines {
++		in <- loki.Entry{Labels: model.LabelSet{"job": "test"}, Entry: push.Entry{Timestamp: time.Unix(1, 0).UTC(), Line: line}}
++	}
++	if before != nil {
++		before()
++	}
++	p.Stop()
++	close(out)
++
++	var res []string
++	for e := range out {
++		res = append(res, e.Line)
++	}
++	return res
++}
++
++const tracedConfig = `
++stage.json { expressions = { level = "level", msg = "msg" } }
++stage.labels { values = { level = "" } }
++stage.structured_metadata { values = { msg = "" } }
++stage.match {
++  selector = "{level=\"info\"}"
++  stage.static_labels { values = { inner = "yes" } }
++  stage.output { source = "msg" }
++}
++stage.drop { expression = ".*secret.*" }
++stage.static_labels { values = { done = "yes" } }
++`
++
++func TestTraceSteps(t *testing.T) {
++	line := `{"level":"info","msg":"a|;|b"}`
++	r := &recorder{active: true}
++	out := runTraced(t, r.tracer(), tracedConfig, nil, line, `{"level":"warn","msg":"secret"}`)
++	require.Equal(t, []string{"a|;|b"}, out)
++
++	entries := r.decode(t)
++	require.Len(t, entries, 2)
++
++	kept := entries[1]
++	require.Equal(t, []string{"0", "1", "2", "3", "4.1", "4.2", "4", "5", "6"}, stagePaths(kept))
++	require.Equal(t, line, kept[0]["line"])
++	require.Equal(t, "1970-01-01T00:00:01Z", kept[0]["time"])
++	for _, field := range []string{"labels", "meta", "extracted"} {
++		require.Contains(t, kept[0], field)
++	}
++	require.Contains(t, kept[1], "extracted")
++	require.NotContains(t, kept[1], "line")
++	require.Equal(t, map[string]any{"job": "test", "level": "info"}, kept[2]["labels"])
++	require.Equal(t, map[string]any{"msg": "a|;|b"}, kept[3]["meta"])
++	require.Equal(t, "yes", kept[4]["labels"].(map[string]any)["inner"])
++	require.Equal(t, "a|;|b", kept[5]["line"])
++	// Nothing changed: only the header.
++	require.Len(t, kept[6], 4)
++
++	// A dropped entry ends before the stage which drops it, without a message of its own.
++	require.Equal(t, []string{"0", "1", "2", "3", "4"}, stagePaths(entries[2]))
++}
++
++func TestTraceTimestamp(t *testing.T) {
++	r := &recorder{active: true}
++	runTraced(t, r.tracer(), `
++stage.static_labels { values = { a = "b" } }
++stage.timestamp {
++  source = "job"
++  format = "Unix"
++}`, nil, "x")
++	require.Equal(t, "0", r.decode(t)[1][0]["stage"])
++
++	r = &recorder{active: true}
++	runTraced(t, r.tracer(), `
++stage.regex { expression = "(?P<t>\\d+)" }
++stage.timestamp {
++  source = "t"
++  format = "Unix"
++}`, nil, "100")
++	at, err := time.Parse(time.RFC3339Nano, r.decode(t)[1][2]["time"].(string))
++	require.NoError(t, err)
++	require.Equal(t, int64(100), at.Unix())
++}
++
++func TestTraceWithoutWatcher(t *testing.T) {
++	r := &recorder{}
++	out := runTraced(t, r.tracer(), tracedConfig, nil, `{"level":"info","msg":"m"}`)
++	require.Equal(t, []string{"m"}, out)
++	require.Empty(t, r.messages)
++}
++
++func TestTraceGenerations(t *testing.T) {
++	r := &recorder{active: true}
++	tracer := r.tracer()
++	config := `stage.static_labels { values = { a = "b" } }`
++	runTraced(t, tracer, config, nil, "x")
++	runTraced(t, tracer, config, nil, "y")
++
++	entries := r.decode(t)
++	require.EqualValues(t, 1, entries[1][0]["gen"])
++	require.EqualValues(t, 2, entries[2][0]["gen"])
++}
++
++// joined returns for each entry the entry it was joined into, which is the last thing told about it.
++func joined(t *testing.T, entries map[float64][]map[string]any) map[float64]float64 {
++	t.Helper()
++	res := map[float64]float64{}
++	for id, messages := range entries {
++		for i, m := range messages {
++			if into, ok := m["into"]; ok {
++				require.Equal(t, len(messages)-1, i)
++				res[id] = into.(float64)
++			}
++		}
++	}
++	return res
++}
++
++func TestTraceMultiline(t *testing.T) {
++	r := &recorder{active: true}
++	out := runTraced(t, r.tracer(), `
++stage.multiline {
++  firstline     = "^start"
++  max_lines     = 2
++  max_wait_time = "1h"
++}
++stage.static_labels { values = { a = "b" } }`, nil, "alone", "start 1", "two", "three", "four", "five", "start 2", "six")
++
++	require.Equal(t, []string{"alone", "start 1\ntwo", "three\nfour", "five", "start 2\nsix"}, out)
++	entries := r.decode(t)
++	require.Equal(t, map[float64]float64{3: 2, 5: 4, 8: 7}, joined(t, entries))
++	// A block which continues after max_lines is the entry of its own first line.
++	for _, id := range []float64{1, 2, 4, 6, 7} {
++		require.Equal(t, []string{"0", "1", "2"}, stagePaths(entries[id]), "entry %v", id)
++	}
++	require.Equal(t, "three\nfour", entries[4][1]["line"])
++}
++
++func TestTraceMultilineMaxWaitTime(t *testing.T) {
++	r := &recorder{active: true}
++	// One message as the line comes in, one as the ticker flushes the block, before the stop.
++	wait := func() {
++		require.Eventually(t, func() bool { return r.count() == 2 }, 5*time.Second, 10*time.Millisecond)
++	}
++	runTraced(t, r.tracer(), `stage.multiline {
++  firstline     = "^start"
++  max_wait_time = "50ms"
++}`, wait, "start")
++	require.Equal(t, []string{"0", "1"}, stagePaths(r.decode(t)[1]))
++}
++
++func TestTraceMultilineInMatch(t *testing.T) {
++	r := &recorder{active: true}
++	out := runTraced(t, r.tracer(), `
++stage.match {
++  selector = "{job=\"test\"}"
++  stage.multiline {
++    firstline     = "^start"
++    max_wait_time = "1h"
++  }
++}`, nil, "start", "more")
++
++	require.Equal(t, []string{"start\nmore"}, out)
++	entries := r.decode(t)
++	require.Equal(t, []string{"0", "1.1", "1"}, stagePaths(entries[1]))
++	require.Equal(t, []string{"0", "1.1"}, stagePaths(entries[2]))
++	require.Equal(t, map[float64]float64{2: 1}, joined(t, entries))
++}
++
++func TestTraceCRIPartialLines(t *testing.T) {
++	r := &recorder{active: true}
++	out := runTraced(t, r.tracer(), `stage.cri {}`, nil,
++		"2019-05-07T18:57:50.904275087+00:00 stdout P part 1 ",
++		"2019-05-07T18:57:55.904275087+00:00 stdout F part 2")
++
++	require.Equal(t, 1, len(out))
++	require.True(t, strings.HasPrefix(out[0], "part 1 "), out[0])
++	entries := r.decode(t)
++	require.Equal(t, map[float64]float64{1: 2}, joined(t, entries))
++}
+diff --git a/internal/service/livedebugging/data.go b/internal/service/livedebugging/data.go
+index 9f6d6a6..dc6d3a4 100644
+--- a/internal/service/livedebugging/data.go
++++ b/internal/service/livedebugging/data.go
+@@ -6,9 +6,11 @@ const (
+ 	Target           DataType = "target"
+ 	PrometheusMetric DataType = "prometheus_metric"
+ 	LokiLog          DataType = "loki_log"
+-	OtelMetric       DataType = "otel_metric"
+-	OtelLog          DataType = "otel_log"
+-	OtelTrace        DataType = "otel_trace"
++	// LokiLogStep is the result of one stage for one entry. Only callbacks added with AddStepCallback receive it.
++	LokiLogStep DataType = "loki_log_step"
++	OtelMetric  DataType = "otel_metric"
++	OtelLog     DataType = "otel_log"
++	OtelTrace   DataType = "otel_trace"
+ )
+ 
+ type DataOption func(Data) Data
+diff --git a/internal/service/livedebugging/livedebugging.go b/internal/service/livedebugging/livedebugging.go
+index 043019a..6f953ba 100644
+--- a/internal/service/livedebugging/livedebugging.go
++++ b/internal/service/livedebugging/livedebugging.go
+@@ -18,6 +18,9 @@ type (
+ type CallbackManager interface {
+ 	// AddCallback sets a callback for a given componentID.
+ 	// The callback is used to send debugging data to live debugging consumers.
++	// AddStepCallback is AddCallback for the data of type LokiLogStep: the callback receives only that. It is removed
++	// with DeleteCallback.
++	AddStepCallback(host service.Host, callbackID CallbackID, componentID ComponentID, callback func(Data)) error
+ 	AddCallback(host service.Host, callbackID CallbackID, componentID ComponentID, callback func(Data)) error
+ 	// DeleteCallback deletes a callback for a given componentID.
+ 	DeleteCallback(callbackID CallbackID, componentID ComponentID)
+@@ -28,6 +31,13 @@ type CallbackManager interface {
+ 	DeleteCallbackMulti(host service.Host, callbackID CallbackID, moduleID ModuleID)
+ }
+ 
++// StepPublisher is implemented by a DebugDataPublisher which knows whether somebody asked for data of type LokiLogStep.
++type StepPublisher interface {
++	DebugDataPublisher
++	// StepsActive reports whether at least one consumer asked for steps of the given componentID.
++	StepsActive(componentID ComponentID) bool
++}
++
+ // DebugDataPublisher is used by components to push information to live debugging consumers.
+ type DebugDataPublisher interface {
+ 	// IsActive reports whether a least one consumer is listening for debugging data for the given componentID.
+@@ -39,18 +49,21 @@ type DebugDataPublisher interface {
+ type liveDebugging struct {
+ 	loadMut   sync.RWMutex
+ 	callbacks map[ComponentID]map[CallbackID]func(Data)
+-	enabled   bool
++	// stepCallbacks marks the callbacks which receive data of type LokiLogStep, and nothing else.
++	stepCallbacks map[CallbackID]struct{}
++	enabled       bool
+ }
+ 
+ var (
+-	_ CallbackManager    = &liveDebugging{}
+-	_ DebugDataPublisher = &liveDebugging{}
++	_ CallbackManager = &liveDebugging{}
++	_ StepPublisher   = &liveDebugging{}
+ )
+ 
+ // NewLiveDebugging creates a new instance of liveDebugging.
+ func NewLiveDebugging() *liveDebugging {
+ 	return &liveDebugging{
+-		callbacks: make(map[ComponentID]map[CallbackID]func(Data)),
++		callbacks:     make(map[ComponentID]map[CallbackID]func(Data)),
++		stepCallbacks: make(map[CallbackID]struct{}),
+ 	}
+ }
+ 
+@@ -70,12 +83,34 @@ func (s *liveDebugging) PublishIfActive(data Data) {
+ 		return
+ 	}
+ 
+-	for _, callback := range s.callbacks[data.ComponentID] {
+-		callback(data)
++	for id, callback := range s.callbacks[data.ComponentID] {
++		if _, steps := s.stepCallbacks[id]; steps == (data.Type == LokiLogStep) {
++			callback(data)
++		}
+ 	}
+ }
+ 
++func (s *liveDebugging) StepsActive(componentID ComponentID) bool {
++	s.loadMut.RLock()
++	defer s.loadMut.RUnlock()
++
++	for id := range s.callbacks[componentID] {
++		if _, steps := s.stepCallbacks[id]; steps {
++			return true
++		}
++	}
++	return false
++}
++
+ func (s *liveDebugging) AddCallback(host service.Host, callbackID CallbackID, componentID ComponentID, callback func(Data)) error {
++	return s.addCallback(host, callbackID, componentID, false, callback)
++}
++
++func (s *liveDebugging) AddStepCallback(host service.Host, callbackID CallbackID, componentID ComponentID, callback func(Data)) error {
++	return s.addCallback(host, callbackID, componentID, true, callback)
++}
++
++func (s *liveDebugging) addCallback(host service.Host, callbackID CallbackID, componentID ComponentID, steps bool, callback func(Data)) error {
+ 	s.loadMut.Lock()
+ 	enabled := s.enabled
+ 	s.loadMut.Unlock()
+@@ -105,6 +140,9 @@ func (s *liveDebugging) AddCallback(host service.Host, callbackID CallbackID, co
+ 	}
+ 
+ 	s.callbacks[componentID][callbackID] = callback
++	if steps {
++		s.stepCallbacks[callbackID] = struct{}{}
++	}
+ 	return nil
+ }
+ 
+@@ -139,6 +177,7 @@ func (s *liveDebugging) DeleteCallback(callbackID CallbackID, componentID Compon
+ 	s.loadMut.Lock()
+ 	defer s.loadMut.Unlock()
+ 	delete(s.callbacks[componentID], callbackID)
++	delete(s.stepCallbacks, callbackID)
+ }
+ 
+ func (s *liveDebugging) DeleteCallbackMulti(host service.Host, callbackID CallbackID, moduleID ModuleID) {
+diff --git a/internal/service/livedebugging/livedebugging_test.go b/internal/service/livedebugging/livedebugging_test.go
+index 9dc9423..3a86994 100644
+--- a/internal/service/livedebugging/livedebugging_test.go
++++ b/internal/service/livedebugging/livedebugging_test.go
+@@ -316,3 +316,26 @@ func (h *FakeServiceHostWithPublish) ListComponents(moduleID string, opts compon
+ 	h.debugDataPublisher.PublishIfActive(NewData("someId", PrometheusMetric, 3, func() string { return "test data" }))
+ 	return nil, component.ErrComponentNotFound
+ }
++
++func TestStepCallbacks(t *testing.T) {
++	livedebugging := NewLiveDebugging()
++	livedebugging.SetEnabled(true)
++	host := createServiceHost(livedebugging)
++	componentID := ComponentID("fake.liveDebugging")
++
++	var stock, steps []string
++	require.NoError(t, livedebugging.AddCallback(host, "stock", componentID, func(d Data) { stock = append(stock, d.DataFunc()) }))
++	require.False(t, livedebugging.StepsActive(componentID))
++
++	require.NoError(t, livedebugging.AddStepCallback(host, "steps", componentID, func(d Data) { steps = append(steps, d.DataFunc()) }))
++	require.True(t, livedebugging.StepsActive(componentID))
++
++	livedebugging.PublishIfActive(NewData(componentID, LokiLog, 0, func() string { return "entry" }))
++	livedebugging.PublishIfActive(NewData(componentID, LokiLogStep, 0, func() string { return "step" }))
++	require.Equal(t, []string{"entry"}, stock)
++	require.Equal(t, []string{"step"}, steps)
++
++	livedebugging.DeleteCallback("steps", componentID)
++	require.False(t, livedebugging.StepsActive(componentID))
++	require.True(t, livedebugging.IsActive(componentID))
++}
+diff --git a/internal/web/api/api.go b/internal/web/api/api.go
+index 1f3b001..d4e32ff 100644
+--- a/internal/web/api/api.go
++++ b/internal/web/api/api.go
+@@ -6,12 +6,14 @@ package api
+ 
+ import (
+ 	"encoding/json"
++	"fmt"
+ 	"log/slog"
+ 	"math/rand"
+ 	"net/http"
+ 	"path"
+ 	"strconv"
+ 	"strings"
++	"sync/atomic"
+ 	"time"
+ 
+ 	"github.com/google/uuid"
+@@ -276,15 +278,24 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 			return
+ 		}
+ 
+-		dataCh := make(chan string, 1000)
+-		ctx := r.Context()
++		// With steps=1 the stream carries the result of every stage and nothing else. It is never sampled: the messages
++		// of an entry only make sense together.
++		steps := r.URL.Query().Get("steps") == "1"
++		buffer, sampleProb, add := 1000, 1.0, callbackManager.AddCallback
++		if steps {
++			buffer, add = 10000, callbackManager.AddStepCallback
++		} else {
++			sampleProb = setSampleProb(w, r.URL.Query().Get("sampleProb"))
++		}
+ 
+-		sampleProb := setSampleProb(w, r.URL.Query().Get("sampleProb"))
++		dataCh := make(chan string, buffer)
++		ctx := r.Context()
+ 
+ 		id := livedebugging.CallbackID(uuid.New().String())
+ 
+ 		droppedData := false
+-		err = callbackManager.AddCallback(host, id, componentID, func(data livedebugging.Data) {
++		var lost atomic.Uint64
++		err = add(host, id, componentID, func(data livedebugging.Data) {
+ 			select {
+ 			case <-ctx.Done():
+ 				return
+@@ -296,6 +307,7 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 				select {
+ 				case dataCh <- data.DataFunc():
+ 				default:
++					lost.Add(1)
+ 					if !droppedData {
+ 						logger.Warn("data throughput is very high, not all debugging data can be sent the live debugging stream")
+ 						droppedData = true
+@@ -317,9 +329,25 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 			flushTicker.Stop()
+ 		}()
+ 
++		// A step stream says how many messages did not fit into the buffer.
++		writeLost := func() error {
++			if !steps {
++				return nil
++			}
++			n := lost.Swap(0)
++			if n == 0 {
++				return nil
++			}
++			_, err := fmt.Fprintf(w, `{"lost":%d}|;|`, n)
++			return err
++		}
++
+ 		for {
+ 			select {
+ 			case data := <-dataCh:
++				if writeLost() != nil {
++					return
++				}
+ 				var builder strings.Builder
+ 				builder.WriteString(data)
+ 				// |;| delimiter is added at the end of every chunk
+@@ -329,6 +357,9 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 					return
+ 				}
+ 			case <-flushTicker.C:
++				if writeLost() != nil {
++					return
++				}
+ 				w.(http.Flusher).Flush()
+ 			case <-ctx.Done():
+ 				return
+diff --git a/internal/web/api/api_test.go b/internal/web/api/api_test.go
+index 224268d..cb1da5c 100644
+--- a/internal/web/api/api_test.go
++++ b/internal/web/api/api_test.go
+@@ -1,10 +1,12 @@
+ package api
+ 
+ import (
++	"context"
+ 	"errors"
+ 	"log/slog"
+ 	"net/http"
+ 	"net/http/httptest"
++	"strings"
+ 	"testing"
+ 
+ 	"github.com/stretchr/testify/require"
+@@ -30,6 +32,10 @@ func (m *lateCallbackManager) AddCallback(_ service.Host, _ livedebugging.Callba
+ 	return nil
+ }
+ 
++func (m *lateCallbackManager) AddStepCallback(h service.Host, id livedebugging.CallbackID, c livedebugging.ComponentID, callback func(livedebugging.Data)) error {
++	return m.AddCallback(h, id, c, callback)
++}
++
+ func (m *lateCallbackManager) AddCallbackMulti(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ModuleID, callback func(livedebugging.Data)) error {
+ 	m.callback = callback
+ 	m.publish()
+@@ -62,6 +68,13 @@ func TestStreamingHandlersAcceptDataWhileClosing(t *testing.T) {
+ 			},
+ 			url: "/debug/loki.process.default",
+ 		},
++		{
++			name: "live debugging steps",
++			handler: func(m livedebugging.CallbackManager) http.HandlerFunc {
++				return liveDebugging(nil, m, slog.New(slog.DiscardHandler))
++			},
++			url: "/debug/loki.process.default?steps=1",
++		},
+ 		{
+ 			name: "graph",
+ 			handler: func(m livedebugging.CallbackManager) http.HandlerFunc {
+@@ -82,3 +95,63 @@ func TestStreamingHandlersAcceptDataWhileClosing(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// floodedCallbackManager publishes more messages than the handler buffers, before the handler reads any.
++type floodedCallbackManager struct {
++	livedebugging.CallbackManager
++	messages  int
++	stepAsked bool
++	cancel    context.CancelFunc
++}
++
++func (m *floodedCallbackManager) flood(callback func(livedebugging.Data)) error {
++	for range m.messages {
++		callback(livedebugging.Data{DataFunc: func() string { return "m" }})
++	}
++	return nil
++}
++
++func (m *floodedCallbackManager) AddCallback(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ComponentID, callback func(livedebugging.Data)) error {
++	return m.flood(callback)
++}
++
++func (m *floodedCallbackManager) AddStepCallback(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ComponentID, callback func(livedebugging.Data)) error {
++	m.stepAsked = true
++	return m.flood(callback)
++}
++
++func (m *floodedCallbackManager) DeleteCallback(livedebugging.CallbackID, livedebugging.ComponentID) {
++}
++
++// cancelWriter ends the request once the handler has written the wanted number of chunks.
++type cancelWriter struct {
++	*httptest.ResponseRecorder
++	left   int
++	cancel context.CancelFunc
++}
++
++func (w *cancelWriter) Write(b []byte) (int, error) {
++	if w.left--; w.left == 0 {
++		w.cancel()
++	}
++	return w.ResponseRecorder.Write(b)
++}
++
++func TestLiveDebuggingSteps(t *testing.T) {
++	serve := func(url string, messages, chunks int) (*floodedCallbackManager, string) {
++		ctx, cancel := context.WithCancel(t.Context())
++		defer cancel()
++		m := &floodedCallbackManager{messages: messages}
++		w := &cancelWriter{ResponseRecorder: httptest.NewRecorder(), left: chunks, cancel: cancel}
++		liveDebugging(nil, m, slog.New(slog.DiscardHandler))(w, httptest.NewRequest(http.MethodGet, url, nil).WithContext(ctx))
++		return m, w.Body.String()
++	}
++
++	m, body := serve("/debug/loki.process.default?steps=1&sampleProb=0", 10005, 2)
++	require.True(t, m.stepAsked)
++	require.True(t, strings.HasPrefix(body, `{"lost":5}|;|m|;|`), body[:min(len(body), 40)])
++
++	m, body = serve("/debug/loki.process.default", 1005, 2)
++	require.False(t, m.stepAsked)
++	require.True(t, strings.HasPrefix(body, "m|;|m|;|"), body[:min(len(body), 40)])
++}

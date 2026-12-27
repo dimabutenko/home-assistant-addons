@@ -40,8 +40,11 @@ check(re.search(r"ARG ALLOY_VERSION=v\d+\.\d+\.\d+", docker) is not None, "Alloy
 check("sha256sum -c" in docker, "Alloy download must be checked")
 check(re.search(r"^ARG ALLOY_SHA256=[0-9a-f]{64}$", docker, re.M) is not None, "Alloy binary pinned by sha256")
 release = dict(re.findall(r"^([A-Z_]+)=(\S+)", open(os.path.join(D, "alloy-patches", "release.env"), encoding="utf-8").read(), re.M))
-for arg, key in (("ALLOY_VERSION", "ALLOY_TAG"), ("ALLOY_PATCH_LEVEL", "PATCH_LEVEL")):
-    check(re.search(r"^ARG %s=%s$" % (arg, re.escape(release[key])), docker, re.M) is not None, arg + " matches release.env")
+check(re.search(r"^ARG ALLOY_VERSION=%s$" % re.escape(release["ALLOY_TAG"]), docker, re.M) is not None, "ALLOY_VERSION matches release.env")
+# A new patch level is released before the Dockerfile can pin its checksum, so the Dockerfile may be one level behind.
+level = int(release["PATCH_LEVEL"])
+pinned = re.search(r"^ARG ALLOY_PATCH_LEVEL=(\d+)$", docker, re.M)
+check(pinned is not None and int(pinned[1]) in (level, level - 1), "ALLOY_PATCH_LEVEL matches release.env or is one behind")
 nginx = open(os.path.join(D, "nginx.conf"), encoding="utf-8").read()
 check("COPY nginx.conf /etc/nginx/nginx.conf" in docker and "nginx" in docker.split("libsystemd0")[1], "nginx installed and configured")
 check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in nginx, "nginx: Ingress port, Supervisor only")

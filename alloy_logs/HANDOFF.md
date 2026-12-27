@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-27: reusable blocks, **proposed, not approved, no code** (mockups:
+https://claude.ai/artifact/XRZQdvKtcdhB5v49oqqLjp). Recommended: blocks of the add-on over plain stages (a `// block:`
+comment, definitions in `/config/blocks/`), not `declare` or a shared `loki.process`. Measured on the HA files: 102 of 151
+`stage.match` are level filters (714 of 1535 code lines); 22 join blocks hold 269 of the 351 `journal` stages; masking is
+copied twice. Tried locally (patched Alloy 1.23.0, made-up lines): `declare` runs and its inner component has a step
+stream; a marker label can replace the two hand-kept exclusion lists of `journal`.
+
+- Next: the user's answer on the proposal. No blockers.
+
 2026-12-27: task 76 `DONE`: 0.33.0 runs on HA, checked read-only (results in `docs/tasks/76-release-debug-path.md`; not
 checked there: rule drops, the `api` source, a busy journal, stage drops against counters on the journal). Spec 70 stays
 `IN_PROGRESS` only for task 75: the user's view of views A and B on real lines.

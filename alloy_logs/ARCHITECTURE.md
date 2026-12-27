@@ -373,7 +373,7 @@ Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through 
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 
-### Reusable blocks (assembly, chosen by the user, 2026-12-27; specs 77-84 wait for approval)
+### Reusable blocks (assembly, chosen by the user, 2026-12-27; specs 77-84 approved by the user)
 A block is a named piece of a `loki.process` with parameters, used in several places. The files in `/config` hold a short
 `stage.use`; **the add-on expands it into plain stages in the copy Alloy runs**. Alloy is not patched. Not tried yet.
 Compared with `declare`, marked copies and a patched Alloy: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM.

@@ -2,10 +2,11 @@
 
 ## Status
 2026-12-27: reusable blocks: the user **chose assembly** (`stage.use` in `/config`, expanded by the add-on). "Reusable
-blocks" of `ARCHITECTURE.md` and specs 77-84 are rewritten for it and **wait for approval**. No code, nothing changed on HA.
+blocks" of `ARCHITECTURE.md` and specs 77-84 are rewritten for it and are **approved** by the user. No code, nothing changed on HA.
 Assembly itself is not tried.
 
-- Next: the user's approval, then task 77. Not decided: the syslog lookup table. No blockers.
+- The user is moving the rules of a syslog add-on into Alloy: blocks of the user's pipeline are made after that.
+- Next: task 77. Not decided: the syslog lookup table. No blockers.
 - Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
   `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/77-blocks-expander.md`. Do not push without my approval."
 

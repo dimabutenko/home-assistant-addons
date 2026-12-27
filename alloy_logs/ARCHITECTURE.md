@@ -290,13 +290,16 @@ The add-on does not change the config to show the source fields; only the stock 
   comparison was built and reverted (commit `14711a7`).
 
 ### Patched Alloy (task 31)
-- `alloy-patches/`: one patch per source against the tag and commit in `release.env`. Workflow
+- `alloy-patches/`: one patch per change against the tag and commit in `release.env`. Workflow
   `.github/workflows/build-alloy.yml`: apply, test, build linux arm64 (the only architecture the user needs), release
   `alloy-<tag>-patch<N>` from `main`. The binary says `<tag>+alloylogs.<N>`. The add-on `Dockerfile` pins its sha256 and is
-  aarch64 only; the tests check that its tag and patch level match `release.env`.
+  aarch64 only; the tests check its tag and patch level against `release.env`.
 - A change of the patches or of the tag goes first to the release (raise `PATCH_LEVEL`), then to the `Dockerfile`, so HA
-  never sees a version whose binary does not exist. A new tag: apply to a clone of it, fix the patches, check the build
+  never sees a version whose binary does not exist. In between, the `Dockerfile` is one patch level behind.
+  A new tag: apply to a clone of it, fix the patches, check the build
   image of the upstream `Dockerfile`.
+- Patch 3 (task 60): the live debugging and graph streams of the stock API crashed Alloy on closing under load. To be
+  offered upstream; drop it once the pinned tag has the fix.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Files

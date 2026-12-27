@@ -1,0 +1,112 @@
+diff --git a/internal/web/api/api.go b/internal/web/api/api.go
+index 80c4645..1f3b001 100644
+--- a/internal/web/api/api.go
++++ b/internal/web/api/api.go
+@@ -208,7 +208,7 @@ func graph(h service.Host, callbackManager livedebugging.CallbackManager, logger
+ 		}
+ 
+ 		defer func() {
+-			close(dataCh)
++			// dataCh is never closed: a callback which is still running would panic on its next send.
+ 			callbackManager.DeleteCallbackMulti(host, id, moduleID)
+ 		}()
+ 
+@@ -312,7 +312,7 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 		flushTicker := time.NewTicker(time.Second)
+ 
+ 		defer func() {
+-			close(dataCh)
++			// dataCh is never closed: a callback which is still running would panic on its next send.
+ 			callbackManager.DeleteCallback(id, componentID)
+ 			flushTicker.Stop()
+ 		}()
+diff --git a/internal/web/api/api_test.go b/internal/web/api/api_test.go
+new file mode 100644
+index 0000000..224268d
+--- /dev/null
++++ b/internal/web/api/api_test.go
+@@ -0,0 +1,84 @@
++package api
++
++import (
++	"errors"
++	"log/slog"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++
++	"github.com/stretchr/testify/require"
++
++	"github.com/grafana/alloy/internal/service"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++// lateCallbackManager publishes while the handler registers its callback, and once more while the handler removes it,
++// as a component which is still running its callbacks would.
++type lateCallbackManager struct {
++	livedebugging.CallbackManager
++	callback func(livedebugging.Data)
++}
++
++func (m *lateCallbackManager) publish() {
++	m.callback(livedebugging.Data{DataFunc: func() string { return "entry" }})
++}
++
++func (m *lateCallbackManager) AddCallback(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ComponentID, callback func(livedebugging.Data)) error {
++	m.callback = callback
++	m.publish()
++	return nil
++}
++
++func (m *lateCallbackManager) AddCallbackMulti(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ModuleID, callback func(livedebugging.Data)) error {
++	m.callback = callback
++	m.publish()
++	return nil
++}
++
++func (m *lateCallbackManager) DeleteCallback(livedebugging.CallbackID, livedebugging.ComponentID) {
++	m.publish()
++}
++
++func (m *lateCallbackManager) DeleteCallbackMulti(service.Host, livedebugging.CallbackID, livedebugging.ModuleID) {
++	m.publish()
++}
++
++// brokenWriter fails every write, which makes a streaming handler return while the request context is still alive.
++type brokenWriter struct{ *httptest.ResponseRecorder }
++
++func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("client went away") }
++
++func TestStreamingHandlersAcceptDataWhileClosing(t *testing.T) {
++	tests := []struct {
++		name    string
++		handler func(livedebugging.CallbackManager) http.HandlerFunc
++		url     string
++	}{
++		{
++			name: "live debugging",
++			handler: func(m livedebugging.CallbackManager) http.HandlerFunc {
++				return liveDebugging(nil, m, slog.New(slog.DiscardHandler))
++			},
++			url: "/debug/loki.process.default",
++		},
++		{
++			name: "graph",
++			handler: func(m livedebugging.CallbackManager) http.HandlerFunc {
++				return graph(nil, m, slog.New(slog.DiscardHandler))
++			},
++			url: "/graph?window=1",
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			handler := tt.handler(&lateCallbackManager{})
++			w := brokenWriter{httptest.NewRecorder()}
++
++			require.NotPanics(t, func() {
++				handler(w, httptest.NewRequest(http.MethodGet, tt.url, nil))
++			})
++		})
++	}
++}

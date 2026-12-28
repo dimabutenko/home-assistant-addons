@@ -164,7 +164,17 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
   white-space: nowrap; }
 .pick .meta { display: flex; flex: none; flex-direction: column; align-items: flex-end; font-size: 12px;
   color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
-.add-stage { margin-top: 12px; }
+.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.stage-actions > span { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+.stage .mark { flex: none; align-self: center; }
+// The panel of a new block.
+.make-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.make-row + .make-row { border-top: 1px solid var(--mat-sys-outline-variant); }
+.make-row mat-checkbox { min-width: 0; overflow-wrap: anywhere; }
+.make-row small { box-sizing: border-box; flex: 1 0 100%; padding: 0 0 6px 40px; overflow-wrap: anywhere; }
+.make-row mat-form-field { flex: 1 1 140px; min-width: 0; margin-block: 8px 4px; }
+.details .make-row small.failure { margin: 0; }
+.make-comments li { font-family: monospace; font-size: 12px; overflow-wrap: anywhere; }
 // A place of a reusable block, and in an open one the slots and the stages of its definition, which are only shown.
 .row .stage.block { --kind: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
 .row .stage.fixed { background: var(--mat-sys-surface-container); border-style: dashed; border-left-style: solid; }

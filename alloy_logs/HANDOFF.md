@@ -1,6 +1,18 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 81 `DONE`, committed, not released: **Make block** under the stage list (`web/src/model/make.ts`,
+`web/src/make-block.ts`). No new dependency. Passed on Windows, also on a copy of the files of HA (counts in
+`docs/tasks/81-blocks-make.md`); the patched Alloy, the image and HA not run, the user has not seen the panel.
+
+- On the copy one block of the joins covers 25 places only with all slots kept; without them 13. For task 82:
+  `definitionText` puts one `// if:` line per own parameter of a stage. For task 83: as noted under task 79. Do not release
+  before task 84.
+- `origin/main` has 0.34.0 (`687cc80`, 5514/udp, runs on HA), which this branch does not: merge it before task 84.
+- Next: task 82. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/82-blocks-edit-definition.md`. Do not push without my approval."
+
 2026-12-28: task 80 `DONE`, committed, not released: **Add stage → Blocks** and a form of the values of a place (fields of
 `UseStage` in `web/src/model/stage.ts`). No new dependency. Passed on Windows (results in `docs/tasks/80-blocks-add.md`);
 the patched Alloy, the image and HA not run.

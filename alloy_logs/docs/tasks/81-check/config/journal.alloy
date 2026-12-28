@@ -1,0 +1,96 @@
+loki.process "journal" {
+  stage.decolorize {}
+
+  // app photo
+  stage.match {
+    selector = `{container_name="app_photo"}`
+
+    stage.decolorize {}
+
+    // join the lines of an entry
+    stage.multiline {
+      firstline = `^\d{4}-`
+      max_lines = 64
+    }
+
+    stage.static_labels {
+      values = {detected_level = "warn"}
+    }
+  }
+
+  // app media
+  stage.match {
+    selector = `{container_name="app_media"}`
+
+    stage.decolorize {}
+
+    // join the lines of an entry
+    stage.multiline {
+      firstline = `^\d{4}-`
+      max_lines = 64
+    }
+
+    stage.static_labels {
+      values = {detected_level = "error"}
+    }
+  }
+
+  // app recipes
+  stage.match {
+    selector = `{container_name="app_recipes"}`
+
+    stage.decolorize {}
+
+    stage.static_labels {
+      values = {detected_level = "warn"}
+    }
+  }
+
+  // app books
+  stage.match {
+    selector = `{container_name="app_books"}`
+
+    stage.decolorize {}
+
+    // join the lines of an entry
+    stage.multiline {
+      firstline = `^\d{4}-`
+      max_lines = 64
+    }
+
+    // only this one hides its token
+    stage.replace {
+      expression = `token=(\S+)`
+      replace    = "*"
+    }
+
+    stage.static_labels {
+      values = {detected_level = "warn"}
+    }
+  }
+
+  // app music
+  stage.match {
+    selector = `{container_name="app_music"}`
+
+    stage.decolorize {}
+
+    // join the lines of an entry
+    stage.multiline {
+      firstline = `^\d{4}-`
+      max_lines = 64
+      max_wait_time = "9s"
+    }
+
+    stage.static_labels {
+      values = {detected_level = "warn"}
+    }
+  }
+
+  stage.match {
+    selector = `{container_name="app_noise"}`
+    action   = "drop"
+  }
+
+  forward_to = []
+}

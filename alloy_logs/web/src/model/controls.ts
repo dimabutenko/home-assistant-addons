@@ -20,6 +20,7 @@ export const BUTTONS = {
   addRule: control('Add rule', () => 'Add a rule at the end of the list.'),
   dryRun: control('Dry run', () => 'Try the stages on a log line that you enter, also before the changes are saved.'),
   addStage: control('Add stage', () => 'Add a stage at the end of the chain.'),
+  makeBlock: control('Make block', () => 'Make a reusable block from stages, and put it in the places which are like them.'),
   deleteComponent: control('Delete', () => 'Remove this component and the references to it. You see the changes before anything is written.'),
   disconnect: control('Disconnect', () => 'Take this connection out of the configuration. Nothing is written until you save.'),
   addBlock: control('+ Add block', () => 'Create a new component in a file of its own.'),

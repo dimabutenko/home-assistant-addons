@@ -17,6 +17,7 @@ import { Debug } from './debug.ts';
 import { Editor } from './editor.ts';
 import { Graph } from './graph.ts';
 import type { Direction } from './graph.ts';
+import { MakeBlock } from './make-block.ts';
 import { Panel } from './panel.ts';
 import { NewRule, RulePanel } from './rule-panel.ts';
 import { Rules } from './rules.ts';
@@ -48,12 +49,14 @@ type Shown =
   | { kind: 'item'; key: number }
   | { kind: 'new-item'; place: Place }
   | { kind: 'review' }
+  /** A new block from these stages. */
+  | { kind: 'make'; selected: number[] }
   | Change;
 
 @Component({
   selector: 'app-root',
   imports: [
-    AddBlock, ChangePanel, Debug, Graph, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
+    AddBlock, ChangePanel, Debug, Graph, MakeBlock, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
     StagePanel, Stages, TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,7 +102,7 @@ type Shown =
         <app-debug [componentId]="current()!.id" />
       } @else if (paged()?.page === 'process') {
         <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()"
-          (addAt)="open({ kind: 'new-item', place: $event })" />
+          (addAt)="open({ kind: 'new-item', place: $event })" (make)="open({ kind: 'make', selected: $event })" />
       } @else if (paged()?.page === 'rules') {
         <app-rules [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
       } @else if (current() && data.pipeline()) {
@@ -138,6 +141,9 @@ type Shown =
             } @else {
               <app-new-stage [place]="$any(shown).place" (closed)="close()" (added)="onAdded($any(shown).place, $event)" />
             }
+          }
+          @case ('make') {
+            <app-make-block [selected]="$any(shown).selected" (closed)="close()" (saved)="onSaved($event)" (reload)="reload()" />
           }
           @case ('review') {
             @if (editor.change(); as change) {

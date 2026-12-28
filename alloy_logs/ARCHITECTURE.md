@@ -417,6 +417,11 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   The page asks `POST /api/expand` for one place at a time: its file is sent as a component with that `stage.use` alone,
   so the answer holds its text and stages only. An error in another file of the folder shows on every place. Slots of a
   definition which the file does not have are shown from the definition and written with their first stage.
+- **Making a block** is done in the page (`web/src/model/make.ts`). Places are runs of consecutive sibling stages of one
+  `loki.process` which align with the selected ones: a stage is alike with the same type, attributes and value shapes
+  (only literals may differ), a `stage.match` with at least half of the sample's inner stages. Differing literals are the
+  parameters (equal vectors are one), stages some places lack get `// if:`, extra ones are offered as slots. The check is
+  `POST /api/expand` with the new definition and one component per place; the page compares the texts by structure.
 - **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
   Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
 - **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general

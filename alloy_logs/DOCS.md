@@ -117,6 +117,8 @@ stage.match {
 
 In the page, **Add stage** lists the definitions under **Blocks** (not inside a slot). The panel of a place has one field per parameter: a parameter that fills a selector or a regular expression has its **Block editor** window, one that fills a number takes a number, a switch parameter is a switch, the others are text. An empty value removes the line. A place without a usable definition is edited as text. **Detach** replaces a place with the stages it stands for. A new block shows its slots after it is saved.
 
+**Make block** (below the stages) makes a definition from stages you already have. Mark one stage, or several which follow each other, then **New block from …**. The panel lists the places of the same `loki.process` which are like them, and what differs between the places as parameters, each with a name, a label and **optional**. A stage which some places lack becomes optional, with a switch if no value of its own can tell. Stages which only some places have can be kept in a slot. A place is replaced only if the block gives exactly its stages there, comments and layout aside; the others show the first difference and are left as they are. Comments inside a replaced place are lost, except those of slot stages; the panel lists them. One **Save** writes the new definition and the pipeline.
+
 ### Block editor
 The pencil inside a regex field (`expression`, `firstline`, the `regex` of a label rule and of the stages) opens the expression as a chain of blocks, left to right.
 

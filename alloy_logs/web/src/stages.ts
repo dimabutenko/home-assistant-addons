@@ -1,6 +1,7 @@
 // The page of a loki.process: its stages as one list in file order. A stage.match can be opened.
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import type { StageData } from './model/api.ts';
 import type { Item, Place } from './model/chain.ts';
 import { BUTTONS } from './model/controls.ts';
@@ -34,11 +35,28 @@ interface Row {
   added: boolean;
   dropped?: string;
   drops: boolean;
+  /** Can be a stage of a new block. */
+  mark?: Mark;
+}
+
+/** A stage among its siblings; `starts` are the positions of all of them, -1 for a block, which a new one cannot hold. */
+interface Mark {
+  parent: number | null;
+  index: number;
+  starts: number[];
+}
+
+/** Consecutive siblings. */
+interface Marked {
+  parent: number | null;
+  from: number;
+  to: number;
+  starts: number[];
 }
 
 @Component({
   selector: 'app-stages',
-  imports: [MatButtonModule, Source, TipFor],
+  imports: [MatButtonModule, MatCheckboxModule, Source, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stages' },
   template: `
@@ -63,6 +81,10 @@ interface Row {
                 [attr.aria-label]="'Inner stages of ' + row.stage.title + (row.comment && ', ' + row.comment)"
                 (click)="toggle($any(row.key))">{{ row.open ? '▾' : '▸' }}</button>
             } @else { <span class="arrow"></span> }
+            @if (marking() && row.mark) {
+              <mat-checkbox class="mark" [aria-label]="'Put ' + row.stage.title + ' into the block'" [checked]="isMarked(row.mark)"
+                (change)="mark(row.mark)" />
+            }
             <button type="button" class="pick" [appTip]="row.comment" [attr.aria-current]="row.key === selected()"
               [attr.aria-expanded]="row.fixed ? shownText() === row.key : null" (click)="pick(row)">
               <span class="text">
@@ -89,10 +111,23 @@ interface Row {
       }
     </ul>
     @if (!stages().length) { <p class="where">No stages: the lines pass as they are.</p> }
-    @if (editor.operable()) {
-      <button mat-stroked-button type="button" class="add-stage" [appTip]="addStage.hint('')" (click)="add.emit()">
-        + {{ addStage.label }}</button>
-    }
+    <div class="stage-actions">
+      @if (marking(); as marked) {
+        <button mat-flat-button type="button" class="new-block" [disabled]="!marked.starts.length" (click)="finish()">
+          New block from {{ count(marked) }}</button>
+        <button mat-button type="button" class="cancel-marking" (click)="marking.set(undefined)">Cancel</button>
+        <span>Select one stage, or several which follow each other.</span>
+      } @else {
+        @if (editor.operable()) {
+          <button mat-stroked-button type="button" class="add-stage" [appTip]="addStage.hint('')" (click)="add.emit()">
+            + {{ addStage.label }}</button>
+        }
+        @if (editor.editable() && stages().length) {
+          <button mat-button type="button" class="make-block" [appTip]="makeBlock.hint('')" (click)="startMarking()">
+            {{ makeBlock.label }}</button>
+        }
+      }
+    </div>
     @if (reasons().length) {
       <section class="reasons">
         <h3><b>Dropped lines since the start of Alloy</b></h3>
@@ -108,6 +143,9 @@ export class Stages {
   readonly add = output<void>();
   /** A new stage at this place. */
   readonly addAt = output<Place>();
+  /** The positions of the stages of a new block. */
+  readonly make = output<number[]>();
+  protected readonly makeBlock = BUTTONS.makeBlock;
   private readonly expansions = inject(Expansions);
   /** The stage of an expansion whose text is shown. */
   protected readonly shownText = signal<number | string | undefined>(undefined);
@@ -121,6 +159,46 @@ export class Stages {
   });
   /** The open matches. */
   private readonly opened = linkedSignal({ source: () => this.editor.componentId(), computation: () => new Set<number>() });
+
+  /** The selection for a new block; undefined: none is made. */
+  protected readonly marking = linkedSignal<string, Marked | undefined>({
+    source: () => `${this.editor.componentId()} ${this.editor.file()?.hash} ${this.editor.editable()}`,
+    computation: () => undefined,
+  });
+
+  protected startMarking() {
+    this.marking.set({ parent: null, from: 0, to: -1, starts: [] });
+  }
+
+  protected isMarked({ parent, index }: Mark) {
+    const marked = this.marking();
+    return !!marked && marked.parent === parent && index >= marked.from && index <= marked.to;
+  }
+
+  /** A click in the same list extends or shortens the run; one in another list starts over. */
+  protected mark({ parent, index, starts }: Mark) {
+    const marked = this.marking()!;
+    let { from, to } = marked;
+    if (marked.parent !== parent || to < from) from = to = index;
+    else if (index === from) from++;
+    else if (index === to) to--;
+    else if (index > from && index < to) to = index;
+    else {
+      from = Math.min(from, index);
+      to = Math.max(to, index);
+    }
+    if (starts.slice(from, to + 1).includes(-1)) from = to = index;
+    this.marking.set({ parent, from, to, starts: starts.slice(from, to + 1) });
+  }
+
+  protected count({ starts }: Marked) {
+    return `${starts.length} ${starts.length === 1 ? 'stage' : 'stages'}`;
+  }
+
+  protected finish() {
+    this.make.emit(this.marking()!.starts);
+    this.marking.set(undefined);
+  }
 
   /** The stages of the tree with the pending changes; an added one tells what its text has. */
   protected readonly stages = computed(() => {
@@ -199,15 +277,20 @@ export class Stages {
       };
     };
 
-    const rows = (list: readonly Item[], shown: Stage[], depth: number): Row[] => list.flatMap((item, i) => {
+    // `parent` is the match which holds the list; absent in a slot, whose stages cannot be made into a block.
+    const rows = (list: readonly Item[], shown: Stage[], depth: number, parent?: number | null): Row[] => list.flatMap((item, i) => {
       const stage = shown[i];
       if (stage instanceof UseStage) return blockRows(item, stage, depth);
       const open = stage.data.type === 'match' ? opened.has(item.key) : undefined;
       const row = stageRow(stage, item.key, depth);
       row.open = open;
+      if (parent !== undefined) {
+        const starts = list.map((x) => x.data as StageData).map((data) => (data.type === 'use' ? -1 : data.start));
+        row.mark = { parent, index: i, starts };
+      }
       // The counters of a stage that is not saved yet are not there.
       row.dropped = item.key < 0 ? undefined : dropped([createStage({ ...stage.data, stages: [] })]);
-      return open ? [row, ...rows(item.children, stage.children, depth + 1)] : [row];
+      return open ? [row, ...rows(item.children, stage.children, depth + 1, parent === undefined ? undefined : item.key)] : [row];
     });
 
     const blockRows = (item: Item, stage: UseStage, depth: number): Row[] => {
@@ -248,10 +331,14 @@ export class Stages {
         return [header, ...rows(slot.children, children, at + 1)];
       })];
     };
-    return rows(tree, stages, 0);
+    return rows(tree, stages, 0, null);
   });
 
   protected pick(row: Row) {
+    if (this.marking()) {
+      if (row.mark) this.mark(row.mark);
+      return;
+    }
     if (typeof row.key === 'number') this.picked.emit(row.key);
     else this.shownText.update((key) => (key === row.key ? undefined : row.key));
   }

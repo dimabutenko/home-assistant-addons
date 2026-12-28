@@ -1,11 +1,11 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28: task 95 `IN_PROGRESS` (ticket 354): `alloy-v1.23.0-patch4` released by CI (patch 6, heartbeat in the debug
-stream), **0.36.4** pins it and is committed, not pushed. Checks on Windows passed (results in
-`docs/tasks/95-debug-stream-heartbeat.md`). The image and HA not run. No new dependency.
+2026-12-28: task 95 `DONE`: **0.36.4** runs on HA, checked read-only through Ingress: closing quiet live debugging pages
+frees their streams within 10 s, no nginx warning or error since the restart. Ticket 354 has the result and waits for the
+user's approval to close.
 
-- Next: push with the user's approval, the user updates, then the HA check of task 95. No blockers.
+- Next: the user's decision on ticket 354. Push of this entry needs approval. No blockers.
 
 2026-12-28: **0.36.3** (task 94, pushed, 95ce067) checked on HA read-only, headless Edge through Ingress: **failed** in one
 point. No `buffered to a temporary file` and no error while the pages were open (100+ s), but 10 quiet live pages stayed

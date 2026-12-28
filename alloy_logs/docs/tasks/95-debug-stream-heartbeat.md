@@ -23,9 +23,11 @@ On HA after the release: quiet live pages closed, Alloy `go_goroutines` back to 
 ## Definition of Done
 - [x] Checks green, results written here.
 - [x] Binary `v1.23.0+alloylogs.4` released, 0.36.4 pins it.
-- [ ] Checked on HA; `00-index.md`, `HANDOFF.md`, ticket 354 updated.
+- [x] Checked on HA; `00-index.md`, `HANDOFF.md`, ticket 354 updated.
 
 ## Results (2026-12-28)
 - Windows: the Go test of the patched `internal/web/api`, `npm test` (229 passed, 2 skipped), `npm run build` and
   `test_addon.py` passed. CI built and released `alloy-v1.23.0-patch4`.
-- Not verified: the Docker image, HA, that a write makes Ingress close the stream.
+- HA with 0.36.4 (headless Edge through Ingress): 10 quiet live pages held 100+ s, then closed: Alloy `go_goroutines`
+  131 -> 111 within 10 s (109 before the test and after all pages closed). No nginx warning or error since the restart.
+- The hour was not waited for: with the heartbeat a held stream would never time out, the goroutines are the proof.

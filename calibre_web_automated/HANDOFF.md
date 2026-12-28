@@ -1,16 +1,15 @@
 # Calibre-Web Automated add-on: handoff
 
 ## State (2026-12-28)
-5.0.0 runs on Home Assistant (ticket 358 closed). 5.0.1 (`/kosync/` on port 18084) is committed on branch
-`calibre_web_automated/5.0.0`, worktree `E:\src\home-assistant-addons-cwa`; not pushed, not installed. Ticket
-Vikunja 360. Auto-update of the add-on is off.
+5.0.1 is pushed (`d2c3aa5`), built, installed and running. Ticket Vikunja 360 is open (80 %), waiting for the
+reader. Auto-update of the add-on is off. Backups kept: "cwa 4.0.8.4 before 5.0.0", "cwa 5.0.0 before 5.0.1".
 
-## Verified
-5.0.1 nginx config run locally (winget nginx, mock backend): `/opds` and `/kosync/` forwarded, a 3 MB PUT passes,
-other paths 404, user header wiped, ingress port refuses a non-Supervisor client.
+## Verified on Home Assistant
+On 18084: `/kosync/users/auth`, PROPFIND `/kosync/statistics`, `/opds` answer 401 (also with a forged user
+header), `/`, `/login` 404. Ingress 200. No duplicate-`date` warnings after the update.
 
 ## Not verified
-Image build, Home Assistant, a reader, statistics import.
+Sync from a reader (progress and statistics), the statistics import.
 
 ## CWA statistics vs KoInsight (real data, 2026-12-28)
 CWA has no reading time (only read statuses and progress records). KoInsight has 73.3 h, 22 books, 2025-11-11 to
@@ -28,8 +27,8 @@ reader is a Boox; the `blazer` progress records are probably the Pixel 10 Pro (i
   `ha.py`) is deleted when the task ends.
 
 ## Next
-1. Ask to push `calibre_web_automated/5.0.0` to `origin/main`; wait for `build.yml`.
-2. Reload the add-on store, partial backup, update the add-on; check the log and, on 18084, `/kosync/users/auth`
-   (401 expected; 503 means KOReader sync is off in CWA settings), `/opds` 401, `/` 404.
-3. User creates a sync password in CWA and sets up progress and statistics sync on the Boox (DOCS.md).
-4. Compare statistics again, decide about KoInsight; record the result in the ticket.
+1. The user creates a sync password in CWA and sets up progress and statistics sync on the Boox (DOCS.md).
+2. Compare CWA `reading_session` with KoInsight again, decide about KoInsight; finish ticket 360.
+3. Delete `C:\temp\cwa`.
+
+Supervisor websocket calls need a long `timeout` field for POSTs, else they fail with an empty `unknown_error`.

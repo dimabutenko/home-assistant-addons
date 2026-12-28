@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.1
+
+- The host port `18084` also serves KOReader sync (`/kosync`): reading progress and reading statistics. Version 4.0.8.2 had closed it.
+- Repeated nginx warnings about a duplicate `Date` header are no longer logged.
+
 ## 5.0.0
 
 **Manual step when upgrading from 4.0.8.x:** settings are not moved automatically. Turn off automatic updates and follow "Upgrading from 4.0.8.x" on the Documentation tab.

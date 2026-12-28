@@ -24,11 +24,20 @@ Ingress sends the Home Assistant user name in the `X-Remote-User-Name` header. I
 
 ## OPDS catalog (KOReader and other reading apps)
 
-In the reading app add the catalog `http://<home-assistant-address>:18084/opds` with the Calibre-Web user name and password. This port wipes the `X-Remote-User-Name` header, so it never logs anyone in automatically, and it answers nothing except `/opds`. Behind a public reverse proxy (HTTPS) forward only this port.
+In the reading app add the catalog `http://<home-assistant-address>:18084/opds` with the Calibre-Web user name and password. This port wipes the `X-Remote-User-Name` header, so it never logs anyone in automatically, and it answers nothing except `/opds` and `/kosync/`. Behind a public reverse proxy (HTTPS) forward only this port.
+
+## KOReader sync (progress and reading statistics)
+
+Create a sync password on the KOReader sync page of Calibre-Web Automated (sidebar), then on the reader:
+
+- **Progress:** Tools -> Progress sync -> Custom sync server `http://<home-assistant-address>:18084/kosync`, then **Login** with the user name and the sync password.
+- **Statistics:** add a WebDAV cloud storage with the address `http://<home-assistant-address>:18084/kosync/statistics`, the same user name and sync password. Then Reading statistics -> Settings -> Cloud sync and pick that storage. The first sync sends the whole history of the reader.
+
+The port is plain HTTP: the passwords are not encrypted on the network.
 
 ## Options
 
-The add-on has no options. The web UI is reachable only through Home Assistant ingress. Host port `18084` (can be changed in the network settings) serves only the OPDS catalog. The time zone is the one of Home Assistant.
+The add-on has no options. The web UI is reachable only through Home Assistant ingress. Host port `18084` (can be changed in the network settings) serves the OPDS catalog and KOReader sync. The time zone is the one of Home Assistant.
 
 ## Data and backups
 
@@ -48,7 +57,7 @@ Keep the old `config` folder until everything is checked.
 
 ## Limitations
 
-- The web UI has no direct port. Only `/opds` is published (port `18084`).
+- The web UI has no direct port. Only `/opds` and `/kosync/` are published (port `18084`).
 - Only `aarch64` is supported.
 
 ## Support

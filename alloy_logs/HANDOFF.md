@@ -1,6 +1,10 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 86 `DONE` (ticket 348, open): **0.35.1** committed on `alloy_logs/task31`, **not pushed**, not run on HA:
+a `stage.use` inside a `stage.match` has its definition on the stage page. Checked on Windows (results in
+`docs/tasks/86-nested-block-in-match.md`). No new dependency. Next: push with the user's approval, then the update.
+
 2026-12-28: task 85 `DONE`: four blocks proposed in `E:\src\alloy-blocks-85\proposed\` (results in the task file). Nothing
 else is written to HA: `mask_secrets` and `keyword_levels` are there as examples (2026-12-28); `join_lines` and
 `level_marks` wait for the user. If HA files still equal `example/`, `proposed/` can be saved as it is. Write the changed

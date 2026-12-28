@@ -87,3 +87,4 @@
 | 83 | [Reusable blocks: the debugger](83-blocks-debugger.md) | DONE |
 | 84 | [Release 0.35.0: reusable blocks](84-release-blocks.md) | DONE |
 | 85 | [Reusable blocks of the user's pipeline: prepare on a copy](85-blocks-of-the-pipeline.md) | DONE |
+| 86 | [A block inside stage.match is expanded (0.35.1)](86-nested-block-in-match.md) | DONE |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.35.1
+- Fixed: a block placed inside a `stage.match` was shown without its title and form, and did not open on the stage page.
+
 ## 0.35.0
 - **Reusable blocks**: a named piece of a `loki.process` with parameters and slots, used in several places. The files hold a short `stage.use`, the definition is `blocks/<id>.stages`, and the add-on puts the stages in their place in the copy that Alloy runs.
 - On the stage page a place is one card with a form of its values; **Add stage** adds one, **Detach** turns it back into its stages.

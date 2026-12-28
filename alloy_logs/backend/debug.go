@@ -106,6 +106,8 @@ type recordState struct {
 	Now       int64         `json:"now"`
 	Ended     int64         `json:"ended"`
 	Stages    []Stage       `json:"stages,omitempty"`
+	// The places of reusable blocks among the stages, with them.
+	blockView
 	// The breakpoint, absent without one.
 	Breakpoint *breakpoint `json:"breakpoint,omitempty"`
 	// The path of the lines, with the first request of a page.
@@ -133,6 +135,7 @@ type recorder struct {
 	mu        sync.Mutex
 	recording string
 	component Component
+	blocks    blockView
 	running   bool
 	reason    string
 	err       string
@@ -173,6 +176,7 @@ func (rec *recorder) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/debug/recording", rec.serveStart)
 	mux.HandleFunc("DELETE /api/debug/recording", rec.serveStop)
 	mux.HandleFunc("GET /api/debug/recording", rec.serveState)
+	mux.HandleFunc("GET /api/debug/stages", rec.serveStages)
 	mux.HandleFunc("GET /api/debug/lines/{id}", rec.serveLine)
 	mux.HandleFunc("DELETE /api/debug/lines", rec.serveClear)
 	mux.HandleFunc("PUT /api/debug/breakpoint", rec.serveBreakpoint)
@@ -261,6 +265,8 @@ func (rec *recorder) start(id string, stop *breakpointRequest) error {
 		return err
 	}
 
+	// Read after the files above: a change between the two leaves only the frames off.
+	_, view, _ := folderView(rec.configDir, id)
 	path := buildPath(files, id)
 
 	ctx, cancel := context.WithTimeout(context.Background(), rec.maxTime)
@@ -280,6 +286,7 @@ func (rec *recorder) start(id string, stop *breakpointRequest) error {
 	rec.forget()
 	rec.recording = strconv.FormatInt(time.Now().UnixNano(), 36)
 	rec.component, rec.running, rec.reason, rec.err = component, true, "", ""
+	rec.blocks = view
 	rec.settle = maxWait(component.Stages) + recordSettle
 	rec.gen, rec.lost, rec.ended = 0, 0, 0
 	rec.path, rec.sourceErrors, rec.forced = path, refused, ""
@@ -639,7 +646,7 @@ func (rec *recorder) state(after uint64) recordState {
 		Entries: []recordEntry{},
 	}
 	if after == 0 {
-		s.Stages, s.Path = rec.component.Stages, rec.path
+		s.Stages, s.blockView, s.Path = rec.component.Stages, rec.blocks, rec.path
 	}
 	s.SourceErrors = slices.Clone(rec.sourceErrors)
 	if len(rec.entries) > 0 {

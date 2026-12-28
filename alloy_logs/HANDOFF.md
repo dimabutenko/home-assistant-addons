@@ -1,6 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 83 `DONE`, committed, not released: the debugger frames the places of blocks and "Open in editor" goes
+to the written stage (`backend/debug_blocks.go`, `GET /api/debug/stages`). No new dependency. Passed on Windows with the
+patched Alloy (results in `docs/tasks/83-blocks-debugger.md`); the image and HA not run, the user has not seen the page.
+
+- For task 84: merge `origin/main` first; it has 0.34.0, so the release of the blocks needs a later number. The dry runs
+  of the stage page were not looked at in task 83 (the note under task 79).
+- Next: task 84. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/84-release-blocks.md`. Do not push without my approval."
+
 2026-12-28: task 82 `DONE`, committed, not released: the page of a definition (`#/block/<id>`, linked from a place and
 under the stage list), `POST /api/block`. No new dependency. Passed on Windows (results in
 `docs/tasks/82-blocks-edit-definition.md`); the patched Alloy, the image and HA not run, the user has not seen the page.

@@ -344,6 +344,9 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .debug-tree ul.debug-path { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .debug-path .group { margin-top: 6px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .debug-path .group small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.debug-tree .group.block { margin-top: 4px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; color: var(--mat-sys-primary); }
+.debug-tree .group.block span { padding-left: 22px; }
+.debug-tree .group.block small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
 .debug-path .note { margin-top: 6px; font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
 .status-unknown, .status-unarrived { color: light-dark(#8a5300, #ffc46b); }
 .status-ruled { color: var(--mat-sys-error); }
@@ -406,6 +409,9 @@ app-debug-flow .zoom button { min-width: 40px; background: var(--mat-sys-surface
 .flow-card.end, .flow-frame.rules { cursor: default; }
 .flow-frame.rules .head strong { overflow: hidden; text-overflow: ellipsis; }
 .flow-frame { padding: 3px 8px; line-height: 17px; background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
+.flow-frame.block { border-color: var(--mat-sys-primary); cursor: default; }
+.flow-frame.block .head strong { overflow: hidden; text-overflow: ellipsis; }
+.flow-frame.block .head .comment { min-width: 0; }
 .flow-card.current, .flow-frame.current { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
 :is(.flow-card, .flow-frame):focus-visible { outline: 3px dashed var(--mat-sys-primary); outline-offset: 4px; }
 // A frame keeps its own background opaque: only its head fades, the cards inside have their own state.

@@ -5,7 +5,7 @@ import { ending, stageRows, walk } from './debug.ts';
 import type { Entry, Message, RuleGroup, RuleWalk } from './debug.ts';
 import {
   CARD_HEIGHT, CARD_WIDTH, GAP, HEAD, PADDING, cardText, changes, counts, flowLayout, frameId, linePath, outputText, panels,
-  pathNodes, reveal, rulePath, ruleStep,
+  pathNodes, reveal, rulePath, ruleStep, blockId, blockNodes, blockPath,
 } from './debug-flow.ts';
 import type { Box } from './debug-flow.ts';
 
@@ -198,4 +198,22 @@ test('a step of the path in the panels', () => {
   assert.equal(panels(ruleStep({ status: 'dropped', before, after: before }, 'text')).out, undefined);
   assert.ok(panels(ruleStep({ status: 'dropped', before, after: before, ignored: true }, 'text')).out);
   assert.deepEqual(panels(ruleStep({ status: 'not reached' }, 'text')), { in: { groups: [] }, out: undefined });
+});
+
+test('a frame around the stages of every place of a block', () => {
+  const places = [{ at: '2.1', stages: 2, title: 'In a match' }, { at: '3', stages: 1, title: 'Last' }];
+  const [inner, last] = [blockId('2.1'), blockId('3')];
+  const nodes = blockNodes(rows, places);
+  assert.deepEqual(nodes.map((n) => n.path), ['1', '2', last]);
+  assert.deepEqual(nodes[1].children.map((n) => n.path), [inner]);
+  assert.deepEqual(nodes[1].children[0].children.map((n) => n.path), ['2.1', '2.2']);
+
+  const { boxes, links } = flowLayout(nodes, new Set(['2', inner, last]), false);
+  assert.deepEqual(boxes.filter((b) => b.frame).map((b) => b.id), ['2', inner, last]);
+  assert.ok(pairs(links).includes('2.1>2.2') && pairs(links).includes(`2>${last}`));
+
+  const path = { reached: new Set(['2.2']), faded: new Set(['2.1', '3']) };
+  blockPath(path, nodes);
+  assert.ok(path.reached.has(inner) && !path.faded.has(inner));
+  assert.ok(path.faded.has(last) && !path.reached.has(last));
 });

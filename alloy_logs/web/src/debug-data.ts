@@ -4,7 +4,7 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import type { WritableSignal } from '@angular/core';
 import type { StageData } from './model/api.ts';
 import { mergeEntries } from './model/debug.ts';
-import type { Condition, DebugPath, Entry, Message, RecordState, RuleStep } from './model/debug.ts';
+import type { BlockView, Condition, DebugPath, Entry, Message, RecordState, RuleStep, StageView } from './model/debug.ts';
 
 const RECORDING = 1000;
 const IDLE = 5000;
@@ -14,14 +14,18 @@ const json = (method: string, body: unknown): RequestInit =>
 
 @Injectable()
 export class DebugData {
-  /** Without the entries, the stages and the path, which are kept beside it. */
-  readonly state = signal<Omit<RecordState, 'entries' | 'stages' | 'path'> | undefined>(undefined);
+  /** Without the entries, the stages, the blocks and the path, which are kept beside it. */
+  readonly state = signal<Omit<RecordState, 'entries' | 'stages' | 'path' | keyof BlockView> | undefined>(undefined);
   /** As the files had it at Record. */
   readonly path = signal<DebugPath | undefined>(undefined);
   /** Oldest first. */
   readonly entries = signal<Entry[]>([]);
   /** The copy taken at Record. */
   readonly stages = signal<StageData[]>([]);
+  /** The places of blocks among them. */
+  readonly blocks = signal<BlockView>({});
+  /** The expanded stages of a component with blocks which is not recorded. */
+  readonly preview = signal<(StageView & { component: string }) | undefined>(undefined);
   /** By entry id. */
   readonly messages = signal<ReadonlyMap<number, Message[]>>(new Map());
   /** By entry id, of the lines with a message of a source. */
@@ -65,6 +69,16 @@ export class DebugData {
 
   clear() {
     return this.command('api/debug/lines', { method: 'DELETE' });
+  }
+
+  /** Reads the expanded stages of a component; without them the page shows those of the files. */
+  expand(component: string) {
+    fetch(`api/debug/stages?component=${encodeURIComponent(component)}`)
+      .then(async (response) => {
+        const view = response.ok ? ((await response.json()) as StageView) : undefined;
+        this.preview.set(view && { ...view, component });
+      })
+      .catch(() => this.preview.set(undefined));
   }
 
   /** Reads the messages of the entries which have more of them than were read, or got one of a source. */
@@ -139,12 +153,13 @@ export class DebugData {
     this.apply(state, !after);
   }
 
-  private apply({ entries, stages, path, ...state }: RecordState, full: boolean) {
+  private apply({ entries, stages, path, blocks, edit, ...state }: RecordState, full: boolean) {
     const other = state.recording !== this.state()?.recording;
     if (full) {
       this.entries.set(entries);
       this.stages.set(stages ?? []);
       this.path.set(path);
+      this.blocks.set({ blocks, edit });
     } else {
       const hit = state.breakpoint?.hit?.id;
       if (entries.length || this.entries().some((e) => e.id < state.oldest && e.id !== hit)) {

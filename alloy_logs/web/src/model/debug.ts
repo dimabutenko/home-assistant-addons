@@ -2,8 +2,30 @@
 // input, its path from the source (backend/debug_path.go): what each relabel rule did to its labels.
 import type { StageData } from './api.ts';
 
+/** One place of a reusable block: a run of sibling stages of the expansion (backend/debug_blocks.go). */
+export interface DebugBlock {
+  /** The path of the first one, and how many siblings the place has. */
+  at: string;
+  stages: number;
+  title: string;
+  /** The one above the stage.use. */
+  comment?: string;
+}
+
+/** The places of the blocks; both are absent without one. */
+export interface BlockView {
+  blocks?: DebugBlock[];
+  /** By the path of a stage, the position to open in the file as written, where the two differ. */
+  edit?: Record<string, string>;
+}
+
+/** GET pipeline/api/debug/stages: what a recording would have, before one. */
+export interface StageView extends BlockView {
+  stages: StageData[];
+}
+
 /** GET pipeline/api/debug/recording. */
-export interface RecordState {
+export interface RecordState extends BlockView {
   recording: string;
   component: string;
   running: boolean;
@@ -149,6 +171,11 @@ export function stageRows(stages: readonly StageData[], parent = '', depth = 0):
 /** All rows in the order of the file. */
 export function flatRows(rows: readonly Row[]): Row[] {
   return rows.flatMap((row) => [row, ...flatRows(row.children)]);
+}
+
+/** Whether a stage.use is among the stages, so that the expansion has other ones. */
+export function hasBlocks(stages: readonly StageData[]): boolean {
+  return stages.some((stage) => stage.type === 'use' || hasBlocks(stage.stages));
 }
 
 /** The stage a line reaches after the message of `last`; "" after the last stage. */

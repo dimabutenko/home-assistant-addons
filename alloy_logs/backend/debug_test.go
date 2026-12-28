@@ -355,3 +355,64 @@ func TestRecordWithBlocks(t *testing.T) {
 		t.Error(code, string(body))
 	}
 }
+
+// Two places, one inside a match with a stage in its slot; a stage after it moves.
+func TestDebugBlockView(t *testing.T) {
+	e := newDebugEnv(t)
+	if err := os.Mkdir(filepath.Join(e.config, blocksDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(e.config, blocksDir, "app.stages"), `// title: App log
+stage.decolorize {}
+stage.slot "own" {}
+stage.match {
+  selector = "{a=\"b\"}"
+  stage.drop { expression = "x" }
+}
+`)
+	e.write(e.config, `loki.process "journal" {
+  forward_to = []
+  stage.match {
+    selector = "{a=\"b\"}"
+    // Photo app
+    stage.use "app" {
+      slot "own" {
+        stage.labels { values = {} }
+      }
+    }
+    stage.decolorize {}
+  }
+  stage.use "app" {}
+}
+`)
+	x, err := expandFolder(e.config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.write(e.running, string(x.Files["a.alloy"]))
+	// 1.1 and 1 keep their positions; a slot is a level of its own.
+	want := `{"blocks":[{"at":"1.1","stages":3,"title":"App log","comment":"Photo app"},{"at":"2","stages":2,"title":"App log"}],` +
+		`"edit":{"1.2":"1.1.1.1","1.3":"1.1","1.3.1":"1.1","1.4":"1.2","3":"2","3.1":"2"}}`
+	check := func(name string, view blockView) {
+		if got, _ := json.Marshal(view); string(got) != want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	code, body := e.do(http.MethodGet, "stages?component=loki.process.journal", "")
+	var before struct {
+		Stages []Stage `json:"stages"`
+		blockView
+	}
+	if err := json.Unmarshal(body, &before); err != nil || code != http.StatusOK || len(before.Stages) != 3 {
+		t.Fatal(code, string(body), err)
+	}
+	check("before", before.blockView)
+	e.start()
+	check("recording", e.state(0).blockView)
+	if s := e.state(1); s.Blocks != nil || s.Edit != nil {
+		t.Error("with a later request:", s.blockView)
+	}
+	if code, _ := e.do(http.MethodGet, "stages?component=none", ""); code != http.StatusNotFound {
+		t.Error(code)
+	}
+}

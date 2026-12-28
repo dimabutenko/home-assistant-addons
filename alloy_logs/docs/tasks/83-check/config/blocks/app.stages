@@ -1,0 +1,15 @@
+// title: App log
+// param: containers Containers
+
+stage.match {
+	selector = "${containers}"
+
+	stage.decolorize {}
+}
+
+stage.slot "own" {}
+
+stage.replace {
+	expression = "(secret)"
+	replace    = "***"
+}

@@ -21,4 +21,5 @@ and the **Live debugging** button. Ticket 353.
 - Headless Edge, the built page on this PC over the HA data (GET only): both pages show the state and the button, the
   button opens `#/live/<id>`.
 - `loki.relabel.journal_fields` has `forward_to = []` (only its rules are used), so its live debugging stays empty.
-- Not verified: the Docker image, HA with 0.36.2, the dark theme, an unhealthy component.
+- HA with 0.36.2 (headless Edge through Ingress): both pages show the state and the button, the button opens `#/live/<id>`.
+- Not verified: the dark theme, an unhealthy component.

@@ -1,3 +1,16 @@
+diff --git a/internal/component/common/loki/wal/wal.go b/internal/component/common/loki/wal/wal.go
+index 6ab79a4..5bb4a9b 100644
+--- a/internal/component/common/loki/wal/wal.go
++++ b/internal/component/common/loki/wal/wal.go
+@@ -69,7 +69,7 @@ func (w *wrapper) Dir() string {
+ 	return w.wal.Dir()
+ }
+ 
+-// NextSegment closes the current segment synchronously. Mainly used for testing.
++// NextSegment starts a new segment and closes the current one synchronously.
+ func (w *wrapper) NextSegment() (int, error) {
+ 	return w.wal.NextSegmentSync()
+ }
 diff --git a/internal/component/common/loki/wal/watcher.go b/internal/component/common/loki/wal/watcher.go
 index 88eaed8..0cd47b8 100644
 --- a/internal/component/common/loki/wal/watcher.go
@@ -111,3 +124,137 @@ index 7b1e815..667077d 100644
  	t.Run("do not replay at all if invalid savepoint", func(t *testing.T) {
  		reg := prometheus.NewRegistry()
  		logger := autil.TestAlloyLogger(t).Slog()
+diff --git a/internal/component/common/loki/wal/writer.go b/internal/component/common/loki/wal/writer.go
+index 50409dd..02fbb7f 100644
+--- a/internal/component/common/loki/wal/writer.go
++++ b/internal/component/common/loki/wal/writer.go
+@@ -8,6 +8,7 @@ import (
+ 	"sort"
+ 	"strconv"
+ 	"sync"
++	"sync/atomic"
+ 	"time"
+ 
+ 	"github.com/prometheus/prometheus/model/labels"
+@@ -20,6 +21,11 @@ import (
+ 
+ const (
+ 	minimumCleanSegmentsEvery = time.Second
++
++	// segmentRotationPeriod is how often the Writer starts a new segment, if it wrote to the current one. The Watcher
++	// replays the whole saved segment after a restart, and Loki rejects lines more than 1h behind the newest of their
++	// stream, so a segment must cover much less than that.
++	segmentRotationPeriod = 10 * time.Minute
+ )
+ 
+ // CleanupEventSubscriber is an interface that objects that want to receive events from the wal Writer can implement. After
+@@ -57,6 +63,11 @@ type Writer struct {
+ 	metrics *WriterMetrics
+ 
+ 	done chan struct{}
++
++	// rotationPeriod is segmentRotationPeriod, shorter in tests.
++	rotationPeriod time.Duration
++	// written is set when the current segment got entries.
++	written atomic.Bool
+ }
+ 
+ // NewWriter creates a new Writer.
+@@ -68,6 +79,8 @@ func NewWriter(logger *slog.Logger, metrics *WriterMetrics, wl WAL, cfg Config)
+ 		wal:     wl,
+ 		done:    make(chan struct{}),
+ 		metrics: metrics,
++
++		rotationPeriod: segmentRotationPeriod,
+ 	}
+ }
+ 
+@@ -82,8 +95,12 @@ func (wrt *Writer) Start() {
+ 		}
+ 		trigger := time.NewTicker(triggerEvery)
+ 		defer trigger.Stop()
++		rotate := time.NewTicker(wrt.rotationPeriod)
++		defer rotate.Stop()
+ 		for {
+ 			select {
++			case <-rotate.C:
++				wrt.rotateSegment()
+ 			case <-trigger.C:
+ 				wrt.logger.Debug("Running wal old segments cleanup")
+ 				if err := wrt.cleanSegments(wrt.cfg.MaxSegmentAge); err != nil {
+@@ -116,6 +133,7 @@ func (wrt *Writer) WriteEntry(entry loki.Entry) error {
+ 		wrt.metrics.failures.Inc()
+ 		return err
+ 	}
++	wrt.written.Store(true)
+ 
+ 	// FIXME(kalleep): This is meant to track delay from writer to watcher, but entry timestamps
+ 	// are not write times. They can be old or out of order, e.g. when tailing an old file or
+@@ -161,6 +179,7 @@ func (wrt *Writer) WriteBatch(batch loki.Batch) error {
+ 		wrt.metrics.failures.Inc()
+ 		return err
+ 	}
++	wrt.written.Store(true)
+ 
+ 	// FIXME(kalleep): This is meant to track delay from writer to watcher, but entry timestamps
+ 	// are not write times. They can be old or out of order, e.g. when tailing an old file or
+@@ -186,6 +205,17 @@ func (wrt *Writer) Stop() {
+ 	wrt.wg.Wait()
+ }
+ 
++// rotateSegment starts a new segment, unless nothing was written to the current one.
++func (wrt *Writer) rotateSegment() {
++	if !wrt.written.Swap(false) {
++		return
++	}
++	if _, err := wrt.wal.NextSegment(); err != nil {
++		wrt.written.Store(true)
++		wrt.logger.Error("Error starting a new wal segment", "err", err)
++	}
++}
++
+ // cleanSegments will remove segments older than maxAge from the WAL directory. If there's just one segment, none will be
+ // deleted since it's likely there's active readers on it. In case there's multiple segments, each will be deleted if:
+ // - It's not the last (highest numbered) segment
+diff --git a/internal/component/common/loki/wal/writer_test.go b/internal/component/common/loki/wal/writer_test.go
+index 151a6f6..2bb70a8 100644
+--- a/internal/component/common/loki/wal/writer_test.go
++++ b/internal/component/common/loki/wal/writer_test.go
+@@ -674,3 +674,37 @@ func BenchmarkWriter_WriteBatch(b *testing.B) {
+ 		})
+ 	}
+ }
++
++func TestWriter_RotatesSegments(t *testing.T) {
++	logger := slog.New(slog.DiscardHandler)
++	reg := prometheus.NewRegistry()
++	dir := t.TempDir()
++	wl, err := New(logger, reg, dir)
++	require.NoError(t, err)
++	defer wl.Close()
++
++	writer := NewWriter(logger, NewWriterMetrics(reg), wl, Config{MaxSegmentAge: time.Hour})
++	writer.rotationPeriod = 20 * time.Millisecond
++	writer.Start()
++	defer writer.Stop()
++
++	segments := func() int {
++		refs, err := listSegments(dir)
++		require.NoError(t, err)
++		return len(refs)
++	}
++	write := func() {
++		require.NoError(t, writer.WriteEntry(loki.Entry{
++			Labels: model.LabelSet{"app": "test"},
++			Entry:  push.Entry{Timestamp: time.Now(), Line: "line"},
++		}))
++	}
++
++	// Nothing written, nothing to rotate.
++	require.Never(t, func() bool { return segments() != 1 }, 200*time.Millisecond, 20*time.Millisecond)
++	for want := 2; want <= 3; want++ {
++		write()
++		require.Eventually(t, func() bool { return segments() == want }, 5*time.Second, 10*time.Millisecond)
++		require.Never(t, func() bool { return segments() != want }, 200*time.Millisecond, 20*time.Millisecond)
++	}
++}

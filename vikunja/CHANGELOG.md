@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- You can change your email in the Vikunja settings: leave the password field empty, the add-on fills in the password of your account.
+
 ## 0.3.0
 
 - Every Home Assistant user now gets their own Vikunja account, created on their first visit (before: everyone shared one).

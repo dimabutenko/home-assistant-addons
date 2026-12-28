@@ -1,5 +1,7 @@
 """Sign-in helper: one Vikunja account per Home Assistant user (behind nginx `POST /_autologin`).
 
+It also fills in the generated password when a user changes their email in the panel.
+
 The identity comes from the headers that Supervisor ingress sets and that a client cannot forge. The first person
 who signs in owns the installation; on an existing install that person takes over the old shared account.
 Everyone after gets an own account with read access to the shared project, without a personal "Inbox": only the
@@ -19,6 +21,7 @@ import urllib.request
 
 READ_ONLY = 0
 USER_ID = re.compile(r"[0-9A-Za-z-]{1,64}")
+EMAIL_PATH = re.compile(r"/api/v[12]/user/settings/email/?")
 
 
 def log(level, message):
@@ -219,6 +222,15 @@ class Accounts:
     def may_create_projects(self, ha_id):
         return bool(ha_id) and ha_id == self.state["owner"]
 
+    def change_email(self, ha_id, method, path, body, token):
+        """The panel's email change: the user does not know the password, so put in the one of their account."""
+        record = self.state["users"].get(ha_id)
+        if record is None:
+            raise Failure("no account for this Home Assistant user", 403)
+        status, _, reply = self.request(method, path, {"new_email": body.get("new_email"),
+                                                       "password": record["password"]}, token=token)
+        return status, reply
+
     def set_name(self, record, token, display_name):
         """Copy the Home Assistant display name when it changed there."""
         if not display_name or record.get("name") == display_name:
@@ -274,10 +286,35 @@ def make_server(accounts, port):
             self.reply(200 if reading or accounts.may_create_projects(header(self.headers, "X-Remote-User-Id"))
                        else 403, b"")
 
+        def change_email(self, ha_id):
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                if not 0 < length <= 10000:
+                    raise Failure("bad request", 400)
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise Failure("bad request", 400)
+                token = (self.headers.get("Authorization") or "").partition(" ")[2]
+                status, reply = accounts.change_email(ha_id, self.command, self.path, body, token)
+            except ValueError:
+                return self.reply(400, b'{"message":"bad request"}')
+            except Failure as e:
+                log("ERROR", "email change: %s" % e)
+                return self.reply(e.status, b'{"message":"changing the email failed, see the add-on log"}')
+            self.reply(status, reply)
+
+        def do_PUT(self):
+            """The email change of API v2 (v1 uses POST)."""
+            if not EMAIL_PATH.fullmatch(self.path):
+                return self.reply(404, b"")
+            self.do_POST()
+
         def do_POST(self):
             ha_id = header(self.headers, "X-Remote-User-Id")
             if not USER_ID.fullmatch(ha_id):
                 return self.reply(403, b'{"message":"no Home Assistant user"}')
+            if EMAIL_PATH.fullmatch(self.path):
+                return self.change_email(ha_id)
             try:
                 body, cookies = accounts.sign_in(ha_id, header(self.headers, "X-Remote-User-Name"),
                                                  header(self.headers, "X-Remote-User-Display-Name"),

@@ -108,6 +108,7 @@ class RunSh(unittest.TestCase):
             self.assertEqual(body.count("$"), body.count("$http_x_ingress_path"))
             self.assertIn("reg=false", (tmp / "nginx-env").read_text())
             self.assertIn("auth_request /_owner;", (run / "owner.conf").read_text())
+            self.assertIn(":3457;", (run / "email.conf").read_text())
             self.assertFalse((tmp / "calls").exists())  # no account before the first visit
             self.assertFalse((data / "autologin").exists())
             self.assertTrue((data / "secret").stat().st_size >= 64)
@@ -121,6 +122,7 @@ class RunSh(unittest.TestCase):
         self.assertEqual((run / "login.conf").read_text().strip(), "return 404;")
         self.assertEqual((run / "inject.conf").read_text(), "")
         self.assertEqual((run / "owner.conf").read_text(), "")
+        self.assertIn(":3456;", (run / "email.conf").read_text())
         self.assertIn("reg=true", (tmp / "nginx-env").read_text())
         shutil.rmtree(tmp)
 
@@ -132,6 +134,7 @@ class FakeVikunja(ha_users.Accounts):
         super().__init__(data_dir, "/app", "http://unused", shared_project)
         self.users = users if users is not None else {}  # name -> {id, password, name}
         self.shares = []
+        self.emails = []  # (token, password) of email changes
         self.tasks = {}  # project id -> tasks
         self.deleted = []
 
@@ -166,6 +169,9 @@ class FakeVikunja(ha_users.Accounts):
             self.deleted.append(path)
             self.users[token]["inbox"] = 0
             return ok({}, 204)
+        if path.endswith("/user/settings/email"):
+            self.emails.append((token, body))
+            return ok({"message": "done"})
         if path == "/api/v1/user/settings/general":
             assert body["week_start"] == 1
             self.users[token]["name"] = body["name"]
@@ -234,6 +240,31 @@ class HaUsers(unittest.TestCase):
         v = FakeVikunja(str(self.tmp), {"veron": {"id": 1, "password": "other", "name": ""}})
         v.sign_in("abcdef0123", "veron", "Veron")
         self.assertIn("veron-abcdef", v.users)
+
+    def test_email_change_gets_the_password(self):
+        v = FakeVikunja(str(self.tmp))
+        v.sign_in("a" * 32, "dima", "Dima")
+        v.sign_in("b" * 32, "veron", "Veron")
+        server = ha_users.make_server(v, 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def post(ha_id, data):
+            url = "http://127.0.0.1:%d/api/v2/user/settings/email" % server.server_address[1]
+            headers = {"X-Remote-User-Id": ha_id, "Authorization": "Bearer jwt"}
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, data, headers, method="PUT"), timeout=5) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+        self.assertEqual(post("b" * 32, b'{"new_email":"v@example.com","password":""}'), 200)
+        self.assertEqual(v.emails, [("jwt", {"new_email": "v@example.com",
+                                             "password": v.state["users"]["b" * 32]["password"]})])
+        self.assertEqual(post("c" * 32, b'{"new_email":"c@example.com"}'), 403)  # no account
+        self.assertEqual(post("b" * 32, b"[1]"), 400)
+        self.assertEqual(post("b" * 32, b"not json"), 400)
+        self.assertEqual(len(v.emails), 1)
 
     def test_http(self):
         v = FakeVikunja(str(self.tmp))
@@ -342,6 +373,7 @@ class ApiListener(unittest.TestCase):
         (tmp / "run" / "login.conf").write_text("return 404;\n")
         (tmp / "run" / "inject.conf").write_text("")
         (tmp / "run" / "owner.conf").write_text("")
+        (tmp / "run" / "email.conf").write_text("proxy_pass http://127.0.0.1:9;\n")
         nginx_dir = Path(shutil.which("nginx")).resolve().parent
         mt = next((p for p in (nginx_dir / "conf" / "mime.types", Path("/etc/nginx/mime.types")) if p.exists()), None)
         if mt is None:

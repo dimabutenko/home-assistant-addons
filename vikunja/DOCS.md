@@ -16,6 +16,7 @@ Vikunja `v2.9.1` (pinned) served through Home Assistant ingress. The sidebar pan
 Restart the add-on after changing an option.
 
 ## Accounts
+- To change your email use the Vikunja settings (*Update your e-mail address*) and leave the password field empty: the add-on fills in the generated password of your own account.
 - Accounts exist only for people who have opened the panel; they are matched by the Home Assistant user id. The display name follows Home Assistant.
 - The owner has full rights to their projects. Others read the shared project; they cannot create, duplicate, import or restore projects in the panel (HTTP 403, the buttons stay visible) and have no personal "Inbox". This is enforced on the panel only: an API token of such an account can still create projects through the API listener (port 8100). With `autologin: false` there is no such limit.
 - The owner is not a Vikunja instance administrator: that is a licensed feature upstream.

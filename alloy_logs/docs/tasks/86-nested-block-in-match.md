@@ -25,4 +25,4 @@ page in a browser with a block inside a `stage.match`.
 - Headless Edge, a copy of `80-check` with the place inside a `stage.match` (temporary, stock Alloy, light scheme):
   the place has the title and the form of the definition and opens into its two stages; no CSP violation, in the console
   only the missing `favicon.ico`.
-- Not run: the image, arm64, HA. Not pushed.
+- `origin/main` merged (docs only), checks repeated and green; pushed. Not run: the image, arm64, HA.

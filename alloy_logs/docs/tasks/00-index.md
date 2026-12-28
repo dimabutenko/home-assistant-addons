@@ -91,3 +91,5 @@
 | 87 | [The add-on opens on the pipeline page (0.36.0)](87-open-on-our-page.md) | DONE |
 | 88 | [Details of a component in the panel](88-component-details.md) | DONE |
 | 89 | [Live debugging of any component](89-live-debugging-view.md) | DONE |
+| 90 | [Rates on every line of the pipeline graph](90-graph-line-rates.md) | TODO |
+| 91 | [Remove the Alloy UI](91-remove-alloy-ui.md) | TODO |

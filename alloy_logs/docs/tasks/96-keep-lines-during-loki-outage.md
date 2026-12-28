@@ -46,7 +46,7 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 ## Definition of Done
 - [x] Checks green, results written here.
 - [x] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
-- [ ] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md`, ticket 355 updated.
+- [x] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md` updated. Ticket 355: waits for the user's approval.
 
 ## Decided by the user, 2026-12-28 (after the first tests; rotation implemented, the 96 h go into the pipeline)
 - Patch 0007 also starts a new WAL segment every 10 minutes (only when something was written since the last one; `WAL.NextSegment` exists).
@@ -95,6 +95,19 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - Released with the user's approval: `alloy-v1.23.0-patch5` (`main` at `cbe05ce`). Add-on 0.37.0 pins it.
 - Disk, estimate: 241 bytes per line in the WAL (5000 real lines of Home Loki); 16k-46k lines a day on three of the last
   four days, 124k on the fourth; with padding about 30-60 MB for 96 h, up to about 150 MB at the noisy day's rate.
+
+## Checks on HA (2026-12-28, add-on 0.37.0, Alloy `v1.23.0+alloylogs.5` arm64)
+- Before the change: started, no warning or error since the start, `/-/healthy`, 11 of 11 components healthy, lines in
+  Loki, no retried or dropped entry.
+- `00-write.alloy` saved with the user's approval (`max_backoff_retries = 0`, `wal`, 96 h). Components healthy, sent
+  entries grow, no retry, no dropped entry, no writer failure, no warning in the log.
+- `loki_write_wal_savepoint_last_saved_segment` present. After 10 minutes a second segment started and the savepoint
+  moved from 0 to 1. Folder `/data/alloy/loki.write.default/wal` with segments and `remote/savepoint.json`, 104 KB after
+  12 minutes.
+- Backups (Supervisor source on the host read): the folder itself matches `*/alloy/loki.write.*`, and
+  `securetar.atomic_contents_add` does not descend into an excluded folder (the files alone would not match). Not checked
+  in a real backup.
+- Not checked on HA: a real Loki outage, an Alloy restart with the WAL on.
 
 ## Working folder
 `C:\temp\alloy96` (may be cleaned up): `alloy\` (patched sources), `alloy.exe`, `loki\`, `waltest.py`, `lokitest.py

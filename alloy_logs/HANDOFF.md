@@ -1,6 +1,8 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28, latest: task 96 `DONE`, 0.37.0 and the WAL are on HA; see "Checks on HA" in the task.
+
 2026-12-28, latest: `alloy-v1.23.0-patch5` is released and add-on **0.37.0** (`601818f`) is **pushed** to `main`. HA not
 checked yet: the user has to update the add-on. The 75 minute test with the real values passed. Pending approvals: saving
 `wal` to the pipeline on HA, closing tickets 355 and 356, further pushes. Details: the task and "Prompt for next session".
@@ -387,20 +389,14 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31, same commit as origin/main 601818f plus a
-handoff commit). Read alloy_logs/CLAUDE.md, "Status" of alloy_logs/HANDOFF.md,
-alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md and "Keeping lines while Loki is down" in alloy_logs/DOCS.md.
-State: Alloy release alloy-v1.23.0-patch5 and add-on 0.37.0 are published (pushed 2026-12-28). HA ran 0.36.4; 0.37.0 is
-not checked there. All local tests of patch 0007 passed, nothing to redo.
-Next: when I say the add-on is updated, check it on HA read-only (version, log, /-/healthy, components healthy, lines
-flow to Loki, loki_write_* in /metrics). Then show me the change of 00-write.alloy (max_backoff_retries = 0 in endpoint;
-wal { enabled = true  max_segment_age = "96h" }) and ask before saving it. After saving: check the savepoint metric, the
-WAL folder /data/alloy/loki.write.default and that the backup_exclude pattern */alloy/loki.write.* matches it. Then update
-00-index.md, HANDOFF.md, the task, and ask to close ticket 355 (356, Frigate 400: also ask).
-Also: the nine Loki delete requests were 12 % on 2026-12-28 about 12:45Z; check with C:\temp\alloy96\check.py and count
-again when processed. C:\temp\alloy96 may be deleted once task 96 is closed.
-Not allowed: saving to HA, closing tickets, further pushes without my approval. The SSH add-on (a0d7b954_ssh) may be
-started when needed; stop it after. Reply to me in Russian.
+Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read alloy_logs/CLAUDE.md, "Status" of
+alloy_logs/HANDOFF.md and "Checks on HA" in alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md.
+State: task 96 is done; add-on 0.37.0 with the WAL runs on HA. Nothing to redo.
+Open, each needs my approval: close tickets 355 and 356 (docs/tickets.md); put the same loki.write change into
+E:\src\smart-home\instances\home\logs\alloy\00-write.alloy (read that repo's rules first); push.
+The nine Loki delete requests were 27 % on 2026-12-28 14:29Z: check with C:\temp\alloy96\check.py and count the lines
+again when processed. After that C:\temp\alloy96 may be deleted.
+Reply to me in Russian.
 ```
 
 ## Block editor of selectors and regexes (agreed in chat 2026-12-26; specs 51-58)

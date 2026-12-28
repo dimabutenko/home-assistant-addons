@@ -48,7 +48,7 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - [ ] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
 - [ ] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md`, ticket 355 updated.
 
-## Decided by the user, 2026-12-28 (after the first tests; not implemented)
+## Decided by the user, 2026-12-28 (after the first tests; rotation implemented, the 96 h go into the pipeline)
 - Patch 0007 also starts a new WAL segment every 10 minutes (only when something was written since the last one; `WAL.NextSegment` exists).
   Why: the replay sends the whole saved segment again, and Loki answers 400 to lines more than 1 h behind the newest of
   their stream. With short segments the resent lines stay inside that window (expected, to be verified with
@@ -80,6 +80,19 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
   segment.
 - Not checked: the `backup_exclude` pattern on HA (matched only as `PurePath.match`, the way Supervisor applies it),
   the disk use of 168 h of segments, the arm64 build.
+
+## Results of the segment rotation (2026-12-28)
+- Patch 0007: the WAL writer starts a new segment every 10 minutes if it wrote to the current one (commit `ca82f0f`).
+  Go tests of `wal`, `client`, `savepoint` pass, with `TestWriter_RotatesSegments`; all seven patches apply to a clean
+  v1.23.0. A closed segment is padded to a multiple of 32 KB.
+- `waltest.py` 4/4 scenarios without loss; `lokitest.py` `term`, `kill`, `twice 60000`: every line stored, none lost
+  (the 400 there is for the lines pushed with a time hours in the past).
+- Lines ageing in real time, scaled (rotation 30 s, `max_chunk_age` 4m, so a 2 min window): with rotation no 400 and no
+  dropped entry after `term`, `kill` and a restart during an outage; the control build without rotation got 400 and 30
+  dropped entries. Both stored every line once.
+- The same with the real values (10 min, 1 h window, `agetest.py`, 75 min): started 13:40, result not yet read.
+- Disk, estimate: 241 bytes per line in the WAL (5000 real lines of Home Loki); 16k-46k lines a day on three of the last
+  four days, 124k on the fourth; with padding about 30-60 MB for 96 h, up to about 150 MB at the noisy day's rate.
 
 ## Working folder
 `C:\temp\alloy96` (may be cleaned up): `alloy\` (patched sources), `alloy.exe`, `loki\`, `waltest.py`, `lokitest.py

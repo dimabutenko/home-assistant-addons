@@ -1,7 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28: task 96 `IN_PROGRESS`: patch 0007 (`PATCH_LEVEL=5`), `alloy run --stability.level=experimental` and
+2026-12-28, later: the 10 minute segment rotation is in patch 0007 (`ca82f0f`, not pushed), tested; 96 h of segments are
+about 30-60 MB (estimate). Delete requests 12 % at about 12:45Z. Waiting: the 75 minute test with the real values
+(`C:\temp\alloy96\age-rot.txt`, `age-norot.txt`, about 15:05) and the user's approval of push and merge to `main`.
+Details: "Results of the segment rotation" in the task.
+
+Before that, 2026-12-28: task 96 `IN_PROGRESS`: patch 0007 (`PATCH_LEVEL=5`), `alloy run --stability.level=experimental` and
 `backup_exclude` of the WAL are committed, **not pushed**, version still 0.36.4. With a local Loki 3.7.11 no line was
 lost or doubled over an outage with restarts; details and open checks: "Results" in
 `docs/tasks/96-keep-lines-during-loki-outage.md`. No new dependency.

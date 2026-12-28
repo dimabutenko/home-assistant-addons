@@ -301,7 +301,8 @@ export class Stages {
       const row = stageRow(stage, item.key, depth);
       row.open = open;
       if (parent !== undefined) {
-        const starts = list.map((x) => x.data as StageData).map((data) => (data.type === 'use' ? -1 : data.start));
+        // An added stage has no saved text, so like a block it cannot be in a new one.
+        const starts = list.map(({ data }) => (!data || (data as StageData).type === 'use' ? -1 : (data as StageData).start));
         row.mark = { parent, index: i, starts };
       }
       // The counters of a stage that is not saved yet are not there.

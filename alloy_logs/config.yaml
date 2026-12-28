@@ -1,6 +1,6 @@
 name: Alloy Logs
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.34.0
+version: 0.35.0
 slug: alloy_logs
 description: "Grafana Alloy for the Home log pipeline: HA host journal and syslog (UDP 5514) to Loki, config files edited in the UI"
 arch: ["aarch64"]

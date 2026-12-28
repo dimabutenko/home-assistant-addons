@@ -1,0 +1,113 @@
+diff --git a/internal/component/common/loki/wal/watcher.go b/internal/component/common/loki/wal/watcher.go
+index 88eaed8..0cd47b8 100644
+--- a/internal/component/common/loki/wal/watcher.go
++++ b/internal/component/common/loki/wal/watcher.go
+@@ -63,7 +63,7 @@ type WriteTo interface {
+ type Savepoint interface {
+ 	// LastStoredSegment returns the last segment stored for the consumer, or
+ 	// -1 if there is none. The Watcher starts reading the first segment whose
+-	// number is greater than the returned value.
++	// number is greater than or equal to the returned value.
+ 	LastStoredSegment() int
+ }
+ 
+@@ -153,10 +153,11 @@ func (w *Watcher) run() error {
+ 
+ 	currentSegment := lastSegment
+ 
+-	// if the savepoint contains a valid segment number stored, and we correctly find the segment that follows that one,
+-	// start tailing from there.
+-	if nextToMarkedSegment, err := w.findNextSegmentFor(w.savedSegment); w.savedSegment != -1 && err == nil {
+-		currentSegment = nextToMarkedSegment
++	// if the savepoint contains a valid segment number stored, and we correctly find that segment or one that follows it,
++	// start tailing from there. The saved segment itself is read again: it is saved as soon as nothing of it waits to be
++	// sent, while the writer may still append to it.
++	if markedSegment, err := w.findNextSegmentFor(w.savedSegment - 1); w.savedSegment != -1 && err == nil {
++		currentSegment = markedSegment
+ 		// keep a separate metric that will help us track when the segment in the savepoint is used. This should be considered
+ 		// a replay event
+ 		w.metrics.replaySegment.WithLabelValues(w.id).Set(float64(currentSegment))
+@@ -427,7 +428,7 @@ func (w *Watcher) NotifyWrite() {
+ 	}
+ }
+ 
+-// findNextSegmentFor finds the first segment greater than or equal to index.
++// findNextSegmentFor finds the first segment greater than index.
+ func (w *Watcher) findNextSegmentFor(index int) (int, error) {
+ 	// TODO(thepalbi): is segs in order?
+ 	segs, err := readSegmentNumbers(w.walDir)
+diff --git a/internal/component/common/loki/wal/watcher_test.go b/internal/component/common/loki/wal/watcher_test.go
+index 7b1e815..667077d 100644
+--- a/internal/component/common/loki/wal/watcher_test.go
++++ b/internal/component/common/loki/wal/watcher_test.go
+@@ -434,12 +434,12 @@ func TestWatcher_Replay(t *testing.T) {
+ 		require.NoError(t, err)
+ 		defer writer.Stop()
+ 
+-		// First, write to segment 0. This will be the last "marked" segment
++		// First, write to segment 0. This will be the last "marked" segment, which is replayed too
+ 		err = writer.WriteEntry(loki.Entry{
+ 			Labels: labels,
+ 			Entry: push.Entry{
+ 				Timestamp: time.Now(),
+-				Line:      "this line should appear in received entries",
++				Line:      "written to the marked segment",
+ 			},
+ 		})
+ 		require.NoError(t, err)
+@@ -483,12 +483,54 @@ func TestWatcher_Replay(t *testing.T) {
+ 		watcher.Start()
+ 
+ 		require.Eventually(t, func() bool {
+-			return writeTo.ReadEntries.Length() == 6 // wait for watcher to catch up with both segments
++			return writeTo.ReadEntries.Length() == 7 // wait for watcher to catch up with all segments
+ 		}, time.Second*10, time.Second, "timed out waiting for watcher to catch up")
++		writeTo.AssertContainsLines(t, "written to the marked segment")
+ 		writeTo.AssertContainsLines(t, segment1Lines...)
+ 		writeTo.AssertContainsLines(t, segment2Lines...)
+ 	})
+ 
++	// The state after a restart during an outage: the marked segment got more entries after it was marked, and the new
++	// process writes to a new, still empty segment.
++	t.Run("replay entries appended to the marked segment", func(t *testing.T) {
++		reg := prometheus.NewRegistry()
++		logger := autil.TestAlloyLogger(t).Slog()
++		dir := t.TempDir()
++		writeTo := &testWriteTo{
++			series:      map[uint64]model.LabelSet{},
++			logger:      logger,
++			ReadEntries: util.NewSyncSlice[loki.Entry](),
++		}
++		watcher := NewWatcher(dir, "test", NewWatcherMetrics(reg), writeTo, logger, DefaultWatchConfig, mockSavepoint{
++			LastStoredSegmentFunc: func() int { return 0 },
++		})
++		defer watcher.Stop()
++
++		wl, err := New(logger, reg, dir)
++		require.NoError(t, err)
++		defer wl.Close()
++
++		writer := NewWriter(logger, NewWriterMetrics(reg), wl, Config{})
++		defer writer.Stop()
++
++		for _, line := range segment1Lines {
++			require.NoError(t, writer.WriteEntry(loki.Entry{
++				Labels: labels,
++				Entry:  push.Entry{Timestamp: time.Now(), Line: line},
++			}))
++		}
++		_, err = writer.wal.NextSegment()
++		require.NoError(t, err)
++		require.NoError(t, writer.wal.Sync())
++
++		watcher.Start()
++
++		require.Eventually(t, func() bool {
++			return writeTo.ReadEntries.Length() == 3
++		}, time.Second*10, time.Second, "timed out waiting for watcher to replay the marked segment")
++		writeTo.AssertContainsLines(t, segment1Lines...)
++	})
++
+ 	t.Run("do not replay at all if invalid savepoint", func(t *testing.T) {
+ 		reg := prometheus.NewRegistry()
+ 		logger := autil.TestAlloyLogger(t).Slog()

@@ -3,7 +3,7 @@
 import type { Values } from './block.ts';
 import { BASIC_AUTH, HTTP_CLIENT, HTTP_CLIENT_DOC, TLS_CLIENT } from './clientSettings.ts';
 import { EnumField, MapField, flag, map, needed, number, text } from './fields.ts';
-import { PUBLISHED, unreachable } from './serverSettings.ts';
+import { PUBLISHED, PUBLISHED_UDP, unreachable } from './serverSettings.ts';
 import type { SettingsType } from './settings.ts';
 
 export const incomingTime = 'true: keep the time the sender gave; false (default): use the time of arrival.';
@@ -38,7 +38,7 @@ const LISTENER: SettingsType = {
   warn: ({ address, protocol }: Values): Record<string, string> => {
     const port = address && !address.expression ? /:(\d+)$/.exec(address.text)?.[1] : undefined;
     if (!port) return {};
-    if (protocol?.text === 'udp') return { address: unreachable(`${port}/udp`) };
+    if (protocol?.text === 'udp') return port === PUBLISHED_UDP ? {} : { address: unreachable(`${port}/udp`) };
     return port === PUBLISHED ? {} : { address: unreachable(port) };
   },
   // Both are experimental: explained in a text, not offered in the form.

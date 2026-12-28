@@ -70,7 +70,6 @@ type Shown =
     <header class="navbar">
       <a class="logo" href="#/"><img [src]="logo" alt="Grafana Alloy Logo" title="Grafana Alloy"></a>
       <nav>
-        <a href="../graph">Alloy UI</a>
         <a href="#/">Pipeline</a>
         @if (debugLink(); as link) { <a class="debugger" [href]="link">Debugger</a> }
         @if (current(); as at) {

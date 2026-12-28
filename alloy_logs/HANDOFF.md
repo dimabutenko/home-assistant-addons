@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 91 `DONE`, committed, not released: the stock Alloy UI is not reachable, nginx passes to Alloy only
+`GET /api/v0/web/`, `/-/ready`, `/-/healthy` and `/metrics`; a new request of `web/` to Alloy needs a path there. Checked
+on Windows with the patched Alloy (results in `docs/tasks/91-remove-alloy-ui.md`); the image and HA not run. No new
+dependency, version still 0.36.0, its CHANGELOG entry covers 87-91.
+
+- Next: release 0.36.0 (tasks 87-91): push with the user's approval, the user updates, then read-only checks on HA. No
+  blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md`,
+  `HANDOFF.md` (Status) and release 0.36.0 (tasks 87-91) after `docs/tasks/91-remove-alloy-ui.md`: run `addon-check`, ask
+  me before pushing, and after I update check it read-only on HA."
+
 2026-12-28: task 90 `DONE`, committed, not released: every line of the pipeline graph shows its rate, from the stream
 `api/v0/web/graph`; it needs no `live_debugging` (the spec was wrong on that). `npm test` lists its files by name: add a
 new test file there. No new dependency, version still 0.36.0 (results in `docs/tasks/90-graph-line-rates.md`). The image

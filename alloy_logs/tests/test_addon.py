@@ -25,7 +25,7 @@ check(cfg["map"] == ["app_config:rw"], "map")
 check(cfg["options"]["config_dir"] == "/config", "config_dir default")
 check(run.count("/homeassistant") == 1, "run.sh: nothing is read from the HA config folder")
 check("12345" in cfg["watchdog"], "watchdog port")
-check(cfg.get("ingress") is True and cfg.get("ingress_port") == 12345, "ingress on the Alloy UI port")
+check(cfg.get("ingress") is True and cfg.get("ingress_port") == 12345, "ingress port")
 opts, schema = cfg["options"], cfg["schema"]
 check(set(opts) == set(schema), "options vs schema")
 for k in schema:
@@ -49,8 +49,11 @@ nginx = open(os.path.join(D, "nginx.conf"), encoding="utf-8").read()
 check("COPY nginx.conf /etc/nginx/nginx.conf" in docker and "nginx" in docker.split("libsystemd0")[1], "nginx installed and configured")
 check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in nginx, "nginx: Ingress port, Supervisor only")
 check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind nginx on 12346")
-check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
-check("scrollIntoView" in nginx and "_top" in nginx and "ingress-fix.js" in nginx and "<script>" not in nginx and "</body>" in nginx, "nginx: target=_top links stay in the panel")
+# Of Alloy only what is used is passed on; a path in proxy_pass sends the normalized request path.
+passed = re.findall(r"proxy_pass http://127\.0\.0\.1:12346([^;]*);", nginx)
+check(passed == ["/api/v0/web/", "/-/ready", "/-/healthy", "/metrics"], "nginx: only these paths reach Alloy")
+check("limit_except GET { deny all; }" in nginx, "nginx: the Alloy API is read only")
+check("location / { return 404; }" in nginx, "nginx: everything else is not proxied")
 check("location = / { return 302 pipeline/; }" in nginx, "nginx: the add-on opens on the pipeline page")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")
 page = nginx.split("location = /pipeline/index.html {")[-1].split("}")[0]

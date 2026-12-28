@@ -18,7 +18,7 @@ echo '[]' > "$work/components.json"
 alloy_server="server { listen 127.0.0.1:12433; location = /-/reload { return 200; } \
 location = /api/v0/web/components { default_type application/json; alias $work/components.json; } \
 location = /metrics { default_type text/plain; alias $work/metrics.txt; } }"
-sed -e "s#listen 12345;#listen 127.0.0.1:12430;#" -e "/allow 172.30.32.2;/d" -e "/deny all;/d" \
+sed -e "s#listen 12345;#listen 127.0.0.1:12430;#" -e "/allow 172.30.32.2;/d" -e "/^ *deny all;/d" \
   -e "s#/usr/share/alloy-graph#$here/../../../web/dist#g" -e "s#127.0.0.1:12347#127.0.0.1:12431#g" \
   -e "s#127.0.0.1:12346#${ALLOY_AT:-127.0.0.1:12433}#g" -e "s#/tmp/nginx.pid#nginx.pid#" -e "s#/tmp/nginx/#temp/#g" \
   -e "s#/dev/stderr#error.log#" \

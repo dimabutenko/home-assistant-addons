@@ -7,12 +7,15 @@
 |---|---|---|
 | Alloy | 127.0.0.1:12346 | runs a copy (`/tmp/alloy-config`) of `config_dir/*.alloy` |
 | alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline`; saves them, `PUT /api/file` |
-| nginx | 12345, Supervisor only | Ingress front: `/` redirects to `/pipeline/` (static `web/`), `/pipeline/api/`; stock Alloy UI on every other path, linked at `/graph` |
+| nginx | 12345, Supervisor only | Ingress front: `/` redirects to `/pipeline/` (static `web/`), `/pipeline/api/`; of Alloy only `GET /api/v0/web/`, `/-/ready`, `/-/healthy`, `/metrics` |
 
 `run.sh` adds one generated file to the copy, `zz-logging.alloy`: the `logging` block and, with the option `live_debugging`,
 the `livedebugging` block (not when a config file has one).
 
 Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI must never restart log collection.
+
+The stock Alloy UI is not served (task 91, the user's decision): our page shows what it showed. A new request of `web/`
+to Alloy needs a path in `nginx.conf`.
 
 ## Pipeline graph
 - **Source of truth: the `.alloy` files.** The Alloy API JSON drops comments and default-valued arguments and rewrites durations, so it
@@ -21,7 +24,7 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   debug info. Secrets arrive already masked from Alloy; the page adds no masking of its own.
   The line counters on the cards come from Alloy's `GET /metrics`, matched to a component by its `component_id` label.
   The rates on the lines of the graph (task 90, `web/src/model/graph-rates.ts`) come from `GET /api/v0/web/graph?window=5`,
-  the stream of the graph of the Alloy UI, read only while our graph is on the page. It does not need `live_debugging`
+  the stream of the graph of the stock Alloy UI, read only while our graph is on the page. It does not need `live_debugging`
   (Alloy computes no entry texts for it). Alloy registers the components that exist when the stream opens, and reports
   rates per component, not per line: every line out of a fork shows the whole rate unless Alloy names the targets.
 - **Parser:** the official `github.com/grafana/alloy/syntax` module. Every element carries its byte range; `src[start:end]` is its text.
@@ -410,7 +413,7 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   It also returns, per expanded stage, the file and stage it came from: errors of `alloy validate` and the debugger's
   positions are mapped back with it.
 - **What Alloy runs is the expanded text**: "stale", the debugger's stages and path, and the dry runs compare with or read
-  the expansion. The stock Alloy UI shows it too.
+  the expansion.
 - **API** (`backend/blocks.go`): `GET /api/pipeline` has `blocks` (`name` is `blocks/<id>.stages`; params with
   `required` and `switch`, slots, stages as positions in `source`, `error`) and, on a `stage.use`, `label` and `slots`.
   `PUT /api/file` takes definitions by that name. `POST /api/expand` takes the body of a save (the list may be empty) and

@@ -49,3 +49,10 @@ Work folder `E:\src\alloy-blocks-85\`: `original/`, `proposed/`, `make.py` (buil
 - `alloy validate` passed: stock 1.23.0 and the local patched Windows build of task 71. Not run: the patched Alloy on HA,
   lines through either pipeline.
 - Eight comments are not kept in the places: the definitions say the same.
+
+## Written to HA as an example (approved by the user in chat, 2026-12-28)
+Only `mask_secrets` and `keyword_levels` (`example/` in the work folder), one `PUT /api/file` through ingress; HA files
+equalled `original/` just before. Before the save: comparison no difference, `alloy validate` (stock and patched) passed.
+After: status 200, both definitions listed without errors, files equal `example/`, not stale, ready and healthy, all 11
+components healthy, last load successful, sent entries grow, none dropped. Not looked at: the page. `original/` is the copy
+from before the save. The other two blocks are not written; `proposed/` holds all four.

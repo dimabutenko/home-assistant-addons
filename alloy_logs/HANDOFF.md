@@ -1,6 +1,10 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: review findings 1, 4, 6-10 prepared in `E:\src\alloy-review\proposed\` (diff `changes.diff`): `alloy validate`
+passes, old and new compared locally on real lines. **Nothing saved to HA**, no add-on code changed. Details and next
+steps: "Handoff, 2026-12-28 (3)" in `E:\src\alloy-review\review.md`.
+
 2026-12-28: read-only review of the user's live pipeline and a component reference of Alloy 1.23.0, both outside the
 repository: `E:\src\alloy-review\` (`review.md`: findings, the user's decisions, next steps; `current/`: copy of the HA
 files; `fetch.py`, `loki.py`), https://claude.ai/artifact/VvNMsoynHV9uNhcM3cFcui. No add-on code changed, nothing saved to

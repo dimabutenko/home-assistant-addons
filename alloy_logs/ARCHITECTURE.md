@@ -318,7 +318,16 @@ The add-on does not change the config to show the source fields; only the stock 
   `RFC3339Nano`, and it is the time the entry is forwarded with (of a dropped push entry: the client's).
 - Patch 6 (task 95): `?heartbeat=1` on the debug stream writes an empty message every 15 s. Ingress notices that the
   browser left a quiet stream only on a write. The pages ask for it, the backend does not.
+- Patch 7 (task 96), for the WAL of `loki.write`: the replay starts at the saved segment itself (the stock one starts
+  after it and loses what was appended to it later), and the writer starts a new segment every 10 minutes if it wrote to
+  the current one, so the resent lines stay inside Loki's 1 h out-of-order window.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
+
+### WAL of `loki.write` (task 96, decided by the user 2026-12-28)
+- Turned on in the pipeline (`wal`, `max_backoff_retries = 0`, `max_segment_age = "96h"`), not by the add-on: outages of
+  up to 3 days must be covered. `wal` is experimental in Alloy 1.23.0, so `alloy run` has `--stability.level=experimental`.
+- `backup_exclude` keeps `alloy/loki.write.*` (WAL and savepoint together) out of backups: a restored old WAL would only
+  replay old lines, and a savepoint without its WAL would make the next replay skip lines.
 
 ### Debugger (decided by the user, 2026-12-27; specs 64-69)
 A page (`#/debug/<loki.process id>`) records real lines of one `loki.process` on a button and walks them stage by stage

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0
+- Lines can be kept on disk while Loki is down: a `loki.write` with a `wal` block sends them afterwards, also after a restart of the add-on. The default pipeline does not turn it on, see "Keeping lines while Loki is down" in the documentation.
+- The write-ahead log of `loki.write` is not part of add-on backups.
+
 ## 0.36.4
 - A live debugging page closed while nothing flowed no longer leaves its connection open for an hour, ending with an error in the add-on log.
 

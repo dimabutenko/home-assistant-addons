@@ -42,7 +42,7 @@ The stock Alloy shows the entries of the syslog source but not of the journal an
 ## What it reads / writes
 
 - Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. It has no access to the HA config folder. Port 5514/udp (syslog) and port 3500/tcp (push input) are published on the HA host.
-- Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`. **+ Add block** creates new `*.alloy` files in the config folder.
+- Sends logs only to Loki. Without a `wal` block, lines that wait for Loki are dropped after about 8 minutes of retries or on a restart (see "Keeping lines while Loki is down"). Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`. **+ Add block** creates new `*.alloy` files in the config folder.
 - The page and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 
 ## Pipeline graph
@@ -149,3 +149,29 @@ The devices send BSD syslog (RFC3164, UTC time) to port 5514/udp of the HA host.
 - `ERROR: no *.alloy files`: copy the files to the add-on's config folder.
 - `the Alloy config is not valid`: the add-on log shows the line; check with `alloy validate` locally (`python -m unittest tests.test_alloy_configs` in the smart-home repository).
 - Two shippers at once (Promtail and this add-on) write every journal line twice: stop one of them.
+
+## Keeping lines while Loki is down
+
+Add to `loki.write` (file `00-write.alloy`):
+
+```alloy
+loki.write "default" {
+  endpoint {
+    url = "..."
+    max_backoff_retries = 0 // never give up on a batch
+  }
+  wal {
+    enabled         = true
+    max_segment_age = "96h" // the longest outage that is covered
+  }
+}
+```
+
+Keep your own `url` and other settings. Every line is then written to `/data/alloy/loki.write.<label>/` before it is sent. What to expect:
+
+- The log is kept for `max_segment_age`, whether the lines were sent or not: about 30-60 MB for 96 hours at 16 000 to 46 000 lines a day.
+- Loki must accept lines that old: its `reject_old_samples_max_age` (168 hours by default) has to be longer than the outage.
+- After a restart the lines of the last 10 minutes or so are sent again; Loki stores each of them once. If they are more than an hour behind newer lines of the same stream, Loki answers 400 and Alloy logs the batch as dropped, although the new lines of that batch are stored.
+- A restart may log `error tailing WAL` once, or `failed to flush all queues during shutdown` while Loki is down.
+- If nothing was ever sent since the log was turned on, a restart reads only the newest part of it.
+- The log is not part of add-on backups.

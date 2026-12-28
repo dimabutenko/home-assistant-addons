@@ -44,8 +44,8 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - On HA after the release: components healthy, lines flow, `loki_write_wal_savepoint_last_saved_segment` in `/metrics`.
 
 ## Definition of Done
-- [ ] Checks green, results written here.
-- [ ] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
+- [x] Checks green, results written here.
+- [x] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
 - [ ] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md`, ticket 355 updated.
 
 ## Decided by the user, 2026-12-28 (after the first tests; rotation implemented, the 96 h go into the pipeline)
@@ -90,7 +90,9 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - Lines ageing in real time, scaled (rotation 30 s, `max_chunk_age` 4m, so a 2 min window): with rotation no 400 and no
   dropped entry after `term`, `kill` and a restart during an outage; the control build without rotation got 400 and 30
   dropped entries. Both stored every line once.
-- The same with the real values (10 min, 1 h window, `agetest.py`, 75 min): started 13:40, result not yet read.
+- The same with the real values (rotation 10 min, 1 h window, `agetest.py`, 75 min): no 400 and no dropped entry after
+  `term`, `kill` and a restart during an outage, 246 of 246 lines stored once; the control got 400 and 225 dropped entries.
+- Released with the user's approval: `alloy-v1.23.0-patch5` (`main` at `cbe05ce`). Add-on 0.37.0 pins it.
 - Disk, estimate: 241 bytes per line in the WAL (5000 real lines of Home Loki); 16k-46k lines a day on three of the last
   four days, 124k on the fourth; with padding about 30-60 MB for 96 h, up to about 150 MB at the noisy day's rate.
 

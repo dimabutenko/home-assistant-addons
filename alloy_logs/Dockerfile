@@ -19,8 +19,8 @@ FROM debian:12.15-slim
 
 # libsystemd0: Alloy reads the host journal through it. nginx: Ingress front of the pipeline page and of the Alloy API it reads (nginx.conf). Alloy is the patched build of this repository (alloy-patches/, release alloy-<version>-patch<level>), pinned by its sha256.
 ARG ALLOY_VERSION=v1.23.0
-ARG ALLOY_PATCH_LEVEL=4
-ARG ALLOY_SHA256=6fef52f84bf77ef2d255556911cc50fa21ccfc768140590d656b6b99fff5f4f2
+ARG ALLOY_PATCH_LEVEL=5
+ARG ALLOY_SHA256=893ab3ab353e14fc73e0d43eb2c109d48f4621bbf3e318492c21f72abab190cb
 ARG BUILD_ARCH
 RUN set -eux; \
     apt-get update; \

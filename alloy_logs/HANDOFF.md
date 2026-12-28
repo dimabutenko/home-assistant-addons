@@ -1,7 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28, later: the 10 minute segment rotation is in patch 0007 (`ca82f0f`, not pushed), tested; 96 h of segments are
+2026-12-28, latest: `alloy-v1.23.0-patch5` is released (`main` = `cbe05ce`) and add-on **0.37.0** pins it, committed,
+**not pushed**. The 75 minute test with the real values passed. Next: push with the user's approval, the user updates the
+add-on, check it on HA (healthy, lines flow, `loki_write_*` in `/metrics`), then ask before saving `wal` to the pipeline,
+check the `backup_exclude` pattern on HA, ask to close ticket 355. Delete requests: count again when processed.
+
+Earlier: the 10 minute segment rotation is in patch 0007 (`ca82f0f`, not pushed), tested; 96 h of segments are
 about 30-60 MB (estimate). Delete requests 12 % at about 12:45Z. Waiting: the 75 minute test with the real values
 (`C:\temp\alloy96\age-rot.txt`, `age-norot.txt`, about 15:05) and the user's approval of push and merge to `main`.
 Details: "Results of the segment rotation" in the task.

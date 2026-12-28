@@ -48,6 +48,15 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - [ ] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
 - [ ] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md`, ticket 355 updated.
 
+## Decided by the user, 2026-12-28 (after the first tests; not implemented)
+- Patch 0007 also starts a new WAL segment every 10 minutes (only when something was written since the last one; `WAL.NextSegment` exists).
+  Why: the replay sends the whole saved segment again, and Loki answers 400 to lines more than 1 h behind the newest of
+  their stream. With short segments the resent lines stay inside that window (expected, to be verified with
+  `lokitest.py`: no 400 and no dropped entries after a restart with old lines sent before). Go test; `PATCH_LEVEL`
+  stays 5 (not released).
+- `max_segment_age = "96h"` instead of `"168h"` in the pipeline on HA: outages of up to 3 days must be covered.
+- Not taken: a larger `max_chunk_age` in Loki (memory), hiding the error (would hide real losses).
+
 ## Results (2026-12-28)
 - Written and committed: patch 0007, `PATCH_LEVEL=5`, workflow tests, `--stability.level=experimental` on `alloy run`,
   `backup_exclude: */alloy/loki.write.*`. Not pushed. `Dockerfile`, `CHANGELOG.md`, version, `ARCHITECTURE.md`,

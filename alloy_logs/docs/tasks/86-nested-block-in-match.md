@@ -39,3 +39,4 @@ page in a browser with a block inside a `stage.match`.
   `30-syslog.alloy` line 214, `40-push.alloy` line 130. `mask_secrets` is used twice, outside a match.
 - Not verified on HA: the page was not opened in a browser, so the title, form and stages of these places were not seen
   there, and there was no console check.
+- Later the same day the user checked the page on HA and confirmed that it works; ticket 348 closed.

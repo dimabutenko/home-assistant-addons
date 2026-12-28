@@ -3,7 +3,7 @@
 ## Status
 2026-12-28: task 86, after the user's update: **0.35.1** runs on HA, the read-only checks passed (results in
 `docs/tasks/86-nested-block-in-match.md`). HA has 2 blocks and three `stage.use "keyword_levels"` inside a `stage.match`.
-Next: the user opens one of them on the stage page; ticket 348 stays open until the user approves closing it.
+The user checked the page on HA: it works. Ticket 348 is closed with the user's approval. No task is left open, no blockers.
 
 2026-12-28: task 86 `DONE` (ticket 348, open): **0.35.1** pushed to `origin/main` with the user's approval, not run on HA:
 a `stage.use` inside a `stage.match` has its definition on the stage page. Checked on Windows (results in

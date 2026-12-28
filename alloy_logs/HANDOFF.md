@@ -8,7 +8,8 @@ the former `origin/main`, pushed with the user's approval, not run on HA (result
 - Open: the user's update, then the read-only checks of
   task 84 on HA. Blocks of the user's pipeline are made by the user on the page.
 - Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and
-  `docs/tasks/84-release-blocks.md`. I updated to 0.35.0: run the read-only checks on HA. Do not push without my approval."
+  `ARCHITECTURE.md` (Reusable blocks) and `docs/tasks/84-release-blocks.md`. I updated to 0.35.0: run the read-only
+  checks on HA, then update the task file, `00-index.md` and `HANDOFF.md`. Do not push without my approval."
 
 2026-12-28: task 83 `DONE`, committed, not released: the debugger frames the places of blocks and "Open in editor" goes
 to the written stage (`backend/debug_blocks.go`, `GET /api/debug/stages`). No new dependency. Passed on Windows with the
@@ -236,13 +237,9 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
   path. Not measured: cost of the extra source streams on HA.
 
 ## Prompt for next session
-```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read alloy_logs/CLAUDE.md, HANDOFF.md ("Status"),
-ARCHITECTURE.md ("Debugger"), docs/tasks/70-debug-path.md, docs/tasks/75-debug-path-flow.md ("Results") and do
-docs/tasks/76-release-debug-path.md. Do not push without my approval.
-```
+The one in the newest entry of "Status".
 
-Before that:
+Earlier entries:
 Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):
 recording is cheap (no losses, no measurable CPU at live rates); selected lines are joined by `stage.multiline`; replay
 of one line takes 10-27 s on the PC, too slow for stepping. **Alloy crashes when a debug stream is closed under load**

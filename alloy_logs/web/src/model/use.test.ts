@@ -147,7 +147,7 @@ test('the attributes of a block itself, not of its inner blocks', () => {
 });
 
 test('a block has its title and its values', () => {
-  const definition = { name: 'blocks/app.stages', title: 'App log', stages: [], params: [{ name: 'containers', label: 'Containers' }] } as BlockData;
+  const definition = { name: 'blocks/app.stages', title: 'App log', stages: [], params: [{ name: 'containers', label: 'Containers' }] } as unknown as BlockData;
   const data = { type: 'use', label: 'app', stages: [], args: [{ name: 'containers', raw: '`{a="b"}`' }] } as unknown as StageData;
   const shown = stageWith([definition], data) as UseStage;
   assert.deepEqual([shown.title, shown.summary()], ['App log', 'Containers: {a="b"}']);

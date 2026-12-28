@@ -1,6 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 87 `DONE`, committed, not pushed: **0.36.0** opens on the pipeline page, the Alloy UI is linked at
+`/graph` (results in `docs/tasks/87-open-on-our-page.md`). No new dependency. Before removing the Alloy UI (not decided):
+tasks 88 (component details) and 89 (live debugging of any component), specs written, `TODO`.
+
+- Next: push with the user's approval, then task 88 in a new chat. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md`,
+  `HANDOFF.md` (Status) and do `docs/tasks/88-component-details.md`. Do not push without my approval."
+
 2026-12-28: task 86, after the user's update: **0.35.1** runs on HA, the read-only checks passed (results in
 `docs/tasks/86-nested-block-in-match.md`). HA has 2 blocks and three `stage.use "keyword_levels"` inside a `stage.match`.
 The user checked the page on HA: it works. Ticket 348 is closed with the user's approval. No task is left open, no blockers.

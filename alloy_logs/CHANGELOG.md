@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.0
+- The add-on opens on the pipeline page. The Alloy UI is behind the **Alloy UI** link of the top bar (its graph page; the component list is one click from there).
+
 ## 0.35.1
 - Fixed: a block placed inside a `stage.match` was shown without its title and form, and did not open on the stage page.
 

@@ -7,7 +7,7 @@
 |---|---|---|
 | Alloy | 127.0.0.1:12346 | runs a copy (`/tmp/alloy-config`) of `config_dir/*.alloy` |
 | alloy-graph (`backend/`, Go) | 127.0.0.1:12347 | parses `config_dir/*.alloy`, `GET /api/pipeline`; saves them, `PUT /api/file` |
-| nginx | 12345, Supervisor only | Ingress front: stock Alloy UI, `/pipeline/` (static `web/`), `/pipeline/api/` |
+| nginx | 12345, Supervisor only | Ingress front: `/` redirects to `/pipeline/` (static `web/`), `/pipeline/api/`; stock Alloy UI on every other path, linked at `/graph` |
 
 `run.sh` adds one generated file to the copy, `zz-logging.alloy`: the `logging` block and, with the option `live_debugging`,
 the `livedebugging` block (not when a config file has one).

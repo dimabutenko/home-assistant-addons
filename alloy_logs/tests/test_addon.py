@@ -51,6 +51,7 @@ check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in ngin
 check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind nginx on 12346")
 check("X-Ingress-Path".lower().replace("-", "_") in nginx and "sub_filter" in nginx, "nginx puts the Ingress prefix into <base>")
 check("scrollIntoView" in nginx and "_top" in nginx and "ingress-fix.js" in nginx and "<script>" not in nginx and "</body>" in nginx, "nginx: target=_top links stay in the panel")
+check("location = / { return 302 pipeline/; }" in nginx, "nginx: the add-on opens on the pipeline page")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")
 page = nginx.split("location = /pipeline/index.html {")[-1].split("}")[0]
 index = open(os.path.join(D, "web", "src", "index.html"), encoding="utf-8").read()

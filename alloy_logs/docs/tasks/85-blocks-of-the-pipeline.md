@@ -29,6 +29,23 @@ copy, with the proof that the expanded pipeline processes lines as the running o
 - Cannot run here: the patched Alloy on HA.
 
 ## Definition of Done
-- [ ] Proposal in the work folder, comparison and `alloy validate` green, counts written down here.
-- [ ] Report given to the user.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Proposal in the work folder, comparison and `alloy validate` green, counts written down here.
+- [x] Report given to the user.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Result (2026-12-28)
+Work folder `E:\src\alloy-blocks-85\`: `original/`, `proposed/`, `make.py` (builds `proposed`), `compare/` (Go, Alloy parser).
+
+| Block | Parameters | Places | Lines in the places (before -> after) |
+|---|---|---|---|
+| `mask_secrets` | none | 2 | 37 -> 3 |
+| `join_lines` (slot `after_join`) | `firstline`, `max_lines`, switches `mark_exceptions`, `mark_traceback`, `unmark` | 21 | 264 -> 117 |
+| `level_marks` | `debug`, `warn`, `error`, `critical` (all optional) | 20 | 514 -> 101 |
+| `keyword_levels` | `label` | 3 | 78 -> 9 |
+
+- Files: journal pipeline 1327 -> 725 lines, syslog 305 -> 282, push 239 -> 201; four definitions of 128 lines together.
+- `alloy-graph expand` succeeds; comparison: 11 components, 1274 items, no difference (a changed `max_lines` is reported).
+  Five selectors write a printable character as itself instead of its LogQL `\u` escape: the same filter.
+- `alloy validate` passed: stock 1.23.0 and the local patched Windows build of task 71. Not run: the patched Alloy on HA,
+  lines through either pipeline.
+- Eight comments are not kept in the places: the definitions say the same.

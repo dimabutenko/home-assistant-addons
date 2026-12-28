@@ -1,12 +1,9 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28: task 85 `TODO`: the user asked Claude to prepare the blocks of their pipeline (on a local copy; writing them
-to HA needs a separate approval). No code. No blockers.
-
-- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
-  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/85-blocks-of-the-pipeline.md`. HA is read-only. Do not push
-  without my approval."
+2026-12-28: task 85 `DONE`: four blocks proposed in `E:\src\alloy-blocks-85\proposed\` (results in the task file). Nothing
+written to HA: waits for the user's decision on the report and a separate approval. Write the definitions and the changed
+files in one save, after reading HA again (`make.py` rebuilds `proposed` from a fresh `original/`).
 
 2026-12-28: task 84 `DONE`: **0.35.0** runs on HA (arm64, `+alloylogs.3`); the read-only checks passed (results in
 `docs/tasks/84-release-blocks.md`). No new dependency. The user has made no block yet, so blocks, their expansion and

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.1
+- Fixed: through Home Assistant the pipeline graph showed no rates on its lines, and live debugging of a component got no data.
+
 ## 0.36.0
 - The add-on opens on the pipeline page. **The stock Alloy UI is removed:** its addresses answer 404.
 - Every line of the pipeline graph shows how much passed over it per second.

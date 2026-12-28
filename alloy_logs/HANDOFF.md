@@ -1,6 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 92 `DONE` (ticket 352, open): **0.36.1** committed, not pushed. On HA 0.36.0 the graph had no rates:
+Ingress compressed and held back the streams of Alloy (results in `docs/tasks/92-streams-through-ingress.md`). No new
+dependency. Not run on HA.
+
+- Next: push with the user's approval, the user updates, then check the rates and live debugging on HA in a browser
+  through Ingress, and close ticket 352 with the user's approval. No blockers.
+
 2026-12-28: release **0.36.0** (tasks 87-91): `addon-check` passed, pushed to `origin/main` with the user's approval. The
 Docker image and HA not run yet.
 

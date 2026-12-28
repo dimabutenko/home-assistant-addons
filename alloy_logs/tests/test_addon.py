@@ -51,8 +51,12 @@ check("listen 12345;" in nginx and "172.30.32.2" in nginx and "deny all" in ngin
 check("127.0.0.1:12346" in nginx and "127.0.0.1:12346" in run, "Alloy behind nginx on 12346")
 # Of Alloy only what is used is passed on; a path in proxy_pass sends the normalized request path.
 passed = re.findall(r"proxy_pass http://127\.0\.0\.1:12346([^;]*);", nginx)
-check(passed == ["/api/v0/web/", "/-/ready", "/-/healthy", "/metrics"], "nginx: only these paths reach Alloy")
-check("limit_except GET { deny all; }" in nginx, "nginx: the Alloy API is read only")
+check(passed == ["/api/v0/web/", "/api/v0/web/graph", "/api/v0/web/debug/", "/-/ready", "/-/healthy", "/metrics"], "nginx: only these paths reach Alloy")
+check(nginx.count("limit_except GET { deny all; }") == 3, "nginx: the Alloy API is read only")
+for path in ("/api/v0/web/graph", "/api/v0/web/debug/"):
+    stream = nginx.split("location %s {\n" % path)[-1].split("\n    }")[0]
+    check("proxy_hide_header Content-Type;" in stream and "add_header Content-Type application/octet-stream;" in stream,
+          "nginx: Ingress does not compress and hold back the stream " + path)
 check("location / { return 404; }" in nginx, "nginx: everything else is not proxied")
 check("location = / { return 302 pipeline/; }" in nginx, "nginx: the add-on opens on the pipeline page")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")

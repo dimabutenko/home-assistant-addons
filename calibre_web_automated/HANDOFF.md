@@ -1,9 +1,9 @@
 # Calibre-Web Automated add-on: handoff
 
 ## State (2026-12-28)
-Add-on 5.0.0 (upstream `v5.0.0`) is committed on branch `calibre_web_automated/5.0.0` (from `main`), worktree
-`E:\src\home-assistant-addons-cwa`; not pushed, not built, not run. Installed and published: `4.0.8.4`.
-Ticket: Vikunja 358.
+5.0.0 is pushed to `main` (`7a44a13`), the image build passed (run 52368558191). Home Assistant still runs
+`4.0.8.4`: not updated, settings not moved, 5.0.0 never run. Auto-update of the add-on is off. Do not press Update
+before the settings are copied. Ticket: Vikunja 358.
 
 ## Done
 The user approved the design and migration steps; implemented: upstream supervisor (no s6, no cont-init), config in
@@ -31,9 +31,10 @@ Passed: manifest keys, no options/schema, version and CHANGELOG, required files 
 - No `watchdog` URL: the image `HEALTHCHECK` (CWA and nginx) covers it.
 - New dependency: none (`nginx-light` was already there).
 
-## Pending approvals
-No push. A push to `main` touching this folder (this file too) builds and publishes the image.
-Before a push the user must turn off automatic updates of the add-on.
+## Blocker
+The migration needs file access. The Advanced SSH & Web Terminal add-on (`a0d7b954_ssh`) is stopped; one start
+through the Supervisor API failed (`unknown_error`). The user can start it in the Home Assistant UI. The old
+version used `/media/calibre-automated/{config,ingest,library}` (checked in `01-ha-links.sh`).
 
 ## Other
 - The `calibre_web_automated` row in `.claude/skills/addon-check/reference.md` still says `privileged` (outside the
@@ -41,7 +42,6 @@ Before a push the user must turn off automatic updates of the add-on.
 - Upstream sources in `C:\temp\cwa\src5`; delete `C:\temp\cwa` when the task is done.
 
 ## Next
-1. Optionally `addon-reviewer`.
-2. Ask to push both commits together to `main`.
-3. User migrates per `DOCS.md`; check log, ingress login, a save, an upload, OPDS on 18084.
-4. Update ticket 358.
+1. With SSH up: check data sizes, stop the add-on, back up, copy the settings per `DOCS.md`, update, start.
+2. Check log, ingress login, a save, an upload, OPDS on 18084; stop the SSH add-on again.
+3. Update ticket 358.

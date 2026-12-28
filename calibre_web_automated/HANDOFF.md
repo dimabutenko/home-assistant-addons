@@ -1,26 +1,26 @@
 # Calibre-Web Automated add-on: handoff
 
 ## State (2026-12-28)
-5.0.0 is pushed (`7a44a13`), built, installed and running on Home Assistant; settings migrated. Auto-update of the
-add-on is off. Waiting for the user's checks. Ticket: Vikunja 358 (90 %, not closed).
+5.0.0 runs on Home Assistant, settings migrated; the user confirmed it works. Ticket Vikunja 358 is closed.
+Auto-update of the add-on is off. Branch `calibre_web_automated/5.0.0`, worktree `E:\src\home-assistant-addons-cwa`;
+`main` on GitHub is at `7a44a13`, later handoff commits are local only.
 
-## Done
-The user approved the design and migration steps; implemented: upstream supervisor (no s6, no cont-init), config in
-`addon_config` (mounted at `/config`), library and ingest under `/media/calibre-automated` through `CWA_*_DIR`, CWA
-bound to 127.0.0.1, own entrypoint that starts nginx, no `SYS_ADMIN`, AppArmor on, `backup: cold`,
-`ingress_stream`, icons resized. Migration steps for the user: `DOCS.md`, "Upgrading from 4.0.8.x".
+## Leftovers
+The two data copies were deleted (approved). The partial HA backup "cwa 4.0.8.4 before 5.0.0" is kept.
+The SSH add-on is stopped. `C:\temp\cwa` (upstream sources, `ha.py`) stays until the `/kosync` decision.
 
-## Verified on Home Assistant
-Healthy; library found (76 books); 3 users; `/opds` on 18084 answers 401 (also with a forged user header), other
-paths 404; ingress page 200 with prefixed links; only warning: `calibre_postinstall` desktop integration.
+## CWA statistics vs KoInsight (compared on real data 2026-12-28)
+- CWA: `reading_session` is empty (no reading time for anyone); it has only read statuses (10 finished, 7 in
+  progress for the main user) and KOReader progress records up to 2026-10-08.
+- KoInsight: 73.3 h, 22 books, 69 reading days, page data 2025-11-11 to 2026-05-30, 6 annotations, 1 note,
+  daily goal 30 min.
+- CWA gets history only from a reader's `statistics.sqlite3` over `/kosync/statistics`; port 18084 serves only
+  `/opds` since 4.0.8.2, which also blocks KOReader progress sync to CWA. Not run: the import itself.
+- Answer given: keep KoInsight for now. Proposed, not approved: open `/kosync` on port 8085.
 
-## Not verified
-Sign-in by a person through ingress, saving a book, upload, big uploads, a reading app over OPDS with covers.
-
-## Rollback and leftovers
-Partial HA backup "cwa 4.0.8.4 before 5.0.0"; `/share/calibre-automated-backup-2026-12-28` (816 MB); old
-`/media/calibre-automated/config`. Delete the last two only after the user's checks and approval.
-The SSH add-on was stopped again. The library files now belong to uid 911.
+## Seen, not fixed
+The add-on nginx logs a `[warn] upstream sent duplicate header line: "date: ..."` for many requests (log noise).
+A fix needs its own ticket.
 
 ## Decisions
 - `PUID`/`PGID`/`TZ` dropped: image default user 911; Supervisor overrides `TZ`.
@@ -28,10 +28,9 @@ The SSH add-on was stopped again. The library files now belong to uid 911.
 - New dependency: none (`nginx-light` was already there).
 
 ## Other
-- The `calibre_web_automated` row in `.claude/skills/addon-check/reference.md` still says `privileged` (outside the
-  add-on folder, not changed).
-- Upstream sources in `C:\temp\cwa\src5`; delete `C:\temp\cwa` when the task is done.
+- The `calibre_web_automated` row in `.claude/skills/addon-check/reference.md` still says `privileged`.
 
 ## Next
-1. User checks sign-in, a save, an upload, OPDS.
-2. Close ticket 358 on approval; delete the leftovers above and `C:\temp\cwa`.
+1. If approved: task and ticket for opening `/kosync` (and the nginx `date` warnings), release 5.0.1.
+2. Then sync a reader's statistics, compare again, decide about KoInsight.
+3. Delete `C:\temp\cwa`.

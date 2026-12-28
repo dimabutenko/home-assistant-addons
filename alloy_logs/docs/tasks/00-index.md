@@ -1,5 +1,8 @@
 # Tasks
 
+On 2026-12-28 the user had all old open tasks closed at once (09-75, and 30, which was dropped). Their
+unfinished checks, if any, were not done then. Task 20 is done by add-on 0.34.0 (smart-home ticket 345).
+
 | # | Task | Status |
 |---|---|---|
 | 01 | [Backend: parse the pipeline](01-backend-parser.md) | DONE |
@@ -10,34 +13,34 @@
 | 06 | [Move to the add-on config folder, release 0.4.0](06-release-0.4.0.md) | DONE |
 | 07 | [Add, remove and reorder stages in the UI](07-stage-operations.md) | DONE |
 | 08 | [Remove the `homeassistant_config` mapping, release 0.4.1](08-drop-ha-config-mapping.md) | DONE |
-| 09 | [Release 0.5.0: stage operations](09-release-0.5.0.md) | IN_PROGRESS |
-| 10 | [Component cards with type, counts and counters, release 0.6.0](10-component-cards.md) | IN_PROGRESS |
-| 11 | [Header of the graph page like the Alloy UI](11-header-like-alloy.md) | IN_PROGRESS |
+| 09 | [Release 0.5.0: stage operations](09-release-0.5.0.md) | DONE |
+| 10 | [Component cards with type, counts and counters, release 0.6.0](10-component-cards.md) | DONE |
+| 11 | [Header of the graph page like the Alloy UI](11-header-like-alloy.md) | DONE |
 | 12 | [Label rules page: rule tiles and a form](12-rules-page.md) | DONE |
 | 13 | [Add, delete, copy and drag rules](13-rules-operations.md) | DONE |
-| 14 | [Create label rules from the component graph](14-create-label-rules.md) | IN_PROGRESS |
-| 15 | [Create sources, processing and output, with forms](15-create-and-connect.md) | IN_PROGRESS |
-| 18 | [Connect and disconnect components](18-connect.md), before 16 | IN_PROGRESS |
-| 16 | [Delete a component](16-delete-component.md) | IN_PROGRESS |
-| 19 | [Complete forms for the sources](19-source-forms.md) | IN_PROGRESS |
-| 17 | [Explain what is what: hints](17-hints.md), before 15 | IN_PROGRESS |
-| 21 | [A click on a block opens its form](21-click-opens-form.md), before 20 | IN_PROGRESS |
-| 20 | [Receive device syslog without the syslog-ng add-on](20-replace-syslog-ng.md), low priority | TODO |
-| 22 | [Forms for the processing stages, part 1](22-stage-forms.md) | IN_PROGRESS |
-| 23 | [Forms for the processing stages, part 2](23-stage-forms-flat.md) | IN_PROGRESS |
-| 24 | [Forms for metrics and truncate](24-stage-forms-blocks.md) | IN_PROGRESS |
-| 25 | [Dropped lines on the stage tiles](25-stage-drop-counters.md) | IN_PROGRESS |
-| 26 | [Dry run of relabel rules](26-dry-run-rules.md) | IN_PROGRESS |
+| 14 | [Create label rules from the component graph](14-create-label-rules.md) | DONE |
+| 15 | [Create sources, processing and output, with forms](15-create-and-connect.md) | DONE |
+| 18 | [Connect and disconnect components](18-connect.md), before 16 | DONE |
+| 16 | [Delete a component](16-delete-component.md) | DONE |
+| 19 | [Complete forms for the sources](19-source-forms.md) | DONE |
+| 17 | [Explain what is what: hints](17-hints.md), before 15 | DONE |
+| 21 | [A click on a block opens its form](21-click-opens-form.md), before 20 | DONE |
+| 20 | [Receive device syslog without the syslog-ng add-on](20-replace-syslog-ng.md), low priority | DONE |
+| 22 | [Forms for the processing stages, part 1](22-stage-forms.md) | DONE |
+| 23 | [Forms for the processing stages, part 2](23-stage-forms-flat.md) | DONE |
+| 24 | [Forms for metrics and truncate](24-stage-forms-blocks.md) | DONE |
+| 25 | [Dropped lines on the stage tiles](25-stage-drop-counters.md) | DONE |
+| 26 | [Dry run of relabel rules](26-dry-run-rules.md) | DONE |
 | 27 | [Dry run of stages: backend](27-dry-run-stages-backend.md) | DONE |
-| 28 | [Dry run of stages: UI](28-dry-run-stages-ui.md) | IN_PROGRESS |
-| 29 | [Option `live_debugging`](29-live-debugging-option.md) | IN_PROGRESS |
-| 30 | [Raw fields scheme: generate and compare](30-raw-scheme-compare.md): dropped by the user | BLOCKED |
+| 28 | [Dry run of stages: UI](28-dry-run-stages-ui.md) | DONE |
+| 29 | [Option `live_debugging`](29-live-debugging-option.md) | DONE |
+| 30 | [Raw fields scheme: generate and compare](30-raw-scheme-compare.md): dropped by the user | DONE |
 | 31 | [Own Alloy build: live debugging for every source](31-patched-alloy.md) | DONE |
-| 32 | [Capture real lines for the dry runs](32-capture-lines.md) | IN_PROGRESS |
+| 32 | [Capture real lines for the dry runs](32-capture-lines.md) | DONE |
 | 33 | [Spike: a sample of lines through the stage dry run](33-sample-run-spike.md) | DONE |
 | 34 | [Sample dry run: backend](34-sample-run-backend.md) | DONE |
-| 35 | [Sample dry run: page](35-sample-run-ui.md) | IN_PROGRESS |
-| 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | IN_PROGRESS |
+| 35 | [Sample dry run: page](35-sample-run-ui.md) | DONE |
+| 36 | [Sample dry run: before and after a change](36-sample-run-compare.md) | DONE |
 | 37 | [Stage sections and match results: model](37-stage-sections-model.md) | DONE |
 | 38 | [Angular front end: skeleton, build and CSP](38-angular-skeleton.md) | DONE |
 | 39 | [Angular front end: spike of the component graph](39-angular-graph-spike.md) | DONE |
@@ -71,12 +74,12 @@
 | 67 | [Debugger: view A, the flow](67-debug-flow-view.md) | DONE |
 | 68 | [Debugger: the breakpoint](68-debug-breakpoint.md) | DONE |
 | 69 | [Release 0.32.0: the debugger page](69-release-debugger.md) | DONE |
-| 70 | [Debugger: the relabel rules and the path of a line](70-debug-path.md) | IN_PROGRESS |
+| 70 | [Debugger: the relabel rules and the path of a line](70-debug-path.md) | DONE |
 | 71 | [Alloy patch 5: nanoseconds in the source messages](71-source-time-patch.md) | DONE |
 | 72 | [Replay of relabel rules](72-relabel-replay.md) | DONE |
 | 73 | [Debugger: path, source streams and join in the recorder](73-debug-path-recorder.md) | DONE |
 | 74 | [Debugger: the path in the model and view B](74-debug-path-page.md) | DONE |
-| 75 | [Debugger: the path in view A](75-debug-path-flow.md) | IN_PROGRESS |
+| 75 | [Debugger: the path in view A](75-debug-path-flow.md) | DONE |
 | 76 | [Release 0.33.0: the path of a line](76-release-debug-path.md) | DONE |
 | 77 | [Reusable blocks: the expander](77-blocks-expander.md) | DONE |
 | 78 | [Reusable blocks: the backend API](78-blocks-backend.md) | DONE |

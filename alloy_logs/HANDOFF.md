@@ -1,7 +1,9 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28, latest: task 96 `DONE`, 0.37.0 and the WAL are on HA; see "Checks on HA" in the task.
+2026-12-28, latest: task 96 `DONE`, 0.37.0 and the WAL are on HA; see "Checks on HA" in the task. Tickets 355 and 356
+are closed, the WAL lines are committed in `smart-home` (`9c8a94e`), the old open tasks are closed in the index by the
+user's decision. Open: Loki delete requests, push of both repositories. No new dependency.
 
 2026-12-28, latest: `alloy-v1.23.0-patch5` is released and add-on **0.37.0** (`601818f`) is **pushed** to `main`. HA not
 checked yet: the user has to update the add-on. The 75 minute test with the real values passed. Pending approvals: saving
@@ -392,8 +394,8 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read alloy_logs/CLAUDE.md, "Status" of
 alloy_logs/HANDOFF.md and "Checks on HA" in alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md.
 State: task 96 is done; add-on 0.37.0 with the WAL runs on HA. Nothing to redo.
-Open, each needs my approval: close tickets 355 and 356 (docs/tickets.md); put the same loki.write change into
-E:\src\smart-home\instances\home\logs\alloy\00-write.alloy (read that repo's rules first); push.
+Tickets 355 and 356 are closed, smart-home has the loki.write change (9c8a94e). Open: push of both repositories (needs
+my approval).
 The nine Loki delete requests were 27 % on 2026-12-28 14:29Z: check with C:\temp\alloy96\check.py and count the lines
 again when processed. After that C:\temp\alloy96 may be deleted.
 Reply to me in Russian.

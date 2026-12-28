@@ -26,6 +26,18 @@ reader is a Boox; the `blazer` progress records are probably the Pixel 10 Pro (i
 - Kept: partial HA backup "cwa 4.0.8.4 before 5.0.0". SSH add-on stopped. `C:\temp\cwa` (upstream sources `src5`,
   `ha.py`) is deleted when the task ends.
 
+## Next task (user, 2026-12-28): make the CWA KOReader plugin work
+Requirement, not optional: the plugin must work from the Boox against this add-on. Found so far (from
+`C:\temp\cwa\src5`, nothing run):
+- Plugin `koreader/plugins/cwasync.koplugin` calls `/api/sync/v1` (`pair/start`, `pair/poll`, `match`, `books/`,
+  `plugin`), `/kosync`, `/opds` (incl. `/opds/send-to-device`); `/cover` also appears.
+- Port 18084 serves only `/opds` and `/kosync/`, so pairing and the library get 404.
+- To check: how the downloaded plugin learns the server address (it is downloaded through ingress, so it may
+  get an address the reader cannot reach), where the QR pairing is approved (web page on which host), how each
+  `/api/sync/` and `/cover` route authenticates (user header is wiped on this port).
+Then: ticket, design, the user's approval, 5.0.2 (port rules, DOCS), local nginx test, ask before push.
+The plugin page's extras (Bookshelf, CWA look, ZenOS) are cosmetic; the user does not need to select them.
+
 ## Next
 1. The user creates a sync password in CWA and sets up progress and statistics sync on the Boox (DOCS.md).
 2. Compare CWA `reading_session` with KoInsight again, decide about KoInsight; finish ticket 360.

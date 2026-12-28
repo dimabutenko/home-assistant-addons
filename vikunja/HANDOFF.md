@@ -1,5 +1,9 @@
 # vikunja handoff
 
+## Now (2026-12-28): 0.3.0 pushed and built, not installed
+- `origin/main` = e4831fe (user approved the push). Actions run 52216211501 succeeded, so the Docker build passes. The "NOT pushed / not built" notes below are older.
+- Next: the user makes a backup, updates the add-on and opens the panel first. Then a read-only check on Home Assistant (version, state, log lines "is the owner of this installation" and no "ERROR: sign-in:", ingress). Then update the Resolution of ticket #346 (it still says "not pushed").
+
 ## Task 07 (2026-12-28, ticket #346): only the owner creates projects (still 0.3.0)
 - Owner's decision before the push. nginx `auth_request` -> `ha_users.py` `GET /_owner`; the others' own Inbox is deleted. Committed on `vikunja/ha-users`, NOT pushed, not built, not installed.
 - Verified: `python tests/test_addon.py` 18 OK. Native run (official v2.9.1 Windows binary, `run.sh`, nginx, headers sent by the test client, headless Edge): second user gets 403 on create, duplicate, import, restore and MCP, reads work, no own Inbox, UI loads and shows the refusal message; the owner creates and duplicates.

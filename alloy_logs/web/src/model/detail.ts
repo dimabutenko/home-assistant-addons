@@ -17,6 +17,8 @@ export type Statement =
 /** The answer of Alloy, the parts that are shown. */
 export interface Answer {
   health: { state: string; message?: string; updatedTime?: string };
+  /** The kind of the component has a live debugging stream; whether the service is on, only the stream says. */
+  liveDebuggingEnabled?: boolean;
   arguments?: Statement[] | null;
   exports?: Statement[] | null;
   debugInfo?: Statement[] | null;

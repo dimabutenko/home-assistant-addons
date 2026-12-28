@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 89 `DONE`, committed, not released: the page `#/live/<id>`, live debugging of any component (results in
+`docs/tasks/89-live-debugging-view.md`). No new dependency, version still 0.36.0. `loki.write` has none in Alloy.
+
+- The user (2026-12-28): with the missing functions on our page, the stock Alloy UI can be removed entirely. No spec yet.
+  Stock pages we have no equivalent of: clustering, remotecfg, components inside modules, traffic rates on every line of
+  its graph. `GET /api/v0/web/...` must stay: our page reads it.
+- Next: in a new chat, the spec of the removal (task 90) for the user's approval; then release 88-90. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md`
+  (Processes), `HANDOFF.md` (Status) and `docs/tasks/89-live-debugging-view.md`, then propose task 90: remove the stock
+  Alloy UI. Do not push without my approval."
+
 2026-12-28: task 88 `DONE`, committed, not released: the side panel shows what the running Alloy says about a component
 (health and its message, arguments in effect, exports, debug info). No new dependency, version still 0.36.0 (results in
 `docs/tasks/88-component-details.md`). Passed on Windows; the image and HA not run, the user has not seen the panel.

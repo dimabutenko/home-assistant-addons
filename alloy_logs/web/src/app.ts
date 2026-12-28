@@ -18,6 +18,7 @@ import { Data } from './data.ts';
 import { Debug } from './debug.ts';
 import { Editor } from './editor.ts';
 import { Graph } from './graph.ts';
+import { Live } from './live.ts';
 import type { Direction } from './graph.ts';
 import { MakeBlock } from './make-block.ts';
 import { Panel } from './panel.ts';
@@ -31,15 +32,15 @@ import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
 interface Route {
-  page: Page | 'debug' | 'block';
+  page: Page | 'debug' | 'live' | 'block';
   id: string;
   /** The stage or rule to open, by its position: "31.2". */
   stage?: string;
 }
 
-/** The page is `#/` (components), `#/block/<id of a reusable block>`, `#/<page>/<component id>` or `#/<process or rules>/<component id>/<position>`. */
+/** The page is `#/` (components), `#/block/<id of a reusable block>`, `#/<page>/<component id>`, `#/live/<component id>` or `#/<process or rules>/<component id>/<position>`. */
 function route(): Route | undefined {
-  const found = /^#\/(process|rules|debug|block)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
+  const found = /^#\/(process|rules|debug|live|block)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
   return found ? { page: found[1] as Route['page'], id: decodeURIComponent(found[2]), stage: found[3] } : undefined;
 }
 
@@ -60,7 +61,7 @@ type Shown =
 @Component({
   selector: 'app-root',
   imports: [
-    AddBlock, ChangePanel, Debug, Definition, DefinitionReview, Graph, MakeBlock, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
+    AddBlock, ChangePanel, Debug, Definition, DefinitionReview, Graph, Live, MakeBlock, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
     StagePanel, Stages, TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,6 +115,8 @@ type Shown =
     <main>
       @if (current()?.page === 'debug') {
         <app-debug [componentId]="current()!.id" />
+      } @else if (current()?.page === 'live') {
+        <app-live [componentId]="current()!.id" />
       } @else if (paged()?.page === 'process') {
         <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()"
           (addAt)="open({ kind: 'new-item', place: $event })" (make)="open({ kind: 'make', selected: $event })" />

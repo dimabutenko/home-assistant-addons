@@ -445,6 +445,11 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   patched Alloy 1.23.0.
 - **Not decided:** the syslog lookup table.
 
+### Live debugging of any component (task 89)
+The page `#/live/<component id>` (`web/src/live.ts`, model `web/src/model/live.ts`), linked from **In the running Alloy**
+when Alloy says `liveDebuggingEnabled`, reads `GET /api/v0/web/debug/<id>` directly, through nginx as it is (a message
+arrives in about 0.1 s). The browser keeps the newest messages; the backend takes no part.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

@@ -1,5 +1,6 @@
 // What the running Alloy says about the component of the side panel, read again while it is open.
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { sections } from './model/detail.ts';
 import type { Answer } from './model/detail.ts';
@@ -8,7 +9,7 @@ const PERIOD = 5000;
 
 @Component({
   selector: 'app-running',
-  imports: [MatExpansionModule],
+  imports: [MatButtonModule, MatExpansionModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3>In the running Alloy</h3>
@@ -17,6 +18,11 @@ const PERIOD = 5000;
         @if (since()) { <span class="where">since {{ since() }}</span> }</p>
       @if (at.health.message) {
         <p class="message" [class.failure]="at.health.state !== 'healthy'">{{ at.health.message }}</p>
+      }
+      @if (at.liveDebuggingEnabled) {
+        <p><a mat-stroked-button class="live" [href]="'#/live/' + componentId()">Live debugging</a></p>
+      } @else {
+        <p class="where">Alloy has no live debugging for this component.</p>
       }
       @for (section of shown(); track section.title) {
         <mat-expansion-panel>

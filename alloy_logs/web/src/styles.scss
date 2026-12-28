@@ -311,6 +311,16 @@ f-minimap { right: 12px; bottom: 12px; width: 180px; height: 120px; }
 .tip dd { margin: 0; }
 
 // The debugger: the stage tree, the current stage and the line list; on a phone one below the other, the list first.
+app-live { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.live-bar h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.live-filter { width: min(280px, 100%); }
+.live-state { color: var(--mat-sys-on-surface-variant); }
+.live-messages { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.live-messages li { padding: 6px 12px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.live-messages pre { margin: 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .debug-link { margin: 0 0 8px; }
 .block-links a { margin-left: 12px; white-space: nowrap; }

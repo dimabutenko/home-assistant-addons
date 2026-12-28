@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: the review's pipeline changes (findings 1, 4, 6-10) are **saved on HA** with the user's approval; verified
+read-only (files equal, components healthy, audit drops counted, nothing dropped by `loki.write`). No add-on code changed.
+Frigate 400: likely `certsync` TLS probe, not proven. Loki outage: with stock 1.23.0 WAL an Alloy restart during the outage
+loses the buffered lines (tried locally on Windows). Details and proposals: "Handoff, 2026-12-28 (4)" in
+`E:\src\alloy-review\review.md`.
+
+- Next: delete from Loki the lines the new filters drop (asked by the user, irreversible, **not yet approved**), then the
+  user's decisions on findings 5, 3, 2. No blockers.
+
 2026-12-28: review findings 1, 4, 6-10 prepared in `E:\src\alloy-review\proposed\` (diff `changes.diff`): `alloy validate`
 passes, old and new compared locally on real lines. **Nothing saved to HA**, no add-on code changed. Details and next
 steps: "Handoff, 2026-12-28 (3)" in `E:\src\alloy-review\review.md`.

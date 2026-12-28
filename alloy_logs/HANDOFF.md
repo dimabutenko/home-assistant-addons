@@ -1,15 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 84 `DONE`: **0.35.0** runs on HA (arm64, `+alloylogs.3`); the read-only checks passed (results in
+`docs/tasks/84-release-blocks.md`). No new dependency. The user has made no block yet, so blocks, their expansion and
+their debugger frames are not verified on HA; the page was not opened in a browser there.
+
+- Next: no task is left in `00-index.md` from this series. Not decided: the syslog lookup table. No blockers.
+
 2026-12-28: task 84 `IN_PROGRESS`: **0.35.0** (reusable blocks, tasks 77-83) is on `origin/main`, merged from `alloy_logs/task31` with
 the former `origin/main`, pushed with the user's approval, not run on HA (results in `docs/tasks/84-release-blocks.md`). Fixed on the way: a
 `TypeError` of the stage list with an added stage (task 81). Read the console lines of each `check.mjs`, also when it ends.
 
-- Open: the user's update, then the read-only checks of
-  task 84 on HA. Blocks of the user's pipeline are made by the user on the page.
-- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and
-  `ARCHITECTURE.md` (Reusable blocks) and `docs/tasks/84-release-blocks.md`. I updated to 0.35.0: run the read-only
-  checks on HA, then update the task file, `00-index.md` and `HANDOFF.md`. Do not push without my approval."
+- Blocks of the user's pipeline are made by the user on the page.
 
 2026-12-28: task 83 `DONE`, committed, not released: the debugger frames the places of blocks and "Open in editor" goes
 to the written stage (`backend/debug_blocks.go`, `GET /api/debug/stages`). No new dependency. Passed on Windows with the

@@ -26,4 +26,4 @@ the blocks the user made. Not run on the PC: the image build, arm64.
   console only the missing `favicon.ico`, and in 79 the expected 422 of the missing block. `addon-check`: consistent.
 - Found by `80-check`: since task 81 the stage list threw a `TypeError` as soon as it had an added, unsaved stage, and
   **Save** could not be pressed. Fixed (`web/src/stages.ts`). The `run.sh` scripts exit 0 on such a failure.
-- Not run: the image, arm64, HA. Open: the push (not approved yet), the update and the read-only checks on HA.
+- Not run: the image, arm64, HA. Pushed to `origin/main`. Open: the update and the read-only checks on HA.

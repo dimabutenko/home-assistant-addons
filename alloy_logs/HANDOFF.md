@@ -1,11 +1,11 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28: task 84 `IN_PROGRESS`: **0.35.0** (reusable blocks, tasks 77-83) is committed on `alloy_logs/task31` with
-`origin/main` merged, **not pushed**, not run on HA (results in `docs/tasks/84-release-blocks.md`). Fixed on the way: a
+2026-12-28: task 84 `IN_PROGRESS`: **0.35.0** (reusable blocks, tasks 77-83) is on `origin/main`, merged from `alloy_logs/task31` with
+the former `origin/main`, pushed with the user's approval, not run on HA (results in `docs/tasks/84-release-blocks.md`). Fixed on the way: a
 `TypeError` of the stage list with an added stage (task 81). Read the console lines of each `check.mjs`, also when it ends.
 
-- Open: the push (needs approval; `main` gets the release by a merge), the user's update, then the read-only checks of
+- Open: the user's update, then the read-only checks of
   task 84 on HA. Blocks of the user's pipeline are made by the user on the page.
 - Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and
   `docs/tasks/84-release-blocks.md`. I updated to 0.35.0: run the read-only checks on HA. Do not push without my approval."

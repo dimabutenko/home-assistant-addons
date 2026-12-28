@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.0
+
+**Manual step when upgrading from 4.0.8.x:** settings are not moved automatically. Turn off automatic updates and follow "Upgrading from 4.0.8.x" on the Documentation tab.
+
+- Calibre-Web Automated 5.0.0 with its own process supervisor.
+- Settings and databases are in the add-on configuration folder and in the add-on backup (the add-on is stopped during a backup). Books stay in `media/calibre-automated`.
+- The add-on no longer needs the `SYS_ADMIN` privilege and runs with AppArmor enabled.
+- The application listens only inside the add-on; other containers cannot reach it around ingress.
+- The time zone follows Home Assistant. The application runs with the default user id of the image.
+
 ## 4.0.8.4
 
 - The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).

@@ -7,8 +7,10 @@ Frigate 400: likely `certsync` TLS probe, not proven. Loki outage: with stock 1.
 loses the buffered lines (tried locally on Windows). Details and proposals: "Handoff, 2026-12-28 (4)" in
 `E:\src\alloy-review\review.md`.
 
-- Next: delete from Loki the lines the new filters drop (asked by the user, irreversible, **not yet approved**), then the
-  user's decisions on findings 5, 3, 2. No blockers.
+- Same day, later: the lines the new filters drop were deleted from Home Loki (nine requests, counts 0, processing not
+  finished when last read). Frigate TLS turned off (no 400 line in 4 min). Approved, not started: Loki outage, full
+  variant (WAL + patch 0004), then `smart-home` (finding 2). Details: "Handoff, 2026-12-28 (6)" in `review.md`.
+- Next: the Loki outage work (ticket, then `docs/tasks/96-*`). Push and saving to HA need approval.
 
 2026-12-28: review findings 1, 4, 6-10 prepared in `E:\src\alloy-review\proposed\` (diff `changes.diff`): `alloy validate`
 passes, old and new compared locally on real lines. **Nothing saved to HA**, no add-on code changed. Details and next
@@ -356,19 +358,16 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons. Read E:\src\alloy-review\review.md first (findings, the user's
-decisions, "Handoff"), then alloy_logs/CLAUDE.md, ARCHITECTURE.md (Pipeline graph, Reusable blocks) and HANDOFF.md
-(Status). There is no docs/tasks file: this is work on the pipeline config on HA, not add-on code.
-State: add-on 0.36.4 on HA; review done, nothing changed on HA.
-Do, in this order:
-1. Run E:\src\alloy-review\fetch.py for a fresh copy. On a copy prepare finding 1 (approved: drop the sys_resource
-   AppArmor denials and the records that go with them), 4, 6, 7 (without the gate generator), 8 and 9; for 10 verify
-   the guesses first and change only what is confirmed. Run alloy validate, check against real lines, show the diff.
-2. Finding 5: find the cause of Frigate's 400 (read-only) and propose a fix.
-3. Findings 3 and 2: investigate and propose, change nothing.
-4. Record the outcome in alloy_logs/HANDOFF.md and review.md.
-Not allowed yet: saving to HA (ask after the diff), changes in smart-home, push.
-Reply to me in Russian.
+Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read "Handoff, 2026-12-28 (6)" and finding 3
+in "(4)" of E:\src\alloy-review\review.md, then alloy_logs/CLAUDE.md, ARCHITECTURE.md and docs/tickets.md.
+State: add-on 0.36.4 on HA, new filters live, old noise deleted from Loki, Frigate TLS off (smart-home 8d3fccc, unpushed).
+Approved: Loki outage, full variant (WAL, max_segment_age 168h, max_backoff_retries 0, patch 0004 so that replay starts at
+the saved segment, --stability.level=experimental in run.sh). Test tool: E:\src\alloy-review\waltest.py.
+Next: create the Vikunja ticket (and one for the Frigate 400 fix, with Resolution), write docs/tasks/96-<slug>.md, then
+implement and test it. Also check the nine Loki delete requests are processed (GET via Grafana proxy, loki.py).
+After that, in another chat: smart-home (finding 2, approved).
+Not allowed yet: push, release, saving the pipeline to HA, closing tickets. SSH add-on may be started when needed; stop it
+after.
 ```
 
 Earlier entries:

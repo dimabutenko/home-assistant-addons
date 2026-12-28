@@ -1,6 +1,125 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 84 `IN_PROGRESS`: **0.35.0** (reusable blocks, tasks 77-83) is on `origin/main`, merged from `alloy_logs/task31` with
+the former `origin/main`, pushed with the user's approval, not run on HA (results in `docs/tasks/84-release-blocks.md`). Fixed on the way: a
+`TypeError` of the stage list with an added stage (task 81). Read the console lines of each `check.mjs`, also when it ends.
+
+- Open: the user's update, then the read-only checks of
+  task 84 on HA. Blocks of the user's pipeline are made by the user on the page.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status) and
+  `docs/tasks/84-release-blocks.md`. I updated to 0.35.0: run the read-only checks on HA. Do not push without my approval."
+
+2026-12-28: task 83 `DONE`, committed, not released: the debugger frames the places of blocks and "Open in editor" goes
+to the written stage (`backend/debug_blocks.go`, `GET /api/debug/stages`). No new dependency. Passed on Windows with the
+patched Alloy (results in `docs/tasks/83-blocks-debugger.md`); the image and HA not run, the user has not seen the page.
+
+- For task 84: merge `origin/main` first; it has 0.34.0, so the release of the blocks needs a later number. The dry runs
+  of the stage page were not looked at in task 83 (the note under task 79).
+- Next: task 84. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/84-release-blocks.md`. Do not push without my approval."
+
+2026-12-28: task 82 `DONE`, committed, not released: the page of a definition (`#/block/<id>`, linked from a place and
+under the stage list), `POST /api/block`. No new dependency. Passed on Windows (results in
+`docs/tasks/82-blocks-edit-definition.md`); the patched Alloy, the image and HA not run, the user has not seen the page.
+
+- For task 83: as noted under task 79. A parameter is made optional by the `// if:` line in a stage's comment; the page has
+  no control for it. Merge `origin/main` before task 84; do not release before it.
+- Next: task 83. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/83-blocks-debugger.md`. Do not push without my approval."
+
+2026-12-28: task 81 `DONE`, committed, not released: **Make block** under the stage list (`web/src/model/make.ts`,
+`web/src/make-block.ts`). No new dependency. Passed on Windows, also on a copy of the files of HA (counts in
+`docs/tasks/81-blocks-make.md`); the patched Alloy, the image and HA not run, the user has not seen the panel.
+
+- On the copy one block of the joins covers 25 places only with all slots kept; without them 13. For task 82:
+  `definitionText` puts one `// if:` line per own parameter of a stage. For task 83: as noted under task 79. Do not release
+  before task 84.
+- `origin/main` has 0.34.0 (`687cc80`, 5514/udp, runs on HA), which this branch does not: merge it before task 84.
+- Next: task 82. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/82-blocks-edit-definition.md`. Do not push without my approval."
+
+2026-12-28: task 80 `DONE`, committed, not released: **Add stage → Blocks** and a form of the values of a place (fields of
+`UseStage` in `web/src/model/stage.ts`). No new dependency. Passed on Windows (results in `docs/tasks/80-blocks-add.md`);
+the patched Alloy, the image and HA not run.
+
+- For task 81: `useOrigin` and `blockId` (`model/stage.ts`) make the text of a place. For task 83: as noted under task 79.
+  A check which navigates twice to the same hash URL does not reload the page (`80-check` adds `?n=`), and cutting its
+  output (`| head`) leaves its nginx and backend on the ports. Do not release before task 84.
+- Next: task 81. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/81-blocks-make.md`. Do not push without my approval."
+
+2026-12-28: task 79 `DONE`, committed, not released: the stage list shows a `stage.use` as a card with slots, expanded
+stages and Detach (`web/src/model/use.ts`, `web/src/expansions.ts`). No new dependency. Passed on Windows (results in
+`docs/tasks/79-blocks-stage-list.md`); the patched Alloy, the image and HA not run.
+
+- For task 80: `UseStage` has no fields yet (`web/src/model/stage.ts`); its panel shows the text. For task 83: the debugger,
+  the dry runs and "Open in editor" (`openStage` in `web/src/app.ts`) still count stages as written, not as expanded. Do not
+  release before task 84.
+- Next: task 80. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/80-blocks-add.md`. Do not push without my approval."
+
+2026-12-28: task 78 `DONE`, committed, not released: the API of the blocks (`backend/blocks.go`; "API" under "Reusable
+blocks" of `ARCHITECTURE.md`). No new dependency. Passed on Windows (results in `docs/tasks/78-blocks-backend.md`); the
+patched Alloy, the image and HA not run.
+
+- For task 79: the page gets `blocks`, `stage.label`, `stage.slots`; the expanded stages and the error of a place come from
+  `POST /api/expand`. Dry run steps of a component with a `stage.use` are numbered by the expanded stages, which the page
+  does not know yet. Do not release before task 84.
+- Next: task 79. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/79-blocks-stage-list.md`. Do not push without my approval."
+
+2026-12-28: task 77 `DONE`, committed, not released: the expander (`backend/expand.go`: `expand(files, blocks)`,
+`readBlocks`, the command `alloy-graph expand`), `run.sh` starts Alloy on the expansion. No new dependency. Passed on
+Windows (results in `docs/tasks/77-blocks-expander.md`); the image and HA not run.
+
+- For task 78: saving in the page still copies the files as written, so with a `stage.use` in `/config` it refuses the
+  save and the page says "stale". `Expansion.Stages` maps each expanded stage (lines) to its file, line and place. A
+  symlink in `blocks/` is not refused yet. Do not release before task 84.
+- Next: task 78. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/78-blocks-backend.md`. Do not push without my approval."
+
+2026-12-27: reusable blocks: the user **chose assembly** (`stage.use` in `/config`, expanded by the add-on). "Reusable
+blocks" of `ARCHITECTURE.md` and specs 77-84 are rewritten for it and are **approved** by the user. No code, nothing changed on HA.
+Assembly itself is not tried.
+
+- The user is moving the rules of a syslog add-on into Alloy: blocks of the user's pipeline are made after that.
+- Next: task 77. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/77-blocks-expander.md`. Do not push without my approval."
+
+2026-12-27: reusable blocks, the variant is **not chosen**; specs 77-84 (add-on blocks) are not approved. Compared on a real
+piece of the pipeline: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM. New proposal, recommended, not tried: **assembly** -
+`/config` holds a short `stage.use "<block>" { values }`, the add-on expands it into the running copy, Alloy is not patched.
+If chosen, rewrite specs 77-84 and "Reusable blocks" of `ARCHITECTURE.md`. Correction: `declare` instances can be chained in
+series (each filters its own containers); such a config passed `alloy validate`, lines were not run through it.
+
+2026-12-27: reusable blocks: specs `docs/tasks/77`-`84` and `ARCHITECTURE.md` "Reusable blocks" written, **waiting for the
+user's approval**. No code, nothing changed on HA.
+
+- Beyond the mockups: a slot is `stage.slot` in the definition; a block of several stages has an end marker; the switch
+  "leave out of the general rules" needs two selectors and `label_drop` edited once by the user.
+- Next: the user's approval, then task 77. Not decided: the lookup table of syslog rules (no task). No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/77-blocks-backend.md`. Do not push without my approval."
+
+2026-12-27: reusable blocks, **proposed, not approved, no code** (mockups:
+https://claude.ai/artifact/XRZQdvKtcdhB5v49oqqLjp). Recommended: blocks of the add-on over plain stages (a `// block:`
+comment, definitions in `/config/blocks/`), not `declare` or a shared `loki.process`. Measured on the HA files: 102 of 151
+`stage.match` are level filters (714 of 1535 code lines); 22 join blocks hold 269 of the 351 `journal` stages; masking is
+copied twice. Tried locally (patched Alloy 1.23.0, made-up lines): `declare` runs and its inner component has a step
+stream; a marker label can replace the two hand-kept exclusion lists of `journal`.
+
+- The user accepted the mockups: they match the process editing page (2026-12-27).
+- Next: write the task specs of the blocks and wait for approval. Lookup table of syslog rules: not decided. No blockers.
+
 2026-12-27: task 76 `DONE`: 0.33.0 runs on HA, checked read-only (results in `docs/tasks/76-release-debug-path.md`; not
 checked there: rule drops, the `api` source, a busy journal, stage drops against counters on the journal). Spec 70 stays
 `IN_PROGRESS` only for task 75: the user's view of views A and B on real lines.

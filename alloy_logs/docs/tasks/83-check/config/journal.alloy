@@ -1,0 +1,50 @@
+livedebugging {
+	enabled = true
+}
+
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.process.journal.receiver]
+}
+
+// Made-up stages for the check of the blocks in the debugger page.
+loki.process "journal" {
+	// Photo app
+	stage.use "app" {
+		containers = `{container_name="app_photo"}`
+		slot "own" {
+			stage.static_labels {
+				values = {app = "photo"}
+			}
+		}
+	}
+
+	stage.match {
+		selector = `{container_name=~"web_.+"}`
+
+		// Web server
+		stage.use "mark" {}
+
+		stage.static_labels {
+			values = {kind = "web"}
+		}
+	}
+
+	// Every line.
+	stage.static_labels {
+		values = {site = "home"}
+	}
+
+	forward_to = []
+}
+
+loki.process "other" {
+	stage.static_labels {
+		values = {second = "yes"}
+	}
+
+	forward_to = []
+}

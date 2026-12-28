@@ -16,13 +16,13 @@ import { componentEdges, components } from './model/graph.ts';
 import { readableName } from './model/block.ts';
 import { createStage, STAGES } from './model/stage.ts';
 import {
-  chainOf, difference, ending, flatRows, labelRows, labelText, lineGroups, nextMarked, ruleGroups, ruleText, SOURCE,
+  chainOf, difference, ending, flatRows, hasBlocks, labelRows, labelText, lineGroups, nextMarked, ruleGroups, ruleText, SOURCE,
   stageRows, table, walk, walkRules,
 } from './model/debug.ts';
-import type { Condition, Ending, Entry, Row, RuleGroup, RuleWalk, Step } from './model/debug.ts';
+import type { Condition, DebugBlock, Ending, Entry, Row, RuleGroup, RuleWalk, Step } from './model/debug.ts';
 import { Data } from './data.ts';
 import {
-  cardText, counts, flowLayout, frameId, linePath, outputText, OUTPUT, panels, pathNodes, rulePath, ruleStep,
+  blockId, blockNodes, blockPath, cardText, counts, flowLayout, frameId, linePath, outputText, OUTPUT, panels, pathNodes, rulePath, ruleStep,
 } from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
 import { DebugFlow } from './debug-flow.ts';
@@ -221,6 +221,11 @@ function clock(time: string): string {
           }
           <ul>
             @for (row of treeRows(); track row.path) {
+              @if (row.block; as block) {
+                <li class="group block" [style.padding-left.px]="(row.depth - 1) * 16">
+                  <span>Block · {{ block.title }}@if (block.comment) {<small>{{ block.comment }}</small>}</span>
+                </li>
+              }
               <li [style.padding-left.px]="row.depth * 16">
                 @if (row.open !== undefined) {
                   <button type="button" class="arrow" [attr.aria-expanded]="row.open" [attr.aria-label]="'Inner stages of ' + row.path"
@@ -249,7 +254,7 @@ function clock(time: string): string {
             @if (row.stage; as stage) {
               @if (stage.comment) { <p class="comment">{{ stage.comment }}</p> }
               <app-source [raw]="stage.raw" />
-              <p><a class="open-editor" [href]="'#/process/' + componentId() + '/' + row.path">Open in editor</a></p>
+              <p><a class="open-editor" [href]="editorLink(row.path)">Open in editor</a></p>
             }
           }
           @for (block of blocks(); track block.id) {
@@ -332,9 +337,17 @@ export class Debug {
   });
   protected readonly lines = computed(() => (this.here() ? this.debug.entries() : []));
 
-  /** The stages the lines went through; before a recording those of the files. */
+  private readonly written = computed(() => this.inFiles().find((c) => c.id === this.componentId())?.stages ?? []);
+  /** The expansion before a recording of a component with blocks. */
+  private readonly preview = computed(() => {
+    const view = this.debug.preview();
+    return view?.component === this.componentId() && hasBlocks(this.written()) ? view : undefined;
+  });
+  /** The stages the lines went through; before a recording those of the files, expanded. */
   private readonly rows = computed(() =>
-    stageRows(this.here() ? this.debug.stages() : this.inFiles().find((c) => c.id === this.componentId())?.stages ?? []));
+    stageRows(this.here() ? this.debug.stages() : this.preview()?.stages ?? this.written()));
+  /** The places of blocks among those stages. */
+  private readonly places = computed(() => (this.here() ? this.debug.blocks() : this.preview() ?? {}));
   private readonly all = computed(() => flatRows(this.rows()));
 
   protected readonly view = signal(storedView());
@@ -481,6 +494,7 @@ export class Debug {
     ? [SOURCE, ...this.shownGroups().flatMap((g) => g.rows.map((r) => r.id))] : []));
 
   protected readonly treeRows = computed(() => {
+    const places = new Map((this.places().blocks ?? []).map((b) => [b.at, b]));
     const walks = this.walks();
     const opened = this.opened();
     const one = walks.length === 1 ? walks[0].steps : undefined;
@@ -491,21 +505,29 @@ export class Debug {
       }
       return { mark: 'count', summary: counts(walks.map(({ steps }) => steps.get(path)?.status ?? 'not reached')) };
     };
-    const rows = (list: readonly Row[]): {
+    // `inside`: the levels of blocks around the list.
+    const rows = (list: readonly Row[], inside: number): {
       path: string; depth: number; title: string; comment: string; group: string; open?: boolean; mark: string; summary: string;
-    }[] => list.flatMap((row) => {
+      block?: DebugBlock;
+    }[] => {
+      let left = 0;
+      return list.flatMap((row) => {
+      const block = places.get(row.path);
+      if (block) left = block.stages;
+      const member = inside + (left-- > 0 ? 1 : 0);
       const open = row.children.length
         ? opened.get(row.path) ?? walks.some((w) => w.steps.get(row.path)?.status === 'entered') : undefined;
       const shown = {
-        path: row.path, depth: row.depth, open,
+        path: row.path, depth: row.depth + member, open, block,
         title: createStage(row.stage).title,
         comment: row.stage.comment.replace(/\s+/g, ' ').trim(),
         group: STAGES[row.stage.type]?.group?.toLowerCase() ?? 'other',
         ...summary(row.path),
       };
-      return open ? [shown, ...rows(row.children)] : [shown];
-    });
-    return [{ path: '0', depth: 0, title: 'Input', comment: '', group: 'other', ...summary('0') }, ...rows(this.rows())];
+      return open ? [shown, ...rows(row.children, member)] : [shown];
+      });
+    };
+    return [{ path: '0', depth: 0, title: 'Input', comment: '', group: 'other', ...summary('0') }, ...rows(this.rows(), 0)];
   });
   protected readonly visible = computed(() => [...this.pathIds(), ...this.treeRows().map((r) => r.path)]);
   /** The current stage; the match around it while it is closed. */
@@ -623,7 +645,10 @@ export class Debug {
     const current = this.currentSteps();
     const endings = this.endings();
     const ended = walks.map((w) => endings.get(w.entry.id)!);
-    const { boxes, links } = flowLayout(rows, open, this.narrow(), traced ? pathNodes(groups) : []);
+    const blocks = this.places().blocks ?? [];
+    for (const block of blocks) open.add(blockId(block.at));
+    const nodes = blockNodes(rows, blocks);
+    const { boxes, links } = flowLayout(nodes, open, this.narrow(), traced ? pathNodes(groups) : []);
     const line = this.currentLine();
     const stagePath = current && linePath(rows, current, endings.get(line!)?.kind === 'out');
     const walked = this.currentRules();
@@ -632,6 +657,7 @@ export class Debug {
       reached: new Set([...stagePath.reached, ...before?.reached ?? []]),
       faded: new Set([...stagePath.faded, ...before?.faded ?? []]),
     };
+    if (path) blockPath(path, nodes);
     const lines = this.ruleWalks().length;
     const ruleRows = new Map(this.ruleTree().flatMap((g) => g.rows.map((r) => [r.id, r] as const)));
     const source = this.sourceMark();
@@ -658,6 +684,11 @@ export class Debug {
       if (group) {
         const text = group.holder === group.component ? '' : `rules of ${group.holder}`;
         return [id, { number: '', title: group.component, comment: '', group: 'other', faded, fixed: true, mark: '', text }];
+      }
+      const place = blocks.find((b) => blockId(b.at) === id);
+      if (place) {
+        const card = { number: '', title: `Block · ${place.title}`, comment: place.comment ?? '', group: 'block', faded };
+        return [id, { ...card, fixed: true, mark: '', text: '' }];
       }
       const row = tree.get(id)!;
       const inner = this.all().find((r) => r.path === id)?.children.length ?? 0;
@@ -733,6 +764,15 @@ export class Debug {
     narrow.addEventListener('change', fit);
     inject(DestroyRef).onDestroy(() => narrow.removeEventListener('change', fit));
     fit();
+    // Again when the files or the definitions change.
+    const version = computed(() => {
+      const pipeline = this.data.pipeline();
+      return hasBlocks(this.written())
+        ? JSON.stringify([this.componentId(), pipeline?.files.map((f) => f.hash), pipeline?.blocks?.map((b) => b.hash)]) : '';
+    });
+    effect(() => {
+      if (version()) untracked(() => this.debug.expand(this.componentId()));
+    });
     effect(() => {
       const ids = [...this.chosen()];
       this.debug.entries();
@@ -845,6 +885,11 @@ export class Debug {
   /** Only what a request holds: the backend refuses other fields. */
   private condition({ stage, when, expression }: Condition): Condition {
     return { stage, when, expression: when === 'matches' ? expression : undefined };
+  }
+
+  /** The place for a stage of a definition, the stage itself otherwise. */
+  protected editorLink(path: string) {
+    return `#/process/${this.componentId()}/${this.places().edit?.[path] ?? path}`;
   }
 
   protected switch(id: string) {

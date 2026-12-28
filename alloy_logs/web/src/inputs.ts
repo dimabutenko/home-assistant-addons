@@ -234,7 +234,7 @@ export class FieldInput {
   }
 
   protected readonly title = computed(() =>
-    this.field().name + (this.field().required ? ' *' : '') + (this.value()?.expression && !this.references() ? ' (expression)' : ''));
+    (this.field().label ?? this.field().name) + (this.field().required ? ' *' : '') + (this.value()?.expression && !this.references() ? ' (expression)' : ''));
   protected readonly text = computed(() => this.value()?.text ?? '');
   protected readonly disabled = computed(() => !this.editable() || !!this.off());
   protected readonly placeholder = computed(() => (this.value() ? '""' : this.field().default ?? ''));

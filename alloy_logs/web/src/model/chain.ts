@@ -22,6 +22,8 @@ export interface ChainKind {
   saved: (data: NodeData, children: NodeData[]) => NodeData;
   /** What an added block looks like until it is saved. */
   added: (added: Added, key: number) => NodeData;
+  /** What an offered nested block which the file does not have looks like. */
+  offered?: (name: string, key: number, children: NodeData[]) => NodeData;
 }
 
 /** Where an item that is not at its original place sticks: behind the block before it or in front of the one after it. */
@@ -34,6 +36,8 @@ export interface Item {
   data?: NodeData;
   /** An added block. */
   added?: Added;
+  /** A slot of a stage.use which the file does not have: it is written once it holds stages. */
+  slot?: string;
   moved?: boolean;
   side: Side;
   children: Item[];
@@ -72,6 +76,9 @@ interface Saved extends Block {
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+
+/** Without the offered slots that nothing was put into. */
+const written = (items: Item[]) => items.filter((item) => item.slot === undefined || item.children.length);
 
 /** The indexes of the lines of `text` that begin inside a raw (backtick) string: their bytes are part of a value. */
 export function rawStringLines(text: string): Set<number> {
@@ -211,7 +218,9 @@ const insert = (chain: Item[], index: number, item: Item) => [...chain.slice(0, 
 
 export type Chain = ReturnType<typeof openChain>;
 
-export function openChain(source: string, component: ComponentData, kind: ChainKind) {
+/** `offered`: the names of the nested blocks a block can have, also those it does not have yet. */
+export function openChain(source: string, component: ComponentData, kind: ChainKind,
+  offered: (data: NodeData) => readonly string[] = () => []) {
   const shared = `Something else shares a line with the ${kind.noun}.`;
   const multiline = `A ${kind.noun} with a multi-line string cannot move to another level.`;
   const bytes = encoder.encode(source);
@@ -236,6 +245,7 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
   const unit = indentUnit(lines);
 
   const saved = new Map<number, Saved>();
+  let lastKey = 0;
 
   const block = (start: number, end: number, commentStart: number, items: Item[]): Block => {
     const open = lineOf(start);
@@ -259,12 +269,14 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
       multiline: rawStringLines(data.raw).size > 0,
       indent: indentOf(lines[own.open]),
     });
-    return { key: data.start, data, side: 'after', children: items };
+    const has = new Set(kind.children(data).map((child) => (child as { label?: string }).label));
+    const free: Item[] = offered(data).filter((name) => !has.has(name))
+      .map((slot) => ({ key: --lastKey, slot, side: 'after', children: [] }));
+    return { key: data.start, data, side: 'after', children: [...items, ...free] };
   });
 
   const tree = read(kind.of(component), 0);
   const root = block(component.start, component.end, component.commentStart, tree);
-  let lastKey = 0;
 
   const chainIndent = (owner: Block): string => {
     const first = owner.items.map((i) => saved.get(i.key)!).find((s) => s.whole);
@@ -272,7 +284,8 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
   };
 
   /** Why the tree cannot be written by whole lines; undefined if it can. */
-  const problem = (owner: Block, now: Item[], depth: number): string | undefined => {
+  const problem = (owner: Block, all: Item[], depth: number): string | undefined => {
+    const now = written(all);
     const { kept, before, after, loose } = arrange(owner.items, now);
     if (owner.items.some((i) => !kept.has(i.key) && !saved.get(i.key)!.whole)) return shared;
     if ([...before.keys(), ...after.keys()].some((key) => !saved.get(key)!.whole)) return shared;
@@ -288,12 +301,15 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
     return undefined;
   };
 
-  const changed = (owner: Block, now: Item[]): boolean =>
-    now.length !== owner.items.length ||
-    now.some((item, i) => item.key !== owner.items[i].key || (!!item.data && changed(saved.get(item.key)!, item.children)));
+  const changed = (owner: Block, all: Item[]): boolean => {
+    const now = written(all);
+    return now.length !== owner.items.length ||
+      now.some((item, i) => item.key !== owner.items[i].key || (!!item.data && changed(saved.get(item.key)!, item.children)));
+  };
 
   /** The lines of a block with its chain as `now`. */
-  const assemble = (owner: Block, now: Item[]): string[] => {
+  const assemble = (owner: Block, all: Item[]): string[] => {
+    const now = written(all);
     if (!changed(owner, now)) return lines.slice(owner.first, owner.last + 1);
     const { kept, before, after, loose } = arrange(owner.items, now);
     const indent = chainIndent(owner);
@@ -304,12 +320,16 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
     });
     const gap = spaced ? [eol] : [];
 
-    const emit = (item: Item): string[] => {
+    const emit = (item: Item, at = indent): string[] => {
       const stage = saved.get(item.key);
-      if (stage) return reindent(assemble(stage, item.children), stage.indent, indent);
+      if (stage) return reindent(assemble(stage, item.children), stage.indent, at);
+      if (item.slot !== undefined) {
+        const inner = item.children.flatMap((child, i) => [...(i ? gap : []), ...emit(child, at + unit)]);
+        return [`${at}slot ${JSON.stringify(item.slot)} {${eol}`, ...inner, `${at}}${eol}`];
+      }
       const own = addedLines(item.added!);
       const inside = rawStringLines(own.join('\n'));
-      return own.map((l, i) => (l && !inside.has(i) ? indent + l : l) + eol);
+      return own.map((l, i) => (l && !inside.has(i) ? at + l : l) + eol);
     };
     const joined = (items: Item[]) => items.flatMap((item, i) => [...(i ? gap : []), ...emit(item)]);
 
@@ -370,11 +390,17 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
     return reason ? { reason } : { tree: next, key };
   };
 
-  const intoNew = (now: Item[], parent: number | null) => parent !== null && !findItem(now, parent)?.data;
+  const intoNew = (now: Item[], parent: number | null) => {
+    const found = parent === null ? undefined : findItem(now, parent);
+    return parent !== null && !found?.data && found?.slot === undefined;
+  };
 
   /** The blocks as shown: saved ones as parsed, added ones with what their text tells. */
   const blocks = (now: Item[]): NodeData[] =>
-    now.map((item) => (item.data ? kind.saved(item.data, blocks(item.children)) : kind.added(item.added!, item.key)));
+    now.map((item) => {
+      if (item.data) return kind.saved(item.data, blocks(item.children));
+      return item.slot === undefined ? kind.added(item.added!, item.key) : kind.offered!(item.slot, item.key, blocks(item.children));
+    });
 
   const add = (now: Item[], place: Place, added: Added): Result => {
     if (intoNew(now, place.parent)) return { reason: NOT_SAVED };
@@ -390,6 +416,22 @@ export function openChain(source: string, component: ComponentData, kind: ChainK
     /** The indent step of the file. */
     unit,
     add,
+    /** A block as it would be saved, without its indentation and the comment above it. */
+    text(now: Item[], key: number): string {
+      const { item } = locate(now, key)!;
+      if (item.added) return item.added.code;
+      const stage = saved.get(key)!;
+      if (!stage.whole) return item.data!.raw.replace(/\r\n/g, '\n');
+      const own = assemble(stage, item.children).slice(stage.open - stage.first);
+      return reindent(own, stage.indent, '').join('').trimStart().replace(/\r\n/g, '\n').trimEnd();
+    },
+    /** `by` in the place of a block. */
+    replace(now: Item[], key: number, by: Added[]): Result {
+      const { parent, index } = locate(now, key)!;
+      const items: Item[] = by.map((added) => ({ key: --lastKey, added, side: 'after', children: [] }));
+      return checked(withChain(now, parent, (chain) => [...chain.slice(0, index), ...items, ...chain.slice(index + 1)]),
+        items[0]?.key ?? key);
+    },
     /** The same block once more, behind the original. */
     copy(now: Item[], key: number): Result {
       const { item, parent, index } = locate(now, key)!;

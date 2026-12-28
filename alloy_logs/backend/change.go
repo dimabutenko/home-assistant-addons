@@ -21,6 +21,8 @@ type change struct {
 	old    []byte
 	mode   fs.FileMode
 	backup string
+	// madeDir: write made the blocks folder.
+	madeDir bool
 }
 
 func (c *change) created() bool { return c.Base == "" }
@@ -35,7 +37,17 @@ func (c *change) complete() bool {
 
 func (c *change) data() []byte { return []byte(*c.Content) }
 
+// definitionName: `blocks/<id>.stages`, the only name with a separator that is taken.
+func definitionName(name string) bool {
+	rest, inDir := strings.CutPrefix(name, blocksDir+"/")
+	id, stages := strings.CutSuffix(rest, blockExt)
+	return inDir && stages && blockID.MatchString(id)
+}
+
 func validName(name string) bool {
+	if definitionName(name) {
+		return true
+	}
 	return filepath.Base(name) == name && !strings.ContainsAny(name, `/\:`) && !strings.HasPrefix(name, ".") &&
 		strings.HasSuffix(name, ".alloy") && name != generatedFile
 }
@@ -45,6 +57,15 @@ func (c *change) check(dir string) error {
 	notFound := fail(http.StatusNotFound, "no such config file")
 	if !validName(c.Name) {
 		return notFound
+	}
+	if definitionName(c.Name) {
+		folder, err := os.Lstat(filepath.Join(dir, blocksDir))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err == nil && !folder.IsDir() {
+			return fail(http.StatusConflict, "%s is not a folder", blocksDir)
+		}
 	}
 	path := filepath.Join(dir, c.Name)
 	info, err := os.Lstat(path)
@@ -85,6 +106,13 @@ func (c *change) write(dir string) error {
 	case !c.created():
 		return writeFile(path, c.data(), c.mode)
 	}
+	if definitionName(c.Name) {
+		err := os.Mkdir(filepath.Dir(path), 0o755)
+		if err != nil && !errors.Is(err, fs.ErrExist) {
+			return err
+		}
+		c.madeDir = err == nil
+	}
 	err := createFile(path, c.data(), c.mode)
 	if errors.Is(err, fs.ErrExist) {
 		return exists(c.Name)
@@ -96,7 +124,11 @@ func (c *change) write(dir string) error {
 func (c *change) restore(dir string) error {
 	path := filepath.Join(dir, c.Name)
 	if c.created() {
-		return os.Remove(path)
+		err := os.Remove(path)
+		if err == nil && c.madeDir {
+			err = os.Remove(filepath.Dir(path))
+		}
+		return err
 	}
 	return writeFile(path, c.old, c.mode)
 }

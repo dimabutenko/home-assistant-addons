@@ -1,0 +1,18 @@
+// title: App log
+// param: containers Containers
+// param: level Level
+
+stage.match {
+  selector = "${containers}"
+
+  stage.slot "before_levels" {}
+
+  stage.match {
+    selector = `{level="x"}`
+    action   = "drop"
+  }
+
+  stage.static_labels {
+    values = {detected_level = "${level}"}
+  }
+}

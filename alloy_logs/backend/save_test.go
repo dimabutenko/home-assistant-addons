@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,13 @@ func TestMain(m *testing.M) {
 			os.Exit(2)
 		}
 		for name, data := range files {
+			// An error at the line which says BADLINE, as alloy validate writes one.
+			if before, _, ok := strings.Cut(string(data), "BADLINE"); ok {
+				n := strings.Count(before, "\n") + 1
+				fmt.Printf("Error: %s:%d:3: bad value\n\n%d | x\n  | ^\n%d | y\n\nError: validation failed\n",
+					filepath.Join(os.Args[2], name), n, n, n+1)
+				os.Exit(1)
+			}
 			if strings.Contains(string(data), "INVALID") {
 				os.Stdout.WriteString("Error: " + filepath.Join(os.Args[2], name) + ": bad\n")
 				os.Exit(1)

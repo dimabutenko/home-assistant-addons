@@ -1,0 +1,6 @@
+// title: Mark secrets
+
+stage.replace {
+	expression = "password=(\\S+)"
+	replace    = "***"
+}

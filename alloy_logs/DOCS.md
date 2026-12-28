@@ -32,6 +32,7 @@ The stock Alloy shows the entries of the syslog source but not of the journal an
 - A line is followed from its source when `forward_to` leads from a `loki.source.journal`, `.syslog` or `.api` to the `loki.process`, directly or through `loki.relabel`. Before the stages come the labels the source read and then every relabel rule with the labels before and after; a rule opens in the editor. The add-on replays the rules itself and marks a line where its result differs from Alloy's. Any other component in between ends the path, and the page names it.
 - **Record** starts collecting the lines as they arrive, **Stop** ends it; **Clear** forgets the lines. The list has the newest first, with how each line ended. Check several lines to see them side by side; the field above the list filters by text.
 - **First**, **Back**, **Step** and **Next change** (keys: arrows, Home) move through the stages. **Flow** shows the stages as cards with what came into the current one and what went out, **Stepper** shows the stage tree and, for the current stage, the line and a table of labels, extracted values, structured metadata and time before and after.
+- The stages of a place of a reusable block are framed (**Flow**) or follow a row with its title (**Stepper**). Steps and the breakpoint count the stages of the definition; **Open in editor** goes to the place for a stage of a definition.
 - A line ends as `out`, `dropped at <stage>`, `joined into <line>` (`stage.multiline`), `running` or `incomplete` (part of its steps is missing). With a path it can also be `dropped by <component> rule <n>`, or `not arrived` (seen at the source, no rule dropped it, no stage saw it). A line whose source message was lost begins at `Input`, marked `source not seen`. The syslog source forwards a line even when its own rules drop it; such a rule is marked. Alloy does not report a drop: the page concludes it from a line that stays silent short of the last stage.
 - **Breakpoint** is one condition on a stage: a line reaches it, the line reaching it matches an expression (RE2), or the line is dropped there. The first line that meets it is opened and the list stops following; **Next breakpoint** goes through the marked lines, **Arm again** waits for another. The log flow is not paused.
 - One recording at a time, of at most 16 MiB (the oldest lines leave first) and 30 minutes. It also ends when the stages are reloaded. **Record** is refused while the files are newer than the running Alloy.
@@ -76,6 +77,52 @@ The page of a `loki.process` lists its stages from top to bottom in the order th
 - **Delete** removes the stage. A comment directly above a stage moves and is deleted with it. Comments are shown in the panel only.
 
 These changes are pending until saved: the banner has **Review changes** (the diff of the file, with **Save**), **Undo** (the last change) and **Discard all**. While they are pending, saved text cannot be edited. An added `stage.match` takes further nested stages only after it is saved. An operation that cannot be done is disabled and says why.
+
+### Reusable blocks
+A block is a named piece of a `loki.process` with parameters. The files of `config_dir` hold a short `stage.use`; the add-on puts the stages of the definition in its place in the copy that Alloy runs, so these files do not run in a plain Alloy.
+
+```
+stage.use "app_log" {                  // in a loki.process or a stage.match
+  containers = `{container_name="app"}`
+  max_lines  = 64
+  slot "before_levels" {               // own stages of this place
+    stage.decolorize {}
+  }
+}
+```
+
+The definition is `<config_dir>/blocks/app_log.stages`: stages as Alloy text. The name is a small letter followed by small letters, digits and `_`.
+
+```
+// title: App log
+// param: containers Containers
+// param: max_lines Most lines of one entry
+
+stage.match {
+  selector = "${containers}"
+
+  // if: max_lines
+  stage.multiline {
+    firstline = "^\\d{4}-"
+    max_lines = "${max_lines}"
+  }
+
+  stage.slot "before_levels" {}
+}
+```
+
+- `// title:` is the name the page shows; `// param: <name> <label>` declares a parameter, which must be used. `"${name}"` as a whole string is replaced by the value as written (string, number or `true`/`false`); inside a longer string the value is escaped for its place.
+- `// if: <name>` above a stage: it exists only when the parameter is given, not empty and not `false`. A parameter is optional when every stage that holds it has this line; one that stands in such lines only is a switch.
+- `stage.slot "<name>" {}` marks where a place may put stages of its own.
+- Values are written in the place itself. A definition holds no `stage.use`, neither does a slot.
+
+In the page, **Add stage** lists the definitions under **Blocks** (not inside a slot). The panel of a place has one field per parameter: a parameter that fills a selector or a regular expression has its **Block editor** window, one that fills a number takes a number, a switch parameter is a switch, the others are text. An empty value removes the line. A place without a usable definition is edited as text. **Detach** replaces a place with the stages it stands for. A new block shows its slots after it is saved.
+
+**Make block** (below the stages) makes a definition from stages you already have. Mark one stage, or several which follow each other, then **New block from …**. The panel lists the places of the same `loki.process` which are like them, and what differs between the places as parameters, each with a name, a label and **optional**. A stage which some places lack becomes optional, with a switch if no value of its own can tell. Stages which only some places have can be kept in a slot. A place is replaced only if the block gives exactly its stages there, comments and layout aside; the others show the first difference and are left as they are. Comments inside a replaced place are lost, except those of slot stages; the panel lists them. One **Save** writes the new definition and the pipeline.
+
+A block has a page of its own, opened from its name under the stage list or by **Edit the definition, for all places** on a place. It has the parameters (add, label, remove), the places that use the block, and the stages of the definition with the same forms and operations as a pipeline. A new required parameter is asked for every place in the review; removing a parameter writes one value into the definition in its place. There is no control for the `// if:` line: write it in the comment of the stage. The review shows how the stages that Alloy runs change, then the files; **Save** writes them together. **Delete the block** puts its stages into every place and removes the definition; it is off while the block has changes. While it has changes, the other pages cannot change files.
+
+**Going back** to an earlier version of the add-on: it does not know `stage.use` and the config will not load. **Detach** every place, or delete the blocks, before.
 
 ### Block editor
 The pencil inside a regex field (`expression`, `firstline`, the `regex` of a label rule and of the stages) opens the expression as a chain of blocks, left to right.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.0
+- **Reusable blocks**: a named piece of a `loki.process` with parameters and slots, used in several places. The files hold a short `stage.use`, the definition is `blocks/<id>.stages`, and the add-on puts the stages in their place in the copy that Alloy runs.
+- On the stage page a place is one card with a form of its values; **Add stage** adds one, **Detach** turns it back into its stages.
+- **Make block** turns stages you already have into a block and puts it in the places like them.
+- A block has its own page: change the definition for all its places, or delete it.
+- The **Debugger** shows which stages belong to which place.
+- Files with `stage.use` do not run in a plain Alloy or in an earlier version of the add-on: **Detach** every place before going back.
+
 ## 0.34.0
 - Publishes UDP port 5514: Alloy receives the syslog of the devices itself, syslog-ng is not needed. **Stop syslog-ng before this version starts:** both use the port. Needs the new `30-syslog.alloy` in the config folder.
 - The settings forms no longer warn about a syslog listener on 5514/udp.

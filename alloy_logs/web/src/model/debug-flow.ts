@@ -1,7 +1,7 @@
 // View A of the debugger: the places of the cards and frames, what a card says, how far the path of a line went and
 // what the two panels below the canvas show.
 import { difference, SOURCE, table } from './debug.ts';
-import type { Ending, Row, RuleGroup, RuleWalk, State, Status, Step, TableRow } from './debug.ts';
+import type { DebugBlock, Ending, Row, RuleGroup, RuleWalk, State, Status, Step, TableRow } from './debug.ts';
 
 export const CARD_WIDTH = 196;
 export const CARD_HEIGHT = 88;
@@ -52,12 +52,39 @@ export function pathNodes(groups: readonly RuleGroup[]): Node[] {
   ];
 }
 
+/** The frame of a place of a block, by the path of its first stage. */
+export const blockId = (path: string) => `block:${path}`;
+
+/** The chain with a frame around the stages of every place. */
+export function blockNodes(rows: readonly Row[], blocks: readonly DebugBlock[]): Node[] {
+  const out: Node[] = [];
+  for (let i = 0; i < rows.length;) {
+    const block = blocks.find((b) => b.at === rows[i].path);
+    const run = rows.slice(i, i + (block?.stages ?? 1)).map((row) =>
+      ({ path: row.path, children: blockNodes(row.children, blocks) }));
+    if (block) out.push({ path: blockId(block.at), children: run });
+    else out.push(...run);
+    i += run.length;
+  }
+  return out;
+}
+
+/** Adds the frames to a path of a line: the line comes to one with any of its stages, and passes by one with none. */
+export function blockPath({ reached, faded }: Path, nodes: readonly Node[]) {
+  for (const node of nodes) {
+    blockPath({ reached, faded }, node.children);
+    if (!node.path.startsWith(blockId(''))) continue;
+    if (node.children.some((c) => reached.has(c.path))) reached.add(node.path);
+    if (node.children.every((c) => faded.has(c.path))) faded.add(node.path);
+  }
+}
+
 /**
  * Left to right, or top to bottom when `vertical`. All chains, also the inner ones, have the same middle line, at 0
  * across the chain, so every link is straight. Frames come before what they hold.
  */
 export function flowLayout(
-  rows: readonly Row[], open: ReadonlySet<string>, vertical: boolean, before: readonly Node[] = [],
+  rows: readonly Node[], open: ReadonlySet<string>, vertical: boolean, before: readonly Node[] = [],
 ): { boxes: Box[]; links: Link[] } {
   const boxes: Box[] = [];
   const links: Link[] = [];

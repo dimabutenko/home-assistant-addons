@@ -373,6 +373,76 @@ Spec: `docs/tasks/70-debug-path.md`. A line is followed from its source through 
 - **Patch 5:** the three source messages give the forwarded timestamp as `RFC3339Nano`.
 - **Ring:** 16 MiB instead of 8, source and step messages together (estimate, not measured).
 
+### Reusable blocks (assembly, chosen by the user, 2026-12-27; specs 77-84 approved by the user)
+A block is a named piece of a `loki.process` with parameters, used in several places. The files in `/config` hold a short
+`stage.use`; **the add-on expands it into plain stages in the copy Alloy runs**. Alloy is not patched. Not tried yet.
+Compared with `declare`, marked copies and a patched Alloy: https://claude.ai/artifact/EJDxpoShtsw2cV57c3DTCM.
+
+```
+stage.use "app_log" {                       // in a loki.process or a stage.match
+  containers = `{container_name=~"app_(a|b)"}`
+  max_lines  = 64
+  slot "before_levels" {                    // own stages of this place
+    stage.decolorize {}
+  }
+}
+```
+
+- **Definition:** `<config>/blocks/<id>.stages`, stages as Alloy text. `<id>` is `[a-z][a-z0-9_]{0,62}` (the parser takes only
+  an identifier as a label). Header lines: `// title: App log`, `// param: <name> <label>`.
+  - `"${name}"` of a declared parameter as a whole string is replaced by the value as written in the place (string, number,
+    bool). Inside a longer string the value is escaped for where it stands (Alloy string, LogQL quoted string). Other
+    `${...}` stay (`stage.replace` uses them).
+  - `// if: <name>` above a stage: it exists only when the parameter is given, not empty and not `false`. A parameter is
+    optional when every stage holding it has this line; one used only there is a switch.
+  - `stage.slot "<name>" {}` marks where a place may put stages of its own (`slot "<name>"`).
+- **Values are literals.** A missing or unknown parameter, block or slot is an expansion error. No `stage.use` in a
+  definition or a slot; no blocks of relabel rules. A definition that no place uses is not checked. A declared parameter
+  must be used.
+- **One expander, in Go** (`backend/expand.go`). `alloy-graph expand <config> <out>` makes the running copy in `run.sh`; the
+  save uses the same function for validation and the running copy. A file without `stage.use` is copied byte for byte.
+  It also returns, per expanded stage, the file and stage it came from: errors of `alloy validate` and the debugger's
+  positions are mapped back with it.
+- **What Alloy runs is the expanded text**: "stale", the debugger's stages and path, and the dry runs compare with or read
+  the expansion. The stock Alloy UI shows it too.
+- **API** (`backend/blocks.go`): `GET /api/pipeline` has `blocks` (`name` is `blocks/<id>.stages`; params with
+  `required` and `switch`, slots, stages as positions in `source`, `error`) and, on a `stage.use`, `label` and `slots`.
+  `PUT /api/file` takes definitions by that name. `POST /api/expand` takes the body of a save (the list may be empty) and
+  returns `files` and `stages` (the origin of every expanded stage), nothing saved. The dry runs expand the component they
+  are given, so their step numbers are those of the expanded stages. A symlinked definition cannot be used.
+- **The page edits the files as written.** A place is one card with a form of values. The definition has no types of
+  parameters: the page takes the input of the stage attribute which `"${name}"` fills as a whole (selector, regex, number,
+  bool), else text. A change of a definition changes no
+  pipeline file. Detach replaces a place with its expanded text.
+  The page asks `POST /api/expand` for one place at a time: its file is sent as a component with that `stage.use` alone,
+  so the answer holds its text and stages only. An error in another file of the folder shows on every place. Slots of a
+  definition which the file does not have are shown from the definition and written with their first stage.
+- **Making a block** is done in the page (`web/src/model/make.ts`). Places are runs of consecutive sibling stages of one
+  `loki.process` which align with the selected ones: a stage is alike with the same type, attributes and value shapes
+  (only literals may differ), a `stage.match` with at least half of the sample's inner stages. Differing literals are the
+  parameters (equal vectors are one), stages some places lack get `// if:`, extra ones are offered as slots. The check is
+  `POST /api/expand` with the new definition and one component per place; the page compares the texts by structure.
+- **The page of a definition** (`#/block/<id>`, `web/src/definition.ts`) shows the definition as a file of one
+  `loki.process` (`model/definition.ts`), so the stage list and forms work on it; their **Apply** and the chain operations
+  make a new text in memory (`block-draft.ts`), which `POST /api/block` parses as `GET /api/pipeline` does (nothing read or
+  written). One review saves the definition, then the places whose attributes change (a value for a new required parameter,
+  without a removed one), and shows the diff of the expansion before and after. Removing a parameter writes one value into
+  the definition in place of `"${name}"` and drops its `// if:` lines. **Delete** puts the expansion of every place in its
+  text and removes the definition; it is off while there are changes. While a definition has changes, the files cannot be
+  changed on other pages, and the other way round.
+- **The debugger** shows the expanded stages; steps, positions and the breakpoint are theirs. `GET /api/debug/recording`
+  (with the stages) and `GET /api/debug/stages?component=` (before a recording) also give `blocks`, the places as runs of
+  sibling stages with title and comment, and `edit`, the written position of every stage whose position differs
+  (`backend/debug_blocks.go`; a slot is a level). View A frames a place, view B puts a row above it; neither collapses.
+  "Open in editor" (view B) opens the place for a stage of a definition, else the stage itself.
+- **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
+  Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
+- **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general
+  `stage.match` selectors add `log_block=""` and the last `stage.label_drop` removes the label. Both are edited once by the
+  user; names stay in the exclusion lists until their containers are blocks. A marker label was tried locally with the
+  patched Alloy 1.23.0.
+- **Not decided:** the syslog lookup table.
+
 ### Files
 - A component created in the UI gets its own file `<name>.<label>.alloy` (`loki.relabel.syslog.alloy`). This is the smallest
   unit: a file holds whole top-level blocks, `rule` and `stage` live inside their component.

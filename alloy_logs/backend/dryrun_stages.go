@@ -689,6 +689,9 @@ func (d *dryRunner) serveStages(w http.ResponseWriter, r *http.Request) {
 	err := readRequest(w, r, &req)
 	var result stagesResult
 	if err == nil {
+		req.Component, err = d.expandComponent(req.Component)
+	}
+	if err == nil {
 		result, err = d.stages(r.Context(), req.Component, req.Line, req.Labels)
 	}
 	if err != nil {

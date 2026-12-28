@@ -47,7 +47,8 @@ const START = 16;
         <ng-container ngProjectAs="[fGroups]">
           @for (tile of frames(); track tile.id) {
             <div fGroup class="flow-frame" [class.current]="tile.id === current()" [class.faded]="tile.card.faded"
-              [class.rules]="tile.card.fixed"
+              [class.rules]="tile.card.fixed && tile.card.group !== 'block'"
+              [class.block]="tile.card.group === 'block'"
               [fGroupId]="tile.id" [fGroupPosition]="tile.point" [fGroupSize]="tile.size" [fGroupDraggingDisabled]="true"
               [fGroupSelectionDisabled]="true" [attr.data-node]="tile.id" [attr.tabindex]="tile.card.fixed ? null : 0"
               [attr.role]="tile.card.fixed ? 'group' : 'button'" [attr.aria-label]="tile.label"

@@ -28,7 +28,8 @@ fi
 # Work on a copy: the log level is added as one more file, and Alloy sees an edit only after it was validated.
 RUN_DIR=/tmp/alloy-config
 rm -rf "$RUN_DIR" && mkdir -p "$RUN_DIR"
-cp "$CONFIG_DIR"/*.alloy "$RUN_DIR"/
+# stage.use is expanded into plain stages (blocks/ of the config folder); a file without it is copied as it is.
+alloy-graph expand "$CONFIG_DIR" "$RUN_DIR" || { echo "ERROR: the Alloy config cannot be expanded"; exit 1; }
 printf 'logging {\n  level = "%s"\n}\n' "$LOG_LEVEL" > "$RUN_DIR/zz-logging.alloy"
 # BEGIN live debugging
 # Not added when a file already has the block: Alloy refuses a second one.

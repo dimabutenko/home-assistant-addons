@@ -1,15 +1,15 @@
-import type { StageData } from './api.ts';
-import { Block, readableName } from './block.ts';
+import type { ArgData, BlockData, SlotData, StageData } from './api.ts';
+import { Block, literal, readableName } from './block.ts';
 import type { Grouping, Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
-import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
+import { BoolField, DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
 import { RegexField, SelectorField, StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
-import type { FormDoc } from './settings.ts';
+import type { FormDoc, Slots } from './settings.ts';
 
 export { literal } from './block.ts';
 
@@ -17,8 +17,8 @@ export { literal } from './block.ts';
 export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
-  constructor(data: StageData) {
-    super(data, STAGES[data.type]?.fields, STAGES[data.type]?.slots);
+  constructor(data: StageData, fields = STAGES[data.type]?.fields) {
+    super(data, fields, STAGES[data.type]?.slots);
     this.children = data.stages.map(createStage);
   }
 
@@ -103,6 +103,79 @@ export class MatchStage extends Stage {
       : {};
   }
 }
+
+/** The field of the stage attribute which every parameter of a definition fills as a whole value, by parameter. */
+function filled(stages: readonly StageData[]): Map<string, Field> {
+  const found = new Map<string, Field>();
+  const walk = (args: readonly ArgData[], fields: readonly Field[] = [], slots: Slots = {}) => args.forEach((arg) => {
+    // A nested block begins with its name, an attribute has its value behind it.
+    if (arg.nameStart === arg.start) return walk(arg.args ?? [], slots[arg.name]?.fields, slots[arg.name]?.slots);
+    const name = /^\$\{(\w+)\}$/.exec(stringLiteral(arg.raw) ?? '')?.[1];
+    const field = fields.find((f) => f.name === arg.name);
+    if (name && field && !found.has(name)) found.set(name, field);
+  });
+  const visit = (list: readonly StageData[]) => list.forEach((stage) => {
+    walk(stage.args, STAGES[stage.type]?.fields, STAGES[stage.type]?.slots);
+    visit(stage.stages);
+  });
+  visit(stages);
+  return found;
+}
+
+/** A field per parameter. The definition has no types: a parameter is typed as the attribute it fills, else as text. */
+function paramFields(definition: BlockData | undefined): Field[] {
+  if (!definition) return [];
+  const attributes = filled(definition.stages);
+  return definition.params.map((param) => {
+    const attribute = attributes.get(param.name);
+    const label = param.label || param.name;
+    const options = { label, required: param.required, hint: `${label}: the parameter ${param.name} of the block.` };
+    if (param.switch) return new BoolField(param.name, { ...options, default: 'false' });
+    if (attribute instanceof RegexField) return new RegexField(param.name, { ...options, use: attribute.use });
+    if (attribute instanceof SelectorField) return new SelectorField(param.name, options);
+    if (attribute instanceof DecimalField) return new DecimalField(param.name, options);
+    if (attribute instanceof NumberField) return new NumberField(param.name, options);
+    if (attribute instanceof BoolField) return new BoolField(param.name, options);
+    return new StringField(param.name, options);
+  });
+}
+
+/** A place of a reusable block, stage.use. Its values are read from the text; the expansion comes from the backend. */
+export class UseStage extends Stage {
+  readonly definition?: BlockData;
+
+  constructor(data: StageData, definition?: BlockData) {
+    super(data, paramFields(definition));
+    this.definition = definition;
+  }
+
+  /** false: without a usable definition the place is edited as text. */
+  override get hasForm(): boolean {
+    return !!this.definition && !this.definition.error;
+  }
+
+  override get title(): string {
+    return this.definition?.title || this.data.label || 'Block';
+  }
+
+  override get hint(): string {
+    return 'A reusable block: the add-on puts the stages of its definition here in the config that Alloy runs.';
+  }
+
+  summary(): string {
+    const labels = new Map(this.definition?.params.map((p) => [p.name, p.label || p.name]));
+    return this.data.args.map((a) => `${labels.get(a.name) ?? a.name}: ${literal(a.raw)}`).join(' · ');
+  }
+}
+
+export const definitionOf = (blocks: readonly BlockData[], label: string | undefined) =>
+  blocks.find((block) => block.name === `blocks/${label}.stages`);
+
+/** The name a definition is used by. */
+export const blockId = (definition: BlockData) => definition.name.slice('blocks/'.length, -'.stages'.length);
+
+/** The text a place of this block starts from. */
+export const useOrigin = (id: string): Origin => emptyOrigin(`stage.use "${id}"`);
 
 interface Declaration extends FormDoc {
   /** The argument of the summary. */
@@ -455,7 +528,12 @@ STAGE_BLOCKS['stage.match'].blocks = STAGE_BLOCKS;
 
 const UNKNOWN_HINT = 'A step of loki.process: each entry passes the stages from top to bottom.';
 
+/** A stage of a page which knows the definitions of reusable blocks. */
+export const stageWith = (blocks: readonly BlockData[], data: StageData): Stage =>
+  (data.type === 'use' ? new UseStage(data, definitionOf(blocks, data.label)) : createStage(data));
+
 export function createStage(data: StageData): Stage {
+  if (data.type === 'use') return new UseStage(data);
   const declaration = STAGES[data.type];
   if (!declaration) return new UnknownStage(data);
   if (declaration.cls) return new declaration.cls(data);
@@ -468,19 +546,39 @@ export function newOrigin(type: string, values: Values, unit: string): Origin {
   return start ? { code: start.replace(/^\t+/gm, (tabs) => unit.repeat(tabs.length)), args: [] } : emptyOrigin(`stage.${type}`);
 }
 
-/** The stage of a text that is not in a file yet. */
-export const draftStage = (type: string, origin: Origin) => createStage({ ...originNode(origin), type, stages: [] });
+/** The stage of a text that is not in a file yet; `blocks`: the definitions, for a stage.use. */
+export const draftStage = (type: string, origin: Origin, blocks: readonly BlockData[] = []) => stageWith(blocks,
+  { ...originNode(origin), type, stages: [], label: /^stage\.use "(\w+)"/.exec(origin.code)?.[1] });
 
-/** The stages of a loki.process; those of a stage.match are a chain of their own. */
+/** A slot of a stage.use as a stage which holds its own stages. */
+const slotStage = (slot: Omit<SlotData, 'name'>, name: string): StageData => ({ ...slot, type: 'slot', label: name });
+
+const slotsOf = (data: StageData) => (data.slots ?? []).map((slot) => slotStage(slot, slot.name));
+
+const offeredSlot = (name: string, key: number, stages: StageData[]): StageData =>
+  slotStage({ comment: '', commentStart: 0, line: 0, start: key, end: key, raw: '', args: [], stages }, name);
+
+/** The `//` lines at the start of a text. */
+const leadingComment = (code: string) =>
+  (/^(?:\s*\/\/.*\n)*/.exec(code)![0].match(/\/\/.*/g) ?? []).map((line) => line.slice(2).trim()).join('\n');
+
+/** The stages of a loki.process; those of a stage.match are a chain of their own, and so are the slots of a stage.use. */
 export const STAGE_CHAIN: ChainKind = {
   noun: 'stage',
   copies: false,
   of: (component) => component.stages,
-  children: (data) => (data as StageData).stages,
-  holds: (data) => (data as StageData).type === 'match',
-  saved: (data, stages) => ({ ...data, stages }) as StageData,
+  children: (data) => ((data as StageData).type === 'use' ? slotsOf(data as StageData) : (data as StageData).stages),
+  // A stage.slot of a definition is a stage; the slot of a place holds stages.
+  holds: (data) => (data as StageData).type === 'match'
+    || ((data as StageData).type === 'slot' && !(data as StageData).raw.startsWith('stage.')),
+  saved: (data, children) => {
+    const stage = data as StageData;
+    return (stage.type === 'use' ? { ...stage, slots: (children as StageData[]).map((c) => ({ ...c, name: c.label! })) }
+      : { ...stage, stages: children }) as StageData;
+  },
   added: ({ comment, code }, key): StageData => ({
-    type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', comment, commentStart: 0, line: 0, start: key, end: key,
-    raw: code, args: [], stages: [],
+    type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', label: /^\s*stage\.use\s+"(\w+)"/m.exec(code)?.[1],
+    comment: comment || leadingComment(code), commentStart: 0, line: 0, start: key, end: key, raw: code, args: [], stages: [],
   }),
+  offered: (name, key, children) => offeredSlot(name, key, children as StageData[]),
 };

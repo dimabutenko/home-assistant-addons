@@ -60,6 +60,7 @@ check("no-store" in page and "etag off;" in page and "if_modified_since off;" in
 check("unsafe-inline" not in nginx, "nginx: no inline code")
 check("client_max_body_size 8m;" in nginx, "nginx: the files of one save fits into a save request")
 check("alloy-graph" in run and "done &" in run, "run.sh: the backend restarts alone")
+check('alloy-graph expand "$CONFIG_DIR" "$RUN_DIR" ||' in run and "cp " not in run, "run.sh: the running copy is the expansion")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
 for var in ("LOKI_URL", "JOURNAL_PATH"):
     check("export" in run and var in run, "run.sh must export " + var)

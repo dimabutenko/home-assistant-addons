@@ -164,7 +164,28 @@ app-stage, app-new-stage, app-rule, app-new-rule { display: contents; }
   white-space: nowrap; }
 .pick .meta { display: flex; flex: none; flex-direction: column; align-items: flex-end; font-size: 12px;
   color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
-.add-stage { margin-top: 12px; }
+.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.stage-actions > span { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+.stage .mark { flex: none; align-self: center; }
+// The panel of a new block.
+.make-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.make-row + .make-row { border-top: 1px solid var(--mat-sys-outline-variant); }
+.make-row mat-checkbox { min-width: 0; overflow-wrap: anywhere; }
+.make-row small { box-sizing: border-box; flex: 1 0 100%; padding: 0 0 6px 40px; overflow-wrap: anywhere; }
+.make-row mat-form-field { flex: 1 1 140px; min-width: 0; margin-block: 8px 4px; }
+.details .make-row small.failure { margin: 0; }
+.make-comments li { font-family: monospace; font-size: 12px; overflow-wrap: anywhere; }
+// A place of a reusable block, and in an open one the slots and the stages of its definition, which are only shown.
+.row .stage.block { --kind: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
+.row .stage.fixed { background: var(--mat-sys-surface-container); border-style: dashed; border-left-style: solid; }
+.pick .tag { margin-right: 6px; padding: 0 6px; font-size: 11px; font-weight: 500; color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary); border-radius: 4px; }
+.pick .failure { font-size: 12px; color: var(--mat-sys-error); overflow-wrap: anywhere; }
+.row .slot { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  min-width: 0; margin-block: 2px; padding: 0 4px 0 12px; font-size: 12px; color: var(--mat-sys-on-surface-variant);
+  border: 1px dashed var(--mat-sys-outline-variant); border-radius: 6px; }
+.fixed-text { min-width: 0; }
+.detach { align-self: flex-start; }
 
 // The rules page: numbered tiles that are dragged within the list.
 .rules { display: block; flex: 1; min-width: 0; overflow: auto; padding: 12px 20px; }
@@ -282,6 +303,17 @@ f-minimap { right: 12px; bottom: 12px; width: 180px; height: 120px; }
 // The debugger: the stage tree, the current stage and the line list; on a phone one below the other, the list first.
 app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .debug-link { margin: 0 0 8px; }
+.block-links a { margin-left: 12px; white-space: nowrap; }
+// The page of a definition, above its stages.
+.definition mat-card.group { display: block; margin: 12px 0; padding: 4px 8px 4px 16px; }
+.definition .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.definition small, .details .places-of small { color: var(--mat-sys-on-surface-variant); }
+.definition .failure { color: var(--mat-sys-error); white-space: pre-wrap; }
+.definition .make-row small { flex: 1; padding: 0; white-space: nowrap; }
+.definition li small { display: block; }
+.details .group.values mat-form-field { display: block; width: 100%; margin-top: 10px; }
+.definition .make-row b { overflow-wrap: anywhere; }
+.definition ul { margin: 8px 0; padding-left: 18px; list-style: disc; overflow-wrap: anywhere; }
 .debug-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
   background: var(--mat-sys-surface-container-lowest); border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .debug-component { width: min(280px, 100%); }
@@ -312,6 +344,9 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
 .debug-tree ul.debug-path { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .debug-path .group { margin-top: 6px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .debug-path .group small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.debug-tree .group.block { margin-top: 4px; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; color: var(--mat-sys-primary); }
+.debug-tree .group.block span { padding-left: 22px; }
+.debug-tree .group.block small { display: block; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
 .debug-path .note { margin-top: 6px; font-size: 12px; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
 .status-unknown, .status-unarrived { color: light-dark(#8a5300, #ffc46b); }
 .status-ruled { color: var(--mat-sys-error); }
@@ -374,6 +409,9 @@ app-debug-flow .zoom button { min-width: 40px; background: var(--mat-sys-surface
 .flow-card.end, .flow-frame.rules { cursor: default; }
 .flow-frame.rules .head strong { overflow: hidden; text-overflow: ellipsis; }
 .flow-frame { padding: 3px 8px; line-height: 17px; background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
+.flow-frame.block { border-color: var(--mat-sys-primary); cursor: default; }
+.flow-frame.block .head strong { overflow: hidden; text-overflow: ellipsis; }
+.flow-frame.block .head .comment { min-width: 0; }
 .flow-card.current, .flow-frame.current { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
 :is(.flow-card, .flow-frame):focus-visible { outline: 3px dashed var(--mat-sys-primary); outline-offset: 4px; }
 // A frame keeps its own background opaque: only its head fades, the cards inside have their own state.

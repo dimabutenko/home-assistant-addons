@@ -1,0 +1,27 @@
+// title: App log
+// param: containers Containers
+// param: first Start of an entry
+// param: max_lines Most lines
+// param: level Level
+// param: mask Mask secrets
+
+stage.match {
+  selector = "${containers}"
+
+  // if: first
+  // if: max_lines
+  stage.multiline {
+    firstline = "${first}"
+    max_lines = "${max_lines}"
+  }
+
+  // if: mask
+  stage.replace {
+    expression = "password=(\\S+)"
+    replace    = "***"
+  }
+
+  stage.static_labels {
+    values = {detected_level = "${level}"}
+  }
+}

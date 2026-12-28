@@ -84,7 +84,7 @@ export class Live {
   private async follow(id: string, signal: AbortSignal) {
     // A stream without messages is cut by the proxy after a while: open it again.
     while (!signal.aborted) {
-      const response = await fetch(`../api/v0/web/debug/${id}`, { signal });
+      const response = await fetch(`../api/v0/web/debug/${id}?heartbeat=1`, { signal });
       if (!response.ok || !response.body) throw new Error((await response.text()).trim() || `HTTP ${response.status}`);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';

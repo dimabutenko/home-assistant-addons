@@ -316,6 +316,8 @@ The add-on does not change the config to show the source fields; only the stock 
   the reader is too slow. A dropped entry just ends. Steps are computed only while such a reader exists.
 - Patch 5 (task 71): the live debugging messages of `loki.source.journal`, `.syslog` and `.api` give `TS` as
   `RFC3339Nano`, and it is the time the entry is forwarded with (of a dropped push entry: the client's).
+- Patch 6 (task 95): `?heartbeat=1` on the debug stream writes an empty message every 15 s. Ingress notices that the
+  browser left a quiet stream only on a write. The pages ask for it, the backend does not.
 - journal tests that need journald are not run in CI: only `TestTailer*`.
 
 ### Debugger (decided by the user, 2026-12-27; specs 64-69)

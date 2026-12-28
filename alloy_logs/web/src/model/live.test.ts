@@ -6,6 +6,7 @@ test('whole messages and the beginning of the next one', () => {
   assert.deepEqual(split('entry: a\n|;|[IN] New Log:\n  Message: "b"\n|;|entry: c'),
     { messages: ['entry: a', '[IN] New Log:\n  Message: "b"'], rest: 'entry: c' });
   assert.deepEqual(split('x|;|'), { messages: ['x'], rest: '' });
+  assert.deepEqual(split('|;|x|;||;|'), { messages: ['x'], rest: '' });
   assert.equal(split('x'.repeat(MAX_CHARS + 1)).rest, '');
 });
 

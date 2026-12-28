@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 95 `IN_PROGRESS` (ticket 354, result of 0.36.3 recorded there): patch 6 (`?heartbeat=1` on the debug
+stream, `PATCH_LEVEL=4`) and the pages that ask for it are committed. The Go test of the patched `internal/web/api`, the
+web tests and build and `test_addon.py` passed on Windows. Not pushed, the binary not built, not run on HA. No new
+dependency.
+
+- Next: push to `main` with the user's approval (workflow `build-alloy` releases `alloy-v1.23.0-patch4`), then the
+  `Dockerfile` pin (patch level, sha256), `config.yaml` and `CHANGELOG.md` 0.36.4, push again, the user updates, check as
+  in `docs/tasks/95-debug-stream-heartbeat.md`. No blockers.
+
 2026-12-28: **0.36.3** (task 94, pushed, 95ce067) checked on HA read-only, headless Edge through Ingress: **failed** in one
 point. No `buffered to a temporary file` and no error while the pages were open (100+ s), but 10 quiet live pages stayed
 connected after they and the browser closed: nginx cut them one hour later with `upstream timed out` (9 such lines in

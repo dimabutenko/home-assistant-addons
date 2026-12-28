@@ -11,11 +11,11 @@ export interface Message {
   text: string;
 }
 
-/** The whole messages in `buffer` and the beginning of the next one. A beginning over the limit is let go. */
+/** The whole messages in `buffer`, without the empty ones of the heartbeat, and the beginning of the next one. A beginning over the limit is let go. */
 export function split(buffer: string): { messages: string[]; rest: string } {
   const parts = buffer.split(SEPARATOR);
   const rest = parts.pop()!;
-  return { messages: parts.map((p) => p.replace(/\n+$/, '')), rest: rest.length > MAX_CHARS ? '' : rest };
+  return { messages: parts.map((p) => p.replace(/\n+$/, '')).filter((p) => p), rest: rest.length > MAX_CHARS ? '' : rest };
 }
 
 /** The newest first: the new messages, in the order of the stream, before the kept ones, up to the limits. */

@@ -1,0 +1,98 @@
+diff --git a/internal/web/api/api.go b/internal/web/api/api.go
+index d4e32ff..27e7575 100644
+--- a/internal/web/api/api.go
++++ b/internal/web/api/api.go
+@@ -7,6 +7,7 @@ package api
+ import (
+ 	"encoding/json"
+ 	"fmt"
++	"io"
+ 	"log/slog"
+ 	"math/rand"
+ 	"net/http"
+@@ -267,6 +268,9 @@ func graph(h service.Host, callbackManager livedebugging.CallbackManager, logger
+ 	}
+ }
+ 
++// A variable for the tests.
++var heartbeatInterval = 15 * time.Second
++
+ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager, logger *slog.Logger) http.HandlerFunc {
+ 	return func(w http.ResponseWriter, r *http.Request) {
+ 		vars := mux.Vars(r)
+@@ -323,6 +327,15 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 
+ 		flushTicker := time.NewTicker(time.Second)
+ 
++		// With heartbeat=1 an empty message is written from time to time: only a write tells a proxy in between that its
++		// client has left a quiet stream.
++		var heartbeat <-chan time.Time
++		if r.URL.Query().Get("heartbeat") == "1" {
++			ticker := time.NewTicker(heartbeatInterval)
++			defer ticker.Stop()
++			heartbeat = ticker.C
++		}
++
+ 		defer func() {
+ 			// dataCh is never closed: a callback which is still running would panic on its next send.
+ 			callbackManager.DeleteCallback(id, componentID)
+@@ -361,6 +374,11 @@ func liveDebugging(h service.Host, callbackManager livedebugging.CallbackManager
+ 					return
+ 				}
+ 				w.(http.Flusher).Flush()
++			case <-heartbeat:
++				if _, err := io.WriteString(w, "|;|"); err != nil {
++					return
++				}
++				w.(http.Flusher).Flush()
+ 			case <-ctx.Done():
+ 				return
+ 			}
+diff --git a/internal/web/api/heartbeat_test.go b/internal/web/api/heartbeat_test.go
+new file mode 100644
+index 0000000..9553a61
+--- /dev/null
++++ b/internal/web/api/heartbeat_test.go
+@@ -0,0 +1,42 @@
++package api
++
++import (
++	"context"
++	"log/slog"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++
++	"github.com/grafana/alloy/internal/service"
++	"github.com/grafana/alloy/internal/service/livedebugging"
++)
++
++func TestDebugStreamHeartbeat(t *testing.T) {
++	defer func(d time.Duration) { heartbeatInterval = d }(heartbeatInterval)
++	heartbeatInterval = 10 * time.Millisecond
++
++	for url, want := range map[string]bool{"/debug/loki.process.default?heartbeat=1": true, "/debug/loki.process.default": false} {
++		ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
++		defer cancel()
++		w := httptest.NewRecorder()
++		liveDebugging(nil, &quietCallbackManager{}, slog.New(slog.DiscardHandler))(w, httptest.NewRequestWithContext(ctx, http.MethodGet, url, nil))
++
++		if want {
++			require.Contains(t, w.Body.String(), "|;||;|", url)
++		} else {
++			require.Empty(t, w.Body.String(), url)
++		}
++	}
++}
++
++// quietCallbackManager never publishes.
++type quietCallbackManager struct{ lateCallbackManager }
++
++func (*quietCallbackManager) AddCallback(_ service.Host, _ livedebugging.CallbackID, _ livedebugging.ComponentID, _ func(livedebugging.Data)) error {
++	return nil
++}
++
++func (*quietCallbackManager) DeleteCallback(livedebugging.CallbackID, livedebugging.ComponentID) {}

@@ -1,5 +1,10 @@
 # vikunja handoff
 
+## Installed and checked (2026-12-28): 0.3.1 on Home Assistant
+- Read-only check: 0.3.1 started; log shows the owner registered and the old account renamed, no `ERROR: sign-in:` / `ERROR: email change:`, email change 200, API token requests 200; ingress index, `/api/v1/info` and `/_whoami` 200.
+- NOT verified there: a second user (read-only share, refusals, Inbox removal), file mode of `/data/ha_users.json`.
+- Resolution of ticket #346 updated (outcome: fixed; the ticket is left open). The "Next" notes below are done. No planned task remains.
+
 ## Task 08 (2026-12-28): email change in the panel, 0.3.1, pushed
 - nginx `user/settings/email` -> `ha_users.py`, which puts in the account's password (`PUT` from the frontend).
 - Verified: 19 tests OK; native run with the official v2.9.1 binary and headless Edge: two users changed their own email with an empty password field. NOT verified: Docker (CI), real ingress, Home Assistant.

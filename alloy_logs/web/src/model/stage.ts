@@ -17,9 +17,10 @@ export { literal } from './block.ts';
 export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
-  constructor(data: StageData, fields = STAGES[data.type]?.fields) {
+  /** `blocks`: the definitions, for a stage.use among the inner stages. */
+  constructor(data: StageData, fields = STAGES[data.type]?.fields, blocks: readonly BlockData[] = []) {
     super(data, fields, STAGES[data.type]?.slots);
-    this.children = data.stages.map(createStage);
+    this.children = data.stages.map((stage) => stageWith(blocks, stage));
   }
 
   get title(): string {
@@ -180,7 +181,7 @@ export const useOrigin = (id: string): Origin => emptyOrigin(`stage.use "${id}"`
 interface Declaration extends FormDoc {
   /** The argument of the summary. */
   key?: string;
-  cls?: new (data: StageData) => Stage;
+  cls?: new (data: StageData, fields?: undefined, blocks?: readonly BlockData[]) => Stage;
   /** The names of the fields by the title of their card; absent: one card with all of them. */
   groups?: Grouping;
   /** Where a new stage is offered; only a type with fields has one. */
@@ -529,16 +530,16 @@ STAGE_BLOCKS['stage.match'].blocks = STAGE_BLOCKS;
 const UNKNOWN_HINT = 'A step of loki.process: each entry passes the stages from top to bottom.';
 
 /** A stage of a page which knows the definitions of reusable blocks. */
-export const stageWith = (blocks: readonly BlockData[], data: StageData): Stage =>
-  (data.type === 'use' ? new UseStage(data, definitionOf(blocks, data.label)) : createStage(data));
-
-export function createStage(data: StageData): Stage {
-  if (data.type === 'use') return new UseStage(data);
+export const stageWith = (blocks: readonly BlockData[], data: StageData): Stage => {
+  if (data.type === 'use') return new UseStage(data, definitionOf(blocks, data.label));
   const declaration = STAGES[data.type];
-  if (!declaration) return new UnknownStage(data);
-  if (declaration.cls) return new declaration.cls(data);
-  return declaration.key ? new SingleValueStage(data, declaration.key) : new UnknownStage(data);
-}
+  if (declaration?.cls) return new declaration.cls(data, undefined, blocks);
+  if (declaration?.key) return new SingleValueStage(data, declaration.key);
+  return new UnknownStage(data);
+};
+
+/** A stage of a page without the definitions of reusable blocks. */
+export const createStage = (data: StageData): Stage => stageWith([], data);
 
 /** The text a new stage of this type starts from, in the indent step of the file. */
 export function newOrigin(type: string, values: Values, unit: string): Origin {

@@ -155,6 +155,15 @@ test('a block has its title and its values', () => {
   assert.equal(createStage(data).title, 'app');
 });
 
+test('a block inside stage.match has its definition', () => {
+  const definition = { name: 'blocks/app.stages', title: 'App log', stages: [], params: [] } as unknown as BlockData;
+  const use = { type: 'use', label: 'app', stages: [], args: [] } as unknown as StageData;
+  const match = (stages: StageData[]) => ({ type: 'match', stages, args: [] }) as unknown as StageData;
+  const nested = stageWith([definition], match([match([use])])).children[0].children[0] as UseStage;
+  assert.equal(nested.definition, definition);
+  assert.deepEqual([nested.title, nested.hasForm], ['App log', true]);
+});
+
 test('an error of one place has no position in the sent text', () => {
   assert.equal(placeError('a.alloy:2: unknown block "x"', 'a.alloy'), 'unknown block "x"');
   assert.equal(placeError('blocks/x.stages:4: bad (used in a.alloy:2)', 'a.alloy'), 'blocks/x.stages:4: bad');

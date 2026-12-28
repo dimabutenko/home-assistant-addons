@@ -1,3 +1,34 @@
+# Handoff 2026-12-28: ticket #297, cause found with 1.6.8; fix proposed, not approved, not written
+
+- State: 1.6.8 (`2b2a455`) is pushed and installed (12-27 21:40 UTC). Task 33 stays `IN_PROGRESS`.
+- Measured (add-on log, 12-27 22:40 to 12-28 21:45 local): 12 `slow start` (43-131 s, all `device lock`), 39 `slow ping`
+  (all 132-134 s, Balcony 22, ChrismasTree 17), HA timeouts 12-28 17:32, 19:02, 21:42. The dumps show the ping thread in
+  `live._ping_loop` -> xled 0.7.0 -> requests -> `sock.connect()` while it holds `device.lock_for(host)`.
+- Unknown: why the garland leaves a connection unanswered. Likely only: Linux gives up after its SYN retries (~133 s).
+- The ping sensors never showed it: `ping_ms` is updated only after a successful poll.
+- Proposed fix (1.6.9): default timeout (3 s connect, 10 s read) for every device call, as an `HTTPAdapter` mounted on
+  `ci.session` in `device.connect()`. xled sends its login with `response.connection.send` (no timeout), so a wrapper
+  of `session.request` is not enough. To check: whether `ControlInterface(host)` / `hw_address` does HTTP outside that
+  session. Side effect: "the device does not answer" (40 errors) then takes about 2 minutes of hangs, not 10 s.
+- Log without Loki (port 3100 refused connections on 12-28, not examined): HA `GET /api/hassio/addons/
+  896c87a1_twinkly_garland/logs?lines=100000&verbose` with `HA_URL` / `HA_TOKEN`.
+- Ticket: `## Resolution` has the cause (checked 12-28). A comment with the figures failed: HTTP 401 on
+  `/api/v2/tasks/297/comments` with `VIKUNJA_TOKEN`, while reading and patching the task worked. The task's
+  "Fix" text is to be updated after the release; closing the ticket needs approval.
+- Approvals: none open. The fix, a push and the add-on update each need the user's ok.
+- Context: a new chat.
+
+### Prompt for the next session
+```
+Repository: E:\src\home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+The main checkout is on another task's branch: work in a temporary git worktree of the local branch
+twinkly_garland/start-timing (origin/main 2b2a455 plus a local handoff commit).
+Read first: CLAUDE.md, docs/tickets.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top section),
+twinkly_garland/docs/tasks/33-slow-start-log.md, Vikunja ticket #297 (## Resolution). There is no ARCHITECTURE.md.
+Next: propose the 1.6.9 fix (HTTP timeouts for device calls, see HANDOFF) and wait for my ok before changing
+anything. Push and add-on update need separate approval. Record results in ticket #297.
+```
+
 # Handoff 2026-12-27: task 33 (1.6.8, log of a slow start) written and tested locally, not pushed
 
 - Ticket #297: starting a live effect sometimes blocks 20-140 s on one garland (70 of 791 scheduled switches,

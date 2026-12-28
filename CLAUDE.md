@@ -11,7 +11,7 @@ An add-on uses it once a multi-step task needs it: create `ARCHITECTURE.md`, `HA
 - Small atomic tasks `docs/tasks/NN-<slug>.md` (**Goal, Scope, Constraints, Verification, Definition of Done**), written before implementing (`new-task`). At most 1–2 per session: verify, stop cleanly.
 - `ARCHITECTURE.md` is the master reference: change it in the same turn as a decision. `docs/tasks/00-index.md` statuses: `TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`.
 - Update `HANDOFF.md` at the end of every turn: status, completed files, decisions (every new dependency), blockers, the next-session prompt, and whether to continue in this chat or a new one.
-- When a task is finished and a next step is planned, say in chat that it starts in a **new chat** and print the prompt in a code block (never just "see HANDOFF.md"). It names the add-on folder, its `CLAUDE.md`, `ARCHITECTURE.md`, `HANDOFF.md` and the exact task file. After the last step say none remains.
+- When a task is finished and a next step is planned, invoke the `handoff` skill: the next step starts in a **new chat** with the English prompt it prints (never just "see HANDOFF.md"). The prompt names the add-on folder, its `CLAUDE.md`, `ARCHITECTURE.md`, `HANDOFF.md` and the exact task file. After the last step say none remains.
 - Toolchain quirks and verification state go into the add-on's `HANDOFF.md`/`CLAUDE.md`. A missing toolchain is stated there.
 
 ## Home Assistant access (checks against the real system)

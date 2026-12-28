@@ -1,6 +1,6 @@
 // The component graph on @foblex/flow with a dagre layout (ARCHITECTURE.md, "Component graph").
 import dagre from '@dagrejs/dagre';
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, model, output, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { FCanvasComponent, FFlowModule, FZoomDirective, PointExtensions, provideFFlow, withA11y } from '@foblex/flow';
@@ -8,6 +8,9 @@ import { createComponent } from './model/component.ts';
 import { BUTTONS, INPUTS, LINES, NOWHERE } from './model/controls.ts';
 import type { Component as Block, ComponentEdge } from './model/graph.ts';
 import { KINDS } from './model/kinds.ts';
+import { lineRates } from './model/graph-rates.ts';
+import type { StreamRate } from './model/graph-rates.ts';
+import { split } from './model/live.ts';
 import { LABELS, rate } from './model/metrics.ts';
 import type { Counter } from './model/metrics.ts';
 import type { Wiring } from './model/wiring.ts';
@@ -18,6 +21,10 @@ import type { Tip } from './tooltip.ts';
 // The size of .card in styles.scss.
 const WIDTH = 224;
 const HEIGHT = 84;
+
+// The seconds over which Alloy counts for one rate of a line, and the wait before a cut stream is opened again.
+const WINDOW = 5;
+const PAUSE = 2000;
 
 export type Direction = 'TB' | 'LR';
 
@@ -65,10 +72,12 @@ const lineHint = (link: ComponentEdge) => LINES[link.data ? 'data' : 'config'].h
         <f-connection-for-create fType="bezier" />
         <ng-container ngProjectAs="[fConnections]">
           @for (link of links(); track link.id) {
-            <f-connection class="line" [class.config]="!link.data" [attr.data-line]="link.id" [attr.aria-label]="lineHint(link)"
+            <f-connection class="line" [class.config]="!link.data" [attr.data-line]="link.id" [attr.aria-label]="rates().has(link.id) ? lineHint(link) + ' ' + rates().get(link.id) : lineHint(link)"
               [fConnectionId]="link.id" [fSourceId]="'out:' + link.source" [fTargetId]="'in:' + link.target"
               fBehavior="fixed" fType="bezier" [fReassignDisabled]="true"
-              (pointerenter)="hoverLine($event, link)" (pointerleave)="leave($event)" (click)="clickLine($event, link)" />
+              (pointerenter)="hoverLine($event, link)" (pointerleave)="leave($event)" (click)="clickLine($event, link)">
+              @if (rates().get(link.id); as passed) { <span fConnectionContent class="line-rate">{{ passed }}</span> }
+            </f-connection>
           }
         </ng-container>
 
@@ -170,6 +179,9 @@ export class Graph {
   protected readonly nowhereLabel = NOWHERE.label;
   protected readonly lineHint = lineHint;
 
+  private readonly stream = signal<StreamRate[]>([]);
+  protected readonly rates = computed(() => lineRates(this.links(), this.stream()));
+
   // Only the direction makes another layout: the components and the lines stay the same for the life of the graph.
   private readonly places = computed(() => {
     const direction = this.direction();
@@ -229,6 +241,38 @@ export class Graph {
     this.element.addEventListener('pointerdown', ({ clientX, clientY }: PointerEvent) => {
       this.pressed = { x: clientX, y: clientY };
     }, true);
+    // The stream of the rates runs while the graph is on the page.
+    effect((onCleanup) => {
+      const stop = new AbortController();
+      onCleanup(() => stop.abort());
+      untracked(() => this.follow(stop.signal));
+    });
+  }
+
+  /** Without Alloy the lines have no rates; the stream is tried again. */
+  private async follow(signal: AbortSignal) {
+    while (!signal.aborted) {
+      try {
+        const response = await fetch(`../api/v0/web/graph?window=${WINDOW}`, { signal });
+        if (response.ok && response.body) {
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            const { messages, rest } = split(buffer + value);
+            buffer = rest;
+            // Every message is the whole picture of one window.
+            if (messages.length) this.stream.set(JSON.parse(messages[messages.length - 1]));
+          }
+        }
+      } catch {
+        // Cut, refused or not JSON: the same as no data.
+      }
+      if (signal.aborted) return;
+      this.stream.set([]);
+      await new Promise((resolve) => setTimeout(resolve, PAUSE));
+    }
   }
 
   /** A drag that starts on a tile moves the view and ends with a click: that one does not open the tile. */

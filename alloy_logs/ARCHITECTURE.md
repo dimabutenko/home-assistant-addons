@@ -20,6 +20,10 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
   only the running Alloy knows (task 88, `web/src/model/detail.ts`): the health message, the arguments in effect, exports and
   debug info. Secrets arrive already masked from Alloy; the page adds no masking of its own.
   The line counters on the cards come from Alloy's `GET /metrics`, matched to a component by its `component_id` label.
+  The rates on the lines of the graph (task 90, `web/src/model/graph-rates.ts`) come from `GET /api/v0/web/graph?window=5`,
+  the stream of the graph of the Alloy UI, read only while our graph is on the page. It does not need `live_debugging`
+  (Alloy computes no entry texts for it). Alloy registers the components that exist when the stream opens, and reports
+  rates per component, not per line: every line out of a fork shows the whole rate unless Alloy names the targets.
 - **Parser:** the official `github.com/grafana/alloy/syntax` module. Every element carries its byte range; `src[start:end]` is its text.
 - **UI:** Angular + Angular Material (`web/`), see "Angular front end". The React page was removed in 0.29.0.
 - **Model (`web/src/model/`)** is free of the UI framework: `Stage` with a subclass per stage type, `ContainerStage` for

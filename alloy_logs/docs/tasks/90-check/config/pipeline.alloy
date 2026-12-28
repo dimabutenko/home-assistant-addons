@@ -1,0 +1,37 @@
+// Made-up pipeline for the check of the line rates: one fork after the rules, a stage which drops half of the lines.
+loki.source.api "push" {
+	http {
+		listen_address = "127.0.0.1"
+		listen_port    = 12439
+	}
+	forward_to = [loki.relabel.tag.receiver]
+}
+
+loki.relabel "tag" {
+	forward_to = [loki.process.half.receiver, loki.write.second.receiver]
+
+	rule {
+		target_label = "app"
+		replacement  = "made_up"
+	}
+}
+
+loki.process "half" {
+	stage.drop {
+		expression = ".*odd.*"
+	}
+	forward_to = [loki.write.first.receiver]
+}
+
+// Nothing listens there: the lines are only counted.
+loki.write "first" {
+	endpoint {
+		url = "http://127.0.0.1:1/loki/api/v1/push"
+	}
+}
+
+loki.write "second" {
+	endpoint {
+		url = "http://127.0.0.1:1/loki/api/v1/push"
+	}
+}

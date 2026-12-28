@@ -280,6 +280,9 @@ f-flow .card.f-selected { outline: 2px solid var(--mat-sys-primary); outline-off
 .line { cursor: pointer; }
 f-flow .f-connection-path { marker-end: url(#arrow); }
 .defs { position: absolute; }
+f-flow .line-rate.f-connection-content { padding: 0 6px; font-size: 12px; line-height: 18px; white-space: nowrap;
+  color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 9px; }
 .defs path { fill: var(--mat-sys-outline); }
 .line.config .f-connection-path { stroke-dasharray: 6 4; }
 f-flow .line:hover .f-connection-path { stroke: var(--mat-sys-primary); }

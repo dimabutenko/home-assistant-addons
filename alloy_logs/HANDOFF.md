@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 90 `DONE`, committed, not released: every line of the pipeline graph shows its rate, from the stream
+`api/v0/web/graph`; it needs no `live_debugging` (the spec was wrong on that). `npm test` lists its files by name: add a
+new test file there. No new dependency, version still 0.36.0 (results in `docs/tasks/90-graph-line-rates.md`). The image
+and HA not run, the user has not seen the page.
+
+- Next: task 91 in a new chat, then release 88-91. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md`,
+  `HANDOFF.md` (Status) and do `docs/tasks/91-remove-alloy-ui.md`. Do not push without my approval."
+
 2026-12-28: task 89 `DONE`, committed, not released: the page `#/live/<id>`, live debugging of any component (results in
 `docs/tasks/89-live-debugging-view.md`). No new dependency, version still 0.36.0. `loki.write` has none in Alloy.
 

@@ -6,9 +6,11 @@
 lost or doubled over an outage with restarts; details and open checks: "Results" in
 `docs/tasks/96-keep-lines-during-loki-outage.md`. No new dependency.
 
-- Next: push with the user's approval (from `alloy_logs/task31` it only builds and tests; the binary release needs
+- Decided by the user (spec "Decided by the user"): patch 0007 also rotates the WAL segment every 10 minutes, WAL age
+  96 h. Not implemented; comes before the push.
+- Next after that: push with the user's approval (from `alloy_logs/task31` it only builds and tests; the binary release needs
   `main`), then `Dockerfile` level and sha256, `CHANGELOG.md`, version, `ARCHITECTURE.md`, `DOCS.md`; estimate the disk
-  use of 168 h of segments before the add-on release.
+  use of 96 h of segments before the add-on release.
 - Loki delete requests: still 4 % on 2026-12-28 11:45Z (cancel period is 1 m, so that is not the cause; no reason
   found). Count again when `processed`.
 - Pending approvals: push, release, saving the pipeline to HA, closing tickets 355 and 356.
@@ -377,14 +379,21 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read alloy_logs/CLAUDE.md, "Status" of
-alloy_logs/HANDOFF.md, alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md, "Patched Alloy" in ARCHITECTURE.md and, before changing the manifest,
-.claude/rules/addon-manifest.md.
+alloy_logs/HANDOFF.md, alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md, "Patched Alloy" in ARCHITECTURE.md and,
+before changing the manifest, .claude/rules/addon-manifest.md.
 State: add-on 0.36.4 on HA. Task 96: patch 0007 (PATCH_LEVEL=5), run.sh flag and backup_exclude committed (cf42aec,
-8154b60), not pushed; tested with patched Alloy and a local Loki 3.7.11 (C:\temp\alloy96\lokitest.py).
-Next: estimate the disk use of 168 h of WAL segments (lines per day from Home Loki) and tell me; then ask me to approve
-the push and the merge to main that releases the binary (alloy-v1.23.0-patch5). After the release: Dockerfile level and
-sha256, CHANGELOG.md, version, ARCHITECTURE.md (Patched Alloy, WAL), DOCS.md (include that after a restart
-loki_write_dropped_entries_total also counts batches Loki stored in part).
+8154b60), not pushed; tested with patched Alloy and a local Loki 3.7.11.
+Decided by me, not implemented (spec, "Decided by the user"; it overrides the 168h in the rest of the spec): patch 0007
+also starts a new WAL segment every 10 minutes (only when something was written), and the pipeline will get
+max_segment_age = "96h" (outages up to 3 days must be covered).
+Next: add the rotation to patch 0007 with a Go test, PATCH_LEVEL stays 5. Sources: C:\temp\alloy96\alloy (patches
+0001-0006 in local commit 05a6070, 0007 uncommitted on top; if gone, re-clone v1.23.0 and apply alloy-patches). Build
+from collector/ with CGO_ENABLED=1 -tags netgo. Run the wal and client tests, C:\temp\alloy96\waltest.py and lokitest.py
+(term, kill, twice 60000): no line lost. Then verify there is no 400 after a restart for lines sent before it; lokitest.py
+pushes hours-old lines at once, which may still get 400, so make old lines age as real ones do. Commit, update the spec.
+Then estimate the disk use of 96 h of WAL segments (lines per day from Home Loki), tell me, and ask me to approve the
+push and the merge to main that releases the binary (alloy-v1.23.0-patch5). After the release: Dockerfile level and
+sha256, CHANGELOG.md, version, ARCHITECTURE.md (Patched Alloy, WAL), DOCS.md.
 Also check the nine Loki delete requests are processed (4% on 2026-12-28 11:45Z: C:\temp\alloy96\check.py) and count
 again.
 Not allowed yet: push, release, saving the pipeline to HA, closing tickets 355 and 356. The SSH add-on (a0d7b954_ssh) may

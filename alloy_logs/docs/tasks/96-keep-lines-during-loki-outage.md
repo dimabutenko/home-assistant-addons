@@ -48,6 +48,30 @@ outage. Ticket 355. Approved by the user (full variant), 2026-12-28.
 - [ ] Binary `v1.23.0+alloylogs.5` released, the add-on pins it.
 - [ ] Pipeline saved on HA and checked; `00-index.md`, `HANDOFF.md`, ticket 355 updated.
 
+## Results (2026-12-28)
+- Written and committed: patch 0007, `PATCH_LEVEL=5`, workflow tests, `--stability.level=experimental` on `alloy run`,
+  `backup_exclude: */alloy/loki.write.*`. Not pushed. `Dockerfile`, `CHANGELOG.md`, version, `ARCHITECTURE.md`,
+  `DOCS.md`: after the release of the binary.
+- `alloy validate` accepts `wal` without the flag, `alloy run` does not. `backend/` needs no change: dry runs hold no
+  `loki.write`.
+- Go tests of `wal`, `client`, `savepoint` pass; the two replay tests fail without the fix. `tests/test_addon.py`,
+  `go vet`, `go test ./...` in `backend/` pass. All seven patches apply to a clean v1.23.0.
+- `waltest.py`, patched Windows build (from `collector/`, `CGO_ENABLED=1`): 3/3 and 5/5 for no restart, `term`,
+  `kill`, and `max_segment_age = "10s"`.
+- Real Loki 3.7.11 on Windows (HA version and limits, `lokitest.py`): `term`, `kill`, and three restarts within one
+  outage with 60 000 lines (about 13 MB): every line stored once, none lost. The savepoint did not move past unsent
+  data: a batch cancelled by shutdown is not reported as sent.
+- Resent old lines: Loki answers 400 (`entry too far behind`), stores the valid lines of the same request, Alloy logs
+  `final error sending batch ... dropping data` and counts the **whole** batch in
+  `loki_write_dropped_entries_total{reason="ingester_error"}` (14 counted, 3 sent, all 14 in Loki). After a restart that
+  counter and log line do not mean loss. Say so in `DOCS.md`.
+- A restart logs `error tailing WAL ... cannot find the file` once or `failed to flush all queues during shutdown`
+  while Loki is down; lines were not lost.
+- Known gap, not fixed: with no savepoint yet (WAL enabled and nothing ever sent) a restart still reads only the last
+  segment.
+- Not checked: the `backup_exclude` pattern on HA (matched only as `PurePath.match`, the way Supervisor applies it),
+  the disk use of 168 h of segments, the arm64 build.
+
 ## Working folder
-`C:\temp\alloy96\alloy`: clone of v1.23.0 with patches 0001-0006 committed as one local commit (may be cleaned up).
-Nothing of patch 7 is written yet.
+`C:\temp\alloy96` (may be cleaned up): `alloy\` (patched sources), `alloy.exe`, `loki\`, `waltest.py`, `lokitest.py
+[term|kill|twice] [bulk lines]`.

@@ -1,6 +1,18 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 96 `IN_PROGRESS`: patch 0007 (`PATCH_LEVEL=5`), `alloy run --stability.level=experimental` and
+`backup_exclude` of the WAL are committed, **not pushed**, version still 0.36.4. With a local Loki 3.7.11 no line was
+lost or doubled over an outage with restarts; details and open checks: "Results" in
+`docs/tasks/96-keep-lines-during-loki-outage.md`. No new dependency.
+
+- Next: push with the user's approval (from `alloy_logs/task31` it only builds and tests; the binary release needs
+  `main`), then `Dockerfile` level and sha256, `CHANGELOG.md`, version, `ARCHITECTURE.md`, `DOCS.md`; estimate the disk
+  use of 168 h of segments before the add-on release.
+- Loki delete requests: still 4 % on 2026-12-28 11:45Z (cancel period is 1 m, so that is not the cause; no reason
+  found). Count again when `processed`.
+- Pending approvals: push, release, saving the pipeline to HA, closing tickets 355 and 356.
+
 2026-12-28: the review's pipeline changes (findings 1, 4, 6-10) are **saved on HA** with the user's approval; verified
 read-only (files equal, components healthy, audit drops counted, nothing dropped by `loki.write`). No add-on code changed.
 Frigate 400: likely `certsync` TLS probe, not proven. Loki outage: with stock 1.23.0 WAL an Alloy restart during the outage
@@ -365,18 +377,18 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 ## Prompt for next session
 ```
 Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read alloy_logs/CLAUDE.md, "Status" of
-alloy_logs/HANDOFF.md, alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md, "Patched Alloy" in ARCHITECTURE.md and
-docs/tickets.md.
-State: add-on 0.36.4 on HA. Task 96 has the spec only, no code. Tickets 355 (outage) and 356 (Frigate 400) exist, open.
-Patched sources for work: C:\temp\alloy96\alloy (v1.23.0 + patches 0001-0006 in one local commit; re-clone if gone).
-Next: write alloy-patches/0007 (replay from the saved segment) with a Go test, PATCH_LEVEL=5, then run.sh, backend,
-config.yaml as in the spec; test with E:\src\alloy-review\waltest.py and then against a real Loki (old duplicates).
-Also check the nine Loki delete requests are processed (they were 4% on 2026-12-28: C:\temp\alloy96\check.py, or GET
-.../loki/api/v1/delete through the Grafana proxy with E:\src\alloy-review\loki.py) and count again.
-Tell the user: the patch is 0007, not 0004; the spec proposes to exclude the WAL folder from backups.
-After that, in another chat: smart-home (finding 2 in "Handoff, 2026-12-28 (4)" of E:\src\alloy-review\review.md, approved).
-Not allowed yet: push, release, saving the pipeline to HA, closing tickets. SSH add-on may be started when needed; stop it
-after.
+alloy_logs/HANDOFF.md, alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md, "Patched Alloy" in ARCHITECTURE.md and, before changing the manifest,
+.claude/rules/addon-manifest.md.
+State: add-on 0.36.4 on HA. Task 96: patch 0007 (PATCH_LEVEL=5), run.sh flag and backup_exclude committed (cf42aec,
+8154b60), not pushed; tested with patched Alloy and a local Loki 3.7.11 (C:\temp\alloy96\lokitest.py).
+Next: estimate the disk use of 168 h of WAL segments (lines per day from Home Loki) and tell me; then ask me to approve
+the push and the merge to main that releases the binary (alloy-v1.23.0-patch5). After the release: Dockerfile level and
+sha256, CHANGELOG.md, version, ARCHITECTURE.md (Patched Alloy, WAL), DOCS.md (include that after a restart
+loki_write_dropped_entries_total also counts batches Loki stored in part).
+Also check the nine Loki delete requests are processed (4% on 2026-12-28 11:45Z: C:\temp\alloy96\check.py) and count
+again.
+Not allowed yet: push, release, saving the pipeline to HA, closing tickets 355 and 356. The SSH add-on (a0d7b954_ssh) may
+be started when needed; stop it after. Reply to me in Russian.
 ```
 
 Earlier entries:

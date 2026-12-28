@@ -83,6 +83,6 @@
 | 79 | [Reusable blocks: cards in the stage list](79-blocks-stage-list.md) | DONE |
 | 80 | [Reusable blocks: add a place and edit its values](80-blocks-add.md) | DONE |
 | 81 | [Reusable blocks: make a block from stages](81-blocks-make.md) | DONE |
-| 82 | [Reusable blocks: change and delete a definition](82-blocks-edit-definition.md) | TODO |
+| 82 | [Reusable blocks: change and delete a definition](82-blocks-edit-definition.md) | DONE |
 | 83 | [Reusable blocks: the debugger](83-blocks-debugger.md) | TODO |
 | 84 | [Release 0.34.0: reusable blocks](84-release-blocks.md) | TODO |

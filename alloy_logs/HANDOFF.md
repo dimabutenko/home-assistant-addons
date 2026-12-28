@@ -1,6 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 82 `DONE`, committed, not released: the page of a definition (`#/block/<id>`, linked from a place and
+under the stage list), `POST /api/block`. No new dependency. Passed on Windows (results in
+`docs/tasks/82-blocks-edit-definition.md`); the patched Alloy, the image and HA not run, the user has not seen the page.
+
+- For task 83: as noted under task 79. A parameter is made optional by the `// if:` line in a stage's comment; the page has
+  no control for it. Merge `origin/main` before task 84; do not release before it.
+- Next: task 83. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/83-blocks-debugger.md`. Do not push without my approval."
+
 2026-12-28: task 81 `DONE`, committed, not released: **Make block** under the stage list (`web/src/model/make.ts`,
 `web/src/make-block.ts`). No new dependency. Passed on Windows, also on a copy of the files of HA (counts in
 `docs/tasks/81-blocks-make.md`); the patched Alloy, the image and HA not run, the user has not seen the panel.

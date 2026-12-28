@@ -16,5 +16,12 @@ is not saved.
 with a save and `alloy validate`; light, dark, 390 px.
 
 ## Definition of Done
-- [ ] Code, tests and check green.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code, tests and check green.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Results (2026-12-28, Windows)
+- `npm test` (215 pass, 2 skipped: no `ALLOY_CONFIG_DIR`), `npm run build`, `go vet`, `go test`, `tests/test_addon.py` pass.
+- `82-check` in headless Edge behind the CSP, light, dark and 390 px: a stage changed in its form, removed, moved, added and
+  undone; a new required and a removed parameter; the save; delete with its save. No violation, no overflow; the saved folder
+  passes `alloy validate` (stock Alloy) after the delete. The only console line is the missing `favicon.ico` of the check.
+- Not run: the patched Alloy, the image, HA, a copy of the files of HA. The user has not seen the page.

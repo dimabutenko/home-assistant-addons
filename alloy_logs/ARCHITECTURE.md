@@ -422,6 +422,14 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   (only literals may differ), a `stage.match` with at least half of the sample's inner stages. Differing literals are the
   parameters (equal vectors are one), stages some places lack get `// if:`, extra ones are offered as slots. The check is
   `POST /api/expand` with the new definition and one component per place; the page compares the texts by structure.
+- **The page of a definition** (`#/block/<id>`, `web/src/definition.ts`) shows the definition as a file of one
+  `loki.process` (`model/definition.ts`), so the stage list and forms work on it; their **Apply** and the chain operations
+  make a new text in memory (`block-draft.ts`), which `POST /api/block` parses as `GET /api/pipeline` does (nothing read or
+  written). One review saves the definition, then the places whose attributes change (a value for a new required parameter,
+  without a removed one), and shows the diff of the expansion before and after. Removing a parameter writes one value into
+  the definition in place of `"${name}"` and drops its `// if:` lines. **Delete** puts the expansion of every place in its
+  text and removes the definition; it is off while there are changes. While a definition has changes, the files cannot be
+  changed on other pages, and the other way round.
 - **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
   Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
 - **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general

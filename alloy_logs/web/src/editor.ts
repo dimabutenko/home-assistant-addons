@@ -7,9 +7,11 @@ import { openChain } from './model/chain.ts';
 import type { Chain, Item, Place, Result } from './model/chain.ts';
 import { createComponent } from './model/component.ts';
 import type { ComponentBlock } from './model/component.ts';
+import { asFile, fromFile, isDefinition } from './model/definition.ts';
 import type { Added } from './model/draft.ts';
 import { definitionOf } from './model/stage.ts';
 import { components } from './model/graph.ts';
+import { BlockDraft } from './block-draft.ts';
 import { Data } from './data.ts';
 import { Unsaved } from './unsaved.ts';
 
@@ -31,11 +33,21 @@ interface Opened {
 export class Editor {
   private readonly data = inject(Data);
   private readonly unsaved = inject(Unsaved);
-  /** The component whose page is shown. */
+  private readonly draft = inject(BlockDraft);
+  /** The component whose page is shown, or the definition of a reusable block, `blocks/<id>.stages`. */
   readonly componentId = signal<string | undefined>(undefined);
+  /** true: the page of a definition is shown; its changes are a new text of the definition. */
+  readonly drafting = computed(() => isDefinition(this.componentId() ?? ''));
   private readonly pending = signal<Pending | undefined>(undefined);
 
   private readonly found = computed<Opened | undefined>(() => {
+    const id = this.componentId() ?? '';
+    if (isDefinition(id)) {
+      const definition = this.draft.current(id);
+      if (!definition) return undefined;
+      const file = asFile(definition, this.draft.version(id));
+      return { file, block: createComponent(file.components[0]) };
+    }
     for (const file of this.data.pipeline()?.files ?? []) {
       const component = components({ files: [file] }).find((c) => c.id === this.componentId());
       if (component) return { file, block: createComponent(component) };
@@ -79,16 +91,25 @@ export class Editor {
     return pending && { name: pending.file.name, before: pending.file, content: pending.chain.build(pending.history.at(-1)!) };
   });
   /** Saved text can be edited: not while changes are pending. */
-  readonly editable = computed(() => !!this.data.pipeline()?.editable && !this.pending());
+  readonly editable = computed(() => !!this.data.pipeline()?.editable && !this.pending() && this.draftAllows());
   /** The blocks can be moved, added and deleted: changes of one component at a time, and not over unsaved input. */
-  readonly operable = computed(() =>
-    !!this.data.pipeline()?.editable && !this.unsaved.dirty() && (!this.pending() || !!this.own()));
+  readonly operable = computed(() => !!this.data.pipeline()?.editable && !this.unsaved.dirty()
+    && (!this.pending() || !!this.own()) && this.draftAllows() && !this.draft.busy());
+
+  /** Changes of a definition and of the files do not mix. */
+  private draftAllows(): boolean {
+    return this.drafting() ? this.draft.free(this.componentId()!) : !this.draft.changed();
+  }
 
   /** Adds the tree of a change to the pending ones; returns why it cannot be done. */
   apply(result: Result): string | undefined {
     if ('reason' in result) return result.reason;
     const chain = this.chain()!;
     if (result.tree === this.tree()) return undefined;
+    if (this.drafting()) {
+      void this.draft.apply(this.componentId()!, fromFile(chain.build(result.tree)));
+      return undefined;
+    }
     const own = this.own();
     const file = this.file()!;
     // A change that gives the file back leaves nothing pending.

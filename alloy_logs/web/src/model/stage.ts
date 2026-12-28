@@ -568,7 +568,9 @@ export const STAGE_CHAIN: ChainKind = {
   copies: false,
   of: (component) => component.stages,
   children: (data) => ((data as StageData).type === 'use' ? slotsOf(data as StageData) : (data as StageData).stages),
-  holds: (data) => ['match', 'slot'].includes((data as StageData).type),
+  // A stage.slot of a definition is a stage; the slot of a place holds stages.
+  holds: (data) => (data as StageData).type === 'match'
+    || ((data as StageData).type === 'slot' && !(data as StageData).raw.startsWith('stage.')),
   saved: (data, children) => {
     const stage = data as StageData;
     return (stage.type === 'use' ? { ...stage, slots: (children as StageData[]).map((c) => ({ ...c, name: c.label! })) }

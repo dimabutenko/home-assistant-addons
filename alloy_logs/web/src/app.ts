@@ -9,6 +9,8 @@ import type { Page } from './model/component.ts';
 import { BUTTONS, PENDING } from './model/controls.ts';
 import { componentEdges, components } from './model/graph.ts';
 import { AddBlock } from './add.ts';
+import { BlockDraft } from './block-draft.ts';
+import { Definition, DefinitionReview } from './definition.ts';
 import type { Created } from './add.ts';
 import { ChangePanel } from './change.ts';
 import type { Change } from './change.ts';
@@ -29,15 +31,15 @@ import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
 interface Route {
-  page: Page | 'debug';
+  page: Page | 'debug' | 'block';
   id: string;
   /** The stage or rule to open, by its position: "31.2". */
   stage?: string;
 }
 
-/** The page is `#/` (components), `#/<page>/<component id>` or `#/<process or rules>/<component id>/<position>`. */
+/** The page is `#/` (components), `#/block/<id of a reusable block>`, `#/<page>/<component id>` or `#/<process or rules>/<component id>/<position>`. */
 function route(): Route | undefined {
-  const found = /^#\/(process|rules|debug)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
+  const found = /^#\/(process|rules|debug|block)\/([^/]*)(?:\/([\d.]+))?$/.exec(location.hash);
   return found ? { page: found[1] as Route['page'], id: decodeURIComponent(found[2]), stage: found[3] } : undefined;
 }
 
@@ -49,6 +51,8 @@ type Shown =
   | { kind: 'item'; key: number }
   | { kind: 'new-item'; place: Place }
   | { kind: 'review' }
+  /** The review of a definition: of its changes, or of its removal. */
+  | { kind: 'definition'; remove: boolean }
   /** A new block from these stages. */
   | { kind: 'make'; selected: number[] }
   | Change;
@@ -56,7 +60,7 @@ type Shown =
 @Component({
   selector: 'app-root',
   imports: [
-    AddBlock, ChangePanel, Debug, Graph, MakeBlock, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
+    AddBlock, ChangePanel, Debug, Definition, DefinitionReview, Graph, MakeBlock, MatButtonModule, MatProgressBarModule, NewRule, NewStage, Panel, Review, RulePanel, Rules, Side,
     StagePanel, Stages, TipFor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,7 +74,7 @@ type Shown =
         @if (debugLink(); as link) { <a class="debugger" [href]="link">Debugger</a> }
         @if (current(); as at) {
           <span>{{ at.id }}</span>
-          @if (paged()) {
+          @if (paged() && paged()!.page !== 'block') {
             <button type="button" class="component-settings" [appTip]="settings.hint('')" (click)="open({ kind: 'component', id: at.id })">
               {{ settings.label }}</button>
           }
@@ -92,6 +96,16 @@ type Shown =
           (click)="discard()">{{ buttons.discardAll.label }}</button>
       </div>
     }
+    @if (draft.changed(); as changed) {
+      @if (paged()?.id !== changed) {
+        <div class="banner pending">
+          <span>Changes of {{ changed }} are not saved.</span>
+          <a [href]="'#/block/' + changed.slice(7, -7)">Open</a>
+          <button mat-button type="button" [appTip]="buttons.discardAll.hint('')" [disabled]="unsaved.dirty()"
+            (click)="draft.discard()">{{ buttons.discardAll.label }}</button>
+        </div>
+      }
+    }
     @if (blocked()) { <p class="banner blocked">Save or discard the changes first.</p> }
     @if (saved()) {
       <p class="banner saved">Saved {{ saved() }}. An error at run time shows as a red component.
@@ -103,11 +117,17 @@ type Shown =
       } @else if (paged()?.page === 'process') {
         <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()"
           (addAt)="open({ kind: 'new-item', place: $event })" (make)="open({ kind: 'make', selected: $event })" />
+      } @else if (paged()?.page === 'block') {
+        <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()"
+          (addAt)="open({ kind: 'new-item', place: $event })">
+          <app-definition [name]="paged()!.id" (review)="open({ kind: 'definition', remove: false })"
+            (removal)="open({ kind: 'definition', remove: true })" />
+        </app-stages>
       } @else if (paged()?.page === 'rules') {
         <app-rules [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
       } @else if (current() && data.pipeline()) {
         <p class="missing">
-          No such {{ current()!.page === 'process' ? 'loki.process' : 'relabel component' }} in the files.
+          No such {{ missing() }} in the files.
           <a href="#/">Back to the pipeline</a></p>
       } @else if (data.pipeline()) {
         @for (key of [shape()]; track key) {
@@ -142,6 +162,12 @@ type Shown =
               <app-new-stage [place]="$any(shown).place" (closed)="close()" (added)="onAdded($any(shown).place, $event)" />
             }
           }
+          @case ('definition') {
+            @if (paged()?.page === 'block') {
+              <app-definition-review [name]="paged()!.id" [remove]="$any(shown).remove" (closed)="close()"
+                (saved)="onDefinitionSaved($any(shown).remove, $event)" (reload)="reloadDefinition()" />
+            }
+          }
           @case ('make') {
             <app-make-block [selected]="$any(shown).selected" (closed)="close()" (saved)="onSaved($event)" (reload)="reload()" />
           }
@@ -171,6 +197,7 @@ export class App {
   protected readonly download = BUTTONS.download;
   private readonly address = signal(route());
   protected readonly editor = inject(Editor);
+  protected readonly draft = inject(BlockDraft);
   protected readonly settings = BUTTONS.settings;
   protected readonly buttons = BUTTONS;
   protected readonly pendingHint = PENDING;
@@ -206,6 +233,10 @@ export class App {
   /** The component of the page, if the address names one that has it. */
   protected readonly paged = computed<Route | undefined>(() => {
     const at = this.current();
+    if (at?.page === 'block') {
+      const id = `blocks/${at.id}.stages`;
+      return this.draft.current(id) ? { page: 'block', id } : undefined;
+    }
     const component = at && this.all().find((c) => c.id === at.id);
     return component && createComponent(component).page === at!.page ? at : undefined;
   });
@@ -221,8 +252,23 @@ export class App {
     return panel?.kind === 'item' ? panel.key : undefined;
   });
 
+  protected readonly missing = computed(() => {
+    const page = this.current()?.page;
+    return page === 'block' ? 'reusable block' : page === 'process' ? 'loki.process' : 'relabel component';
+  });
+
   constructor() {
     effect(() => this.editor.componentId.set(this.paged()?.id));
+    // The positions of the stages of a definition are those of one text: a change of it closes the panel.
+    let shown = '';
+    effect(() => {
+      const at = this.paged();
+      const version = at?.page === 'block' ? `${at.id} ${this.draft.version(at.id)}` : '';
+      if (shown && version && version !== shown && version.startsWith(`${shown.split(' ')[0]} `)) {
+        untracked(() => { if (!this.unsaved.dirty()) this.close(); });
+      }
+      shown = version;
+    });
     // "Open in editor" of the debugger: once the stages or rules are listed, the address loses the position.
     effect(() => {
       const at = this.paged();
@@ -268,9 +314,23 @@ export class App {
     this.open({ kind: 'new-item', place: { parent: null, index: this.editor.tree().length, side: 'after' } });
   }
 
+  protected onDefinitionSaved(removed: boolean, files: string) {
+    this.draft.discard();
+    this.onSaved(files);
+    if (removed) location.hash = '#/';
+  }
+
+  /** After a conflict: the changes belong to a text that is gone. */
+  protected reloadDefinition() {
+    this.draft.discard();
+    this.reload();
+  }
+
   /** The added block takes the panel over from its input, inside an open match. */
   protected onAdded(place: Place, key: number) {
     if (place.parent !== null) this.stages()?.open(place.parent);
+    // In a definition the added stage gets its position with the new text.
+    if (this.editor.drafting()) return this.close();
     this.panel.set({ kind: 'item', key });
   }
 
@@ -341,6 +401,6 @@ export class App {
   }
 
   protected leaving(event: BeforeUnloadEvent) {
-    if (this.unsaved.dirty() || this.editor.changed()) event.preventDefault();
+    if (this.unsaved.dirty() || this.editor.changed() || this.draft.changed()) event.preventDefault();
   }
 }

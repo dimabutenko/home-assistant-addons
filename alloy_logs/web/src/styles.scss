@@ -303,6 +303,17 @@ f-minimap { right: 12px; bottom: 12px; width: 180px; height: 120px; }
 // The debugger: the stage tree, the current stage and the line list; on a phone one below the other, the list first.
 app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .debug-link { margin: 0 0 8px; }
+.block-links a { margin-left: 12px; white-space: nowrap; }
+// The page of a definition, above its stages.
+.definition mat-card.group { display: block; margin: 12px 0; padding: 4px 8px 4px 16px; }
+.definition .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.definition small, .details .places-of small { color: var(--mat-sys-on-surface-variant); }
+.definition .failure { color: var(--mat-sys-error); white-space: pre-wrap; }
+.definition .make-row small { flex: 1; padding: 0; white-space: nowrap; }
+.definition li small { display: block; }
+.details .group.values mat-form-field { display: block; width: 100%; margin-top: 10px; }
+.definition .make-row b { overflow-wrap: anywhere; }
+.definition ul { margin: 8px 0; padding-left: 18px; list-style: disc; overflow-wrap: anywhere; }
 .debug-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
   background: var(--mat-sys-surface-container-lowest); border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .debug-component { width: min(280px, 100%); }

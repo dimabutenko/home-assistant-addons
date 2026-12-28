@@ -194,21 +194,59 @@ func (d *dryRunner) expandComponent(src string) (string, error) {
 	return string(x.Files[name]), nil
 }
 
+// serveBlock is POST /api/block: a definition of the request as GET /api/pipeline lists it; nothing is read or written.
+func serveBlock(w http.ResponseWriter, r *http.Request) {
+	block, err := func() (*Block, error) {
+		changes, err := readChanges(w, r)
+		if err != nil {
+			return nil, err
+		}
+		if len(changes) != 1 || !definitionName(changes[0].Name) || !validName(changes[0].Name) || changes[0].Delete {
+			return nil, fail(http.StatusBadRequest, "the request must hold one definition")
+		}
+		name := strings.TrimPrefix(changes[0].Name, blocksDir+"/")
+		return &parseBlocks(map[string][]byte{name: changes[0].data()})[0], nil
+	}()
+	replyJSON(w, block, err)
+}
+
+// readChanges is the body of a save, as the requests which write nothing take it.
+func readChanges(w http.ResponseWriter, r *http.Request) ([]*change, error) {
+	if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
+		return nil, fail(http.StatusBadRequest, "the request must be application/json")
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
+	if err != nil {
+		return nil, fail(http.StatusBadRequest, "cannot read the request: %v", err)
+	}
+	if !utf8.Valid(body) {
+		return nil, fail(http.StatusBadRequest, "the content is not valid UTF-8")
+	}
+	return decodeChanges(body)
+}
+
+func replyJSON(w http.ResponseWriter, body any, err error) {
+	if err != nil {
+		status := http.StatusInternalServerError
+		var se *saveError
+		if errors.As(err, &se) {
+			status = se.status
+		}
+		reply(w, status, map[string]string{"error": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		log.Print("ERROR: ", err)
+	}
+}
+
 // serveExpand is POST /api/expand: the expansion with the changes of the request, as for a save; nothing is written.
 func serveExpand(configDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		x, err := func() (*Expansion, error) {
-			if t, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || t != "application/json" {
-				return nil, fail(http.StatusBadRequest, "the request must be application/json")
-			}
-			body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
-			if err != nil {
-				return nil, fail(http.StatusBadRequest, "cannot read the request: %v", err)
-			}
-			if !utf8.Valid(body) {
-				return nil, fail(http.StatusBadRequest, "the content is not valid UTF-8")
-			}
-			changes, err := decodeChanges(body)
+		body, err := func() (map[string]any, error) {
+			changes, err := readChanges(w, r)
 			if err != nil {
 				return nil, err
 			}
@@ -217,25 +255,16 @@ func serveExpand(configDir string) http.HandlerFunc {
 					return nil, fail(http.StatusNotFound, "no such config file")
 				}
 			}
-			return expandChanged(configDir, changes)
-		}()
-		if err != nil {
-			status := http.StatusInternalServerError
-			var se *saveError
-			if errors.As(err, &se) {
-				status = se.status
+			x, err := expandChanged(configDir, changes)
+			if err != nil {
+				return nil, err
 			}
-			reply(w, status, map[string]string{"error": err.Error()})
-			return
-		}
-		files := map[string]string{}
-		for name, data := range x.Files {
-			files[name] = string(data)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		if err := json.NewEncoder(w).Encode(map[string]any{"files": files, "stages": x.Stages}); err != nil {
-			log.Print("ERROR: ", err)
-		}
+			files := map[string]string{}
+			for name, data := range x.Files {
+				files[name] = string(data)
+			}
+			return map[string]any{"files": files, "stages": x.Stages}, nil
+		}()
+		replyJSON(w, body, err)
 	}
 }

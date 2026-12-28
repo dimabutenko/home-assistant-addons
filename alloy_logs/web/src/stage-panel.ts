@@ -178,6 +178,7 @@ export class NewStage {
   protected readonly typeHint = INPUTS.stageType;
   /** The blocks that can be used here: none in a slot, however deep. */
   private readonly blocks = computed(() => {
+    if (this.editor.drafting()) return [];
     for (let key = this.place().parent; key !== null;) {
       const found = locate(this.editor.tree(), key);
       if (!found || found.item.slot !== undefined || (found.item.data as StageData | undefined)?.type === 'slot') return [];
@@ -250,6 +251,7 @@ export class NewStage {
         </div>
         @if (block(); as place) {
           @if (place.error) { <p class="failure">{{ place.error }}</p> }
+          @if (place.link) { <p><a class="edit-definition" [href]="place.link">Edit the definition, for all places</a></p> }
           @if (editor.operable()) {
             <button mat-stroked-button type="button" class="detach" [appTip]="buttons.detach.hint('')" [disabled]="!place.expansion"
               (click)="detach()">{{ buttons.detach.label }}</button>
@@ -329,6 +331,7 @@ export class StagePanel {
       expansion: answer && 'stages' in answer ? answer : undefined,
       error: stage.definition?.error ?? (answer && 'error' in answer ? answer.error : undefined),
       comment: stage.data.comment,
+      link: stage.definition && `#/block/${blockId(stage.definition)}`,
     };
   });
   protected readonly refused = linkedSignal<number, string | undefined>({ source: () => this.key(), computation: () => undefined });

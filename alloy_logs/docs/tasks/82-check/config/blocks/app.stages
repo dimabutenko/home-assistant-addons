@@ -1,0 +1,27 @@
+// title: App log
+// param: containers Containers
+// param: level Level
+// param: noisy Noisy
+
+stage.match {
+  selector = "${containers}"
+
+  stage.decolorize {}
+
+  // join the lines of an entry
+  stage.multiline {
+    firstline = `^\d{4}-`
+    max_lines = 64
+  }
+
+  // if: noisy
+  stage.sampling {
+    rate = 0.5
+  }
+
+  stage.slot "own" {}
+
+  stage.static_labels {
+    values = {detected_level = "${level}"}
+  }
+}

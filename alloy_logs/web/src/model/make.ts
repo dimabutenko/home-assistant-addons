@@ -1,6 +1,7 @@
 // Making a reusable block from stages: finding the places of a loki.process which are like the selected ones, what differs
 // between them, the definition with its parameters and slots, and the text of every place.
 import type { StageData } from './api.ts';
+import { rawStringLines } from './chain.ts';
 import { stringLiteral } from './fields.ts';
 import { indentOf } from './lines.ts';
 import { ByteText, decode } from './splice.ts';
@@ -660,9 +661,13 @@ export function checkPlaces(expanded: string, places: readonly Place[]): (string
 }
 
 /** The file with `uses` in place of the stages of the places. */
-export function replaced(source: string, places: readonly Place[], uses: readonly string[]): string {
+export function replaced(source: string, places: readonly Pick<Place, 'start' | 'end' | 'indent'>[],
+  uses: readonly string[]): string {
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  return decode(new ByteText(source).spliced(places.map((place, i) => ({
-    from: place.start, to: place.end, text: uses[i].split('\n').map((line, n) => (n && line ? place.indent + line : line)).join(eol),
-  }))));
+  return decode(new ByteText(source).spliced(places.map((place, i) => {
+    // A line inside a raw string is part of its value.
+    const quoted = rawStringLines(uses[i]);
+    const text = uses[i].split('\n').map((line, n) => (n && line && !quoted.has(n) ? place.indent + line : line)).join(eol);
+    return { from: place.start, to: place.end, text };
+  })));
 }

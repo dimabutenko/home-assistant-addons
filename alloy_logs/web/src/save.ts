@@ -5,7 +5,10 @@ import { MatCardModule } from '@angular/material/card';
 import { changed, saveBody, sizeProblem } from './model/change.ts';
 import type { FileChange } from './model/change.ts';
 import { BUTTONS } from './model/controls.ts';
+import { fromFile } from './model/definition.ts';
 import { diffLines } from './model/diff.ts';
+import { BlockDraft } from './block-draft.ts';
+import { Editor } from './editor.ts';
 import { TipFor } from './tooltip.ts';
 import { Unsaved } from './unsaved.ts';
 
@@ -83,7 +86,14 @@ export class Review {
     <!-- Hidden during the review, so Back finds the input as it was. -->
     <div [hidden]="review()"><ng-content /></div>
     @if (editable()) {
-      @if (review()) {
+      @if (toDraft()) {
+        @if (refused(); as reason) { <pre class="failure">{{ reason }}</pre> }
+        <div class="actions footer">
+          <button mat-flat-button type="button" class="apply" [appTip]="applyHint" [disabled]="!ready() || draft.busy()"
+            (click)="apply()">{{ applyLabel }}</button>
+          <button mat-button type="button" class="cancel" (click)="cancelled.emit()">{{ cancel() }}</button>
+        </div>
+      } @else if (review()) {
         <app-review #step [changes]="changes()" [ready]="ready()" (saved)="saved.emit($event)" (reload)="reload.emit()">
           <button mat-stroked-button type="button" class="back" [disabled]="step.busy()" (click)="review.set(false)">Back</button>
           <button mat-button type="button" class="cancel" [disabled]="step.busy()" (click)="cancelled.emit()">{{ cancel() }}</button>
@@ -115,6 +125,22 @@ export class EditFlow {
   protected readonly cancel = computed(() => (this.dirty() ? 'Discard' : 'Cancel'));
   protected readonly reviewLabel = BUTTONS.review.label;
   protected readonly reviewHint = BUTTONS.review.hint('');
+
+  // On the page of a definition a form changes its text; the review and the save are those of the page.
+  private readonly editor = inject(Editor);
+  protected readonly draft = inject(BlockDraft);
+  protected readonly toDraft = computed(() => this.editor.drafting()
+    && this.changes().length === 1 && this.changes()[0].name === this.editor.componentId());
+  protected readonly applyLabel = BUTTONS.apply.label;
+  protected readonly applyHint = BUTTONS.apply.hint('');
+  protected readonly refused = signal<string | undefined>(undefined);
+
+  protected async apply() {
+    const [{ name, content }] = this.changes();
+    const reason = await this.draft.apply(name, fromFile(content!));
+    this.refused.set(reason);
+    if (!reason) this.cancelled.emit();
+  }
 
   constructor() {
     const unsaved = inject(Unsaved);

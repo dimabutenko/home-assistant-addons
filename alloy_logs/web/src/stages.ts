@@ -5,7 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import type { StageData } from './model/api.ts';
 import type { Item, Place } from './model/chain.ts';
 import { BUTTONS } from './model/controls.ts';
-import { createStage, dropsByReason, STAGES, stageWith, UseStage } from './model/stage.ts';
+import { blockId, createStage, dropsByReason, STAGES, stageWith, UseStage } from './model/stage.ts';
 import type { Stage } from './model/stage.ts';
 import { parts } from './model/use.ts';
 import type { Expanded } from './model/use.ts';
@@ -61,7 +61,10 @@ interface Marked {
   host: { class: 'stages' },
   template: `
     <h2>{{ heading() }}</h2>
-    <p class="debug-link"><a [href]="'#/debug/' + editor.componentId()">Debugger: walk real lines through the stages</a></p>
+    @if (!editor.drafting()) {
+      <p class="debug-link"><a [href]="'#/debug/' + editor.componentId()">Debugger: walk real lines through the stages</a></p>
+    }
+    <ng-content />
     <ul>
       @for (row of rows(); track row.key) {
         <li class="row" [class.selected]="row.key === selected()">
@@ -122,12 +125,19 @@ interface Marked {
           <button mat-stroked-button type="button" class="add-stage" [appTip]="addStage.hint('')" (click)="add.emit()">
             + {{ addStage.label }}</button>
         }
-        @if (editor.editable() && stages().length) {
+        @if (editor.editable() && !editor.drafting() && stages().length) {
           <button mat-button type="button" class="make-block" [appTip]="makeBlock.hint('')" (click)="startMarking()">
             {{ makeBlock.label }}</button>
         }
       }
     </div>
+    @if (!editor.drafting() && editor.definitions().length) {
+      <p class="block-links">Reusable blocks:
+        @for (definition of editor.definitions(); track definition.name) {
+          <a [href]="'#/block/' + id(definition)">{{ definition.title || id(definition) }}</a>
+        }
+      </p>
+    }
     @if (reasons().length) {
       <section class="reasons">
         <h3><b>Dropped lines since the start of Alloy</b></h3>
@@ -153,7 +163,13 @@ export class Stages {
   private readonly data = inject(Data);
   protected readonly addStage = BUTTONS.addStage;
 
+  protected readonly id = blockId;
+
   protected readonly heading = computed(() => {
+    if (this.editor.drafting()) {
+      const definition = this.editor.definitions().find((d) => d.name === this.editor.componentId());
+      return `Block "${definition?.title || (definition ? blockId(definition) : '')}"`;
+    }
     const block = this.editor.opened()?.block.data;
     return block ? `${block.name} "${block.label}"` : '';
   });
@@ -216,7 +232,7 @@ export class Stages {
   private readonly dropped = computed(() => {
     const now = this.data.samples().now;
     const id = this.editor.componentId();
-    return now && id ? now.reasons?.[id] ?? {} : undefined;
+    return now && id && !this.editor.drafting() ? now.reasons?.[id] ?? {} : undefined;
   });
   protected readonly reasons = computed(() =>
     Object.entries(this.dropped() ?? {}).filter(([, n]) => n > 0).sort(([, a], [, b]) => b - a));

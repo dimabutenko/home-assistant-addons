@@ -347,3 +347,26 @@ func TestValidationErrorOfAlloy(t *testing.T) {
 		t.Error(status, body)
 	}
 }
+
+func TestBlockAPI(t *testing.T) {
+	e := blockEnv(t)
+	post := func(name, content string) (*httptest.ResponseRecorder, Block) {
+		w := e.request(http.MethodPost, "/api/block", `{"files":[{"name":"`+name+`","content":`+quoted(content)+`}]}`)
+		var b Block
+		_ = json.Unmarshal(w.Body.Bytes(), &b)
+		return w, b
+	}
+	w, b := post("blocks/new.stages", "// title: T\n// param: p P\n\nstage.cri {}\n")
+	if w.Code != 200 || b.Title != "" || len(b.Stages) != 1 || !strings.Contains(b.Error, "not used") {
+		t.Error(w.Code, w.Body.String())
+	}
+	if w, b = post("blocks/new.stages", "stage.cri {"); w.Code != 200 || len(b.Stages) != 0 || !strings.HasPrefix(b.Error, "cannot expand") {
+		t.Error(w.Code, w.Body.String())
+	}
+	if w, _ = post("a.alloy", ""); w.Code != 400 {
+		t.Error(w.Code, w.Body.String())
+	}
+	if content(t, e.s.configDir, blockFile) != oneBlock || len(e.seen) != 0 {
+		t.Error("something was saved")
+	}
+}

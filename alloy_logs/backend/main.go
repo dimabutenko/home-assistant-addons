@@ -68,6 +68,7 @@ func handler(s *saver, d *dryRunner, rec *recorder) http.Handler {
 	d.configDir = configDir
 	mux.Handle("PUT /api/file", s)
 	mux.HandleFunc("POST /api/expand", serveExpand(configDir))
+	mux.HandleFunc("POST /api/block", serveBlock)
 	mux.HandleFunc("POST /api/match", serveMatch)
 	mux.HandleFunc("POST /api/dryrun/rules", d.serveRules)
 	mux.HandleFunc("POST /api/dryrun/stages", d.serveStages)

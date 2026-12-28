@@ -1,0 +1,35 @@
+loki.process "journal" {
+  stage.decolorize {}
+
+  // app photo
+  stage.use "app" {
+    containers = `{container_name="app_photo"}`
+    level      = "warn"
+  }
+
+  // app media
+  stage.use "app" {
+    containers = `{container_name="app_media"}`
+    level      = "error"
+    noisy      = true
+
+    slot "own" {
+      // only this one hides its token
+      stage.replace {
+        expression = `token=(\S+)`
+        replace    = "*"
+      }
+    }
+  }
+
+  stage.match {
+    selector = `{unit="addons"}`
+
+    stage.use "app" {
+      containers = `{container_name="app_books"}`
+      level      = "warn"
+    }
+  }
+
+  forward_to = []
+}

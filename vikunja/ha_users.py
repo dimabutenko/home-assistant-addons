@@ -2,7 +2,8 @@
 
 The identity comes from the headers that Supervisor ingress sets and that a client cannot forge. The first person
 who signs in owns the installation; on an existing install that person takes over the old shared account.
-Everyone after gets an own account with read access to the shared project.
+Everyone after gets an own account with read access to the shared project, without a personal "Inbox": only the
+owner creates projects (nginx asks `GET /_owner` before it passes a request that could create one).
 Listens on localhost only. State with the generated passwords: $DATA_DIR/ha_users.json (mode 600).
 """
 import http.server
@@ -173,6 +174,7 @@ class Accounts:
                 log("INFO", "'%s' is the owner of this installation." % username)
             else:
                 record = self.create(username, ha_id)
+                record["remove_inbox"] = True
             self.state["users"][ha_id] = record
             self.save()
         if "rename_to" in record:
@@ -192,6 +194,30 @@ class Accounts:
             raise Failure("sharing project %d with '%s' failed (HTTP %d)" % (project, record["username"], status))
         record["shared"] = project
         self.save()
+
+    def remove_inbox(self, record, token):
+        """Delete the "Inbox" that Vikunja makes for every account (once, only while it has no tasks)."""
+        if not record.get("remove_inbox"):
+            return
+        status, _, body = self.request("GET", "/api/v1/user", token=token)
+        if status != 200:
+            raise Failure("reading the settings failed (HTTP %d)" % status)
+        project = json.loads(body)["settings"].get("default_project_id")
+        if project:
+            status, _, body = self.request("GET", "/api/v1/projects/%d/tasks" % project, token=token)
+            if status != 200:
+                raise Failure("reading the Inbox failed (HTTP %d)" % status)
+            if not json.loads(body):
+                # first into the trash, then out of it: nothing is left to restore
+                for path in ("/api/v2/projects/%d" % project, "/api/v2/projects/%d/permanent" % project):
+                    status, _, _ = self.request("DELETE", path, token=token)
+                    if status not in (200, 204):
+                        raise Failure("deleting the Inbox of '%s' failed (HTTP %d)" % (record["username"], status))
+        del record["remove_inbox"]
+        self.save()
+
+    def may_create_projects(self, ha_id):
+        return bool(ha_id) and ha_id == self.state["owner"]
 
     def set_name(self, record, token, display_name):
         """Copy the Home Assistant display name when it changed there."""
@@ -213,8 +239,9 @@ class Accounts:
         with self.lock:
             record = self.account(ha_id, ha_name, display_name)
             token, cookies, body = self.login(record, agent)
-            # A missing name or share must not keep the person out: log it and retry at the next sign-in.
-            for step in (lambda: self.set_name(record, token, display_name), lambda: self.share(ha_id, record)):
+            # A missing name or share, or a leftover Inbox, must not keep the person out: log it and retry at the next sign-in.
+            for step in (lambda: self.set_name(record, token, display_name), lambda: self.share(ha_id, record),
+                         lambda: self.remove_inbox(record, token)):
                 try:
                     step()
                 except Failure as e:
@@ -238,6 +265,14 @@ def make_server(accounts, port):
                 self.send_header("Set-Cookie", cookie)
             self.end_headers()
             self.wfile.write(body)
+
+        def do_GET(self):
+            """nginx auth_request: may this visitor send the original request (which could create a project)?"""
+            if self.path != "/_owner":
+                return self.reply(404, b"")
+            reading = self.headers.get("X-Original-Method") in ("GET", "HEAD", "OPTIONS")
+            self.reply(200 if reading or accounts.may_create_projects(header(self.headers, "X-Remote-User-Id"))
+                       else 403, b"")
 
         def do_POST(self):
             ha_id = header(self.headers, "X-Remote-User-Id")

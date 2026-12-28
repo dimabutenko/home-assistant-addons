@@ -1,5 +1,11 @@
 # vikunja handoff
 
+## Task 07 (2026-12-28, ticket #346): only the owner creates projects (still 0.3.0)
+- Owner's decision before the push. nginx `auth_request` -> `ha_users.py` `GET /_owner`; the others' own Inbox is deleted. Committed on `vikunja/ha-users`, NOT pushed, not built, not installed.
+- Verified: `python tests/test_addon.py` 18 OK. Native run (official v2.9.1 Windows binary, `run.sh`, nginx, headers sent by the test client, headless Edge): second user gets 403 on create, duplicate, import, restore and MCP, reads work, no own Inbox, UI loads and shows the refusal message; the owner creates and duplicates.
+- NOT verified: Docker, `auth_request` in alpine's nginx (expected to be built in), real ingress, Home Assistant.
+- Consequence: the others have no project they can write to, so "Add a task" on their home page cannot succeed. The API listener (8100) is not restricted.
+
 ## Task 06 (2026-12-28, ticket #346): one account per Home Assistant user, version 0.3.0
 - Committed on branch `vikunja/ha-users` (worktree of `origin/main`). NOT pushed, not built in CI, not installed.
 - New runtime package: `python3` (for `ha_users.py`). Design and decisions: `ARCHITECTURE.md`, Problem 2.

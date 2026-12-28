@@ -50,12 +50,15 @@ if [ "$AUTOLOGIN" = true ]; then
   # nginx fragments (kept out of /data and the image): the injected script, and nothing to switch off.
   printf 'sub_filter \x27</head>\x27 \x27<script>%s</script></head>\x27;\n' "$(tr -d '\r\n' < "$AUTOLOGIN_JS")" > "$RUN_DIR/inject.conf"
   : > "$RUN_DIR/login.conf"
+  # only the owner creates projects
+  printf 'auth_request /_owner;\nerror_page 403 = @owner_only;\n' > "$RUN_DIR/owner.conf"
   DATA_DIR="$DATA_DIR" APP_DIR="$APP_DIR" SHARED_PROJECT_ID="$SHARED_PROJECT_ID" "$PYTHON" "$HA_USERS" &
 else
   echo "INFO: Auto sign-in is off: normal Vikunja login."
   # /_autologin answers 404 and nothing is injected into the pages.
   printf 'return 404;\n' > "$RUN_DIR/login.conf"
   : > "$RUN_DIR/inject.conf"
+  : > "$RUN_DIR/owner.conf"
 fi
 
 "$APP_DIR/vikunja" &

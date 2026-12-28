@@ -107,6 +107,7 @@ class RunSh(unittest.TestCase):
             self.assertNotIn("'", body)
             self.assertEqual(body.count("$"), body.count("$http_x_ingress_path"))
             self.assertIn("reg=false", (tmp / "nginx-env").read_text())
+            self.assertIn("auth_request /_owner;", (run / "owner.conf").read_text())
             self.assertFalse((tmp / "calls").exists())  # no account before the first visit
             self.assertFalse((data / "autologin").exists())
             self.assertTrue((data / "secret").stat().st_size >= 64)
@@ -119,6 +120,7 @@ class RunSh(unittest.TestCase):
         self.assertFalse((tmp / "calls").exists())
         self.assertEqual((run / "login.conf").read_text().strip(), "return 404;")
         self.assertEqual((run / "inject.conf").read_text(), "")
+        self.assertEqual((run / "owner.conf").read_text(), "")
         self.assertIn("reg=true", (tmp / "nginx-env").read_text())
         shutil.rmtree(tmp)
 
@@ -130,13 +132,16 @@ class FakeVikunja(ha_users.Accounts):
         super().__init__(data_dir, "/app", "http://unused", shared_project)
         self.users = users if users is not None else {}  # name -> {id, password, name}
         self.shares = []
+        self.tasks = {}  # project id -> tasks
+        self.deleted = []
 
     def cli(self, password, *args):
         if args[0] == "create":
             name, pw = args[2], args[6]
             if name in self.users:
                 return "exists"
-            self.users[name] = {"id": len(self.users) + 1, "password": pw, "name": ""}
+            uid = len(self.users) + 1
+            self.users[name] = {"id": uid, "password": pw, "name": "", "inbox": uid}
         else:
             old = next(n for n, u in self.users.items() if str(u["id"]) == args[1])
             new = args[3]
@@ -152,7 +157,15 @@ class FakeVikunja(ha_users.Accounts):
             user = self.users.get(body["username"])
             return ok({"token": body["username"]}) if user and user["password"] == body["password"] else ok({}, 403)
         if path == "/api/v1/user":
-            return ok({"id": self.users[token]["id"], "settings": {"name": self.users[token]["name"], "week_start": 1}})
+            u = self.users[token]
+            return ok({"id": u["id"], "settings": {"name": u["name"], "week_start": 1,
+                                                   "default_project_id": u.get("inbox", 0)}})
+        if method == "GET" and path.endswith("/tasks"):
+            return ok(self.tasks.get(int(path.split("/")[-2])))
+        if method == "DELETE":
+            self.deleted.append(path)
+            self.users[token]["inbox"] = 0
+            return ok({}, 204)
         if path == "/api/v1/user/settings/general":
             assert body["week_start"] == 1
             self.users[token]["name"] = body["name"]
@@ -179,6 +192,15 @@ class HaUsers(unittest.TestCase):
         self.assertEqual({n: u["name"] for n, u in v.users.items()}, {"dima": "Dima", "veron": "Veron"})
         self.assertEqual(v.state["owner"], "a" * 32)
         self.assertEqual(v.shares, [("dima", "/api/v1/projects/1/users", "veron", 0)])
+        self.assertEqual(v.deleted, ["/api/v2/projects/2", "/api/v2/projects/2/permanent"])  # not the owner's
+        self.assertNotIn("remove_inbox", v.state["users"]["b" * 32])
+
+    def test_inbox_with_tasks_is_kept(self):
+        v = FakeVikunja(str(self.tmp))
+        v.tasks[2] = [{"id": 1}]
+        v.sign_in("a" * 32, "dima", "Dima")
+        v.sign_in("b" * 32, "veron", "Veron")
+        self.assertEqual(v.deleted, [])
 
     def test_state_survives_restart(self):
         first = FakeVikunja(str(self.tmp))
@@ -192,6 +214,7 @@ class HaUsers(unittest.TestCase):
         v = FakeVikunja(str(self.tmp), {"homeassistant": {"id": 1, "password": "abc", "name": ""}})
         v.sign_in("a" * 32, "dima", "Dima")
         self.assertEqual(v.users, {"dima": {"id": 1, "password": "abc", "name": "Dima"}})
+        self.assertEqual(v.deleted, [])
         self.assertEqual((self.tmp / "autologin").read_text(), "AL_USER=dima\nAL_PASS=abc\n")
         self.assertEqual(v.shares, [])
 
@@ -235,6 +258,17 @@ class HaUsers(unittest.TestCase):
         self.assertEqual((status, body), (200, {"token": "dima"}))
         self.assertIn("vikunja_refresh_token", cookie)
         self.assertEqual(v.users["dima"]["name"], name)
+
+        def may(method, ha_id):
+            headers = {"X-Original-Method": method, "X-Remote-User-Id": ha_id}
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url.replace("_autologin", "_owner"),
+                                                                   headers=headers), timeout=5) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+        self.assertEqual([may("PUT", "c" * 32), may("PUT", "d" * 32), may("POST", ""), may("GET", "d" * 32)],
+                         [200, 403, 403, 200])
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
@@ -307,6 +341,7 @@ class ApiListener(unittest.TestCase):
             (tmp / d).mkdir()
         (tmp / "run" / "login.conf").write_text("return 404;\n")
         (tmp / "run" / "inject.conf").write_text("")
+        (tmp / "run" / "owner.conf").write_text("")
         nginx_dir = Path(shutil.which("nginx")).resolve().parent
         mt = next((p for p in (nginx_dir / "conf" / "mime.types", Path("/etc/nginx/mime.types")) if p.exists()), None)
         if mt is None:

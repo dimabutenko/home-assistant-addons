@@ -17,7 +17,7 @@ Restart the add-on after changing an option.
 
 ## Accounts
 - Accounts exist only for people who have opened the panel; they are matched by the Home Assistant user id. The display name follows Home Assistant.
-- The owner has full rights to their projects. Others read the shared project; in their own account they can still create projects of their own.
+- The owner has full rights to their projects. Others read the shared project; they cannot create, duplicate, import or restore projects in the panel (HTTP 403, the buttons stay visible) and have no personal "Inbox". This is enforced on the panel only: an API token of such an account can still create projects through the API listener (port 8100). With `autologin: false` there is no such limit.
 - The owner is not a Vikunja instance administrator: that is a licensed feature upstream.
 - Removing a Home Assistant user keeps their Vikunja account. Changing `shared_project_id` does not withdraw earlier access: remove it in the project's sharing settings.
 - The panel is open to Home Assistant administrators only.

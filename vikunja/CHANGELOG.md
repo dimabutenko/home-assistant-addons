@@ -5,6 +5,7 @@
 - Every Home Assistant user now gets their own Vikunja account, created on their first visit (before: everyone shared one).
 - The first one to open the panel owns the installation. After an update this is the old `homeassistant` account under your name, with all its tasks, bots and API tokens: **open the panel before anyone else**.
 - Everyone else can only read the shared project (new option `shared_project_id`, default 1).
+- Only the owner can create, duplicate or import projects in the panel; other accounts get no personal "Inbox".
 - Display names come from Home Assistant.
 
 ## 0.2.4

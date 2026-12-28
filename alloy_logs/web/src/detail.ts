@@ -1,0 +1,81 @@
+// What the running Alloy says about the component of the side panel, read again while it is open.
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { sections } from './model/detail.ts';
+import type { Answer } from './model/detail.ts';
+
+const PERIOD = 5000;
+
+@Component({
+  selector: 'app-running',
+  imports: [MatExpansionModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h3>In the running Alloy</h3>
+    @if (answer(); as at) {
+      <p class="health"><span class="status {{ at.health.state }}">{{ at.health.state }}</span>
+        @if (since()) { <span class="where">since {{ since() }}</span> }</p>
+      @if (at.health.message) {
+        <p class="message" [class.failure]="at.health.state !== 'healthy'">{{ at.health.message }}</p>
+      }
+      @for (section of shown(); track section.title) {
+        <mat-expansion-panel>
+          <mat-expansion-panel-header><mat-panel-title>{{ section.title }}</mat-panel-title></mat-expansion-panel-header>
+          @for (table of section.tables; track table.block) {
+            @if (table.block) { <h4>{{ table.block }}</h4> }
+            <dl>
+              @for (row of table.rows; track row.name) {
+                <dt>{{ row.name }}</dt>
+                <dd><pre tabindex="0">{{ row.value }}</pre></dd>
+              }
+            </dl>
+          }
+        </mat-expansion-panel>
+      }
+    } @else if (failure()) {
+      <p class="where">{{ failure() }}</p>
+    }
+  `,
+})
+export class Running {
+  readonly componentId = input.required<string>();
+  protected readonly answer = signal<Answer | undefined>(undefined);
+  protected readonly failure = signal('');
+  protected readonly shown = computed(() => {
+    const at = this.answer();
+    return at ? sections(at) : [];
+  });
+  protected readonly since = computed(() => {
+    const time = this.answer()?.health.updatedTime;
+    return time ? new Date(time).toLocaleString() : '';
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const id = this.componentId();
+      const stop = new AbortController();
+      this.answer.set(undefined);
+      this.failure.set('');
+      const read = async () => {
+        try {
+          const response = await fetch(`../api/v0/web/components/${id}`, { signal: stop.signal });
+          if (!response.ok) {
+            throw new Error(response.status === 404 ? 'Alloy does not run this component.' : `Alloy answers HTTP ${response.status}.`);
+          }
+          this.answer.set(await response.json());
+          this.failure.set('');
+        } catch (e) {
+          if (stop.signal.aborted) return;
+          this.answer.set(undefined);
+          this.failure.set((e as Error).message);
+        }
+      };
+      void read();
+      const timer = setInterval(() => { if (!document.hidden) void read(); }, PERIOD);
+      onCleanup(() => {
+        stop.abort();
+        clearInterval(timer);
+      });
+    });
+  }
+}

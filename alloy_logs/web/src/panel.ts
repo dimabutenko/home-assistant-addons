@@ -9,6 +9,7 @@ import { explain } from './model/explain.ts';
 import type { Component as Found } from './model/graph.ts';
 import { components } from './model/graph.ts';
 import { Data } from './data.ts';
+import { Running } from './detail.ts';
 import { Editor } from './editor.ts';
 import { BlockForm, TextForm } from './forms.ts';
 import { Side } from './side.ts';
@@ -54,7 +55,7 @@ type View = 'form' | 'source' | 'edit';
 /** The page makes a new one for another component. */
 @Component({
   selector: 'app-panel',
-  imports: [BlockForm, MatButtonModule, MatButtonToggleModule, Side, Source, TextForm, TipFor],
+  imports: [Running, BlockForm, MatButtonModule, MatButtonToggleModule, Side, Source, TextForm, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-side [heading]="componentId()" [where]="where()" [hint]="block()?.hint" (closed)="closed.emit()">
@@ -89,6 +90,7 @@ type View = 'form' | 'source' | 'edit';
             }
           }
         }
+        @if (view() !== 'edit' && !unsaved.dirty()) { <app-running [componentId]="componentId()" /> }
         @if (editable() && view() !== 'edit' && !unsaved.dirty()) {
           <div class="delete-row">
             <button matButton="outlined" type="button" class="delete" [appTip]="delete.hint('')" (click)="remove.emit()">

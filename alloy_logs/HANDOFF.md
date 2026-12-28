@@ -1,6 +1,15 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 88 `DONE`, committed, not released: the side panel shows what the running Alloy says about a component
+(health and its message, arguments in effect, exports, debug info). No new dependency, version still 0.36.0 (results in
+`docs/tasks/88-component-details.md`). Passed on Windows; the image and HA not run, the user has not seen the panel.
+
+- Next: task 89 (live debugging of any component) in a new chat; release both after it, or task 88 alone if the user asks.
+  No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `ARCHITECTURE.md`,
+  `HANDOFF.md` (Status) and do `docs/tasks/89-live-debugging-view.md`. Do not push without my approval."
+
 2026-12-28: task 87 `DONE`, committed, not pushed: **0.36.0** opens on the pipeline page, the Alloy UI is linked at
 `/graph` (results in `docs/tasks/87-open-on-our-page.md`). No new dependency. Before removing the Alloy UI (not decided):
 tasks 88 (component details) and 89 (live debugging of any component), specs written, `TODO`.

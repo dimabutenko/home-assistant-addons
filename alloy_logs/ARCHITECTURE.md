@@ -16,7 +16,9 @@ Alloy or nginx exiting stops the add-on. alloy-graph is restarted alone: the UI 
 
 ## Pipeline graph
 - **Source of truth: the `.alloy` files.** The Alloy API JSON drops comments and default-valued arguments and rewrites durations, so it
-  is used only for component health.
+  is used only for component health and, in the side panel, for what
+  only the running Alloy knows (task 88, `web/src/model/detail.ts`): the health message, the arguments in effect, exports and
+  debug info. Secrets arrive already masked from Alloy; the page adds no masking of its own.
   The line counters on the cards come from Alloy's `GET /metrics`, matched to a component by its `component_id` label.
 - **Parser:** the official `github.com/grafana/alloy/syntax` module. Every element carries its byte range; `src[start:end]` is its text.
 - **UI:** Angular + Angular Material (`web/`), see "Angular front end". The React page was removed in 0.29.0.

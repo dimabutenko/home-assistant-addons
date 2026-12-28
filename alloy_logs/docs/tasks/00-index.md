@@ -89,5 +89,5 @@
 | 85 | [Reusable blocks of the user's pipeline: prepare on a copy](85-blocks-of-the-pipeline.md) | DONE |
 | 86 | [A block inside stage.match is expanded (0.35.1)](86-nested-block-in-match.md) | DONE |
 | 87 | [The add-on opens on the pipeline page (0.36.0)](87-open-on-our-page.md) | DONE |
-| 88 | [Details of a component in the panel](88-component-details.md) | TODO |
+| 88 | [Details of a component in the panel](88-component-details.md) | DONE |
 | 89 | [Live debugging of any component](89-live-debugging-view.md) | TODO |

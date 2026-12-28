@@ -51,6 +51,8 @@ The add-on opens on the page "Pipeline graph" (path `/pipeline/`). **Alloy UI** 
 
 A click on a `loki.process` or a relabel component opens its page (see Stages and Label rules); a click on any other card opens a panel with its form, or its text for a type without one. A banner appears when the files changed after the add-on started (Alloy still runs the previous version).
 
+Below the form or the text, the panel of a component shows **In the running Alloy**, read every 5 seconds: the health with its time and message (for an unhealthy component, why), and three folded parts, **Arguments in effect** (as evaluated, without the default values), **Exports** and **Debug info** (for example the files a File Reader reads and its position in them). Passwords and other secrets show as `(secret)`, as in the Alloy UI; a value the files hold as plain text stays plain.
+
 ## Adding a block
 **Hints.** A `?` next to a card, a block, a field or a group of buttons says what it is: point at it, focus it with the keyboard or tap it; Esc closes the hint. In the text of a component or stage the underlined names say what a setting or a reference is.
 

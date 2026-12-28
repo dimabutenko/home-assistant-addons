@@ -126,6 +126,21 @@ app-add, app-change, app-panel { display: contents; }
 .details app-running dt { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
 .details app-running dd { margin: 0 0 6px; }
 .details app-running pre { margin: 0; max-height: 240px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+app-running.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; }
+app-running.bar h3 { margin: 0; font-size: 14px; text-transform: none; }
+app-running.bar p { margin: 0; }
+app-running.bar .health { display: flex; align-items: baseline; gap: 8px; }
+app-running.bar .status { margin-left: 0; }
+app-running.bar .message { flex-basis: 100%; overflow-wrap: anywhere; }
+// What a healthy component says ("started component") only takes a line.
+app-running.bar .message:not(.failure) { display: none; }
+app-running.bar .more { flex-basis: 100%; }
+app-running.bar summary { cursor: pointer; }
+app-running.bar h4 { margin: 12px 0 4px; font-size: 12px; overflow-wrap: anywhere; }
+app-running.bar dt { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+app-running.bar dd { margin: 0 0 6px; }
+app-running.bar pre { margin: 0; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .delete-row { display: block; order: 1; margin: 4px 0 12px; }
 .delete-row .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); }
 // The buttons of the form are pinned to the bottom of the panel.

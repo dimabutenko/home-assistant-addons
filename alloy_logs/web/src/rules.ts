@@ -6,16 +6,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { placeBeside } from './model/chain.ts';
 import { BUTTONS } from './model/controls.ts';
 import { RULE_HINT, Rule } from './model/rule.ts';
+import { Running } from './detail.ts';
 import { Editor } from './editor.ts';
 import { TipFor } from './tooltip.ts';
 
 @Component({
   selector: 'app-rules',
-  imports: [CdkDrag, CdkDropList, MatButtonModule, TipFor],
+  imports: [CdkDrag, CdkDropList, MatButtonModule, Running, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rules kind-rules' },
   template: `
     <h2>{{ heading() }}</h2>
+    @if (editor.componentId(); as id) { <app-running bar [componentId]="id" /> }
     <h3><b>Rules</b><button type="button" class="hint" [appTip]="hint" aria-label="Hint: Rules">?</button></h3>
     <ol cdkDropList [cdkDropListDisabled]="!editor.operable()" (cdkDropListDropped)="drop($event)">
       @for (row of rows(); track row.key) {

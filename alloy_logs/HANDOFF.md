@@ -1,6 +1,12 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 93 `DONE` (ticket 353, open): **0.36.2** committed, not pushed: the stage and rules pages show the
+component in the running Alloy and **Live debugging** (results in `docs/tasks/93-running-on-pages.md`). Ticket 352 is
+closed with the user's approval. No new dependency. Not run on HA.
+
+- Next: push with the user's approval, the user updates, then check both pages on HA through Ingress. No blockers.
+
 2026-12-28: **0.36.1** runs on HA, checked in a headless browser through Ingress: rates on the lines, the panel with
 **In the running Alloy** and live debugging of the journal source work. Ticket 352 waits for the user's approval to close.
 

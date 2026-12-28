@@ -94,3 +94,4 @@
 | 90 | [Rates on every line of the pipeline graph](90-graph-line-rates.md) | DONE |
 | 91 | [Remove the Alloy UI](91-remove-alloy-ui.md) | DONE |
 | 92 | [Live data through Ingress (0.36.1)](92-streams-through-ingress.md) | DONE |
+| 93 | [The running Alloy on the pages of processors and rules (0.36.2)](93-running-on-pages.md) | DONE |

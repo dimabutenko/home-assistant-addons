@@ -10,6 +10,7 @@ import type { Stage } from './model/stage.ts';
 import { parts } from './model/use.ts';
 import type { Expanded } from './model/use.ts';
 import { Data } from './data.ts';
+import { Running } from './detail.ts';
 import { Editor } from './editor.ts';
 import { Expansions } from './expansions.ts';
 import { Source } from './panel.ts';
@@ -56,13 +57,14 @@ interface Marked {
 
 @Component({
   selector: 'app-stages',
-  imports: [MatButtonModule, MatCheckboxModule, Source, TipFor],
+  imports: [MatButtonModule, MatCheckboxModule, Running, Source, TipFor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stages' },
   template: `
     <h2>{{ heading() }}</h2>
     @if (!editor.drafting()) {
       <p class="debug-link"><a [href]="'#/debug/' + editor.componentId()">Debugger: walk real lines through the stages</a></p>
+      @if (editor.componentId(); as id) { <app-running bar [componentId]="id" /> }
     }
     <ng-content />
     <ul>

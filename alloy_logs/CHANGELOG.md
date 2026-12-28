@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.2
+- The stage page of a `loki.process` and the page of relabel rules show what the running Alloy says about the component, with the **Live debugging** button.
+
 ## 0.36.1
 - Fixed: through Home Assistant the pipeline graph showed no rates on its lines, and live debugging of a component got no data.
 

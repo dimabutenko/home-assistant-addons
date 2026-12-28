@@ -1,5 +1,6 @@
-// What the running Alloy says about the component of the side panel, read again while it is open.
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+// What the running Alloy says about the component of the side panel or of the page, read again while it is shown.
+import { NgTemplateOutlet } from '@angular/common';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { sections } from './model/detail.ts';
@@ -9,7 +10,8 @@ const PERIOD = 5000;
 
 @Component({
   selector: 'app-running',
-  imports: [MatButtonModule, MatExpansionModule],
+  imports: [MatButtonModule, MatExpansionModule, NgTemplateOutlet],
+  host: { '[class.bar]': 'bar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3>In the running Alloy</h3>
@@ -24,6 +26,20 @@ const PERIOD = 5000;
       } @else {
         <p class="where">Alloy has no live debugging for this component.</p>
       }
+      @if (bar()) {
+        @if (shown().length) {
+          <details class="more">
+            <summary>Arguments, exports and debug info</summary>
+            <ng-container [ngTemplateOutlet]="panels" />
+          </details>
+        }
+      } @else {
+        <ng-container [ngTemplateOutlet]="panels" />
+      }
+    } @else if (failure()) {
+      <p class="where">{{ failure() }}</p>
+    }
+    <ng-template #panels>
       @for (section of shown(); track section.title) {
         <mat-expansion-panel>
           <mat-expansion-panel-header><mat-panel-title>{{ section.title }}</mat-panel-title></mat-expansion-panel-header>
@@ -38,13 +54,13 @@ const PERIOD = 5000;
           }
         </mat-expansion-panel>
       }
-    } @else if (failure()) {
-      <p class="where">{{ failure() }}</p>
-    }
+    </ng-template>
   `,
 })
 export class Running {
   readonly componentId = input.required<string>();
+  /** On the page of a component, above its stages or rules: the values are folded away. */
+  readonly bar = input(false, { transform: booleanAttribute });
   protected readonly answer = signal<Answer | undefined>(undefined);
   protected readonly failure = signal('');
   protected readonly shown = computed(() => {

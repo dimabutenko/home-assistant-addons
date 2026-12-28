@@ -335,3 +335,23 @@ func TestRecordRefused(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+// The running copy is the expansion of the files: a recording is not refused and has the expanded stages.
+func TestRecordWithBlocks(t *testing.T) {
+	e := newDebugEnv(t)
+	if err := os.Mkdir(filepath.Join(e.config, blocksDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(e.config, blocksDir, "labels.stages"), "stage.labels { values = {} }\n")
+	e.write(e.config, strings.Replace(debugConfig, "stage.labels { values = {} }", `stage.use "labels" {}`, 1))
+	e.start()
+	if s := e.state(0); !s.Running || len(s.Stages) != 2 || s.Stages[1].Type != "labels" {
+		t.Errorf("%+v", s.Stages)
+	}
+	e.do(http.MethodDelete, "recording", "")
+	// A changed definition is not what Alloy runs.
+	put(t, filepath.Join(e.config, blocksDir, "labels.stages"), "stage.decolorize {}\n")
+	if code, body := e.do(http.MethodPost, "recording", `{"component":"loki.process.journal"}`); code != http.StatusConflict {
+		t.Error(code, string(body))
+	}
+}

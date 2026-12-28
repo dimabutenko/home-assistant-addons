@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"slices"
 	"sort"
 	"strings"
 
@@ -40,6 +41,17 @@ type Node struct {
 type Stage struct {
 	Node
 	Type   string  `json:"type"`
+	Stages []Stage `json:"stages"`
+	// Label is the block of a stage.use and the name of a stage.slot.
+	Label string `json:"label,omitempty"`
+	// Slots are the own stages of a stage.use; its Args are the values of the parameters only.
+	Slots []Slot `json:"slots,omitempty"`
+}
+
+// Slot is one `slot "<name>"` of a stage.use.
+type Slot struct {
+	Node
+	Name   string  `json:"name"`
 	Stages []Stage `json:"stages"`
 }
 
@@ -206,7 +218,16 @@ func (s *source) stages(body ast.Body) []Stage {
 		if !ok || len(b.Name) != 2 || b.Name[0] != "stage" {
 			continue
 		}
-		out = append(out, Stage{Node: s.node(b), Type: b.Name[1], Stages: s.stages(b.Body)})
+		stage := Stage{Node: s.node(b), Type: b.Name[1], Stages: s.stages(b.Body), Label: b.Label}
+		if blockName(b) == useStage {
+			stage.Args = slices.DeleteFunc(stage.Args, func(a Arg) bool { return a.Args != nil })
+			for _, inner := range b.Body {
+				if slot, ok := inner.(*ast.BlockStmt); ok && blockName(slot) == "slot" {
+					stage.Slots = append(stage.Slots, Slot{Node: s.node(slot), Name: slot.Label, Stages: s.stages(slot.Body)})
+				}
+			}
+		}
+		out = append(out, stage)
 	}
 	return out
 }

@@ -59,11 +59,22 @@ type Expansion struct {
 	Files map[string][]byte
 	// Stages lists, for every file that has a stage.use, all its stages in the order of the text.
 	Stages map[string][]Origin
+	// places are the replaced stage.use of every file, in the order of the text.
+	places map[string][]usePlace
+}
+
+// usePlace is the lines of a stage.use in its file and of its text in the expanded one.
+type usePlace struct {
+	line, endLine, outLine, outEndLine int
 }
 
 // readBlocks returns the definitions of the config folder by file name. Other files in blocks/ are not definitions.
+// A symlink is not followed: a definition which is one is nil and cannot be used, a blocks folder which is one is an error.
 func readBlocks(dir string) (map[string][]byte, error) {
 	blocks := map[string][]byte{}
+	if info, err := os.Lstat(filepath.Join(dir, blocksDir)); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+		return nil, fmt.Errorf("%s is a symlink", blocksDir)
+	}
 	entries, err := os.ReadDir(filepath.Join(dir, blocksDir))
 	if errors.Is(err, fs.ErrNotExist) {
 		return blocks, nil
@@ -74,6 +85,10 @@ func readBlocks(dir string) (map[string][]byte, error) {
 	for _, e := range entries {
 		id, ok := strings.CutSuffix(e.Name(), blockExt)
 		if !ok || e.IsDir() || !blockID.MatchString(id) {
+			continue
+		}
+		if e.Type()&fs.ModeSymlink != 0 {
+			blocks[e.Name()] = nil
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(dir, blocksDir, e.Name()))
@@ -89,7 +104,7 @@ func readBlocks(dir string) (map[string][]byte, error) {
 // not looked at.
 func expand(files, blocks map[string][]byte) (*Expansion, error) {
 	x := &expander{blocks: blocks, parsed: map[string]*definition{}}
-	out := &Expansion{Files: map[string][]byte{}, Stages: map[string][]Origin{}}
+	out := &Expansion{Files: map[string][]byte{}, Stages: map[string][]Origin{}, places: map[string][]usePlace{}}
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -101,17 +116,17 @@ func expand(files, blocks map[string][]byte) (*Expansion, error) {
 		if !bytes.Contains(data, []byte(useStage)) {
 			continue
 		}
-		text, origins, used, err := x.file(name, data)
+		text, origins, places, err := x.file(name, data)
 		if err != nil {
 			return nil, err
 		}
-		if !used {
+		if len(places) == 0 {
 			continue
 		}
 		if err := locate(name, text, origins); err != nil {
 			return nil, err
 		}
-		out.Files[name], out.Stages[name] = text, origins
+		out.Files[name], out.Stages[name], out.places[name] = text, origins, places
 	}
 	return out, nil
 }
@@ -169,13 +184,15 @@ type expander struct {
 type edit struct {
 	start, end int
 	text       string
+	// line and endLine are those of a replaced stage.use.
+	line, endLine int
 }
 
 // file expands one config file.
-func (x *expander) file(name string, data []byte) (out []byte, origins []Origin, used bool, err error) {
+func (x *expander) file(name string, data []byte) (out []byte, origins []Origin, places []usePlace, err error) {
 	tree, err := parser.ParseFile(name, data)
 	if err != nil {
-		return nil, nil, false, fmt.Errorf("cannot expand: %w", err)
+		return nil, nil, nil, fmt.Errorf("cannot expand: %w", err)
 	}
 	src := newSource(data, tree)
 	var edits []edit
@@ -197,7 +214,7 @@ func (x *expander) file(name string, data []byte) (out []byte, origins []Origin,
 					return err
 				}
 				start, end := span(b)
-				edits = append(edits, edit{start, end, text})
+				edits = append(edits, edit{start, end, text, lineOf(b), ast.EndPos(b).Position().Line})
 				origins = append(origins, from...)
 			case inStages && isStage(b):
 				origins = append(origins, Origin{From: Source{name, lineOf(b)}})
@@ -213,14 +230,18 @@ func (x *expander) file(name string, data []byte) (out []byte, origins []Origin,
 		return nil
 	}
 	if err := walk(tree.Body, false); err != nil {
-		return nil, nil, false, err
+		return nil, nil, nil, err
 	}
-	at := 0
+	at, line := 0, 1
 	for _, e := range edits {
-		out = append(append(out, data[at:e.start]...), e.text...)
-		at = e.end
+		out = append(out, data[at:e.start]...)
+		line += bytes.Count(data[at:e.start], []byte("\n"))
+		end := line + strings.Count(e.text, "\n")
+		places = append(places, usePlace{e.line, e.endLine, line, end})
+		out = append(out, e.text...)
+		at, line = e.end, end
 	}
-	return append(out, data[at:]...), origins, len(edits) > 0, nil
+	return append(out, data[at:]...), origins, places, nil
 }
 
 // value is a literal given in a place.
@@ -350,8 +371,11 @@ func ownStages(file string, body ast.Body, use Source) ([]Origin, error) {
 type definition struct {
 	id, file string
 	src      *source
+	title    string
 	params   map[string]string // name -> label
+	order    []string          // the names as declared
 	required []string          // sorted
+	switches map[string]bool   // used in `// if:` only
 	slots    map[string]bool
 	stages   []*defStage
 	strings  []stringToken
@@ -379,6 +403,9 @@ func (x *expander) definition(id string) (*definition, error) {
 	data, ok := x.blocks[id+blockExt]
 	if !ok || !blockID.MatchString(id) {
 		return nil, errNoBlock
+	}
+	if data == nil {
+		return nil, fmt.Errorf("%s/%s%s is a symlink", blocksDir, id, blockExt)
 	}
 	d, err := parseDefinition(id, data)
 	if err != nil {
@@ -417,6 +444,9 @@ func parseDefinition(id string, data []byte) (*definition, error) {
 					return nil, failAt(file, n, "parameter %q is declared twice", name)
 				}
 				d.params[name] = strings.TrimSpace(label)
+				d.order = append(d.order, name)
+			} else {
+				d.title = m[2]
 			}
 		}
 		at = next
@@ -483,7 +513,7 @@ func parseDefinition(id string, data []byte) (*definition, error) {
 
 // findRequired: a parameter is optional when every stage holding it has its `// if:`, on itself or around it.
 func (d *definition) findRequired() error {
-	required, used := map[string]bool{}, map[string]bool{}
+	required, used, placed := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	var walk func([]*defStage, map[string]bool)
 	walk = func(stages []*defStage, outer map[string]bool) {
 		for _, s := range stages {
@@ -501,7 +531,7 @@ func (d *definition) findRequired() error {
 				}
 				for _, m := range placeholder.FindAllStringSubmatch(d.src.text(t.start, t.end), -1) {
 					if _, ok := d.params[m[1]]; ok {
-						used[m[1]] = true
+						used[m[1]], placed[m[1]] = true, true
 						// The strings of the nested stages are looked at again with their own conditions.
 						if !guarded[m[1]] && !inside(s.children, t) {
 							required[m[1]] = true
@@ -513,7 +543,9 @@ func (d *definition) findRequired() error {
 		}
 	}
 	walk(d.stages, nil)
+	d.switches = map[string]bool{}
 	for name := range d.params {
+		d.switches[name] = !placed[name]
 		if !used[name] {
 			return fmt.Errorf("%s: parameter %q is declared but not used", d.file, name)
 		}
@@ -576,7 +608,7 @@ func (d *definition) render(place *source, indent string, values map[string]valu
 				continue
 			}
 			if isSlot {
-				edits = append(edits, edit{start, end, slotText(place, filled.block, indent+indentAt(d.src, start))})
+				edits = append(edits, edit{start: start, end: end, text: slotText(place, filled.block, indent+indentAt(d.src, start))})
 				origins = append(origins, filled.origins...)
 				continue
 			}
@@ -602,7 +634,7 @@ func (d *definition) render(place *source, indent string, values map[string]valu
 			return "", nil, failAt(d.file, line, "%v (used in %s:%d)", err, use.File, use.Line)
 		}
 		if changed {
-			edits = append(edits, edit{t.start, t.end, text})
+			edits = append(edits, edit{start: t.start, end: t.end, text: text})
 		}
 	}
 	sort.Slice(edits, func(i, j int) bool { return edits[i].start < edits[j].start })
@@ -624,7 +656,7 @@ func (d *definition) removal(b *ast.BlockStmt) edit {
 			end += rest
 		}
 	}
-	return edit{start, min(end, d.tail), ""}
+	return edit{start: start, end: min(end, d.tail)}
 }
 
 // substitute fills the parameters into one string literal of a definition.
@@ -795,17 +827,22 @@ func reindent(data []byte, from, to int, indent string, strip bool, literals []s
 	return out.String()
 }
 
+// expandFolder is the config folder as Alloy is to run it.
+func expandFolder(dir string) (*Expansion, error) {
+	files, err := readDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	blocks, err := readBlocks(dir)
+	if err != nil {
+		return nil, err
+	}
+	return expand(files, blocks)
+}
+
 // expandCommand is `alloy-graph expand <config> <out>`: run.sh makes the running copy with it.
 func expandCommand(configDir, outDir string) error {
-	files, err := readDir(configDir)
-	if err != nil {
-		return err
-	}
-	blocks, err := readBlocks(configDir)
-	if err != nil {
-		return err
-	}
-	x, err := expand(files, blocks)
+	x, err := expandFolder(configDir)
 	if err != nil {
 		return err
 	}

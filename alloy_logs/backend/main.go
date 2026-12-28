@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -19,7 +20,9 @@ const generatedFile = "zz-logging.alloy"
 // Pipeline is the response of GET /api/pipeline.
 type Pipeline struct {
 	Files []File `json:"files"`
-	// Stale: the files differ from the copy Alloy runs, the add-on was not restarted since they changed.
+	// Blocks are the definitions of blocks/ (blocks.go).
+	Blocks []Block `json:"blocks"`
+	// Stale: the files, expanded, differ from the copy Alloy runs, the add-on was not restarted since they changed.
 	Stale bool `json:"stale"`
 	// Editable: PUT /api/file is on.
 	Editable bool `json:"editable"`
@@ -32,6 +35,10 @@ func readDir(dir string) (map[string][]byte, error) {
 	}
 	files := map[string][]byte{}
 	for _, p := range paths {
+		// Hidden files are not part of the config, as for `*.alloy` in a shell (a `._a.alloy` of a network share).
+		if strings.HasPrefix(filepath.Base(p), ".") {
+			continue
+		}
 		data, err := os.ReadFile(p)
 		if err != nil {
 			return nil, err
@@ -58,7 +65,9 @@ func isStale(config, running map[string][]byte) bool {
 func handler(s *saver, d *dryRunner, rec *recorder) http.Handler {
 	configDir, runningDir := s.configDir, s.runningDir
 	mux := http.NewServeMux()
+	d.configDir = configDir
 	mux.Handle("PUT /api/file", s)
+	mux.HandleFunc("POST /api/expand", serveExpand(configDir))
 	mux.HandleFunc("POST /api/match", serveMatch)
 	mux.HandleFunc("POST /api/dryrun/rules", d.serveRules)
 	mux.HandleFunc("POST /api/dryrun/stages", d.serveStages)
@@ -74,10 +83,15 @@ func handler(s *saver, d *dryRunner, rec *recorder) http.Handler {
 			http.Error(w, "cannot read the config folder: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		p := Pipeline{Files: parseFiles(config), Editable: s.enabled()}
+		blocks, err := readBlocks(configDir)
+		if err != nil {
+			http.Error(w, "cannot read the config folder: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		p := Pipeline{Files: parseFiles(config), Blocks: parseBlocks(blocks), Editable: s.enabled()}
 		if runningDir != "" {
 			running, err := readDir(runningDir)
-			p.Stale = err == nil && isStale(config, running)
+			p.Stale = err == nil && staleFiles(config, blocks, running)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")

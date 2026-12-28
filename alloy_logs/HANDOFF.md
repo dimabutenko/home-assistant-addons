@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 78 `DONE`, committed, not released: the API of the blocks (`backend/blocks.go`; "API" under "Reusable
+blocks" of `ARCHITECTURE.md`). No new dependency. Passed on Windows (results in `docs/tasks/78-blocks-backend.md`); the
+patched Alloy, the image and HA not run.
+
+- For task 79: the page gets `blocks`, `stage.label`, `stage.slots`; the expanded stages and the error of a place come from
+  `POST /api/expand`. Dry run steps of a component with a `stage.use` are numbered by the expanded stages, which the page
+  does not know yet. Do not release before task 84.
+- Next: task 79. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/79-blocks-stage-list.md`. Do not push without my approval."
+
 2026-12-28: task 77 `DONE`, committed, not released: the expander (`backend/expand.go`: `expand(files, blocks)`,
 `readBlocks`, the command `alloy-graph expand`), `run.sh` starts Alloy on the expansion. No new dependency. Passed on
 Windows (results in `docs/tasks/77-blocks-expander.md`); the image and HA not run.

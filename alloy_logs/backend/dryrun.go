@@ -38,6 +38,8 @@ const (
 // dryRunner starts one temporary Alloy at a time.
 type dryRunner struct {
 	alloy string
+	// configDir has the definitions for a stage.use of the component (handler sets it).
+	configDir string
 	// memInfo is /proc/meminfo; a system without that file (Windows) has no memory check.
 	memInfo   string
 	minMemory uint64 // bytes of MemAvailable below which a run is refused

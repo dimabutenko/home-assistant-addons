@@ -405,6 +405,11 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   positions are mapped back with it.
 - **What Alloy runs is the expanded text**: "stale", the debugger's stages and path, and the dry runs compare with or read
   the expansion. The stock Alloy UI shows it too.
+- **API** (`backend/blocks.go`): `GET /api/pipeline` has `blocks` (`name` is `blocks/<id>.stages`; params with
+  `required` and `switch`, slots, stages as positions in `source`, `error`) and, on a `stage.use`, `label` and `slots`.
+  `PUT /api/file` takes definitions by that name. `POST /api/expand` takes the body of a save (the list may be empty) and
+  returns `files` and `stages` (the origin of every expanded stage), nothing saved. The dry runs expand the component they
+  are given, so their step numbers are those of the expanded stages. A symlinked definition cannot be used.
 - **The page edits the files as written.** A place is one card with a form of values. A change of a definition changes no
   pipeline file. Detach replaces a place with its expanded text.
 - **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as

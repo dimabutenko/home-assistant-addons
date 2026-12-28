@@ -745,6 +745,9 @@ func (d *dryRunner) serveSampleStart(w http.ResponseWriter, r *http.Request) {
 	}
 	err := readRequestOf(w, r, maxSampleBody, &req)
 	var id string
+	if err == nil {
+		req.Component, err = d.expandComponent(req.Component)
+	}
 	switch {
 	case err != nil:
 	case req.Base == "":

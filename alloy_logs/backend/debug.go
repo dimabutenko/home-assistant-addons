@@ -180,11 +180,14 @@ func (rec *recorder) routes(mux *http.ServeMux) {
 
 // running reads the files Alloy runs.
 func (rec *recorder) runningFiles() (map[string][]byte, error) {
-	dir := rec.runningDir
-	if dir == "" {
-		dir = rec.configDir
+	if rec.runningDir != "" {
+		return readDir(rec.runningDir)
 	}
-	return readDir(dir)
+	x, err := expandFolder(rec.configDir)
+	if err != nil {
+		return nil, err
+	}
+	return x.Files, nil
 }
 
 func findProcess(files map[string][]byte, id string) (Component, bool) {
@@ -241,7 +244,11 @@ func (rec *recorder) start(id string, stop *breakpointRequest) error {
 		if err != nil {
 			return fail(http.StatusInternalServerError, "cannot read the config folder")
 		}
-		if isStale(config, files) {
+		blocks, err := readBlocks(rec.configDir)
+		if err != nil {
+			return fail(http.StatusInternalServerError, "cannot read the config folder")
+		}
+		if staleFiles(config, blocks, files) {
 			return fail(http.StatusConflict, "the files are newer than the running Alloy: restart the add-on")
 		}
 	}

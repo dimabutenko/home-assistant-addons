@@ -21,5 +21,15 @@ other suffix), a mapped validation error, rollback of a mixed save when the relo
 `blocks/`, not stale after a start and after a save, the zip. `python tests/test_addon.py`.
 
 ## Definition of Done
-- [ ] Code and tests green.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code and tests green.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Results (2026-12-28, Windows)
+- `go vet ./... && go test ./...` (without `ALLOY`) and `tests/test_addon.py` pass; linux/arm64 builds. With the stock
+  Alloy 1.23.0 the new test of a moved `alloy validate` message passes; the two differential tests of the debugger fail
+  with that binary, as it has no live debugging of sources (they need the patched Alloy, not run).
+- Decisions: `expanded/` is in the zip only when a file has a `stage.use`; when the expansion fails the zip has
+  `expanded/ERROR.txt` instead. A message of `alloy validate` which is moved to another line loses its quoted text and
+  column. Messages of a failed reload are not mapped.
+- Fixed here: since task 77 `alloy-graph expand` also copied hidden `*.alloy` files (`._a.alloy`); they are left out again.
+- Not run: the web tests (`web/` unchanged; the page does not show blocks before task 79), the image build, HA.

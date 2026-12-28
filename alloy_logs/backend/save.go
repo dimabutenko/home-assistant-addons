@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,11 +11,13 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"maps"
 	"mime"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -32,7 +35,7 @@ const (
 	backupTime  = "20060102T150405.000000000Z"
 )
 
-// saver replaces, creates or deletes *.alloy files of the config folder, all of them or none, and makes Alloy load them. Nothing here logs file contents or Alloy's messages
+// saver replaces, creates or deletes *.alloy files and block definitions of the config folder, all of them or none, and makes Alloy load them. Nothing here logs file contents or Alloy's messages
 // (they may quote secrets from the files).
 type saver struct {
 	configDir, runningDir, backupDir string
@@ -105,17 +108,32 @@ func (s *saver) handle(w http.ResponseWriter, r *http.Request) ([]*change, error
 	if !utf8.Valid(body) {
 		return nil, fail(http.StatusBadRequest, "the content is not valid UTF-8")
 	}
+	files, err := decodeChanges(body)
+	if err == nil && len(files) == 0 {
+		err = badChanges
+	}
+	if err != nil {
+		return files, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return files, s.save(files)
+}
+
+var badChanges = fail(http.StatusBadRequest, "bad JSON: files with name and either content or delete with base are required")
+
+// decodeChanges reads {"files": [...]}. The files of an oversized request are returned with the error, for the log.
+func decodeChanges(body []byte) ([]*change, error) {
 	var req struct {
 		Files []*change `json:"files"`
 	}
-	bad := fail(http.StatusBadRequest, "bad JSON: files with name and either content or delete with base are required")
-	if err := json.Unmarshal(body, &req); err != nil || len(req.Files) == 0 {
-		return nil, bad
+	if err := json.Unmarshal(body, &req); err != nil {
+		return nil, badChanges
 	}
 	total, seen := 0, map[string]bool{}
 	for _, c := range req.Files {
 		if c == nil || !c.complete() || seen[c.Name] {
-			return nil, bad
+			return nil, badChanges
 		}
 		seen[c.Name] = true
 		if c.Delete {
@@ -129,9 +147,7 @@ func (s *saver) handle(w http.ResponseWriter, r *http.Request) ([]*change, error
 	if total > maxTotal {
 		return req.Files, fail(http.StatusBadRequest, "the files are larger than %d KiB together", maxTotal>>10)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return req.Files, s.save(req.Files)
+	return req.Files, nil
 }
 
 func (s *saver) check(changes []*change) error {
@@ -181,12 +197,14 @@ func (s *saver) save(changes []*change) error {
 		}
 		written++
 	}
-	running := err == nil
-	if err == nil {
+	// A change of definitions only that leaves the running copy as it is needs no reload.
+	same := onlyDefinitions(changes) && maps.EqualFunc(snapshot, staged.Files, bytes.Equal)
+	running := err == nil && !same
+	if running {
 		what = "cannot update the running copy"
-		err = replaceDir(s.runningDir, staged)
+		err = replaceDir(s.runningDir, staged.Files)
 	}
-	if err == nil {
+	if err == nil && running {
 		status, what = http.StatusBadGateway, "Alloy did not reload"
 		err = s.reload()
 	}
@@ -204,7 +222,8 @@ func (s *saver) save(changes []*change) error {
 func (s *saver) rollBack(written []*change, snapshot map[string][]byte, running bool, status int, cause string) error {
 	var errs []error
 	var backups []string
-	for _, c := range written {
+	// Backwards: the change which made the blocks folder comes last and finds it empty.
+	for _, c := range slices.Backward(written) {
 		errs = append(errs, c.restore(s.configDir))
 		if c.backup != "" {
 			backups = append(backups, c.backup)
@@ -224,41 +243,33 @@ func (s *saver) rollBack(written []*change, snapshot map[string][]byte, running 
 	return fail(status, "%s; the previous state is restored", cause)
 }
 
-// stage is the folder Alloy would run after the save: the config files with the changes, and the generated logging block.
-func (s *saver) stage(changes []*change) (map[string][]byte, error) {
-	files, err := readDir(s.configDir)
+func onlyDefinitions(changes []*change) bool {
+	return !slices.ContainsFunc(changes, func(c *change) bool { return !definitionName(c.Name) })
+}
+
+// stage is the folder Alloy would run after the save: the config files with the changes, expanded, and the generated
+// logging block.
+func (s *saver) stage(changes []*change) (*Expansion, error) {
+	x, err := expandChanged(s.configDir, changes)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read the config folder: %w", err)
+		return nil, err
 	}
-	for n := range files {
-		if strings.HasPrefix(n, ".") { // run.sh (`*.alloy`) does not copy these
-			delete(files, n)
-		}
-	}
-	for _, c := range changes {
-		if c.Delete {
-			delete(files, c.Name)
-		} else {
-			files[c.Name] = c.data()
-		}
-	}
-	delete(files, generatedFile)
 	logging, err := os.ReadFile(filepath.Join(s.runningDir, generatedFile))
 	if err == nil {
-		files[generatedFile] = logging
+		x.Files[generatedFile] = logging
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("cannot read the running copy: %w", err)
 	}
-	return files, nil
+	return x, nil
 }
 
-func (s *saver) validate(files map[string][]byte) error {
+func (s *saver) validate(x *Expansion) error {
 	dir, err := os.MkdirTemp("", "alloy-validate-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	for name, data := range files {
+	for name, data := range x.Files {
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 			return err
 		}
@@ -273,7 +284,8 @@ func (s *saver) validate(files map[string][]byte) error {
 	case err == nil:
 		return nil
 	case ctx.Err() == nil && errors.As(err, &exit):
-		return fail(http.StatusUnprocessableEntity, "%s", strings.ReplaceAll(string(out), dir+string(os.PathSeparator), ""))
+		message := strings.ReplaceAll(string(out), dir+string(os.PathSeparator), "")
+		return fail(http.StatusUnprocessableEntity, "%s", x.sourceErrors(message))
 	default:
 		return fmt.Errorf("cannot run alloy validate: %w", err)
 	}
@@ -284,6 +296,8 @@ func (s *saver) backup(name string, data []byte) (string, error) {
 	if err := os.MkdirAll(s.backupDir, 0o700); err != nil {
 		return "", err
 	}
+	// A definition is kept as blocks.<id>.stages: no config file has such a name.
+	name = strings.ReplaceAll(name, "/", ".")
 	path := filepath.Join(s.backupDir, name+"."+time.Now().UTC().Format(backupTime))
 	if err := writeFile(path, data, 0o600); err != nil {
 		return "", err

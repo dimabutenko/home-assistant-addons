@@ -1,6 +1,14 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: read-only review of the user's live pipeline and a component reference of Alloy 1.23.0, both outside the
+repository: `E:\src\alloy-review\` (`review.md`: findings, the user's decisions, next steps; `current/`: copy of the HA
+files; `fetch.py`, `loki.py`), https://claude.ai/artifact/VvNMsoynHV9uNhcM3cFcui. No add-on code changed, nothing saved to
+HA, no `docs/tasks/` file. Verified: metrics and Loki queries; `multiline` timeout flush tried on stock Alloy 1.23.0.
+No finding is implemented. No blockers.
+
+- Next: see "Prompt for next session". Saving to HA, changes in `smart-home` and pushes need the user's approval.
+
 2026-12-28: task 95 `DONE`: **0.36.4** runs on HA, checked read-only through Ingress: closing quiet live debugging pages
 frees their streams within 10 s, no nginx warning or error since the restart. Ticket 354 is closed with the user's approval.
 
@@ -334,7 +342,21 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
   path. Not measured: cost of the extra source streams on HA.
 
 ## Prompt for next session
-The one in the newest entry of "Status".
+```
+Add-on alloy_logs in E:\src\home-assistant-addons. Read E:\src\alloy-review\review.md first (findings, the user's
+decisions, "Handoff"), then alloy_logs/CLAUDE.md, ARCHITECTURE.md (Pipeline graph, Reusable blocks) and HANDOFF.md
+(Status). There is no docs/tasks file: this is work on the pipeline config on HA, not add-on code.
+State: add-on 0.36.4 on HA; review done, nothing changed on HA.
+Do, in this order:
+1. Run E:\src\alloy-review\fetch.py for a fresh copy. On a copy prepare finding 1 (approved: drop the sys_resource
+   AppArmor denials and the records that go with them), 4, 6, 7 (without the gate generator), 8 and 9; for 10 verify
+   the guesses first and change only what is confirmed. Run alloy validate, check against real lines, show the diff.
+2. Finding 5: find the cause of Frigate's 400 (read-only) and propose a fix.
+3. Findings 3 and 2: investigate and propose, change nothing.
+4. Record the outcome in alloy_logs/HANDOFF.md and review.md.
+Not allowed yet: saving to HA (ask after the diff), changes in smart-home, push.
+Reply to me in Russian.
+```
 
 Earlier entries:
 Task 59, spike of recording and replay (2026-12-27, done, no add-on code; `docs/tasks/59-debug-record-spike.md`):

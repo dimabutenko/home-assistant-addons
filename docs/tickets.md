@@ -78,7 +78,8 @@ One or two sentences.
 Fill these on every ticket you create or change, not only the description:
 - `title`, `priority`, `hex_color` (see New ticket).
 - `start_date` = `First seen`, `end_date` = `Last seen` (RFC 3339).
-- `percent_done`: 1 when the task is closed, 0 when it is reopened.
+- `percent_done` (0..1): keep it current while you work on the ticket (start, milestones, finish); 1 when the task
+  is closed, 0 when it is reopened.
 - Labels: the fingerprint area (the part before `:`), the `Category` (not `unknown`), and `agent_fixable` if
   `Agent fixable: yes`. Use an existing label, create it only if missing:
   - `GET $v/api/v2/labels?per_page=50` (paged); `POST $v/api/v2/labels` with `{"title":"network"}`

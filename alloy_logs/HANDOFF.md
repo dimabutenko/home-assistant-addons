@@ -7,10 +7,16 @@ Frigate 400: likely `certsync` TLS probe, not proven. Loki outage: with stock 1.
 loses the buffered lines (tried locally on Windows). Details and proposals: "Handoff, 2026-12-28 (4)" in
 `E:\src\alloy-review\review.md`.
 
-- Same day, later: the lines the new filters drop were deleted from Home Loki (nine requests, counts 0, processing not
-  finished when last read). Frigate TLS turned off (no 400 line in 4 min). Approved, not started: Loki outage, full
-  variant (WAL + patch 0004), then `smart-home` (finding 2). Details: "Handoff, 2026-12-28 (6)" in `review.md`.
-- Next: the Loki outage work (ticket, then `docs/tasks/96-*`). Push and saving to HA need approval.
+- Same day, later: the lines the new filters drop were deleted from Home Loki (nine requests, counts 0). Frigate TLS
+  turned off.
+- Task 96 (keep lines while Loki is down) `IN_PROGRESS`: analysis and spec only, `docs/tasks/96-keep-lines-during-loki-outage.md`;
+  no code, patch or `run.sh` change. Tickets 355 (this) and 356 (Frigate 400, with Resolution) created, both open.
+- Verified: v1.23.0 sources read (patches 0001-0006 apply to a clone); no `"" 400` line in Loki from 11:30:59Z to 11:41Z;
+  the nine delete requests were **4 % Complete**, not `processed`. Not verified: anything of patch 7 or of the WAL with a
+  real Loki; counting again after the deletes finish.
+- Decision: the patch is `0007` (`PATCH_LEVEL=5`), the approved "0004" is taken. To tell the user: the spec proposes to
+  keep the whole `loki.write` WAL folder out of add-on backups.
+- Pending approvals: push, release, saving the pipeline to HA, closing tickets 355 and 356.
 
 2026-12-28: review findings 1, 4, 6-10 prepared in `E:\src\alloy-review\proposed\` (diff `changes.diff`): `alloy validate`
 passes, old and new compared locally on real lines. **Nothing saved to HA**, no add-on code changed. Details and next
@@ -358,14 +364,17 @@ Research of relabel debugging and the end-to-end path (2026-12-27, code read onl
 
 ## Prompt for next session
 ```
-Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read "Handoff, 2026-12-28 (6)" and finding 3
-in "(4)" of E:\src\alloy-review\review.md, then alloy_logs/CLAUDE.md, ARCHITECTURE.md and docs/tickets.md.
-State: add-on 0.36.4 on HA, new filters live, old noise deleted from Loki, Frigate TLS off (smart-home 8d3fccc, unpushed).
-Approved: Loki outage, full variant (WAL, max_segment_age 168h, max_backoff_retries 0, patch 0004 so that replay starts at
-the saved segment, --stability.level=experimental in run.sh). Test tool: E:\src\alloy-review\waltest.py.
-Next: create the Vikunja ticket (and one for the Frigate 400 fix, with Resolution), write docs/tasks/96-<slug>.md, then
-implement and test it. Also check the nine Loki delete requests are processed (GET via Grafana proxy, loki.py).
-After that, in another chat: smart-home (finding 2, approved).
+Add-on alloy_logs in E:\src\home-assistant-addons (branch alloy_logs/task31). Read alloy_logs/CLAUDE.md, "Status" of
+alloy_logs/HANDOFF.md, alloy_logs/docs/tasks/96-keep-lines-during-loki-outage.md, "Patched Alloy" in ARCHITECTURE.md and
+docs/tickets.md.
+State: add-on 0.36.4 on HA. Task 96 has the spec only, no code. Tickets 355 (outage) and 356 (Frigate 400) exist, open.
+Patched sources for work: C:\temp\alloy96\alloy (v1.23.0 + patches 0001-0006 in one local commit; re-clone if gone).
+Next: write alloy-patches/0007 (replay from the saved segment) with a Go test, PATCH_LEVEL=5, then run.sh, backend,
+config.yaml as in the spec; test with E:\src\alloy-review\waltest.py and then against a real Loki (old duplicates).
+Also check the nine Loki delete requests are processed (they were 4% on 2026-12-28: C:\temp\alloy96\check.py, or GET
+.../loki/api/v1/delete through the Grafana proxy with E:\src\alloy-review\loki.py) and count again.
+Tell the user: the patch is 0007, not 0004; the spec proposes to exclude the WAL folder from backups.
+After that, in another chat: smart-home (finding 2 in "Handoff, 2026-12-28 (4)" of E:\src\alloy-review\review.md, approved).
 Not allowed yet: push, release, saving the pipeline to HA, closing tickets. SSH add-on may be started when needed; stop it
 after.
 ```

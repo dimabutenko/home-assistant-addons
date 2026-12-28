@@ -97,3 +97,4 @@
 | 93 | [The running Alloy on the pages of processors and rules (0.36.2)](93-running-on-pages.md) | DONE |
 | 94 | [No nginx log noise for normal use (0.36.3)](94-nginx-log-noise.md) | DONE |
 | 95 | [Heartbeat in the live debugging stream (patch 6)](95-debug-stream-heartbeat.md) | DONE |
+| 96 | [Keep the lines while Loki is down (WAL, patch 7)](96-keep-lines-during-loki-outage.md) | IN_PROGRESS |

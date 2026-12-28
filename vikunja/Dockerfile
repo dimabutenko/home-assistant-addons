@@ -24,10 +24,11 @@ ENV CGO_ENABLED=1
 RUN go build -ldflags "-s -w -X code.vikunja.io/api/pkg/version.Version=${VIKUNJA_VERSION}" -o /vikunja .
 
 FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
-RUN apk add --no-cache nginx ca-certificates tzdata
+RUN apk add --no-cache nginx python3 ca-certificates tzdata
 COPY --from=api /vikunja /app/vikunja/vikunja
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY run.sh /run.sh
 COPY autologin.js /app/autologin.js
+COPY ha_users.py /app/ha_users.py
 RUN chmod +x /run.sh
 CMD ["/run.sh"]

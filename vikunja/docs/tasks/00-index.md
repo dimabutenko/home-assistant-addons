@@ -7,5 +7,6 @@
 | 03 | [Add-on files: config.yaml, options, docs, icons, tests, reference row](03-addon-files.md) | DONE |
 | 04 | [CI image build, release 0.1.0, check on Home Assistant (read-only)](04-ci-release.md) | DONE |
 | 05 | [Internal API listener (API tokens only) so other add-ons / Home Assistant can create tasks](05-api-listener.md) | DONE |
+| 06 | [One Vikunja account per Home Assistant user](06-ha-users.md) | DONE |
 
 Each spec is written before its task is started.

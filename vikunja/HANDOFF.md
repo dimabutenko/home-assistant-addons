@@ -1,5 +1,12 @@
 # vikunja handoff
 
+## Task 06 (2026-12-28, ticket #346): one account per Home Assistant user, version 0.3.0
+- Committed on branch `vikunja/ha-users` (worktree of `origin/main`). NOT pushed, not built in CI, not installed.
+- New runtime package: `python3` (for `ha_users.py`). Design and decisions: `ARCHITECTURE.md`, Problem 2.
+- Verified: `python tests/test_addon.py` 17 OK. Native run (official v2.9.1 Windows binary, `run.sh`, nginx, a test proxy that sets the ingress headers, headless Edge): update from 0.2.4 data (renamed, name set, tasks and an API token kept), fresh data, second user reads and gets 403 on write, switching users in one browser.
+- NOT verified: Docker build, `python3` on alpine, real ingress headers and path prefix, file mode 600, anything on Home Assistant.
+- After install the owner must open the panel before the other users (`DOCS.md`, "Updating from 0.2.x").
+
 ## Status (2026-12-22)
 Tasks 01-05 DONE (05: committed locally, NOT pushed; the new version 0.2.0 is not built in CI and not installed). No further planned task: next step is the user's push approval, the CI build, install of 0.2.0 on Home Assistant and a real call from another add-on.
 

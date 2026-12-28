@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Every Home Assistant user now gets their own Vikunja account, created on their first visit (before: everyone shared one).
+- The first one to open the panel owns the installation. After an update this is the old `homeassistant` account under your name, with all its tasks, bots and API tokens: **open the panel before anyone else**.
+- Everyone else can only read the shared project (new option `shared_project_id`, default 1).
+- Display names come from Home Assistant.
+
 ## 0.2.4
 
 - No more nginx warnings "buffered to a temporary file" on large task requests and responses.

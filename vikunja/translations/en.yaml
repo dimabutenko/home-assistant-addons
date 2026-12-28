@@ -1,6 +1,9 @@
 configuration:
   autologin:
     name: Automatic sign-in
-    description: Sign in to the sidebar panel without a login page, as one shared user. Turn off to use the normal Vikunja login (registration is then open through the panel).
+    description: Sign in to the sidebar panel without a login page, each Home Assistant user to their own account. Turn off to use the normal Vikunja login (registration is then open through the panel).
+  shared_project_id:
+    name: Shared project
+    description: Number of the project that accounts other than the first one can read (0 = none).
 network:
   8100/tcp: API listener port (API tokens only)

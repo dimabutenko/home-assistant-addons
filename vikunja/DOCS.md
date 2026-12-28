@@ -4,27 +4,38 @@ Vikunja `v2.9.1` (pinned) served through Home Assistant ingress. The sidebar pan
 
 ## Setup
 1. Install and start the add-on.
-2. Open **Vikunja** in the sidebar. The first start creates the account `homeassistant` and the panel opens already signed in.
+2. Open **Vikunja** in the sidebar. **The first person to do this owns the installation**: an account with their Home Assistant login and name is created and signed in.
+3. Everyone who opens the panel later gets an own account that can only read the shared project (project 1, the owner's first project).
 
 ## Options
 | Option | Default | Meaning |
 |---|---|---|
-| `autologin` | `true` | Sign in to the panel automatically as the generated user. `false`: normal Vikunja login page; registration is open (the panel is reachable only through Home Assistant) so you can create your own account. |
+| `autologin` | `true` | Sign in to the panel automatically, each Home Assistant user to their own account. `false`: normal Vikunja login page; registration is open (the panel is reachable only through Home Assistant) so you can create your own account. |
+| `shared_project_id` | `1` | Project that accounts other than the owner's can read. `0`: share nothing. |
 
-Restart the add-on after changing the option.
+Restart the add-on after changing an option.
 
-## Security trade-off
-With `autologin: true` **everyone who can open the panel acts as the same Vikunja user**. Home Assistant has already authenticated them; Vikunja has no per-person separation in this mode. Registration is closed. The login password is never sent to the browser: nginx inside the add-on posts it to Vikunja and returns only the session token. Only the Supervisor ingress proxy can reach that endpoint.
+## Accounts
+- Accounts exist only for people who have opened the panel; they are matched by the Home Assistant user id. The display name follows Home Assistant.
+- The owner has full rights to their projects. Others read the shared project; in their own account they can still create projects of their own.
+- The owner is not a Vikunja instance administrator: that is a licensed feature upstream.
+- Removing a Home Assistant user keeps their Vikunja account. Changing `shared_project_id` does not withdraw earlier access: remove it in the project's sharing settings.
+- The panel is open to Home Assistant administrators only.
+- Home Assistant has already authenticated the person; passwords are generated, stored in `/data` and never sent to the browser. Registration is closed.
+
+### Updating from 0.2.x
+The old shared account `homeassistant` becomes the account of **the first person who opens the panel**: it is renamed to their login, and keeps its tasks, bot users and API tokens. So after the update open the panel yourself before anyone else and check that your name is shown.
+
+Make a backup of the add-on before the update (Home Assistant offers it in the update dialog). If someone else got there first, restore it and open the panel yourself first.
 
 ## Data
-Everything is in `/data` (included in add-on backups): `vikunja.db` (SQLite), `files/` (attachments), `secret` (session signing key), `autologin` (generated user name and password, mode 600).
+Everything is in `/data` (included in add-on backups): `vikunja.db` (SQLite), `files/` (attachments), `secret` (session signing key), `ha_users.json` (accounts and generated passwords, mode 600), `autologin` (only on installs made before 0.3.0).
 
-Reset: not supported in place in 0.1.0. Deleting only `/data/autologin` makes the next start fail (the user `homeassistant` already exists in the database). To start clean, stop the add-on and delete both `autologin` and `vikunja.db` (this removes all tasks).
+To start clean, stop the add-on and delete `vikunja.db`, `ha_users.json` and `autologin` (this removes all tasks).
 
 ## Troubleshooting
-- **Login page appears instead of the tasks:** Vikunja limits logins per client IP (10 per window, HTTP 429). Behind ingress every request comes from one address, so repeated logins (for example clearing browser storage many times) block auto sign-in for about a minute. Wait and reload; no retry is built in.
+- **Login page appears instead of the tasks:** see the add-on log for the reason. Vikunja also limits logins to 60 per minute for everyone together (HTTP 429); wait and reload.
 - **Blank page or broken assets:** check the add-on log; the add-on rewrites paths using the `X-Ingress-Path` header set by the Supervisor.
-- **Add-on does not start with an error about the user:** see the log; the credentials file is removed on failure and recreated on the next start.
 
 ## Creating tasks from other add-ons and Home Assistant (API listener)
 Besides the panel, the add-on listens on port `8100` inside the add-on network (by default no published port, not reachable from your LAN; to reach it from the LAN set a host port in the add-on **Network** tab, and pick a number that no other add-on uses, for example not `8100` if Zigbee2MQTT Hutor has it). It accepts only Vikunja **API tokens**; there is no auto sign-in there, and the sign-in, registration, token-management, password-reset and websocket endpoints are refused (403). A request without `Authorization: Bearer tk_...` gets 401.
@@ -44,7 +55,7 @@ rest_command:
       Content-Type: application/json
     payload: '{"title": "{{ title }}"}'
 ```
-Call `rest_command.vikunja_add_task` with `title`. Tokens belong to the `homeassistant` user, so tasks land in its projects. A token cannot be used for the panel sign-in.
+Call `rest_command.vikunja_add_task` with `title`. A token acts as the user who created it. A token cannot be used for the panel sign-in.
 
 ## License
 Vikunja is licensed under the GNU AGPLv3 (https://github.com/go-vikunja/vikunja, `LICENSE` of tag `v2.9.1`). This add-on builds the unmodified upstream source with only a build-time base path setting; the source of the build is the pinned upstream tag.

@@ -1,6 +1,11 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: release **0.36.0** (tasks 87-91): `addon-check` passed, pushed to `origin/main` with the user's approval. The
+Docker image and HA not run yet.
+
+- Next: the user's update, then read-only checks on HA. No blockers.
+
 2026-12-28: task 91 `DONE`, committed, not released: the stock Alloy UI is not reachable, nginx passes to Alloy only
 `GET /api/v0/web/`, `/-/ready`, `/-/healthy` and `/metrics`; a new request of `web/` to Alloy needs a path there. Checked
 on Windows with the patched Alloy (results in `docs/tasks/91-remove-alloy-ui.md`); the image and HA not run. No new

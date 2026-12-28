@@ -14,6 +14,9 @@ anonymous browsing off, header name `X-Remote-User-Name`.
 5.0.2 on Home Assistant, the domain behind the reverse proxy, pairing, sync from a reader, the statistics import,
 whether `admin` still has the initial password.
 
+## Pending approvals
+No push and no change on Home Assistant is approved. Push target: `origin/main` (the remote has only `main`).
+
 ## Next
 1. Ask to push; after the build install 5.0.2 and check port 18084.
 2. User: passwords in CWA (DOCS.md), the domain in the reverse proxy, download the plugin by that domain, pair the

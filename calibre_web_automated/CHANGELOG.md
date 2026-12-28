@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.2
+
+- The host port `18084` now serves the whole application, so the CWA KOReader plugin works and a domain of its own can point to it. It asks for a CWA password; before you publish it, read "Access without Home Assistant" on the Documentation tab.
+
 ## 5.0.1
 
 - The host port `18084` also serves KOReader sync (`/kosync`): reading progress and reading statistics. Version 4.0.8.2 had closed it.

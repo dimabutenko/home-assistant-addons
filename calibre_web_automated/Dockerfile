@@ -15,7 +15,7 @@ RUN sed -i 's/\r$//' /etc/nginx/ha-ingress.conf /usr/local/bin/ha-entrypoint \
     && chmod 0755 /usr/local/bin/ha-entrypoint
 
 # A first start may rewrite the ownership of a large library before the app answers.
-# 8085 is the OPDS port of nginx: any HTTP answer means nginx is alive.
+# 8085 is the direct port of nginx: any HTTP answer means nginx is alive.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
     CMD curl -fs -o /dev/null --max-time 2 http://127.0.0.1:8083/health/live && curl -s -o /dev/null --max-time 2 http://127.0.0.1:8085/
 

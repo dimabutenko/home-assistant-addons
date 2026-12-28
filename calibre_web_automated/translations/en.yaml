@@ -1,2 +1,2 @@
 network:
-  8085/tcp: OPDS catalog and KOReader sync (reading apps)
+  8085/tcp: Web UI, OPDS catalog and KOReader sync

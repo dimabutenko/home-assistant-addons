@@ -1,15 +1,16 @@
 # alloy_logs — handoff
 
 ## Status
-2026-12-28: task 93 `DONE`: **0.36.2** is pushed (26eaafe) and runs on HA. Checked in a headless browser through Ingress:
-the stage page of `loki.process.journal` and the page of `loki.relabel.journal_fields` show **In the running Alloy**
-(healthy) and **Live debugging**, which opens `#/live/<id>`. Ticket 353 waits for the user's approval to close.
-Not checked: the dark theme, an unhealthy component.
+2026-12-28: task 94 `DONE` (ticket 354, open): **0.36.3** committed, not pushed: no nginx error for a quiet live
+debugging stream and no warning for a large pipeline (results in `docs/tasks/94-nginx-log-noise.md`). No new dependency.
+Not run on HA.
 
-- Found in the add-on log, not fixed, no ticket yet: nginx logs `upstream timed out` for every live debugging stream
-  quiet for 60 s (`/api/v0/web/debug/` has the default `proxy_read_timeout`; the page reopens it), and a `[warn]` for
-  each `GET /pipeline/api/pipeline` buffered to a temporary file.
-- Next: the user decides on closing 353 and on fixing the two log messages. No blockers.
+- Next: push with the user's approval, the user updates, then check the add-on log on HA, also that a live debugging page
+  closed while quiet leaves no open stream (Ingress may keep it up to 1 h). No blockers.
+- The warning for the request body of a save (`PUT /pipeline/api/file`) stays, not asked for.
+
+2026-12-28: task 93 `DONE`: **0.36.2** runs on HA, checked in a headless browser through Ingress: the stage and rules
+pages show **In the running Alloy** and **Live debugging**. Ticket 353 is closed with the user's approval.
 
 2026-12-28: **0.36.1** runs on HA, checked in a headless browser through Ingress: rates on the lines, the panel with
 **In the running Alloy** and live debugging of the journal source work. Ticket 352 waits for the user's approval to close.

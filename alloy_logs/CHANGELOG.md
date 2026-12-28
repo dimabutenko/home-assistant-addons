@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.3
+- The add-on log no longer gets an error for every minute of a quiet live debugging stream, nor a warning for every load of a large pipeline.
+
 ## 0.36.2
 - The stage page of a `loki.process` and the page of relabel rules show what the running Alloy says about the component, with the **Live debugging** button.
 

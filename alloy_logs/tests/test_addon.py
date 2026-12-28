@@ -57,7 +57,11 @@ for path in ("/api/v0/web/graph", "/api/v0/web/debug/"):
     stream = nginx.split("location %s {\n" % path)[-1].split("\n    }")[0]
     check("proxy_hide_header Content-Type;" in stream and "add_header Content-Type application/octet-stream;" in stream,
           "nginx: Ingress does not compress and hold back the stream " + path)
-check("location / { return 404; }" in nginx, "nginx: everything else is not proxied")
+check("proxy_read_timeout 1h;" in nginx.split("location /api/v0/web/debug/ {\n")[-1].split("\n    }")[0],
+      "nginx: a quiet live debugging stream is not cut")
+check("proxy_max_temp_file_size 0;" in nginx.split("location /pipeline/api/ {\n")[-1].split("\n    }")[0],
+      "nginx: no temporary file for an answer of the backend")
+check("location / { return 404; }" in nginx,"nginx: everything else is not proxied")
 check("location = / { return 302 pipeline/; }" in nginx, "nginx: the add-on opens on the pipeline page")
 check("location /pipeline/ {" in nginx and "default-src 'self'" in nginx and "127.0.0.1:12347" in nginx, "nginx: pipeline page")
 page = nginx.split("location = /pipeline/index.html {")[-1].split("}")[0]

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.36.4
+- A live debugging page closed while nothing flowed no longer leaves its connection open for an hour, ending with an error in the add-on log.
+
 ## 0.36.3
 - The add-on log no longer gets an error for every minute of a quiet live debugging stream, nor a warning for every load of a large pipeline.
 

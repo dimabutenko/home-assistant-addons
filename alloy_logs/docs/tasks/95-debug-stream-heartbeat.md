@@ -21,6 +21,11 @@ On HA after the release: quiet live pages closed, Alloy `go_goroutines` back to 
 `upstream timed out` after an hour.
 
 ## Definition of Done
-- [ ] Checks green, results written here.
-- [ ] Binary `v1.23.0+alloylogs.4` released, 0.36.4 pins it.
+- [x] Checks green, results written here.
+- [x] Binary `v1.23.0+alloylogs.4` released, 0.36.4 pins it.
 - [ ] Checked on HA; `00-index.md`, `HANDOFF.md`, ticket 354 updated.
+
+## Results (2026-12-28)
+- Windows: the Go test of the patched `internal/web/api`, `npm test` (229 passed, 2 skipped), `npm run build` and
+  `test_addon.py` passed. CI built and released `alloy-v1.23.0-patch4`.
+- Not verified: the Docker image, HA, that a write makes Ingress close the stream.

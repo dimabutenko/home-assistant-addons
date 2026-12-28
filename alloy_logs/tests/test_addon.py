@@ -74,6 +74,9 @@ check("client_max_body_size 8m;" in nginx, "nginx: the files of one save fits in
 check("alloy-graph" in run and "done &" in run, "run.sh: the backend restarts alone")
 check('alloy-graph expand "$CONFIG_DIR" "$RUN_DIR" ||' in run and "cp " not in run, "run.sh: the running copy is the expansion")
 check("COPY run.sh /run.sh" in docker and os.path.exists(os.path.join(D, "run.sh")), "run.sh")
+check("alloy run --stability.level=experimental " in run, "run.sh: the WAL of loki.write needs the experimental level")
+check('backup_exclude:\n  - "*/alloy/loki.write.*"' in open(os.path.join(D, "config.yaml"), encoding="utf-8").read().replace("\r\n", "\n"),
+      "config.yaml: the WAL is not backed up")
 for var in ("LOKI_URL", "JOURNAL_PATH"):
     check("export" in run and var in run, "run.sh must export " + var)
 check(re.search(r'EDITABLE=false\s+\[ "\$\{CONFIG_DIR%/\}" = /config \] && EDITABLE=true', run) is not None

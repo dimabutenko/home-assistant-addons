@@ -51,7 +51,9 @@ while true; do
   alloy-graph -config "$CONFIG_DIR" -running "$RUN_DIR" -editable="$EDITABLE" || echo "WARNING: alloy-graph exited, restarting"
   sleep 5
 done &
-alloy run --server.http.listen-addr=127.0.0.1:12346 --storage.path=/data/alloy --disable-reporting "$RUN_DIR" &
+# The WAL of loki.write (lines survive a restart during a Loki outage) is experimental in Alloy: `alloy run` refuses it
+# without the flag, `alloy validate` does not need it.
+alloy run --stability.level=experimental --server.http.listen-addr=127.0.0.1:12346 --storage.path=/data/alloy --disable-reporting "$RUN_DIR" &
 ALLOY_PID=$!
 nginx -g 'daemon off;' &
 NGINX_PID=$!

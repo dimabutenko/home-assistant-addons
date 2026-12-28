@@ -14,6 +14,10 @@ init: false
 journald: true
 map:
   - app_config:rw
+# The WAL of loki.write and its savepoint: a restored one would only send old lines again, and a savepoint without its
+# segments would make Alloy skip lines.
+backup_exclude:
+  - "*/alloy/loki.write.*"
 watchdog: "http://[HOST]:[PORT:12345]/-/ready"
 ports:
   3500/tcp: 3500

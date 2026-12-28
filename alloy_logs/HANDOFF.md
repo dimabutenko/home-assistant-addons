@@ -1,6 +1,13 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: **0.36.1** runs on HA, checked in a headless browser through Ingress: rates on the lines, the panel with
+**In the running Alloy** and live debugging of the journal source work. Ticket 352 waits for the user's approval to close.
+
+- Found: the stage page of a `loki.process` and the page of a `loki.relabel` have neither **In the running Alloy** nor the
+  **Live debugging** button; only components that open the side panel of the graph have them. Fix not decided.
+- Next: the user's decision on that gap and on ticket 352. Push of this entry needs approval. No blockers.
+
 2026-12-28: task 92 `DONE` (ticket 352, open): **0.36.1** committed, not pushed. On HA 0.36.0 the graph had no rates:
 Ingress compressed and held back the streams of Alloy (results in `docs/tasks/92-streams-through-ingress.md`). No new
 dependency. Not run on HA.

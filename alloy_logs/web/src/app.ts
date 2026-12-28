@@ -98,7 +98,8 @@ type Shown =
       @if (current()?.page === 'debug') {
         <app-debug [componentId]="current()!.id" />
       } @else if (paged()?.page === 'process') {
-        <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
+        <app-stages [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()"
+          (addAt)="open({ kind: 'new-item', place: $event })" />
       } @else if (paged()?.page === 'rules') {
         <app-rules [selected]="selected()" (picked)="open({ kind: 'item', key: $event })" (add)="addAtEnd()" />
       } @else if (current() && data.pipeline()) {

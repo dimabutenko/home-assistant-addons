@@ -1,5 +1,5 @@
-import type { StageData } from './api.ts';
-import { Block, readableName } from './block.ts';
+import type { BlockData, SlotData, StageData } from './api.ts';
+import { Block, literal, readableName } from './block.ts';
 import type { Grouping, Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
@@ -103,6 +103,32 @@ export class MatchStage extends Stage {
       : {};
   }
 }
+
+/** A place of a reusable block, stage.use. Its values are read from the text; the expansion comes from the backend. */
+export class UseStage extends Stage {
+  readonly definition?: BlockData;
+
+  constructor(data: StageData, definition?: BlockData) {
+    super(data);
+    this.definition = definition;
+  }
+
+  override get title(): string {
+    return this.definition?.title || this.data.label || 'Block';
+  }
+
+  override get hint(): string {
+    return 'A reusable block: the add-on puts the stages of its definition here in the config that Alloy runs.';
+  }
+
+  summary(): string {
+    const labels = new Map(this.definition?.params.map((p) => [p.name, p.label || p.name]));
+    return this.data.args.map((a) => `${labels.get(a.name) ?? a.name}: ${literal(a.raw)}`).join(' · ');
+  }
+}
+
+export const definitionOf = (blocks: readonly BlockData[], label: string | undefined) =>
+  blocks.find((block) => block.name === `blocks/${label}.stages`);
 
 interface Declaration extends FormDoc {
   /** The argument of the summary. */
@@ -455,7 +481,12 @@ STAGE_BLOCKS['stage.match'].blocks = STAGE_BLOCKS;
 
 const UNKNOWN_HINT = 'A step of loki.process: each entry passes the stages from top to bottom.';
 
+/** A stage of a page which knows the definitions of reusable blocks. */
+export const stageWith = (blocks: readonly BlockData[], data: StageData): Stage =>
+  (data.type === 'use' ? new UseStage(data, definitionOf(blocks, data.label)) : createStage(data));
+
 export function createStage(data: StageData): Stage {
+  if (data.type === 'use') return new UseStage(data);
   const declaration = STAGES[data.type];
   if (!declaration) return new UnknownStage(data);
   if (declaration.cls) return new declaration.cls(data);
@@ -471,16 +502,33 @@ export function newOrigin(type: string, values: Values, unit: string): Origin {
 /** The stage of a text that is not in a file yet. */
 export const draftStage = (type: string, origin: Origin) => createStage({ ...originNode(origin), type, stages: [] });
 
-/** The stages of a loki.process; those of a stage.match are a chain of their own. */
+/** A slot of a stage.use as a stage which holds its own stages. */
+const slotStage = (slot: Omit<SlotData, 'name'>, name: string): StageData => ({ ...slot, type: 'slot', label: name });
+
+const slotsOf = (data: StageData) => (data.slots ?? []).map((slot) => slotStage(slot, slot.name));
+
+const offeredSlot = (name: string, key: number, stages: StageData[]): StageData =>
+  slotStage({ comment: '', commentStart: 0, line: 0, start: key, end: key, raw: '', args: [], stages }, name);
+
+/** The `//` lines at the start of a text. */
+const leadingComment = (code: string) =>
+  (/^(?:\s*\/\/.*\n)*/.exec(code)![0].match(/\/\/.*/g) ?? []).map((line) => line.slice(2).trim()).join('\n');
+
+/** The stages of a loki.process; those of a stage.match are a chain of their own, and so are the slots of a stage.use. */
 export const STAGE_CHAIN: ChainKind = {
   noun: 'stage',
   copies: false,
   of: (component) => component.stages,
-  children: (data) => (data as StageData).stages,
-  holds: (data) => (data as StageData).type === 'match',
-  saved: (data, stages) => ({ ...data, stages }) as StageData,
+  children: (data) => ((data as StageData).type === 'use' ? slotsOf(data as StageData) : (data as StageData).stages),
+  holds: (data) => ['match', 'slot'].includes((data as StageData).type),
+  saved: (data, children) => {
+    const stage = data as StageData;
+    return (stage.type === 'use' ? { ...stage, slots: (children as StageData[]).map((c) => ({ ...c, name: c.label! })) }
+      : { ...stage, stages: children }) as StageData;
+  },
   added: ({ comment, code }, key): StageData => ({
-    type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', comment, commentStart: 0, line: 0, start: key, end: key,
-    raw: code, args: [], stages: [],
+    type: /^\s*stage\.(\w+)/m.exec(code)?.[1] ?? 'new', label: /^\s*stage\.use\s+"(\w+)"/m.exec(code)?.[1],
+    comment: comment || leadingComment(code), commentStart: 0, line: 0, start: key, end: key, raw: code, args: [], stages: [],
   }),
+  offered: (name, key, children) => offeredSlot(name, key, children as StageData[]),
 };

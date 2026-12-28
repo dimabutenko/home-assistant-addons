@@ -1,0 +1,26 @@
+loki.process "journal" {
+  stage.decolorize {}
+
+  // the photo app
+  stage.use "app_log" {
+    containers = `{container_name="app_photo"}`
+    level      = "warn"
+    slot "before_levels" {
+      stage.drop {
+        expression          = "healthz"
+        drop_counter_reason = "health"
+      }
+    }
+  }
+
+  stage.use "app_log" {
+    containers = `{container_name=~"app_(media|recipes)_with_a_long_name"}`
+    level      = "error"
+  }
+
+  stage.use "missing" {
+    name = "x"
+  }
+
+  forward_to = []
+}

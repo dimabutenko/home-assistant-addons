@@ -16,6 +16,7 @@ export const BUTTONS = {
   addInside: control('Add inside', (noun) => `Add a new ${noun} into this one.`),
   copy: control('Copy', (noun) => `Put a copy of this ${noun} below it.`),
   remove: control('Delete', (noun) => `Remove this ${noun}. Nothing is written until you save.`),
+  detach: control('Detach', () => 'Put the stages of the block here in its place. Nothing is written until you save.'),
   addRule: control('Add rule', () => 'Add a rule at the end of the list.'),
   dryRun: control('Dry run', () => 'Try the stages on a log line that you enter, also before the changes are saved.'),
   addStage: control('Add stage', () => 'Add a stage at the end of the chain.'),

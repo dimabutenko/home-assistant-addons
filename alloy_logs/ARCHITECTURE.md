@@ -412,6 +412,9 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   are given, so their step numbers are those of the expanded stages. A symlinked definition cannot be used.
 - **The page edits the files as written.** A place is one card with a form of values. A change of a definition changes no
   pipeline file. Detach replaces a place with its expanded text.
+  The page asks `POST /api/expand` for one place at a time: its file is sent as a component with that `stage.use` alone,
+  so the answer holds its text and stages only. An error in another file of the folder shows on every place. Slots of a
+  definition which the file does not have are shown from the definition and written with their first stage.
 - **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
   Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
 - **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general

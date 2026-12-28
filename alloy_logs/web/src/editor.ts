@@ -1,13 +1,14 @@
 // The changes of the child blocks of one component (the stages of a loki.process, later the rules) that are not saved yet,
 // and the chain of the component whose page is shown. The bytes come from model/chain.ts.
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
-import type { FileData } from './model/api.ts';
+import type { FileData, StageData } from './model/api.ts';
 import type { FileChange } from './model/change.ts';
 import { openChain } from './model/chain.ts';
 import type { Chain, Item, Place, Result } from './model/chain.ts';
 import { createComponent } from './model/component.ts';
 import type { ComponentBlock } from './model/component.ts';
 import type { Added } from './model/draft.ts';
+import { definitionOf } from './model/stage.ts';
 import { components } from './model/graph.ts';
 import { Data } from './data.ts';
 import { Unsaved } from './unsaved.ts';
@@ -55,9 +56,16 @@ export class Editor {
     const pending = this.pending();
     return pending && pending.componentId === this.componentId() ? pending : undefined;
   });
+  /** The definitions of reusable blocks, the same object until one changes. */
+  readonly definitions = computed(() => this.data.pipeline()?.blocks ?? [],
+    { equal: (a, b) => a.length === b.length && a.every((block, i) => block.hash === b[i].hash && block.name === b[i].name) });
   private readonly read = computed(() => {
     const at = this.opened();
-    return at?.block.chain && openChain(at.file.source, at.block.data, at.block.chain);
+    const definitions = this.definitions();
+    return at?.block.chain && openChain(at.file.source, at.block.data, at.block.chain, (data) => {
+      const stage = data as StageData;
+      return stage.type === 'use' ? definitionOf(definitions, stage.label)?.slots ?? [] : [];
+    });
   });
   readonly chain = computed(() => this.own()?.chain ?? this.read());
   readonly tree = computed(() => this.own()?.history.at(-1) ?? this.chain()?.tree ?? []);

@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 79 `DONE`, committed, not released: the stage list shows a `stage.use` as a card with slots, expanded
+stages and Detach (`web/src/model/use.ts`, `web/src/expansions.ts`). No new dependency. Passed on Windows (results in
+`docs/tasks/79-blocks-stage-list.md`); the patched Alloy, the image and HA not run.
+
+- For task 80: `UseStage` has no fields yet (`web/src/model/stage.ts`); its panel shows the text. For task 83: the debugger,
+  the dry runs and "Open in editor" (`openStage` in `web/src/app.ts`) still count stages as written, not as expanded. Do not
+  release before task 84.
+- Next: task 80. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/80-blocks-add.md`. Do not push without my approval."
+
 2026-12-28: task 78 `DONE`, committed, not released: the API of the blocks (`backend/blocks.go`; "API" under "Reusable
 blocks" of `ARCHITECTURE.md`). No new dependency. Passed on Windows (results in `docs/tasks/78-blocks-backend.md`); the
 patched Alloy, the image and HA not run.

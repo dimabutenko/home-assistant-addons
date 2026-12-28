@@ -17,5 +17,14 @@ before. A missing definition or a bad value: the card with the error, its text e
 check `docs/tasks/79-check/` behind the CSP: light, dark, 390 px.
 
 ## Definition of Done
-- [ ] Code, tests and check green.
-- [ ] `00-index.md` and `HANDOFF.md` updated.
+- [x] Code, tests and check green.
+- [x] `00-index.md` and `HANDOFF.md` updated.
+
+## Results (2026-12-28, Windows)
+- `npm test` (195 pass, 2 skipped: no `ALLOY_CONFIG_DIR`), `npm run build`, `tests/test_addon.py` pass. `79-check` in
+  headless Edge behind the CSP, light and dark: no violation, no overflow at 390 px; its saves ran `alloy validate` of
+  the stock Alloy. Console: the expected 422 of the missing block. The patched Alloy, the image and HA not run.
+- Values are read only here (their form is task 80); the text of a place is edited as before.
+- A slot that the file does not have is written with its first own stage; a slot emptied in the file stays as `slot {}`.
+- Detach is a pending change: each top-level stage of the expansion becomes a new stage, its inner stages are listed
+  after the save.

@@ -80,7 +80,7 @@
 | 76 | [Release 0.33.0: the path of a line](76-release-debug-path.md) | DONE |
 | 77 | [Reusable blocks: the expander](77-blocks-expander.md) | DONE |
 | 78 | [Reusable blocks: the backend API](78-blocks-backend.md) | DONE |
-| 79 | [Reusable blocks: cards in the stage list](79-blocks-stage-list.md) | TODO |
+| 79 | [Reusable blocks: cards in the stage list](79-blocks-stage-list.md) | DONE |
 | 80 | [Reusable blocks: add a place and edit its values](80-blocks-add.md) | TODO |
 | 81 | [Reusable blocks: make a block from stages](81-blocks-make.md) | TODO |
 | 82 | [Reusable blocks: change and delete a definition](82-blocks-edit-definition.md) | TODO |

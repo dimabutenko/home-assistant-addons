@@ -23,6 +23,27 @@ export interface NodeData {
 export interface StageData extends NodeData {
   type: string;
   stages: StageData[];
+  /** The block of a stage.use, the name of a slot or a stage.slot. */
+  label?: string;
+  /** The own stages of a stage.use. */
+  slots?: SlotData[];
+}
+
+export interface SlotData extends NodeData {
+  name: string;
+  stages: StageData[];
+}
+
+/** A definition of a reusable block, `blocks/<id>.stages`; `stages` are positions in `source`. */
+export interface BlockData {
+  name: string;
+  hash: string;
+  source: string;
+  title: string;
+  params: { name: string; label: string; required: boolean; switch: boolean }[];
+  slots: string[];
+  stages: StageData[];
+  error?: string;
 }
 
 export interface RefData {
@@ -50,6 +71,7 @@ export interface FileData {
 
 export interface PipelineData {
   files: FileData[];
+  blocks?: BlockData[];
   stale: boolean;
   editable: boolean;
 }

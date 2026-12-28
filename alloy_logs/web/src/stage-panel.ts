@@ -21,10 +21,12 @@ import type { Added } from './model/draft.ts';
 import type { Fields } from './model/edit.ts';
 import { complete, startForm } from './model/settings.ts';
 import type { Form } from './model/settings.ts';
-import { createStage, draftStage, newOrigin, STAGES } from './model/stage.ts';
+import { createStage, draftStage, newOrigin, STAGES, stageWith, UseStage } from './model/stage.ts';
+import { detached } from './model/use.ts';
 import { sameForm } from './model/write.ts';
 import type { Changes } from './model/write.ts';
 import { Editor } from './editor.ts';
+import { Expansions } from './expansions.ts';
 import { BlockForm, CommentInput, TextForm } from './forms.ts';
 import { Help } from './help.ts';
 import { BlockFields } from './inputs.ts';
@@ -225,6 +227,14 @@ export class NewStage {
               {{ buttons.edit.label }}</button>
           }
         </div>
+        @if (block(); as place) {
+          @if (place.error) { <p class="failure">{{ place.error }}</p> }
+          @if (editor.operable()) {
+            <button mat-stroked-button type="button" class="detach" [appTip]="buttons.detach.hint('')" [disabled]="!place.expansion"
+              (click)="detach()">{{ buttons.detach.label }}</button>
+            @if (refused(); as reason) { <p class="failure">{{ reason }}</p> }
+          }
+        }
         @if (editor.changed() && !at.added) { <p class="where">Save or discard the pending changes to edit saved text.</p> }
         @for (version of [key() + ' ' + at.version]; track version) {
           @if (at.added; as added) {
@@ -276,7 +286,7 @@ export class StagePanel {
     const file = this.editor.file();
     if (!found || !chain || !file) return undefined;
     const { item } = found;
-    const stage = createStage(chain.blocks([item])[0] as StageData);
+    const stage = stageWith(this.editor.definitions(), chain.blocks([item])[0] as StageData);
     const { added } = item;
     const data = item.data as StageData | undefined;
     if (!added) {
@@ -287,6 +297,29 @@ export class StagePanel {
     const start: Form = { values: block.values(), children: added.children ?? startForm(block, {}).children };
     return { stage, block, file, data, added, start, where: 'new, not saved', version: `${added.comment}\n${added.code}` };
   });
+
+  private readonly expansions = inject(Expansions);
+  /** Of a place of a reusable block: its expansion, or why there is none. */
+  protected readonly block = computed(() => {
+    const stage = this.shown()?.stage;
+    if (!(stage instanceof UseStage)) return undefined;
+    const answer = this.expansions.of(this.editor.file()!.name, this.editor.chain()!.text(this.editor.tree(), this.key()));
+    return {
+      expansion: answer && 'stages' in answer ? answer : undefined,
+      error: stage.definition?.error ?? (answer && 'error' in answer ? answer.error : undefined),
+      comment: stage.data.comment,
+    };
+  });
+  protected readonly refused = linkedSignal<number, string | undefined>({ source: () => this.key(), computation: () => undefined });
+
+  protected detach() {
+    const { expansion, comment } = this.block()!;
+    const chain = this.editor.chain()!;
+    const by = detached(expansion!, expansion!.stages, comment);
+    const reason = this.editor.apply(chain.replace(this.editor.tree(), this.key(), by));
+    this.refused.set(reason);
+    if (!reason) this.closed.emit();
+  }
 
   protected readonly asText = linkedSignal({ source: () => this.key(), computation: () => false });
   protected readonly chosen = linkedSignal<number, 'form' | 'source' | 'edit' | undefined>(

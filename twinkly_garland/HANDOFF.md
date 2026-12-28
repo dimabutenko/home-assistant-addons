@@ -1,3 +1,18 @@
+# Handoff 2026-12-28: task 34 (1.6.9, time limits) pushed
+
+- State: `245c056` (pushed to `main`) from branch `twinkly_garland/start-timing` (worktree `home-assistant-addons-twinkly`). All
+  `tests/test_*.py` and `edge_cases.py` pass (Windows, Python 3.13). Docker image not built, not run on Home Assistant.
+  Installed: 1.6.8. Tasks 33 and 34 `IN_PROGRESS`. Ticket #297 `## Resolution` is up to date.
+- Decisions: own urllib3 connection class in `app/device.py` (to log the port of a failed connect); no new dependency
+  (`requests` and `urllib3` come with xled).
+- Findings: the add-on container has `tcp_syn_retries` 6, `tcp_syn_linear_timeouts` 4: about 131 s of unanswered SYNs,
+  which fits the 132-134 s. A garland delays a connection from a source port closed under 2 s before by 3-7 s.
+- SSH to the HA host works while the SSH add-on runs; `sudo -n docker exec app_896c87a1_twinkly_garland` works.
+- Next: the user's ok to update the add-on; about a day later read the add-on log (`slow start`,
+  `slow ping`, `no connection from port`), finish tasks 33 and 34 and the ticket. Not asked yet: router / Wi-Fi logs in
+  Loki for the minutes of the hangs; a packet capture on the host (needs its own ok).
+- Context: a new chat for the check after the update.
+
 # Handoff 2026-12-28: ticket #297, cause found with 1.6.8; fix proposed, not approved, not written
 
 - State: 1.6.8 (`2b2a455`) is pushed and installed (12-27 21:40 UTC). Task 33 stays `IN_PROGRESS`.

@@ -3,7 +3,11 @@ import { test } from 'node:test';
 import type { BlockData, ComponentData, SlotData, StageData } from './api.ts';
 import { openChain } from './chain.ts';
 import type { Item, Result } from './chain.ts';
-import { definitionOf, STAGE_CHAIN, UseStage, createStage, stageWith } from './stage.ts';
+import { definitionOf, draftStage, STAGE_CHAIN, UseStage, createStage, stageWith, useOrigin } from './stage.ts';
+import { draft } from './draft.ts';
+import { BoolField, NumberField, RegexField, SelectorField, StringField } from './fields.ts';
+import { complete, startForm } from './settings.ts';
+import { writeBlock } from './write.ts';
 import { detached, expandBody, ownArgs, parts, placeError, readExpansion } from './use.ts';
 
 const bytes = (text: string) => Buffer.byteLength(text);
@@ -143,7 +147,7 @@ test('the attributes of a block itself, not of its inner blocks', () => {
 });
 
 test('a block has its title and its values', () => {
-  const definition = { name: 'blocks/app.stages', title: 'App log', params: [{ name: 'containers', label: 'Containers' }] } as BlockData;
+  const definition = { name: 'blocks/app.stages', title: 'App log', stages: [], params: [{ name: 'containers', label: 'Containers' }] } as BlockData;
   const data = { type: 'use', label: 'app', stages: [], args: [{ name: 'containers', raw: '`{a="b"}`' }] } as unknown as StageData;
   const shown = stageWith([definition], data) as UseStage;
   assert.deepEqual([shown.title, shown.summary()], ['App log', 'Containers: {a="b"}']);
@@ -154,4 +158,68 @@ test('a block has its title and its values', () => {
 test('an error of one place has no position in the sent text', () => {
   assert.equal(placeError('a.alloy:2: unknown block "x"', 'a.alloy'), 'unknown block "x"');
   assert.equal(placeError('blocks/x.stages:4: bad (used in a.alloy:2)', 'a.alloy'), 'blocks/x.stages:4: bad');
+});
+
+/** A stage of a definition with one attribute, `name = "${param}"` or as `raw`. */
+const filling = (type: string, name: string, raw: string, stages: StageData[] = []): StageData => ({
+  type, comment: '', commentStart: 0, line: 1, start: 0, end: 1, raw: '', stages,
+  args: [{ name, raw, start: 2, end: 3, nameStart: 1 }],
+});
+const param = (name: string, more: Partial<BlockData['params'][number]> = {}) =>
+  ({ name, label: name.toUpperCase(), required: false, switch: false, ...more });
+const DEFINITION: BlockData = {
+  name: 'blocks/app.stages', hash: 'h', source: '', title: 'App', slots: [],
+  params: [param('containers', { required: true }), param('first'), param('lines'), param('level'), param('mask', { switch: true })],
+  stages: [filling('match', 'selector', '"${containers}"', [
+    filling('multiline', 'firstline', '`${first}`'),
+    filling('multiline', 'max_lines', '"${lines}"'),
+    filling('static_labels', 'values', '{detected_level = "${level}"}'),
+  ])],
+};
+
+/** A place with these attributes, each on a line of its own. */
+function place(attributes: [string, string][]) {
+  const raw = `stage.use "app" {\n${attributes.map(([n, v]) => `  ${n} = ${v}\n`).join('')}}`;
+  const args = attributes.map(([name, value]) => {
+    const nameStart = bytes(raw.slice(0, raw.indexOf(`  ${name} = `) + 2));
+    const start = nameStart + bytes(`${name} = `);
+    return { name, raw: value, nameStart, start, end: start + bytes(value) };
+  });
+  const block = new UseStage(
+    { type: 'use', label: 'app', comment: '', commentStart: 0, line: 1, start: 0, end: bytes(raw), raw, args, stages: [] }, DEFINITION);
+  return { raw, block };
+}
+
+test('a parameter has the input of the attribute it fills, else a text', () => {
+  const { block } = place([]);
+  assert.deepEqual(block.fields.map((f) => [f.label, f.constructor, f.required]), [
+    ['CONTAINERS', SelectorField, true], ['FIRST', RegexField, false], ['LINES', NumberField, false],
+    ['LEVEL', StringField, false], ['MASK', BoolField, false],
+  ]);
+  assert.ok(block.hasForm);
+  assert.ok(!new UseStage(block.data).hasForm);
+  assert.ok(!new UseStage(block.data, { ...DEFINITION, error: 'broken' }).hasForm);
+});
+
+test('the form of a place rewrites only what changed; an empty value removes the attribute', () => {
+  const { raw, block } = place([['containers', '`{a="1"}`'], ['lines', '64'], ['level', '"warn"'], ['mask', 'true']]);
+  const values = block.values();
+  assert.equal(writeBlock(raw, block, { comment: '', values }), raw);
+  const off = { text: 'false', expression: false };
+  assert.equal(writeBlock(raw, block, { comment: '', values: { ...values, level: undefined, mask: off } }),
+    raw.replace('  level = "warn"\n', '').replace('true', 'false'));
+  assert.equal(
+    writeBlock(raw, block, { comment: '', values: { ...values, containers: { text: '{a="2"}', expression: false },
+      lines: { text: '9', expression: false }, first: { text: '^\\d', expression: false } } }),
+    raw.replace('a="1"', 'a="2"').replace('64', '9').replace('mask = true\n', 'mask = true\n  first = "^\\\\d"\n'));
+});
+
+test('a new place is written from its form; a required value is asked for', () => {
+  const origin = useOrigin('app');
+  const fresh = draftStage('use', origin, [DEFINITION]) as UseStage;
+  assert.equal(fresh.definition, DEFINITION);
+  assert.ok(!complete(fresh, startForm(fresh, fresh.values())));
+  const values = { containers: { text: '{a="1"}', expression: false }, mask: { text: 'true', expression: false } };
+  const added = draft(origin, () => fresh, { comment: '', values }, '  ');
+  assert.equal(added.code, 'stage.use "app" {\n  containers = "{a=\\"1\\"}"\n  mask       = true\n}');
 });

@@ -1,15 +1,15 @@
-import type { BlockData, SlotData, StageData } from './api.ts';
+import type { ArgData, BlockData, SlotData, StageData } from './api.ts';
 import { Block, literal, readableName } from './block.ts';
 import type { Grouping, Values } from './block.ts';
 import type { ChainKind } from './chain.ts';
 import type { BlockDoc } from './doc.ts';
 import { emptyOrigin, originNode } from './draft.ts';
 import type { Origin } from './draft.ts';
-import { DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
+import { BoolField, DecimalField, EnumField, ListField, NumberField, NumberListField, flag, map, needed, number, text } from './fields.ts';
 import { RegexField, SelectorField, StringField, stringLiteral } from './fields.ts';
 import type { Field } from './fields.ts';
 import { docOf } from './settings.ts';
-import type { FormDoc } from './settings.ts';
+import type { FormDoc, Slots } from './settings.ts';
 
 export { literal } from './block.ts';
 
@@ -17,8 +17,8 @@ export { literal } from './block.ts';
 export abstract class Stage extends Block<StageData> {
   readonly children: Stage[];
 
-  constructor(data: StageData) {
-    super(data, STAGES[data.type]?.fields, STAGES[data.type]?.slots);
+  constructor(data: StageData, fields = STAGES[data.type]?.fields) {
+    super(data, fields, STAGES[data.type]?.slots);
     this.children = data.stages.map(createStage);
   }
 
@@ -104,13 +104,54 @@ export class MatchStage extends Stage {
   }
 }
 
+/** The field of the stage attribute which every parameter of a definition fills as a whole value, by parameter. */
+function filled(stages: readonly StageData[]): Map<string, Field> {
+  const found = new Map<string, Field>();
+  const walk = (args: readonly ArgData[], fields: readonly Field[] = [], slots: Slots = {}) => args.forEach((arg) => {
+    // A nested block begins with its name, an attribute has its value behind it.
+    if (arg.nameStart === arg.start) return walk(arg.args ?? [], slots[arg.name]?.fields, slots[arg.name]?.slots);
+    const name = /^\$\{(\w+)\}$/.exec(stringLiteral(arg.raw) ?? '')?.[1];
+    const field = fields.find((f) => f.name === arg.name);
+    if (name && field && !found.has(name)) found.set(name, field);
+  });
+  const visit = (list: readonly StageData[]) => list.forEach((stage) => {
+    walk(stage.args, STAGES[stage.type]?.fields, STAGES[stage.type]?.slots);
+    visit(stage.stages);
+  });
+  visit(stages);
+  return found;
+}
+
+/** A field per parameter. The definition has no types: a parameter is typed as the attribute it fills, else as text. */
+function paramFields(definition: BlockData | undefined): Field[] {
+  if (!definition) return [];
+  const attributes = filled(definition.stages);
+  return definition.params.map((param) => {
+    const attribute = attributes.get(param.name);
+    const label = param.label || param.name;
+    const options = { label, required: param.required, hint: `${label}: the parameter ${param.name} of the block.` };
+    if (param.switch) return new BoolField(param.name, { ...options, default: 'false' });
+    if (attribute instanceof RegexField) return new RegexField(param.name, { ...options, use: attribute.use });
+    if (attribute instanceof SelectorField) return new SelectorField(param.name, options);
+    if (attribute instanceof DecimalField) return new DecimalField(param.name, options);
+    if (attribute instanceof NumberField) return new NumberField(param.name, options);
+    if (attribute instanceof BoolField) return new BoolField(param.name, options);
+    return new StringField(param.name, options);
+  });
+}
+
 /** A place of a reusable block, stage.use. Its values are read from the text; the expansion comes from the backend. */
 export class UseStage extends Stage {
   readonly definition?: BlockData;
 
   constructor(data: StageData, definition?: BlockData) {
-    super(data);
+    super(data, paramFields(definition));
     this.definition = definition;
+  }
+
+  /** false: without a usable definition the place is edited as text. */
+  override get hasForm(): boolean {
+    return !!this.definition && !this.definition.error;
   }
 
   override get title(): string {
@@ -129,6 +170,12 @@ export class UseStage extends Stage {
 
 export const definitionOf = (blocks: readonly BlockData[], label: string | undefined) =>
   blocks.find((block) => block.name === `blocks/${label}.stages`);
+
+/** The name a definition is used by. */
+export const blockId = (definition: BlockData) => definition.name.slice('blocks/'.length, -'.stages'.length);
+
+/** The text a place of this block starts from. */
+export const useOrigin = (id: string): Origin => emptyOrigin(`stage.use "${id}"`);
 
 interface Declaration extends FormDoc {
   /** The argument of the summary. */
@@ -499,8 +546,9 @@ export function newOrigin(type: string, values: Values, unit: string): Origin {
   return start ? { code: start.replace(/^\t+/gm, (tabs) => unit.repeat(tabs.length)), args: [] } : emptyOrigin(`stage.${type}`);
 }
 
-/** The stage of a text that is not in a file yet. */
-export const draftStage = (type: string, origin: Origin) => createStage({ ...originNode(origin), type, stages: [] });
+/** The stage of a text that is not in a file yet; `blocks`: the definitions, for a stage.use. */
+export const draftStage = (type: string, origin: Origin, blocks: readonly BlockData[] = []) => stageWith(blocks,
+  { ...originNode(origin), type, stages: [], label: /^stage\.use "(\w+)"/.exec(origin.code)?.[1] });
 
 /** A slot of a stage.use as a stage which holds its own stages. */
 const slotStage = (slot: Omit<SlotData, 'name'>, name: string): StageData => ({ ...slot, type: 'slot', label: name });

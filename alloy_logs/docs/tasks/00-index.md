@@ -81,7 +81,7 @@
 | 77 | [Reusable blocks: the expander](77-blocks-expander.md) | DONE |
 | 78 | [Reusable blocks: the backend API](78-blocks-backend.md) | DONE |
 | 79 | [Reusable blocks: cards in the stage list](79-blocks-stage-list.md) | DONE |
-| 80 | [Reusable blocks: add a place and edit its values](80-blocks-add.md) | TODO |
+| 80 | [Reusable blocks: add a place and edit its values](80-blocks-add.md) | DONE |
 | 81 | [Reusable blocks: make a block from stages](81-blocks-make.md) | TODO |
 | 82 | [Reusable blocks: change and delete a definition](82-blocks-edit-definition.md) | TODO |
 | 83 | [Reusable blocks: the debugger](83-blocks-debugger.md) | TODO |

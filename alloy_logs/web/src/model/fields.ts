@@ -14,6 +14,8 @@ export interface FieldOptions {
   /** What Alloy assumes without the attribute, as the field shows it. */
   default?: string;
   required?: boolean;
+  /** What the form calls it; absent: its name. */
+  label?: string;
   /** An empty string means something else than no attribute. */
   emptyAllowed?: boolean;
 }
@@ -36,6 +38,7 @@ export abstract class Field {
   readonly hint: string;
   readonly default?: string;
   readonly required: boolean;
+  readonly label?: string;
   readonly emptyAllowed: boolean;
 
   constructor(name: string, options: FieldOptions) {
@@ -43,6 +46,7 @@ export abstract class Field {
     this.hint = options.hint;
     this.default = options.default;
     this.required = !!options.required;
+    this.label = options.label;
     this.emptyAllowed = !!options.emptyAllowed;
   }
 

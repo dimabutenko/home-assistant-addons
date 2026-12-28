@@ -1,0 +1,12 @@
+loki.process "journal" {
+  stage.decolorize {}
+
+  // the photo app
+  stage.use "app_log" {
+    containers = `{container_name="app_photo"}`
+    max_lines  = 64
+    level      = "warn"
+  }
+
+  forward_to = []
+}

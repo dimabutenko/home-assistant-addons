@@ -410,7 +410,9 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
   `PUT /api/file` takes definitions by that name. `POST /api/expand` takes the body of a save (the list may be empty) and
   returns `files` and `stages` (the origin of every expanded stage), nothing saved. The dry runs expand the component they
   are given, so their step numbers are those of the expanded stages. A symlinked definition cannot be used.
-- **The page edits the files as written.** A place is one card with a form of values. A change of a definition changes no
+- **The page edits the files as written.** A place is one card with a form of values. The definition has no types of
+  parameters: the page takes the input of the stage attribute which `"${name}"` fills as a whole (selector, regex, number,
+  bool), else text. A change of a definition changes no
   pipeline file. Detach replaces a place with its expanded text.
   The page asks `POST /api/expand` for one place at a time: its file is sent as a component with that `stage.use` alone,
   so the answer holds its text and stages only. An error in another file of the folder shows on every place. Slots of a

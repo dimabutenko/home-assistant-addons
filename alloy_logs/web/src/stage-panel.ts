@@ -21,7 +21,7 @@ import type { Added } from './model/draft.ts';
 import type { Fields } from './model/edit.ts';
 import { complete, startForm } from './model/settings.ts';
 import type { Form } from './model/settings.ts';
-import { createStage, draftStage, newOrigin, STAGES, stageWith, UseStage } from './model/stage.ts';
+import { blockId, draftStage, newOrigin, STAGES, stageWith, useOrigin, UseStage } from './model/stage.ts';
 import { detached } from './model/use.ts';
 import { sameForm } from './model/write.ts';
 import type { Changes } from './model/write.ts';
@@ -132,6 +132,8 @@ export class DraftText {
 
 const GROUPS = ['Parse', 'Change', 'Labels', 'Filter', 'Metrics'] as const;
 const CODE = 'empty';
+/** Starts the option of a block in the list of types. */
+const USE = 'use:';
 
 /** A new stage: its type, then the form of the type, or an empty text. */
 @Component({
@@ -145,7 +147,7 @@ const CODE = 'empty';
           <mat-form-field subscriptSizing="dynamic" floatLabel="always">
             <mat-label>Type</mat-label>
             <mat-select class="stage-type" [value]="type()" [disabled]="unsaved.dirty()" (selectionChange)="type.set($event.value)">
-              @for (group of groups; track group.name) {
+              @for (group of groups(); track group.name) {
                 <mat-optgroup [label]="group.name">
                   @for (option of group.types; track option.type) { <mat-option [value]="option.type">{{ option.name }}</mat-option> }
                 </mat-optgroup>
@@ -174,19 +176,38 @@ export class NewStage {
   private readonly editor = inject(Editor);
   protected readonly unsaved = inject(Unsaved);
   protected readonly typeHint = INPUTS.stageType;
-  protected readonly groups = [
+  /** The blocks that can be used here: none in a slot, however deep. */
+  private readonly blocks = computed(() => {
+    for (let key = this.place().parent; key !== null;) {
+      const found = locate(this.editor.tree(), key);
+      if (!found || found.item.slot !== undefined || (found.item.data as StageData | undefined)?.type === 'slot') return [];
+      key = found.parent;
+    }
+    return this.editor.definitions().filter((block) => !block.error);
+  });
+  protected readonly groups = computed(() => [
+    { name: 'Blocks', types: this.blocks().map((b) => ({ type: USE + blockId(b), name: b.title || blockId(b) })) },
     ...GROUPS.map((name) => ({
       name: name as string,
       types: Object.entries(STAGES).filter(([, d]) => d.group === name).map(([type]) => ({ type, name: readableName(type) })),
     })),
     { name: 'Code', types: [{ type: CODE, name: CODE }] },
-  ];
+  ].filter((group) => group.types.length));
   protected readonly type = signal('regex');
   private readonly unit = computed(() => this.editor.chain()!.unit);
   // A required block is in the form from the start.
   protected readonly fresh = computed(() =>
-    (this.type() === CODE ? undefined : draftStage(this.type(), newOrigin(this.type(), {}, this.unit()))));
+    (this.type() === CODE ? undefined : this.create(this.type(), this.origin(this.type(), {}))));
   protected readonly start = computed(() => this.fresh() && startForm(this.fresh()!, this.fresh()!.values()));
+
+  /** `type` is an option of the list: a stage type, or `use:<id>` of a block. */
+  private origin(type: string, values: Changes['values']) {
+    return type.startsWith(USE) ? useOrigin(type.slice(USE.length)) : newOrigin(type, values, this.unit());
+  }
+
+  private create(type: string, origin: ReturnType<typeof useOrigin>) {
+    return draftStage(type.startsWith(USE) ? 'use' : type, origin, this.editor.definitions());
+  }
 
   private add(added: Added): string | undefined {
     const result = this.editor.add(this.place(), added);
@@ -198,8 +219,8 @@ export class NewStage {
   protected readonly addText = (fields: Fields) => this.add(fields);
   protected readonly addForm = (changes: Changes) => {
     const type = this.type();
-    const origin = newOrigin(type, changes.values, this.unit());
-    return this.add(draft(origin, () => draftStage(type, origin), changes, this.unit()));
+    const origin = this.origin(type, changes.values);
+    return this.add(draft(origin, () => this.create(type, origin), changes, this.unit()));
   };
 }
 
@@ -292,7 +313,7 @@ export class StagePanel {
     if (!added) {
       return { stage, block: stage, file, data, added, start: undefined, where: `${file.name}:${data!.line}`, version: file.hash };
     }
-    const block = createStage({ ...stage.data, args: added.args ?? [] });
+    const block = stageWith(this.editor.definitions(), { ...stage.data, args: added.args ?? [] });
     // A block of a form is in `origin`; its nested blocks are kept beside it.
     const start: Form = { values: block.values(), children: added.children ?? startForm(block, {}).children };
     return { stage, block, file, data, added, start, where: 'new, not saved', version: `${added.comment}\n${added.code}` };
@@ -347,6 +368,6 @@ export class StagePanel {
     const type = stage.data.type;
     const origin = added!.origin!;
     return this.editor.apply(
-      chain.edit(this.editor.tree(), this.key(), draft(origin, () => draftStage(type, origin), changes, chain.unit)));
+      chain.edit(this.editor.tree(), this.key(), draft(origin, () => draftStage(type, origin, this.editor.definitions()), changes, chain.unit)));
   };
 }

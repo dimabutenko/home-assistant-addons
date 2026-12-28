@@ -77,6 +77,46 @@ The page of a `loki.process` lists its stages from top to bottom in the order th
 
 These changes are pending until saved: the banner has **Review changes** (the diff of the file, with **Save**), **Undo** (the last change) and **Discard all**. While they are pending, saved text cannot be edited. An added `stage.match` takes further nested stages only after it is saved. An operation that cannot be done is disabled and says why.
 
+### Reusable blocks
+A block is a named piece of a `loki.process` with parameters. The files of `config_dir` hold a short `stage.use`; the add-on puts the stages of the definition in its place in the copy that Alloy runs, so these files do not run in a plain Alloy.
+
+```
+stage.use "app_log" {                  // in a loki.process or a stage.match
+  containers = `{container_name="app"}`
+  max_lines  = 64
+  slot "before_levels" {               // own stages of this place
+    stage.decolorize {}
+  }
+}
+```
+
+The definition is `<config_dir>/blocks/app_log.stages`: stages as Alloy text. The name is a small letter followed by small letters, digits and `_`.
+
+```
+// title: App log
+// param: containers Containers
+// param: max_lines Most lines of one entry
+
+stage.match {
+  selector = "${containers}"
+
+  // if: max_lines
+  stage.multiline {
+    firstline = "^\\d{4}-"
+    max_lines = "${max_lines}"
+  }
+
+  stage.slot "before_levels" {}
+}
+```
+
+- `// title:` is the name the page shows; `// param: <name> <label>` declares a parameter, which must be used. `"${name}"` as a whole string is replaced by the value as written (string, number or `true`/`false`); inside a longer string the value is escaped for its place.
+- `// if: <name>` above a stage: it exists only when the parameter is given, not empty and not `false`. A parameter is optional when every stage that holds it has this line; one that stands in such lines only is a switch.
+- `stage.slot "<name>" {}` marks where a place may put stages of its own.
+- Values are written in the place itself. A definition holds no `stage.use`, neither does a slot.
+
+In the page, **Add stage** lists the definitions under **Blocks** (not inside a slot). The panel of a place has one field per parameter: a parameter that fills a selector or a regular expression has its **Block editor** window, one that fills a number takes a number, a switch parameter is a switch, the others are text. An empty value removes the line. A place without a usable definition is edited as text. **Detach** replaces a place with the stages it stands for. A new block shows its slots after it is saved.
+
 ### Block editor
 The pencil inside a regex field (`expression`, `firstline`, the `regex` of a label rule and of the stages) opens the expression as a chain of blocks, left to right.
 

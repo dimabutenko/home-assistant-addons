@@ -1,6 +1,17 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-28: task 80 `DONE`, committed, not released: **Add stage → Blocks** and a form of the values of a place (fields of
+`UseStage` in `web/src/model/stage.ts`). No new dependency. Passed on Windows (results in `docs/tasks/80-blocks-add.md`);
+the patched Alloy, the image and HA not run.
+
+- For task 81: `useOrigin` and `blockId` (`model/stage.ts`) make the text of a place. For task 83: as noted under task 79.
+  A check which navigates twice to the same hash URL does not reload the page (`80-check` adds `?n=`), and cutting its
+  output (`| head`) leaves its nginx and backend on the ports. Do not release before task 84.
+- Next: task 81. Not decided: the syslog lookup table. No blockers.
+- Prompt: "Add-on `alloy_logs` in `E:\src\home-assistant-addons`. Read `alloy_logs/CLAUDE.md`, `HANDOFF.md` (Status),
+  `ARCHITECTURE.md` (Reusable blocks) and do `docs/tasks/81-blocks-make.md`. Do not push without my approval."
+
 2026-12-28: task 79 `DONE`, committed, not released: the stage list shows a `stage.use` as a card with slots, expanded
 stages and Detach (`web/src/model/use.ts`, `web/src/expansions.ts`). No new dependency. Passed on Windows (results in
 `docs/tasks/79-blocks-stage-list.md`); the patched Alloy, the image and HA not run.

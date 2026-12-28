@@ -2,10 +2,9 @@
 
 ## Status
 2026-12-28: task 95 `DONE`: **0.36.4** runs on HA, checked read-only through Ingress: closing quiet live debugging pages
-frees their streams within 10 s, no nginx warning or error since the restart. Ticket 354 has the result and waits for the
-user's approval to close.
+frees their streams within 10 s, no nginx warning or error since the restart. Ticket 354 is closed with the user's approval.
 
-- Next: the user's decision on ticket 354. Push of this entry needs approval. No blockers.
+- Next: nothing planned. No blockers.
 
 2026-12-28: **0.36.3** (task 94, pushed, 95ce067) checked on HA read-only, headless Edge through Ingress: **failed** in one
 point. No `buffered to a temporary file` and no error while the pages were open (100+ s), but 10 quiet live pages stayed

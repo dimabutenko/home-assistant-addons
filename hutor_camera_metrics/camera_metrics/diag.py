@@ -8,6 +8,10 @@ syslog-style ``Dec  5 11:46:59 ...`` and ``[2026-11-01 18:11:57]`` lines from th
 The dump is a snapshot of ring buffers, so consecutive dumps overlap. Dedupe is by (resolved timestamp, text) with
 multiplicity (the same text twice in one second is two lines); kernel-uptime lines are keyed by the raw uptime and a boot
 counter instead of the resolved time, so a small change of the clock anchor between two dumps cannot resend them.
+
+The camera stamps lines with whole seconds and Loki does not keep the order of equal timestamps (and drops an identical
+line at an identical timestamp), so each line is sent with its ordinal inside its second added as nanoseconds. The ordinal
+is the position in the dump, so a resent line and a line added to an already sent second both get a stable place.
 """
 import binascii
 import collections
@@ -125,11 +129,12 @@ def _wall_epoch(y, mo, d, h, mi, s, tz_hours):
 
 
 class Rec:
-    __slots__ = ("block", "module", "kind", "raw", "epoch", "text", "reason")
+    __slots__ = ("block", "module", "kind", "raw", "epoch", "text", "reason", "seq")
 
     def __init__(self, block, module, kind, raw, epoch, text, reason):
         self.block, self.module, self.kind, self.raw, self.epoch, self.text, self.reason = \
             block, module, kind, raw, epoch, text, reason
+        self.seq = 0                 # ordinal among the kept lines of the same second, in dump order
 
 
 class Dump:
@@ -190,6 +195,7 @@ def parse(text, tz_hours=None, now=None):
     cyear = dt.datetime.fromtimestamp(d.collect_epoch + tz_hours * 3600, dt.timezone.utc).year
 
     block, enc, in_tcp_hdr = "header", None, False
+    per_second = collections.Counter()
     for l in lines:
         if not l:
             continue
@@ -249,8 +255,11 @@ def parse(text, tz_hours=None, now=None):
         timestamped = kind != "none" and epoch is not None
         reason = classify(l, timestamped)
         if reason:
-            d.kept.append(Rec(block, module, kind if timestamped else "none", rawts, epoch if timestamped else None,
-                              l, reason))
+            rec = Rec(block, module, kind if timestamped else "none", rawts, epoch if timestamped else None, l, reason)
+            if timestamped:
+                rec.seq = per_second[int(epoch)]
+                per_second[int(epoch)] += 1
+            d.kept.append(rec)
     return d
 
 
@@ -273,7 +282,7 @@ def plan(dump, state, max_age_s, now_epoch, drop_kernel=False):
     last_up = state.get("last_uptime")
     if dump.anchor_up is not None and last_up is not None and dump.anchor_up < last_up:
         boot += 1                                  # uptime went backwards: the camera rebooted since the last dump
-    groups = collections.OrderedDict()             # key -> [count, rec]
+    groups = collections.OrderedDict()             # key -> [rec, ...], one per occurrence in the dump
     for r in dump.kept:
         if drop_kernel and r.kind == "kernel":
             continue
@@ -288,10 +297,10 @@ def plan(dump, state, max_age_s, now_epoch, drop_kernel=False):
                     key = old
         else:
             key = "u|%s|%s" % (r.module, _crc(r.text))
-        g = groups.setdefault(key, [0, r])
-        g[0] += 1
+        groups.setdefault(key, []).append(r)
     out, too_old, new_total = [], 0, 0
-    for key, (count, r) in groups.items():
+    for key, recs in groups.items():
+        count, r = len(recs), recs[0]
         prev = seen.get(key, [0, 0])[0]
         delta = max(0, count - prev)
         if r.kind == "none":
@@ -306,10 +315,12 @@ def plan(dump, state, max_age_s, now_epoch, drop_kernel=False):
                 too_old += delta                    # Loki would reject it; it is only counted
                 continue
             new_total += delta
-            out.extend((r.epoch, r.module, r.text, r) for _ in range(delta))
-    out.sort(key=lambda x: x[0])
+            # the later occurrences are the new ones; r.epoch carries the zone-change correction of the whole group
+            out.extend((r.epoch, r.module, r.text, x) for x in recs[-delta:])
+    out.sort(key=lambda x: (x[0], x[3].seq))       # Alloy joins continuation lines in the order of arrival
     new_seen = dict(seen)
-    for key, (count, r) in groups.items():
+    for key, recs in groups.items():
+        count, r = len(recs), recs[0]
         if r.kind != "none" and r.epoch is not None and now_epoch - r.epoch > max_age_s:
             continue
         new_seen[key] = [max(count, seen.get(key, [0, 0])[0]), dump.collect_epoch]
@@ -324,7 +335,9 @@ def loki_payload(lines):
     by = collections.OrderedDict()
     for item in lines:
         epoch, module, text = item[0], item[1], item[2]
-        by.setdefault(module, []).append([str(int(epoch * 1e9)), text])
+        rec = item[3] if len(item) > 3 else None
+        seq = rec.seq if isinstance(rec, Rec) else 0
+        by.setdefault(module, []).append([str(int(epoch * 1e9) + seq), text])
     streams = [{"stream": {"producer": "camera", "name": m}, "values": v}
                for m, v in by.items()]
     return {"streams": streams}

@@ -127,6 +127,8 @@ test('a port that is not published is warned about', () => {
   assert.ok(warned('0.0.0.0:1514'));
   assert.ok(warned('0.0.0.0:3500', 'udp'));
   assert.ok(!warned('0.0.0.0:3500'));
+  assert.ok(!warned('0.0.0.0:5514', 'udp'));
+  assert.ok(warned('0.0.0.0:5514'));
   const api = created('loki.source.api').block;
   assert.ok(api.missing.http);
   const http = newChild('http', api.slots.http).block;

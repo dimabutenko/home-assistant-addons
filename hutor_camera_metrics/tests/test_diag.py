@@ -147,6 +147,21 @@ class DedupeTests(unittest.TestCase):
         _, new2, _, _ = self.run_plan(make_dump(extra_dsp=[line, line, line]), st, COLLECT + 3600)
         self.assertEqual(sum(1 for x in new2 if x[2] == line), 1)
 
+    def test_lines_of_one_second_keep_dump_order(self):
+        a = "2026-12-20 11:50:00 [DSP][WRN]<1>[X]<x.c><1>:first"
+        b = "2026-12-20 11:50:00 [DSP][WRN]<1>[X]<x.c><1>:second"
+        _, new, _, st = self.run_plan(make_dump(extra_dsp=[a, b, a]), {})
+        ours = [v for s in diag.loki_payload(new)["streams"] for v in s["values"] if v[1] in (a, b)]
+        self.assertEqual([v[1] for v in ours], [a, b, a])
+        ts = [int(v[0]) for v in ours]
+        self.assertEqual(len(set(ts)), 3)
+        self.assertEqual(ts, sorted(ts))
+        # a line added to an already sent second goes after the sent ones
+        _, new2, _, _ = self.run_plan(make_dump(extra_dsp=[a, b, a, b]), st, COLLECT + 3600)
+        later = [int(v[0]) for s in diag.loki_payload(new2)["streams"] for v in s["values"] if v[1] == b]
+        self.assertEqual(len(later), 1)
+        self.assertGreater(later[0], ts[-1])
+
     def test_untimestamped_lines_are_folded_with_a_count(self):
         d, new, _, _ = self.run_plan(make_dump(), {})
         folded = [x for x in new if "cap.json" in x[2]]

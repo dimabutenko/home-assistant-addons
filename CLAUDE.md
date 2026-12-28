@@ -26,5 +26,8 @@ The user's Home Assistant runs these add-ons. Address and token are the Windows 
 - **Never push without approval.** Ask with remote, branch, the commits and whether it is a force-push; only `--force-with-lease`, only when approved.
 - Write commit messages with a plain `-m` string or the Write tool, not a heredoc containing guard-trigger text.
 
+## Bug tracker
+Every fix, add-on fixes included, is tied to a Vikunja ticket. Before fixing anything, follow [docs/tickets.md](docs/tickets.md).
+
 ## Models
 Default `sonnet` (user settings), fallback `opus`; `opus` for architecture, privilege/security and migration decisions. Never `haiku` for code, security or review work. Subagent fallbacks: `repo-scout` haiku → sonnet, `task-writer` sonnet → opus, `addon-reviewer` opus → sonnet.

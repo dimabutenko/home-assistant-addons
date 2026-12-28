@@ -22,22 +22,30 @@ network settings.
 
 ## Data and backups
 
-According to the upstream project, all data, including the token, is stored in the browser (IndexedDB) and the
-server only serves the application files. This means:
+In the sidebar panel all data, including the Zenmoney token and settings, is kept by the add-on in `/data`. A cleared
+browser cache or another device needs no new setup.
 
-- a Home Assistant backup of the add-on does **not** contain your finance data;
-- every browser and device has its own copy;
-- opening Home Assistant under a different address (local, external) starts with an empty storage.
+- **First start after updating from 1.48.0 or older:** open the panel first in the browser that has your data. While
+  the add-on holds no token and no operations, such a browser uploads everything it has, once.
+- **Several users:** the data is shared, view settings are kept for each Home Assistant user: the answer to "Who are
+  you in this account?", hiding of other participants' personal accounts, off-balance accounts, theme and appearance,
+  dashboard, columns, menu, table views, remembered filters, hidden amounts and the tour. A user without an own
+  setting gets the one stored before; "Who are you" is asked from every user. The application's synchronization of
+  settings through Zenmoney does not carry these settings in the sidebar panel.
+  This is convenience, not access control: everyone who can open the panel can read and change all data.
+- **Several devices:** a page whose data was changed elsewhere cannot save or send anything. It asks to be reloaded,
+  and reloads by itself when you return to it. If two devices change something at the same moment, the second one
+  has to repeat its last action.
+- **Without a connection to Home Assistant** the panel cannot be opened or save changes.
+- **Home Assistant backups** contain the data. The token is stored there unencrypted: encrypt backups that leave your
+  home.
 
-To keep your settings, turn on **Settings -> Data -> settings on all devices** (they are then stored in
-Zenmoney), or make a backup file in **Settings -> Data -> files and storage**.
-
-### Moving from the direct port (versions up to 1.43.2)
-
-The sidebar panel is a new address for the browser, so it starts empty. Before updating, make a backup file in
-the app. After the update, restore it in the panel and enter the token again.
+The direct port has no login, so it does not use the add-on storage: there the data stays in the browser (IndexedDB),
+as upstream does. Make backup files in **Settings -> Data -> files and storage** if you use it.
 
 ## Security
+
+Everyone who can open the panel (Home Assistant administrators) sees the data.
 
 With ingress the application runs under the Home Assistant address, so its code can reach what the browser
 stores for Home Assistant, including your login session. This is true for every ingress add-on: install and

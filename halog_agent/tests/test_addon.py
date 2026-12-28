@@ -18,8 +18,9 @@ check(re.search(r"^## " + re.escape(cfg["version"]) + r"$", log, re.M) is not No
 check(cfg["image"] == "ghcr.io/dimabutenko/halog-agent", "image")
 check(cfg["arch"] == ["aarch64"], "arch")
 check("init" not in cfg, "init must stay default")
-for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "homeassistant_api", "ingress", "ports", "watchdog"):
+for bad in ("privileged", "host_network", "devices", "docker_api", "hassio_api", "ingress", "ports", "watchdog"):
     check(bad not in cfg, "forbidden key " + bad)
+check(cfg.get("homeassistant_api") is True, "homeassistant_api: the device registry needs it")
 check(set(cfg["map"]) == {"addon_config:rw", "homeassistant_config:ro"}, "map")
 opts, schema = cfg["options"], cfg["schema"]
 check(set(opts) <= set(schema), "option without schema")

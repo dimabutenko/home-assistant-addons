@@ -1,5 +1,27 @@
 # vikunja handoff
 
+## Task 08 (2026-12-28): email change in the panel, 0.3.1, pushed
+- nginx `user/settings/email` -> `ha_users.py`, which puts in the account's password (`PUT` from the frontend).
+- Verified: 19 tests OK; native run with the official v2.9.1 binary and headless Edge: two users changed their own email with an empty password field. NOT verified: Docker (CI), real ingress, Home Assistant.
+- Next: the user installs 0.3.1 (replaces the 0.3.0 step below), opens the panel first and changes the email.
+
+## Now (2026-12-28): 0.3.0 pushed and built, not installed
+- `origin/main` = e4831fe (user approved the push). Actions run 52216211501 succeeded, so the Docker build passes. The "NOT pushed / not built" notes below are older.
+- Next: the user makes a backup, updates the add-on and opens the panel first. Then a read-only check on Home Assistant (version, state, log lines "is the owner of this installation" and no "ERROR: sign-in:", ingress). Then update the Resolution of ticket #346 (it still says "not pushed").
+
+## Task 07 (2026-12-28, ticket #346): only the owner creates projects (still 0.3.0)
+- Owner's decision before the push. nginx `auth_request` -> `ha_users.py` `GET /_owner`; the others' own Inbox is deleted. Committed on `vikunja/ha-users`, NOT pushed, not built, not installed.
+- Verified: `python tests/test_addon.py` 18 OK. Native run (official v2.9.1 Windows binary, `run.sh`, nginx, headers sent by the test client, headless Edge): second user gets 403 on create, duplicate, import, restore and MCP, reads work, no own Inbox, UI loads and shows the refusal message; the owner creates and duplicates.
+- NOT verified: Docker, `auth_request` in alpine's nginx (expected to be built in), real ingress, Home Assistant.
+- Consequence: the others have no project they can write to, so "Add a task" on their home page cannot succeed. The API listener (8100) is not restricted.
+
+## Task 06 (2026-12-28, ticket #346): one account per Home Assistant user, version 0.3.0
+- Committed on branch `vikunja/ha-users` (worktree of `origin/main`). NOT pushed, not built in CI, not installed.
+- New runtime package: `python3` (for `ha_users.py`). Design and decisions: `ARCHITECTURE.md`, Problem 2.
+- Verified: `python tests/test_addon.py` 17 OK. Native run (official v2.9.1 Windows binary, `run.sh`, nginx, a test proxy that sets the ingress headers, headless Edge): update from 0.2.4 data (renamed, name set, tasks and an API token kept), fresh data, second user reads and gets 403 on write, switching users in one browser.
+- NOT verified: Docker build, `python3` on alpine, real ingress headers and path prefix, file mode 600, anything on Home Assistant.
+- After install the owner must open the panel before the other users (`DOCS.md`, "Updating from 0.2.x").
+
 ## Status (2026-12-22)
 Tasks 01-05 DONE (05: committed locally, NOT pushed; the new version 0.2.0 is not built in CI and not installed). No further planned task: next step is the user's push approval, the CI build, install of 0.2.0 on Home Assistant and a real call from another add-on.
 

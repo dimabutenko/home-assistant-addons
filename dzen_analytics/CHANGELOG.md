@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.48.0.3
+
+- Stopping, restarting and updating the add-on no longer waits 10 seconds and ends with a forced kill.
+- The Reload button of the outdated-data notice opens the start page of the panel. In the iOS app, reloading in place
+  could end in "404: Not Found".
+
+## 1.48.0.2
+
+- Every Home Assistant user has their own view settings on the same data: who they are in the Zenmoney account,
+  theme and appearance, dashboard, columns, menu, remembered filters and hidden amounts. After the update everyone is
+  asked once who they are.
+- These settings are no longer transferred through Zenmoney's synchronization of settings.
+
+## 1.48.0.1
+
+- The data, including the Zenmoney token and settings, is kept by the add-on in `/data`: a cleared browser cache or a
+  new device needs no new setup, and Home Assistant backups contain the data. Open the panel first in the browser that
+  has your data: it is uploaded to the add-on once.
+- A page with outdated data cannot save or send changes: it asks to be reloaded.
+
+## 1.48.0
+
+- DzenAnalytics 1.48.0. Changes since 1.43.2: counterparty directory with linking of operations, search across it and
+  merging of duplicates, optional automatic linking, comparison of conflicting edits from two devices in the send
+  queue, rule suggestions while editing, planned payments for the next month. Details:
+  [upstream releases](https://github.com/DEADover/DzenAnalytics/releases).
+
 ## 1.43.2.1
 
 - The application opens in the Home Assistant sidebar (ingress). The add-on now builds its own image from the

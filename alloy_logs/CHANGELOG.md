@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0
+- Publishes UDP port 5514: Alloy receives the syslog of the devices itself, syslog-ng is not needed. **Stop syslog-ng before this version starts:** both use the port. Needs the new `30-syslog.alloy` in the config folder.
+- The settings forms no longer warn about a syslog listener on 5514/udp.
+
 ## 0.33.0
 - **Debugger**: a line is followed from its source. Before the stages come what `loki.source.journal`, `.syslog` or `.api` read and every rule of `relabel_rules` and `loki.relabel` on the way to the `loki.process`, with the labels before and after; a rule opens in the editor.
 - The list also has the lines a rule drops before the stages, and marks lines that did not arrive or whose source was not seen.

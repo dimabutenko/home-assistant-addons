@@ -4,11 +4,13 @@ import type { Values } from './block.ts';
 import { EnumField, number, text } from './fields.ts';
 import type { SettingsType } from './settings.ts';
 
-/** The only port that the add-on publishes (config.yaml), TCP. */
+/** The ports that the add-on publishes (config.yaml). */
 export const PUBLISHED = '3500';
+export const PUBLISHED_UDP = '5514';
+const PORTS = `${PUBLISHED}/tcp and ${PUBLISHED_UDP}/udp`;
 
 export const unreachable = (port: string) =>
-  `The add-on publishes only port ${PUBLISHED}/tcp: port ${port} is not reachable from the network.`;
+  `The add-on publishes only the ports ${PORTS}: port ${port} is not reachable from the network.`;
 
 const CLIENT_AUTH = {
   NoClientCert: 'Clients need no certificate.',
@@ -70,7 +72,7 @@ const GRPC: SettingsType = {
   ],
   slots: { tls: TLS_SERVER },
   warn: ({ listen_port: port }: Values): Record<string, string> => (port?.expression || port?.text === PUBLISHED ? {} : {
-    listen_port: `The add-on publishes only port ${PUBLISHED}/tcp: this server is reachable by other add-ons, not from the network.`,
+    listen_port: `The add-on publishes only the ports ${PORTS}: this server is reachable by other add-ons, not from the network.`,
   }),
 };
 

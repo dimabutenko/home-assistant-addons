@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avent Local</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 26rem; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: .75rem 0; }
+  input, select { display: block; box-sizing: border-box; width: 100%; padding: .5rem; font: inherit; }
+  button { padding: .5rem 1.25rem; font: inherit; }
+  #message { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Sign in</h1>
+<p id="status"></p>
+<p>Use your Baby Monitor+ account. The add-on asks the cloud for the camera's keys once; your password is not stored.</p>
+
+<form id="login">
+  <label>Email <input name="email" type="email" autocomplete="username" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <label>Country code <input name="country" placeholder="PL" maxlength="2" pattern="[A-Za-z]{2}" required></label>
+  <button>Sign in</button>
+</form>
+<form id="code" hidden>
+  <label>6-digit code from the email <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+  <button>Continue</button>
+</form>
+<form id="camera" hidden>
+  <label>Camera <select name="id"></select></label>
+  <button>Use this camera</button>
+</form>
+<p id="message" role="status"></p>
+
+<script>
+const forms = [...document.forms];
+const message = document.getElementById("message");
+const show = id => forms.forEach(f => { f.hidden = f.id !== id; });
+
+// Paths are relative: the page lives under Home Assistant's ingress path.
+fetch("api/status").then(r => r.json()).then(s => {
+  document.getElementById("status").textContent =
+    s.source === "account" ? "A camera is already set up from your account. Sign in again only to replace it." :
+    s.source === "options" ? "A camera is set up in the add-on configuration. Signing in replaces its keys." : "";
+});
+
+forms.forEach(form => form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = form.querySelector("button");
+  button.disabled = true;
+  message.textContent = "Please wait...";
+  try {
+    const response = await fetch("api/" + form.id, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    });
+    const answer = await response.json();
+    if (!response.ok) { message.textContent = answer.error; return; }
+    message.textContent = "";
+    if (answer.step === "code") { show("code"); }
+    else if (answer.step === "camera") {
+      document.querySelector("#camera select").replaceChildren(...answer.cameras.map(c => new Option(c.name, c.id)));
+      show("camera");
+    } else {
+      show("");
+      message.textContent = "Saved. The add-on is restarting." +
+        (answer.video ? "" : " The cloud gave no video password, so video stays off.") +
+        (answer.found ? "" : " The camera was not found on the network: set camera_host in the Configuration tab and restart.");
+    }
+  } catch {
+    message.textContent = "No answer from the add-on.";
+  } finally {
+    button.disabled = false;
+    if (form.id === "login") { form.password.value = ""; }
+  }
+}));
+</script>
+</body>
+</html>

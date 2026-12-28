@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.14
+
+- Image `0.2.14`: fills labels, start and end dates and progress of Vikunja tasks, also of tickets created or closed by somebody else. No new options.
+
+## 0.2.13
+
+- Image `0.2.13`: reads the `## Resolution` section of a ticket; before creating a new ticket searches all tickets, closed ones too, and a match reopens a closed one; does not merge two tickets when one is only a consequence of the other. No new options.
+
+## 0.2.12
+
+- Image `0.2.12`: reads container metrics by the `service_name` label of VictoriaMetrics; finds duplicate tickets by asking the model which older tickets could be the same problem (one request per open ticket in every run, plus the checks); the ticket that stays after a merge is triaged again. No new options; an existing checkpoint is kept.
+
+## 0.2.11
+
+- Image `0.2.11`: reads the current Loki labels (`site`, `device`, `service_name`; `source` is gone); every log line starts with `[INFO]`, `[WARN]` or `[ERROR]`; every written ticket is triaged and gets a `## Triage` section with its severity; a request that got no HTTP response is retried; old tickets that name a component by its container still match it.
+- The default `loki_query` changed. An option you saved is not touched: a query with `source=` matches nothing now. A changed query needs a new `log_checkpoint_path`.
+
+## 0.2.10
+
+- Image `0.2.10`: the cause of each incident is now investigated by the model itself: it reads VictoriaMetrics metrics and searches the logs, and the result is checked. A ticket shows a confirmed cause, an unverified hypothesis or "Not established". `probes.json` is no longer used (your copy stays and is ignored). The run metrics `halog.cause_support` and `halog.second_judge.lines` are gone. A run takes longer. No new options; an existing checkpoint is kept.
+- New permission `homeassistant_api`: the agent reads the device list from Home Assistant to know which metrics belong to which device. If that fails, causes are investigated with log search only.
+
 ## 0.2.9
 
 - Image `0.2.9`: every run ends with a duplicate-merge step (open tickets that describe one incident become one; the newer is closed with a note "Merged into ..."); a ticket update adds evidence instead of replacing it; a report that reuses a known fingerprint for another event is filed as its own ticket; a new ticket whose title no cited line backs is skipped. No new options; an existing checkpoint is kept.

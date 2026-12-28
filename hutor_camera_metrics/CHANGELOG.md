@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+
+- The lines of one second keep their order in Loki: the camera stamps whole seconds, so each line of a diagnostic dump is sent with its ordinal inside that second added as nanoseconds. Identical lines of one second are no longer merged by Loki. Entries already in Loki are not changed.
+
 ## 0.4.3
 
 - The camera clock is now UTC (the camera time zone was changed from UTC+3 to UTC on 2026-12-24): `diag.TZ_HOURS` is 0.

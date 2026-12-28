@@ -9,7 +9,7 @@ The add-on contains no pipeline. It runs every `*.alloy` file of the config fold
 | `00-write.alloy` | `loki.write` to `LOKI_URL` |
 | `10-journal.alloy` | reads the host journal (`JOURNAL_PATH`) |
 | `20-journal-pipeline.alloy` | masks secrets, sets the labels `site/device/source/service_name` |
-| `30-syslog.alloy` | listens on TCP 1514 (syslog-ng forwards there), sets `device`/`site` by sender |
+| `30-syslog.alloy` | listens on UDP 5514 (BSD syslog), sets `device`/`site` by sender |
 | `40-push.alloy` | HTTP Loki push input on port 3500 for SMHUB, Host Monitor and the camera add-on (`producer`/`name` labels in, final labels out, secrets masked) |
 
 ## Options
@@ -40,7 +40,7 @@ The stock Alloy shows the entries of the syslog source but not of the journal an
 
 ## What it reads / writes
 
-- Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. It has no access to the HA config folder. Receives syslog on TCP 1514 inside the add-on network (not published). Port 3500 (push input) is published on the HA host.
+- Reads the host journal (`journald: true`) and the config folder; writes to the config folder only when you save in the UI. It has no access to the HA config folder. Port 5514/udp (syslog) and port 3500/tcp (push input) are published on the HA host.
 - Sends logs only to Loki. Position of the journal reader: `/data/alloy`; previous versions of saved files (10 per file): `/data/backups`. **+ Add block** creates new `*.alloy` files in the config folder.
 - Debug UI and health: port 12345 inside the add-on network (the watchdog uses `/-/ready`).
 
@@ -53,7 +53,7 @@ A click on a `loki.process` or a relabel component opens its page (see Stages an
 ## Adding a block
 **Hints.** A `?` next to a card, a block, a field or a group of buttons says what it is: point at it, focus it with the keyboard or tap it; Esc closes the hint. In the text of a component or stage the underlined names say what a setting or a reference is.
 
-**+ Add block** on the component graph asks for the type (listed by kind), then opens its form. The types are Label Rules (`loki.relabel`), Journal Reader, Syslog Receiver, HTTP Receiver, Docker Discovery, Docker Reader, File Finder, File Reader, Processor and Loki Output. Their `forward_to` (a list to tick) and `relabel_rules` are chosen from the blocks that fit. An existing block has the same form (Label Rules and Processor: the **Settings** button in the top bar of its page), with **Form | Code** (the text of the block; **Edit** there changes it) and **Delete** below the form; settings without a field stay as they are in the file. There are no fields for passwords and tokens: use `password_file`, or edit the text. Only port 3500/tcp is published: another listener, also the gRPC server of an HTTP receiver, is reachable by other add-ons only. The add-on has no access to the Docker of the host, so the Docker types work only with a Docker daemon over the network. The File Reader and File Finder see only the files of this add-on (`/config` is its config folder). Experimental settings (`raw` syslog, the Cisco extensions) have no field. The label must be a new identifier; the component gets its own file `<type>.<label>.alloy`, and an existing file is never overwritten. **Used by the source** (optional) sets `relabel_rules` of that source to the new rules in the same save: the source applies them itself, the lines still go where its `forward_to` says. A source that already used other rules is disconnected from them; their block stays, unconnected. A source whose `relabel_rules` is not a reference to one component cannot be chosen. **Review changes** shows the diff of all files, **Save** applies all of them or none. The page of new rules or of a new processor opens after the save.
+**+ Add block** on the component graph asks for the type (listed by kind), then opens its form. The types are Label Rules (`loki.relabel`), Journal Reader, Syslog Receiver, HTTP Receiver, Docker Discovery, Docker Reader, File Finder, File Reader, Processor and Loki Output. Their `forward_to` (a list to tick) and `relabel_rules` are chosen from the blocks that fit. An existing block has the same form (Label Rules and Processor: the **Settings** button in the top bar of its page), with **Form | Code** (the text of the block; **Edit** there changes it) and **Delete** below the form; settings without a field stay as they are in the file. There are no fields for passwords and tokens: use `password_file`, or edit the text. Only the ports 3500/tcp and 5514/udp are published: another listener, also the gRPC server of an HTTP receiver, is reachable by other add-ons only. The add-on has no access to the Docker of the host, so the Docker types work only with a Docker daemon over the network. The File Reader and File Finder see only the files of this add-on (`/config` is its config folder). Experimental settings (`raw` syslog, the Cisco extensions) have no field. The label must be a new identifier; the component gets its own file `<type>.<label>.alloy`, and an existing file is never overwritten. **Used by the source** (optional) sets `relabel_rules` of that source to the new rules in the same save: the source applies them itself, the lines still go where its `forward_to` says. A source that already used other rules is disconnected from them; their block stays, unconnected. A source whose `relabel_rules` is not a reference to one component cannot be chosen. **Review changes** shows the diff of all files, **Save** applies all of them or none. The page of new rules or of a new processor opens after the save.
 
 ## Deleting a component
 **Delete** is in the panel of a component (click its card; Label Rules and Processor: **Settings** in the top bar of its page). The panel lists what gets disconnected and shows the diff of every file; **Save** applies all of it or nothing. The block goes with the comment directly above it. References to it are taken out: an item of `forward_to` (the list may stay empty), the `relabel_rules` line, and `targets`, which become `[]` where the block needs them. The file of the block is removed when nothing but blank space is left; a file with another block or a separate comment stays. A reference that is part of an expression such as `concat(...)`, or sits in a block of a type without declared settings, blocks the removal: the message names the block, the file and the line. Removed and changed files are backed up like any saved file.
@@ -131,9 +131,9 @@ The pencil inside a regex field (`expression`, `firstline`, the `regex` of a lab
 
 The selector of `stage.match` has the same kind of window: conditions on labels (`=`, `!=`, `=~`, `!~`) and on the line (matches, does not match, ignore case), which must all hold, each line condition as blocks. A checked line says whether it passes and which condition fails. A selector with `or` or `ip()` is edited as text.
 
-## syslog-ng
+## Syslog
 
-syslog-ng must forward to this add-on's host name instead of the Promtail one (`syslog("<host>" transport("tcp") port("1514"))`). The host name is shown on the add-on's Info page.
+The devices send BSD syslog (RFC3164, UTC time) to port 5514/udp of the HA host. The listener needs `syslog_format = "rfc3164"`, `use_incoming_timestamp = true` and `rfc3164_default_to_current_year = true`. syslog-ng is not needed: stop it, both use port 5514.
 
 ## Troubleshooting
 

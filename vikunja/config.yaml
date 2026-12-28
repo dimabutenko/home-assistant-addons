@@ -1,6 +1,6 @@
 name: Vikunja
 url: "https://github.com/dimabutenko/home-assistant-addons"
-version: 0.2.4
+version: 0.3.1
 slug: vikunja
 description: "Vikunja to-do app in the Home Assistant sidebar, signed in automatically through ingress"
 arch: ["aarch64"]
@@ -19,5 +19,7 @@ ports_description:
 watchdog: "http://[HOST]:[PORT:8099]/api/v1/info"
 options:
   autologin: true
+  shared_project_id: 1
 schema:
   autologin: bool
+  shared_project_id: int(0,)

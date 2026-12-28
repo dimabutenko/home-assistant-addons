@@ -173,6 +173,8 @@ says in the result what it could lock.
 - **Scan: a tree from the front and the back only.** Four sides ("Tree, all sides") are not done; the two-view merge assumes the
   tree is upright and roughly a cone, and the add-on's own effects still use x, y of the layout, not z. A 3d layout written to the
   device is not verified on a real garland. Syncing two garlands is also open (the tree is not online; group/sync API of the firmware is unexplored).
+- **A change of the effect takes long** (Home Assistant: timeout of `api/play`). Look in the add-on log for `slow start`,
+  `start still running after` and `slow ping`: they name the step it waited for.
 - **The device keeps one login token.** Any other client that logs in (the Home Assistant Twinkly integration polls every
   30 s) invalidates ours; xled re-logins, which shows up as `401` / `verify failed` warnings and rare 502 on play. Fix
   options: move on/off of the garland into the add-on and disable the integration, or accept the noise.

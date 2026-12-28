@@ -1,3 +1,23 @@
+# Handoff 2026-12-27: task 33 (1.6.8, log of a slow start) written and tested locally, not pushed
+
+- Ticket #297: starting a live effect sometimes blocks 20-140 s on one garland (70 of 791 scheduled switches,
+  12-15..12-27); CPU as usual, so it waits. Cause unknown; 1.6.8 only logs it (`app/timing.py`).
+- Branch `twinkly_garland/start-timing`. All `tests/test_*.py` and `edge_cases.py` pass (Windows, Python 3.13).
+- Not run: the Docker image build, Home Assistant. Push and add-on update need the user's ok each.
+- After the update, about a day later: Loki `{service_name="twinkly-garland"} |~ "slow start|still running|slow ping"`
+  (the stack dump is one line per entry), then fix, and update the Resolution of the ticket.
+- Noticed: the `twinkly_garland` row of `addon-check/reference.md` names tests that do not exist.
+- Context: a new chat.
+
+### Prompt for the next session
+```
+Repository: home-assistant-addons, add-on folder twinkly_garland. Reply to me in Russian, in plain words.
+Read first: the repository CLAUDE.md, docs/tickets.md, twinkly_garland/CLAUDE.md, twinkly_garland/HANDOFF.md (top
+section), docs/tasks/33-slow-start-log.md and Vikunja ticket #297. There is no ARCHITECTURE.md.
+Do task 33: check what is pushed and installed, read the slow-start lines in Loki, find the cause, propose a fix.
+No change, push or update without my explicit ok.
+```
+
 # Handoff 2026-12-14: task 06 has no code left, waiting for the user's look
 
 - Parts A and B are in 0.50.0 / 0.51.0. Re-checked on the current code (1.6.6, uncommitted): all `tests/test_*.py` and

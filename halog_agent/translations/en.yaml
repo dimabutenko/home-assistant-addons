@@ -13,7 +13,7 @@ configuration:
     description: LogQL query that selects the lines to analyse (labels site, device, source, service_name). Must not be empty
   vm_url:
     name: VictoriaMetrics URL
-    description: Base address of VictoriaMetrics (probes)
+    description: Base address of VictoriaMetrics (metrics for the cause step)
   agent_schedule_daily_at:
     name: Daily run (UTC)
     description: Time of the daily analysis as HH:mm in UTC

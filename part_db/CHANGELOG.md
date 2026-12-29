@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.5.3
+* Fixed: menu items did not open in the ingress panel (or on the direct port) after the menu had been built through the other address.
+
 ## 2.22.5.2
 * Fixed: 2.22.5.1 did not load the script that keeps the open page in the address.
 

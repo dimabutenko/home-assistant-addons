@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.5
+* Part-DB 2.22.5 (from 2.22.0): security fixes of 2.22.1-2.22.5 (XSS, permission checks, API/OAuth token access).
+* The KiCad API now requires a valid API token with the "Access API" permission.
+
 ## 2.22.0.1
 
 - The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).

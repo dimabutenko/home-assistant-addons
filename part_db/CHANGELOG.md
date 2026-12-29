@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.5.2
+* Fixed: 2.22.5.1 did not load the script that keeps the open page in the address.
+
 ## 2.22.5.1
 * The ingress panel keeps the open page in the browser address: a reload or a bookmark opens the same page.
 

@@ -11,7 +11,7 @@ RUN sed -i 's/\r$//' /usr/local/bin/ha-entrypoint.sh /etc/apache2/conf-available
 # The compiled templates are dropped so that Twig builds them again from the changed one.
 RUN sed -i "s|{# Turbo control headers #}|<script src=\"{{ asset('ha-path-sync.js') }}\" defer></script>\n    &|" /var/www/html/templates/base.html.twig \
     && grep -q ha-path-sync /var/www/html/templates/base.html.twig \
-&& rm -rf /var/www/html/var/cache/prod/twig
+    && rm -rf /var/www/html/var/cache/prod/twig
 
 # Part-DB caches the menu trees per user and locale, but their links hold the path prefix of the request
 # that built them (ingress or direct port). The prefix becomes part of the cache key.

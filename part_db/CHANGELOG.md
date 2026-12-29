@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.22.5.1
+* The ingress panel keeps the open page in the browser address: a reload or a bookmark opens the same page.
+
 ## 2.22.5
 * Part-DB 2.22.5 (from 2.22.0): security fixes of 2.22.1-2.22.5 (XSS, permission checks, API/OAuth token access).
 * The KiCad API now requires a valid API token with the "Access API" permission.

@@ -2,8 +2,10 @@ FROM jbtronics/part-db1:2.22.5
 
 COPY ha-ingress.conf /etc/apache2/conf-available/ha-ingress.conf
 COPY ha-entrypoint.sh /usr/local/bin/ha-entrypoint.sh
+COPY ha-path-sync.js /var/www/html/public/ha-path-sync.js
 RUN sed -i 's/\r$//' /usr/local/bin/ha-entrypoint.sh /etc/apache2/conf-available/ha-ingress.conf \
     && chmod 0755 /usr/local/bin/ha-entrypoint.sh \
+    && a2enmod substitute filter \
     && a2enconf ha-ingress
 
 # Defaults for a single-user Home Assistant add-on. APP_SECRET is generated on first start.

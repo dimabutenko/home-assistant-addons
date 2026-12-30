@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.0
+- The debugger has one view, the former **Stepper**: the **Flow** view is removed.
+- The buttons **First**, **Back**, **Step**, **Next change** and **Next breakpoint** are icons; their names are in the tooltips.
+
 ## 0.37.0
 - Lines can be kept on disk while Loki is down: a `loki.write` with a `wal` block sends them afterwards, also after a restart of the add-on. The default pipeline does not turn it on, see "Keeping lines while Loki is down" in the documentation.
 - The write-ahead log of `loki.write` is not part of add-on backups.

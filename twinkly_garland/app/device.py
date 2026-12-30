@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+import requests
+import urllib3
 from xled import ControlInterface
 from xled.udp_client import UDPClient
 
@@ -62,11 +64,80 @@ class SendOnlyUDP(UDPClient):
         return self._handle
 
 
+# ---- time limits of the HTTP calls ----------------------------------------
+# xled sets none: a connection the garland leaves unanswered held the device lock for about 133 s (ticket #297).
+
+CONNECT_S, READ_S = 3.0, 10.0
+DIAG_EVERY_S = 60.0  # an unplugged garland must not fill the log
+_diagnosed: dict = {}  # host -> time of the last second try
+
+
+def _dial(address: tuple, timeout: float) -> socket.socket:
+    """A connected TCP socket. A failure carries the local port it was tried from in `local_port`."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.settimeout(timeout)
+        sock.connect(address)
+        return sock
+    except OSError as exc:
+        exc.local_port = sock.getsockname()[1]
+        sock.close()
+        raise
+
+
+def open_socket(host: str, port: int = 80, timeout: float = CONNECT_S) -> socket.socket:
+    """_dial, and for a failure a second try on a new port, only to tell in the log whether the garland loses single
+    connections or is gone. The first failure is raised either way."""
+    try:
+        return _dial((host, port), timeout)
+    except OSError as exc:
+        now = time.monotonic()
+        if now - _diagnosed.get(host, -DIAG_EVERY_S) >= DIAG_EVERY_S:
+            _diagnosed[host] = now
+            try:
+                with _dial((host, port), timeout) as again:
+                    second = f"answered in {time.monotonic() - now:.2f} s from port {again.getsockname()[1]}"
+            except OSError as exc2:
+                second = f"failed too from port {exc2.local_port} ({type(exc2).__name__})"
+            log.warning("%s: no connection from port %s (%s); a second try %s", host, exc.local_port, type(exc).__name__, second)
+        raise
+
+
+class _Connection(urllib3.connection.HTTPConnection):
+    def _new_conn(self) -> socket.socket:
+        try:
+            sock = open_socket(self.host, self.port, self.timeout)
+        except socket.timeout as exc:
+            raise urllib3.exceptions.ConnectTimeoutError(self, f"Connection to {self.host} timed out") from exc
+        except OSError as exc:
+            raise urllib3.exceptions.NewConnectionError(self, f"Failed to establish a new connection: {exc}") from exc
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)  # as urllib3 does
+        return sock
+
+
+class _Pool(urllib3.HTTPConnectionPool):
+    ConnectionCls = _Connection
+
+
+class TimeoutAdapter(requests.adapters.HTTPAdapter):
+    """Mounted on the session of a client, so it covers every request of xled, the login too."""
+
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {**self.poolmanager.pool_classes_by_scheme, "http": _Pool}
+
+    def send(self, request, **kwargs):
+        if kwargs.get("timeout") is None:
+            kwargs["timeout"] = (CONNECT_S, READ_S)
+        return super().send(request, **kwargs)
+
+
 def connect(host: str) -> ControlInterface:
     """Shared client per device (keeps its login token). Call it while holding lock_for(host)."""
-    socket.create_connection((host, 80), timeout=3).close()  # xled has no timeout
+    open_socket(host).close()  # fails fast, before a login is tried
     if host not in _clients:
         ci = ControlInterface(host)
+        ci.session.mount("http://", TimeoutAdapter())
         ci._udpclient = SendOnlyUDP(7777, host)  # xled's REALTIME_UDP_PORT_NUMBER
         _clients[host] = ci
     return _clients[host]

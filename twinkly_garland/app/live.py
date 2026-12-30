@@ -169,6 +169,7 @@ class LiveStream:
     (HTTP 401), logs in again and the picture continues. A quick ping keeps that freeze short."""
 
     PING_S = 0.25
+    GIVE_UP_S = 30.0  # without an answer; counted in time, as a failed call takes from milliseconds to READ_S
 
     def __init__(self, dev: dict, scene, name: str, fps: float = 8.0, in_round: bool = False, hold: bool = False):
         self.dev, self.scene, self.name = dev, scene, name
@@ -301,9 +302,9 @@ class LiveStream:
 
     # -- the ping loop: keeps the token alive, notices a mode change by someone else ----------------------------------------
     def _ping_loop(self):
-        host, errors = self.dev["host"], 0
+        host, failing_since = self.dev["host"], None
         while not self.stop_evt.is_set():
-            t0, waited = time.time(), None
+            t0, waited, failed = time.time(), None, False
             try:
                 with device.lock_for(host):
                     waited = time.time() - t0
@@ -312,7 +313,7 @@ class LiveStream:
                         log.info("%s: the mode was changed to %r by someone else: real-time mode again", self.dev["name"], mode)
                         self.ci.set_mode("rt")
                         mode = "rt"
-                errors = 0
+                failing_since = None
                 self.ping_ms = (time.time() - t0) * 1000
                 self._ping_peaks = [(t, v) for t, v in self._ping_peaks if t0 - t < 60] + [(t0, self.ping_ms)]
                 self.ping_max_ms = max(v for _, v in self._ping_peaks)
@@ -322,15 +323,18 @@ class LiveStream:
                     self.stop_evt.set()
                     break
             except Exception as exc:
-                errors += 1
-                if errors > 40 and not self.hold:  # about 10 s without an answer
+                failed = True
+                if failing_since is None:
+                    failing_since = time.monotonic() - (time.time() - t0 - (waited or 0.0))  # when this call began
+                if not self.hold and time.monotonic() - failing_since >= self.GIVE_UP_S:
                     self.ended = f"the device does not answer ({type(exc).__name__})"
                     self.restore = False
                     self.stop_evt.set()
                     break
             finally:
                 self._log_slow_ping(time.time() - t0, waited)
-            self.stop_evt.wait(max(0.0, self.PING_S - (time.time() - t0)))
+            # after a failure always a pause: taken again at once, the device lock starves whoever waits for it
+            self.stop_evt.wait(self.PING_S if failed else max(0.0, self.PING_S - (time.time() - t0)))
 
     def _log_slow_ping(self, took: float, waited: float | None):
         """The status shows the pings of the running stream only: a slow one of a stream being replaced is seen here."""

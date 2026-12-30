@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+# CWA skips its whole start-up initialisation when the library folder is missing.
+mkdir -p "$CWA_LIBRARY_DIR" "$CWA_INGEST_DIR"
+
+# Home Assistant ingress front; nginx goes to the background.
+nginx -c /etc/nginx/ha-ingress.conf
+
+exec /usr/local/bin/cwa-entrypoint "$@"

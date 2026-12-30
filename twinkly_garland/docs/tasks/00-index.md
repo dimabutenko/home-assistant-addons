@@ -35,6 +35,7 @@
 | 31 | [A smooth preview in the editor](31-preview-stream.md) | the preview away from home | DONE |
 | 32 | [The first load of the page](32-first-load.md) | nothing to see | DONE |
 | 33 | [Log of a slow start](33-slow-start-log.md) | nothing to see | IN_PROGRESS |
+| 34 | [Time limits of the calls to a garland](34-device-timeouts.md) | the effect changes in time | IN_PROGRESS |
 
 One task per session, in this order (19 to 25, then 06 with 17 in it, the user's choice of 2026-12-14); each ends with a release (version, CHANGELOG) after the user's ok to push.
 

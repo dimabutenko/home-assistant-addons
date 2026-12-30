@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.22.5.3
+* Fixed: menu items did not open in the ingress panel (or on the direct port) after the menu had been built through the other address.
+
+## 2.22.5.2
+* Fixed: 2.22.5.1 did not load the script that keeps the open page in the address.
+
+## 2.22.5.1
+* The ingress panel keeps the open page in the browser address: a reload or a bookmark opens the same page.
+
+## 2.22.5
+* Part-DB 2.22.5 (from 2.22.0): security fixes of 2.22.1-2.22.5 (XSS, permission checks, API/OAuth token access).
+* The KiCad API now requires a valid API token with the "Access API" permission.
+
 ## 2.22.0.1
 
 - The add-on's own log lines carry a level (`INFO`, `WARNING`, `ERROR`).

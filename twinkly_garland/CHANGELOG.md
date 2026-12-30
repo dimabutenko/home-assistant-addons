@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.9
+
+- **A garland that leaves a connection unanswered no longer holds everything up.** A new effect could wait about two
+  minutes for one such connection, and Home Assistant reported a timeout of `api/play`. A call to a garland now takes at
+  most 3 s to connect and 10 s for the answer. A live effect is given up after 30 s without an answer.
+- **The log tells more about it:** `no connection from port ...; a second try answered/failed` (at most once a minute for
+  a garland). If the garland does not answer at the very start of an effect, the start now ends with an error.
+
 ## 1.6.8
 
 - **A slow change of the effect is explained in the log.** Sometimes starting a live effect takes a minute or more, and

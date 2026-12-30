@@ -395,15 +395,6 @@ export function ruleGroups(path: DebugPath, chains: readonly (readonly string[])
   }));
 }
 
-/**
- * The components with rules on the way of one line, for a view which shows a single chain. Without a line of a known
- * source: those which every chain has.
- */
-export function lineGroups(path: DebugPath, line: Traced | undefined, steps: readonly RuleStep[] = []): RuleGroup[] {
-  if (line?.source) return ruleGroups(path, [chainOf(path, line, steps)]);
-  return ruleGroups(path, path.chains).filter((g) => path.chains.every((c) => c.includes(g.component)));
-}
-
 export type RuleStatus = 'read' | 'changed' | 'passed' | 'dropped' | 'skipped' | 'unknown' | 'not reached';
 
 export interface RuleWalk {
@@ -483,4 +474,11 @@ export function ruleText(raw: string): { action: string; body: string } {
   const body = raw.slice(raw.indexOf('{') + 1, raw.lastIndexOf('}')).split('\n')
     .map((line) => line.trim().replace(/\s*=\s*/, ' = ')).filter((line) => line && !line.startsWith('//')).join(', ');
   return { action: /(?:^|\n|\{)\s*action\s*=\s*"(\w+)"/.exec(raw)?.[1] ?? 'replace', body };
+}
+
+/** "3 passed, 1 changed", in the order of the statuses. */
+export function counts(statuses: readonly string[]): string {
+  const found = new Map<string, number>();
+  for (const status of statuses) found.set(status, (found.get(status) ?? 0) + 1);
+  return [...found].map(([status, n]) => `${n} ${status}`).join(', ');
 }

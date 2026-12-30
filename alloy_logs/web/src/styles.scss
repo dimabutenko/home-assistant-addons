@@ -430,72 +430,10 @@ app-debug { display: flex; flex: 1; flex-direction: column; min-width: 0; min-he
   app-root:has(app-debug) .navbar nav span { display: none; }
 }
 
-// View A of the debugger: the chain of cards above the two panels.
-.debug-body.flow { grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); }
-.debug-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-app-debug-flow { display: flex; position: relative; flex: 3; flex-direction: column; min-height: 0; }
-// Not scrollable: the focus of a card outside of the view would scroll it past the canvas transform.
-app-debug-flow .f-flow { overflow: clip; }
-// The ports stick out of a frame: without this it gets scrollbars.
-app-debug-flow .flow-frame { overflow: visible; }
-app-debug-flow .zoom { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
-app-debug-flow .zoom button { min-width: 40px; background: var(--mat-sys-surface-container-lowest); }
-.flow-card, .flow-frame { box-sizing: border-box; color: var(--mat-sys-on-surface); border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 12px; cursor: pointer; }
-.flow-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-left: 4px solid var(--kind);
-  background: var(--mat-sys-surface-container-lowest); }
-.flow-card.end, .flow-frame.rules { cursor: default; }
-.flow-frame.rules .head strong { overflow: hidden; text-overflow: ellipsis; }
-.flow-frame { padding: 3px 8px; line-height: 17px; background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest)); }
-.flow-frame.block { border-color: var(--mat-sys-primary); cursor: default; }
-.flow-frame.block .head strong { overflow: hidden; text-overflow: ellipsis; }
-.flow-frame.block .head .comment { min-width: 0; }
-.flow-card.current, .flow-frame.current { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-:is(.flow-card, .flow-frame):focus-visible { outline: 3px dashed var(--mat-sys-primary); outline-offset: 4px; }
-// A frame keeps its own background opaque: only its head fades, the cards inside have their own state.
-.flow-card.faded, .flow-frame.faded > :is(.head, .mark) { opacity: .5; }
-:is(.flow-card, .flow-frame) .head { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-:is(.flow-card, .flow-frame) .head small { font-size: 11px; color: var(--mat-sys-on-surface-variant); }
-:is(.flow-card, .flow-frame) .comment { overflow: hidden; font-size: 12px; color: var(--mat-sys-on-surface-variant);
-  text-overflow: ellipsis; white-space: nowrap; }
-:is(.flow-card, .flow-frame) .mark { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flow-card .mark { margin-top: auto; }
-:is(.flow-card, .flow-frame) .arrow { flex: none; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-:is(.flow-card, .flow-frame) .port { opacity: 0; }
-f-flow .step-line .f-connection-path { marker-end: url(#step-arrow); }
-f-flow .step-line.reached .f-connection-path { stroke: var(--mat-sys-primary); stroke-width: 3px; marker-end: url(#step-arrow-reached); }
-.defs #step-arrow-reached path { fill: var(--mat-sys-primary); }
-.debug-rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; flex: none; max-height: 30%; overflow: auto;
-  padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
-.debug-rule h2 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.debug-rule :is(app-source, .note) { flex-basis: 100%; }
-.debug-rule pre { margin: 6px 0 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.debug-rule .note { margin: 6px 0 0; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
-.debug-panels { display: grid; flex: 2; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; min-height: 0;
-  padding: 12px; overflow: auto; border-top: 1px solid var(--mat-sys-outline-variant); }
-.debug-panels .io { margin: 0; overflow: auto; }
-.debug-panels h3 { margin: 0 0 8px; font-size: 14px; }
-.debug-panels h4 { margin: 10px 0 2px; font-size: 11px; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); }
-.debug-panels pre, .debug-panels code { margin: 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap;
-  overflow-wrap: anywhere; }
-.debug-panels ul { margin: 0; padding: 0; list-style: none; }
-.debug-panels li.changed { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
-.debug-panels li small { margin-left: 8px; color: var(--mat-sys-on-surface-variant); }
-.debug-panels .note { color: var(--mat-sys-on-surface-variant); }
-
 @media (max-width: 700px) {
-  .debug-body.flow .debug-main { flex: none; }
-  app-debug-flow { flex: none; height: 55vh; }
-  app-debug-flow f-minimap { display: none; }
-  .debug-rule { max-height: none; }
-  .debug-panels { display: block; flex: none; overflow: visible; }
-  .debug-panels .io + .io { margin-top: 12px; }
-  // The bottom corner: at the top the buttons would cover the input.
-  app-debug-flow .zoom { top: auto; bottom: 8px; }
   // The component on a row of its own, so that its name is whole.
   .debug-component { width: 100%; }
   .debug-steps { order: 1; }
-  .debug-steps button { min-width: 0; padding: 0 12px; }
   .debug-state { order: 2; }
 }
 

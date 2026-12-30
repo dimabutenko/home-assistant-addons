@@ -1,6 +1,45 @@
 # alloy_logs — handoff
 
 ## Status
+2026-12-30, newest: task 97 `DONE` on `alloy_logs/task31`: the debugger has only the stepper view, the step buttons are
+icons (`web/src/icon.ts`). `npm test`, `npm run build`, `tests/test_addon.py` pass; checked in headless Edge with a patched
+Alloy and made-up lines, desktop and 390 px (light only). Not released, not on HA: version, `CHANGELOG.md`, push are next,
+with the user's approval. No new dependency.
+
+2026-12-28, newest: monitoring of Alloy is **deployed on Home**; `smart-home` commit `06dc196` (**not pushed**).
+- Done: pipeline file `60-metrics.alloy` (self metrics, 60 s, keep list, prefix `alloylogs_`), gate entry and relabel rules
+  (`site=home`, `device=ha-host`, `service_name=alloy-logs`), `rest.yaml`, Grafana dashboard `home-alloy`. No alerts. No
+  add-on code changed. Previous live `vm-relabel.yml` and `rest.yaml`: `%USERPROFILE%\backups\ha\alloy-metrics-20261228\`.
+- Verified: `alloy validate`; 59 tests of `smart-home` with `VM_BIN` and `ALLOY_BIN`; local Alloy -> VictoriaMetrics run;
+  on HA 42 series with the three labels, none in quarantine or without `site`, 15 components healthy, ready/healthy 200;
+  the dashboard rendered in a local Grafana with real data (a few minutes of history).
+- Not verified: the dashboard in the Home Grafana itself; panels over a day of data (gaps, restart count, filtered lines).
+- SSH add-on was started for the copy and stopped again.
+- Seen, not from this work and not touched: `sensor.log_gate_unknown` = 1, source `gatetest` from device `192.168.1.90`.
+- Pending approvals: push of either repository. This file is not committed.
+- `smart-home/HANDOFF.md` has uncommitted changes of another session: do not commit or overwrite them.
+- Next: the user looks at the dashboard; after that nothing remains for this task.
+
+2026-12-28, after the entry below: the two changes are **saved on HA** (user's approval, `save.py`). Verified read-only:
+files equal `proposed\`, not stale, 11 components healthy, ready/healthy 200, 0 dropped or retried writes. Copy updated
+and committed in `smart-home` (`5063195`, **not pushed**; 34 tests of `test_alloy_configs` pass). Not verified: a live
+masked syslog line. `smart-home` `HANDOFF.md` has uncommitted changes that are not from this work. Open: monitoring of
+Alloy (undecided). Nothing else remains from this review.
+
+2026-12-28, newest (pipeline, no add-on code): second review of the live pipeline (ready-made components vs
+hand-written). The user wants syslog masking and journal `max_age` 96h, no alerts. Both are prepared in
+`E:\src\alloy-review\proposed\` (diff `changes.diff`, fresh copy of HA 0.37.0 in `current\`), **not saved on HA**.
+- Change: `stage.use "mask_secrets" {}` before the level rules in `30-syslog`; `max_age = "96h"` in `10-journal`;
+  one header comment in `00-write`.
+- Verified: blocks expanded, `alloy validate` (1.23.0) passes; the new syslog pipeline run locally with three fake UDP
+  lines masked `password=` and `token=`. Not verified: journal behaviour with 96h, whether the host journal keeps 96h.
+- Save: `python save.py` in that folder (one `PUT /api/file`; read it first), only after the user's approval. Then check
+  files equal, components healthy. `smart-home` keeps a copy of these files (`de66c6e`): update it after the save.
+- Monitoring of Alloy (`prometheus.exporter.self` -> `scrape` -> `remote_write` to VictoriaMetrics): the user asked what
+  it is; answered in chat, not decided. New metrics must be added to the VM gate registry.
+- Other ideas, not asked for: per-service `stage.limit` (measure peaks first), `stage.truncate`, ESPHome level rules as
+  one regex + template, gate uses `mask_secrets`. The review artifact's "GA only" note is outdated since 0.37.0.
+
 2026-12-28, latest: task 96 `DONE`, 0.37.0 and the WAL are on HA; see "Checks on HA" in the task. Tickets 355 and 356
 are closed, the WAL lines are committed in `smart-home` (`9c8a94e`), the old open tasks are closed in the index by the
 user's decision. Open: Loki delete requests. No new dependency.

@@ -343,9 +343,8 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
 - **The backend does not read the stages' results.** It keeps the messages as they are and knows per entry only the last
   stage, `into`, a gap, and the time of the last message. Folding the state and telling dropped lines is the page's
   (`web/src/model/`); the breakpoint is checked in the backend.
-- **The page** (`#/debug/<id>`, `web/src/debug.ts`) switches between two views of the same selection and current step:
-  A, **Flow** (default), a canvas of the stages over "Came in" and "Went out of this step", and B, **Stepper**, the stage
-  tree and the current stage. The choice is kept in `localStorage`; the line list is in both. It polls every second
+- **The page** (`#/debug/<id>`, `web/src/debug.ts`) is the stage tree, the current stage and the line list (the former
+  view B; view A, a canvas of the stages, was removed in task 97 by the user's decision). It polls every second
   while recording, else every 5 s, and reads the messages of the selected lines only. A stage is named by its position
   (`31.2`), also in `#/process/<id>/<position>`, which opens that stage in the editor.
 - **The breakpoint** (`backend/breakpoint.go`, task 68) is one condition on a stage: a line reaches it, the line reaching
@@ -354,17 +353,8 @@ through the step stream of patch 4. Spec: `docs/tasks/64-debugger-page.md`.
   when the recording ends and when an entry leaves the ring: no timer. This repeats `nextStage` and `ending` of
   `web/src/model/debug.ts` in Go; change both together. Every recorded line which meets it is marked; the first one begun
   after it was armed is the hit, and it stays readable outside the ring. The expression is never logged.
-- **View A lays out without dagre** (`web/src/model/debug-flow.ts`): a chain, left to right, top to bottom under 700 px.
-  All chains, also inner ones, share one middle line, so every link is straight; a frame is therefore as high above it as
-  below. An open `match` is an `fGroup` behind its cards, with absolute places (no parent ids).
-- **View A follows the current card** (`web/src/debug-flow.ts`): a new canvas (component, view, direction) starts at full
-  size with the input at its start; after that the view moves only when the current card changes or moves and is outside
-  of it, then that card is centred. The place is computed from the model and the canvas transform, so a poll does not move
-  a dragged view, and the canvas is `overflow: clip`: a focused card must not scroll it. The library's keyboard feature is off: the cards are tab stops, the arrows are the step keys.
 - **The path on the page:** `Source` and one group per rules component before `Input`, built from the `path` of the
-  recording. View B takes the chains of all selected lines; view A is a single chain, so it takes that of the current line
-  (without a known source: the rules every chain has). There a group is a frame like an open `match`, which cannot be
-  chosen or closed. The labels before a rule are the ones after the
+  recording. The tree takes the chains of all selected lines. The labels before a rule are the ones after the
   previous step, without `__` behind a source. Steps of the path are named `source` and `<component>#<n>`, which no stage
   position is; `#/rules/<id>/<n>` opens rule `n` in the editor. A line without steps ends as dropped by a rule or, after
   `settleMs`, not arrived.
@@ -453,8 +443,8 @@ stage.use "app_log" {                       // in a loki.process or a stage.matc
 - **The debugger** shows the expanded stages; steps, positions and the breakpoint are theirs. `GET /api/debug/recording`
   (with the stages) and `GET /api/debug/stages?component=` (before a recording) also give `blocks`, the places as runs of
   sibling stages with title and comment, and `edit`, the written position of every stage whose position differs
-  (`backend/debug_blocks.go`; a slot is a level). View A frames a place, view B puts a row above it; neither collapses.
-  "Open in editor" (view B) opens the place for a stage of a definition, else the stage itself.
+  (`backend/debug_blocks.go`; a slot is a level). The tree puts a row above a place, which does not collapse.
+  "Open in editor" opens the place for a stage of a definition, else the stage itself.
 - **Price:** the files of `/config` no longer run in a plain Alloy, so the download also has `expanded/`, the folder as
   Alloy runs it. An add-on older than the blocks does not start with a `stage.use` in the files.
 - **Leaving a place out of general rules:** an optional stage of the definition sets the label `log_block`; the general

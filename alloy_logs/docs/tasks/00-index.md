@@ -101,3 +101,4 @@ unfinished checks, if any, were not done then. Task 20 is done by add-on 0.34.0 
 | 94 | [No nginx log noise for normal use (0.36.3)](94-nginx-log-noise.md) | DONE |
 | 95 | [Heartbeat in the live debugging stream (patch 6)](95-debug-stream-heartbeat.md) | DONE |
 | 96 | [Keep the lines while Loki is down (WAL, patch 7)](96-keep-lines-during-loki-outage.md) | DONE |
+| 97 | [The debugger keeps only the stepper](97-debugger-stepper-only.md) | DONE |

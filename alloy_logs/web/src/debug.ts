@@ -1,38 +1,30 @@
-// The debugger page of a loki.process: its recorded lines walked stage by stage, the line list right. In view A (flow) the
-// stages are a chain on a canvas with what the current stage did below it; in view B (stepper) the stage tree is left and
-// the current stage in the middle. Both begin with the path of the line: the source and the relabel rules.
+// The debugger page of a loki.process: its recorded lines walked stage by stage. The stage tree is left, the current stage
+// in the middle and the line list right. The tree begins with the path of the line: the source and the relabel rules.
 import { CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, linkedSignal, signal,
   untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { componentEdges, components } from './model/graph.ts';
+import { components } from './model/graph.ts';
 import { readableName } from './model/block.ts';
 import { createStage, STAGES } from './model/stage.ts';
 import {
-  chainOf, difference, ending, flatRows, hasBlocks, labelRows, labelText, lineGroups, nextMarked, ruleGroups, ruleText, SOURCE,
+  chainOf, counts, difference, ending, flatRows, hasBlocks, labelRows, labelText, nextMarked, ruleGroups, ruleText, SOURCE,
   stageRows, table, walk, walkRules,
 } from './model/debug.ts';
 import type { Condition, DebugBlock, Ending, Entry, Row, RuleGroup, RuleWalk, Step } from './model/debug.ts';
 import { Data } from './data.ts';
-import {
-  blockId, blockNodes, blockPath, cardText, counts, flowLayout, frameId, linePath, outputText, OUTPUT, panels, pathNodes, rulePath, ruleStep,
-} from './model/debug-flow.ts';
 import { DebugData } from './debug-data.ts';
-import { DebugFlow } from './debug-flow.ts';
-import type { FlowCard } from './debug-flow.ts';
+import { Icon } from './icon.ts';
 import { Source } from './panel.ts';
 import { TipFor } from './tooltip.ts';
 
 const MAX_SELECTED = 50;
-/** Where the chosen view is kept. */
-const VIEW = 'alloy-graph.debug.view';
 /** The height of a line of the list. */
 const ITEM = 52;
 
@@ -45,16 +37,6 @@ const REASONS: Record<string, string> = {
   tooLong: 'stopped: a message of the stream is too long',
 };
 
-type View = 'flow' | 'stepper';
-
-function storedView(): View {
-  try {
-    return localStorage.getItem(VIEW) === 'stepper' ? 'stepper' : 'flow';
-  } catch {
-    return 'flow';
-  }
-}
-
 function clock(time: string): string {
   const date = new Date(time);
   if (Number.isNaN(date.getTime())) return time;
@@ -65,7 +47,7 @@ function clock(time: string): string {
   selector: 'app-debug',
   imports: [
     CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport, MatButtonModule, MatCheckboxModule,
-    MatButtonToggleModule, MatFormFieldModule, MatInputModule, MatSelectModule, DebugFlow, Source, TipFor,
+    MatFormFieldModule, MatInputModule, MatSelectModule, Icon, Source, TipFor,
   ],
   providers: [DebugData],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,21 +66,17 @@ function clock(time: string): string {
         <button mat-flat-button type="button" class="record" appTip="Records the lines which enter this component. The lines recorded before are forgotten."
           [disabled]="debug.busy() || debug.state()?.running || !known()" (click)="record()">Record</button>
       }
-      <mat-button-toggle-group class="debug-view" aria-label="View" hideSingleSelectionIndicator [value]="view()"
-        (change)="show($event.value)">
-        <!-- A click leaves no focus behind: the arrows step through the stages, not through the views. -->
-        <mat-button-toggle value="flow" (click)="release($event)">Flow</mat-button-toggle>
-        <mat-button-toggle value="stepper" (click)="release($event)">Stepper</mat-button-toggle>
-      </mat-button-toggle-group>
       <span class="debug-steps">
-        <button mat-stroked-button type="button" class="first" appTip="To the input (Home)" (click)="first()">First</button>
-        <button mat-stroked-button type="button" class="back" appTip="Left arrow" [disabled]="index() <= 0" (click)="move(-1)">Back</button>
-        <button mat-stroked-button type="button" class="step" appTip="Right arrow" [disabled]="index() >= visible().length - 1"
-          (click)="move(1)">Step</button>
-        <button mat-stroked-button type="button" class="next-change" appTip="The next stage which changed, joined or dropped the current line"
-          [disabled]="!change()" (click)="at.set(change()!)">Next change</button>
-        <button mat-stroked-button type="button" class="next-breakpoint" appTip="The next newer line which meets the breakpoint, at its stage"
-          [disabled]="!marked()" (click)="nextBreakpoint()">Next breakpoint</button>
+        <button matIconButton type="button" class="first" appTip="First: to the input (Home)" aria-label="First"
+          (click)="first()"><app-icon name="first" /></button>
+        <button matIconButton type="button" class="back" appTip="Back (left arrow)" aria-label="Back"
+          [disabled]="index() <= 0" (click)="move(-1)"><app-icon name="back" /></button>
+        <button matIconButton type="button" class="step" appTip="Step (right arrow)" aria-label="Step"
+          [disabled]="index() >= visible().length - 1" (click)="move(1)"><app-icon name="step" /></button>
+        <button matIconButton type="button" class="next-change" appTip="Next change: the next stage which changed, joined or dropped the current line" aria-label="Next change"
+          [disabled]="!change()" (click)="at.set(change()!)"><app-icon name="nextChange" /></button>
+        <button matIconButton type="button" class="next-breakpoint" appTip="Next breakpoint: the next newer line which meets it, at its stage" aria-label="Next breakpoint"
+          [disabled]="!marked()" (click)="nextBreakpoint()"><app-icon name="nextBreakpoint" /></button>
       </span>
       <button mat-button type="button" class="breakpoint" [attr.aria-expanded]="panel()" (click)="openPanel()">{{ breakpointLabel() }}</button>
       <button mat-button type="button" class="clear" appTip="Forgets the recorded lines" [disabled]="debug.busy() || !lines().length"
@@ -145,52 +123,7 @@ function clock(time: string): string {
     @if (data.pipeline() && !known()) {
       <p class="missing">No such loki.process in the files. <a href="#/">Back to the pipeline</a></p>
     } @else {
-      <div class="debug-body" [class.flow]="view() === 'flow'">
-        @if (view() === 'flow') {
-          <div class="debug-main">
-            <!-- A canvas per component: another one opens at full size. -->
-            @for (id of [componentId()]; track id) {
-              <app-debug-flow [boxes]="flow().boxes" [links]="flow().links" [cards]="flow().cards" [current]="shownAt()"
-                [vertical]="narrow()" (picked)="at.set($event)" (toggled)="toggle($event.path, $event.open)" />
-            }
-            @if (rule(); as row) {
-              <div class="debug-rule">
-                <h2>{{ row.heading }}</h2>
-                @if (row.holder) { <a class="open-editor" [href]="row.href">Open in editor</a> }
-                @if (row.raw) { <app-source [raw]="row.raw" /> }
-                @if (row.error) { <p class="note">{{ row.error }}</p> }
-                @if (row.id === 'source') {
-                  @for (note of pathNotes(); track note) { <p class="note">{{ note }}</p> }
-                }
-              </div>
-            }
-            <section class="debug-panels" aria-label="Current stage">
-              @for (side of sides(); track side.title) {
-                <article class="io">
-                  <h3>{{ side.title }}</h3>
-                  @if (side.panel?.line; as line) {
-                    <pre>{{ line.head }}@if (line.marked) {<mark>{{ line.marked }}</mark>}{{ line.tail }}</pre>
-                  }
-                  @for (group of side.panel?.groups; track group.name) {
-                    <h4>{{ group.name }}</h4>
-                    <ul>
-                      @for (value of group.values; track value.name) {
-                        <li [class.changed]="value.mark">
-                          <code>{{ group.name === 'time' ? value.value : value.name + '="' + value.value + '"' }}</code>
-                          @if (value.mark) { <small>{{ value.mark }}</small> }
-                        </li>
-                      }
-                    </ul>
-                  }
-                  @if (side.note) { <p class="note">{{ side.note }}</p> }
-                </article>
-              } @empty {
-                <p class="note">{{ lines().length ? 'Pick a line in the list to see what this stage did to it.'
-                  : 'Press Record to see real lines go through the stages.' }}</p>
-              }
-            </section>
-          </div>
-        } @else {
+      <div class="debug-body">
         <nav class="debug-tree" aria-label="Stages">
           @if (tracing(); as path) {
             <ul class="debug-path" aria-label="Path of the line">
@@ -289,7 +222,6 @@ function clock(time: string): string {
             </table>
           }
         </section>
-        }
 
         <section class="debug-lines" aria-label="Recorded lines">
           <mat-form-field subscriptSizing="dynamic" class="debug-filter">
@@ -349,10 +281,6 @@ export class Debug {
   /** The places of blocks among those stages. */
   private readonly places = computed(() => (this.here() ? this.debug.blocks() : this.preview() ?? {}));
   private readonly all = computed(() => flatRows(this.rows()));
-
-  protected readonly view = signal(storedView());
-  /** A phone: the chain goes from top to bottom. */
-  protected readonly narrow = signal(false);
 
   protected readonly at = linkedSignal({ source: this.componentId, computation: () => '0' });
   protected readonly filter = linkedSignal({ source: this.componentId, computation: () => '' });
@@ -426,14 +354,6 @@ export class Debug {
   });
   private readonly currentRules = computed(() => this.ruleWalks().find((w) => w.entry.id === this.currentLine())?.steps);
 
-  /** The groups the view shows: the canvas is a single chain, that of the current line. */
-  private readonly shownGroups = computed((): RuleGroup[] => {
-    if (this.view() === 'stepper') return this.groups();
-    const path = this.tracing();
-    const id = this.currentLine();
-    return path
-      ? lineGroups(path, this.lines().find((e) => e.id === id), id === undefined ? [] : this.debug.rules().get(id)) : [];
-  });
   /** What the path could not follow. */
   protected readonly pathNotes = computed(() => {
     const path = this.tracing();
@@ -456,7 +376,7 @@ export class Debug {
     return [...(names.size ? names : this.tracing()?.sources ?? [])].join(', ');
   });
   protected readonly sourceMark = computed(() => this.ruleSummary(SOURCE));
-  protected readonly ruleTree = computed(() => this.shownGroups().map((group) => ({
+  protected readonly ruleTree = computed(() => this.groups().map((group) => ({
     component: group.component,
     holder: group.holder === group.component ? '' : group.holder,
     rows: group.rows.map((row) => {
@@ -474,7 +394,7 @@ export class Debug {
     if (id === SOURCE) {
       return { id, heading: 'Source', raw: '', holder: '', href: '', error: '' };
     }
-    for (const group of this.shownGroups()) {
+    for (const group of this.groups()) {
       const row = group.rows.find((r) => r.id === id);
       if (!row) continue;
       return {
@@ -491,7 +411,7 @@ export class Debug {
   });
   /** The source and the rules, in the order of the chain. */
   private readonly pathIds = computed(() => (this.tracing()
-    ? [SOURCE, ...this.shownGroups().flatMap((g) => g.rows.map((r) => r.id))] : []));
+    ? [SOURCE, ...this.groups().flatMap((g) => g.rows.map((r) => r.id))] : []));
 
   protected readonly treeRows = computed(() => {
     const places = new Map((this.places().blocks ?? []).map((b) => [b.at, b]));
@@ -632,89 +552,6 @@ export class Debug {
     return hit ? 'Breakpoint · hit' : this.armed() && this.recordingHere() ? 'Breakpoint · armed' : 'Breakpoint';
   });
 
-  /** The canvas of view A. */
-  protected readonly flow = computed(() => {
-    const rows = this.rows();
-    const tree = new Map(this.treeRows().map((r) => [r.path, r]));
-    const open = new Set([...tree.values()].filter((r) => r.open).map((r) => r.path));
-    const traced = !!this.tracing();
-    const groups = this.shownGroups();
-    for (const group of groups) open.add(frameId(group.component));
-    const walks = this.walks();
-    const steps = walks.map((w) => w.steps);
-    const current = this.currentSteps();
-    const endings = this.endings();
-    const ended = walks.map((w) => endings.get(w.entry.id)!);
-    const blocks = this.places().blocks ?? [];
-    for (const block of blocks) open.add(blockId(block.at));
-    const nodes = blockNodes(rows, blocks);
-    const { boxes, links } = flowLayout(nodes, open, this.narrow(), traced ? pathNodes(groups) : []);
-    const line = this.currentLine();
-    const stagePath = current && linePath(rows, current, endings.get(line!)?.kind === 'out');
-    const walked = this.currentRules();
-    const before = walked && rulePath(groups, walked);
-    const path = stagePath && {
-      reached: new Set([...stagePath.reached, ...before?.reached ?? []]),
-      faded: new Set([...stagePath.faded, ...before?.faded ?? []]),
-    };
-    if (path) blockPath(path, nodes);
-    const lines = this.ruleWalks().length;
-    const ruleRows = new Map(this.ruleTree().flatMap((g) => g.rows.map((r) => [r.id, r] as const)));
-    const source = this.sourceMark();
-    const receivers = componentEdges(components(this.data.pipeline() ?? { files: [] }))
-      .filter((e) => e.data && e.source === this.componentId()).map((e) => e.target);
-    const cards = new Map<string, FlowCard>(boxes.map(({ id }) => {
-      const faded = !!path?.faded.has(id);
-      if (id === OUTPUT) {
-        const card = { number: '', title: 'Output', comment: receivers.join(', '), group: 'other', faded, fixed: true };
-        return [id, { ...card, ...outputText(ended) }];
-      }
-      // Without a selected line a card of the path says nothing, like that of a stage.
-      const said = (mark: string, text: string) => (lines ? { mark, text } : { mark: '', text: '' });
-      if (id === SOURCE) {
-        const card = { number: '', title: 'Source', comment: this.sourceName(), group: 'other', faded };
-        return [id, { ...card, ...said(source.mark, source.summary) }];
-      }
-      const rule = ruleRows.get(id);
-      if (rule) {
-        const card = { number: `${rule.rule}`, title: rule.title, comment: rule.small, group: 'other', faded };
-        return [id, { ...card, ...said(rule.mark, rule.summary) }];
-      }
-      const group = groups.find((g) => frameId(g.component) === id);
-      if (group) {
-        const text = group.holder === group.component ? '' : `rules of ${group.holder}`;
-        return [id, { number: '', title: group.component, comment: '', group: 'other', faded, fixed: true, mark: '', text }];
-      }
-      const place = blocks.find((b) => blockId(b.at) === id);
-      if (place) {
-        const card = { number: '', title: `Block · ${place.title}`, comment: place.comment ?? '', group: 'block', faded };
-        return [id, { ...card, fixed: true, mark: '', text: '' }];
-      }
-      const row = tree.get(id)!;
-      const inner = this.all().find((r) => r.path === id)?.children.length ?? 0;
-      const comment = id === '0' ? 'labels after relabel'
-        : [row.comment, inner && !row.open ? `${inner} inner ${inner === 1 ? 'stage' : 'stages'}` : ''].filter(Boolean).join(' · ');
-      const breakpoint = id === this.breakpoint()?.stage;
-      return [id, {
-        number: id === '0' ? '' : id, title: row.title, comment, group: row.group, open: row.open, faded, breakpoint,
-        ...cardText(id, steps),
-      }];
-    }));
-    return { boxes, cards, links: links.map((l) => ({ ...l, reached: !!path?.reached.has(l.target) })) };
-  });
-  /** "Came in" and "Went out of this step" of the current line; at the input only the first. */
-  protected readonly sides = computed(() => {
-    const block = this.blocks().find((b) => b.current);
-    if (!block) return [];
-    const path = this.shownAt();
-    const line = this.lines().find((e) => e.id === block.id)!.line;
-    const step: Step = this.rule() ? ruleStep(this.currentRules()?.get(path) ?? { status: 'not reached' }, line)
-      : this.currentSteps()!.get(path) ?? { status: 'not reached' };
-    const { in: came, out } = panels(step);
-    return path === '0' || path === SOURCE ? [{ title: 'Came in', panel: came, note: block.note }]
-      : [{ title: 'Came in', panel: came, note: '' }, { title: 'Went out of this step', panel: out, note: block.note }];
-  });
-
   protected readonly list = computed(() => {
     const filter = this.filter().toLowerCase();
     const endings = this.endings();
@@ -759,11 +596,6 @@ export class Debug {
   private shownList: readonly { id: number }[] = [];
 
   constructor() {
-    const narrow = matchMedia('(max-width: 700px)');
-    const fit = () => this.narrow.set(narrow.matches);
-    narrow.addEventListener('change', fit);
-    inject(DestroyRef).onDestroy(() => narrow.removeEventListener('change', fit));
-    fit();
     // Again when the files or the definitions change.
     const version = computed(() => {
       const pipeline = this.data.pipeline();
@@ -894,20 +726,6 @@ export class Debug {
 
   protected switch(id: string) {
     location.hash = `#/debug/${id}`;
-  }
-
-  protected show(view: View) {
-    this.view.set(view);
-    try {
-      localStorage.setItem(VIEW, view);
-    } catch {
-      // A browser which keeps nothing: the view lasts as long as the page.
-    }
-  }
-
-  protected release(event: MouseEvent) {
-    // Not for a key: the keyboard keeps its place.
-    if (event.detail) (document.activeElement as HTMLElement | null)?.blur();
   }
 
   protected first() {

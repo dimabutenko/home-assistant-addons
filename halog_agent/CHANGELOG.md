@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16
+
+- Image `0.2.16`: asks before reopening a ticket closed as `fixed`; does not reopen closed planned maintenance for another planned event; the cause step sees add-on stops, router and host reboots and device reset reasons; no new ticket for an incident these fully explain. No new options.
+
 ## 0.2.15
 
 - Image `0.2.15`: fails a run when Ollama holds the model on the CPU; notifies Home Assistant after 48 hours without a successful run; updates the kept ticket instead of a merged one; reopens a ticket closed without a fix only when its finding calls for it; skips new noise or unknown-cause incidents made of chronic background lines; triage and the cause step see restarts, updates and owner actions. No new options.
